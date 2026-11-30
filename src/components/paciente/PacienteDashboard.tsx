@@ -1465,6 +1465,7 @@ function PacienteDashboardInner() {
         String(c.fecha).slice(0, 10),
         {
           kind: "med",
+          id: c.id,
           idx,
           title: c.titulo,
           sub: `${c.hora || ""}${c.hora && c.lugar ? " · " : ""}${c.lugar || ""}`.trim(),
@@ -3132,21 +3133,31 @@ function PacienteDashboardInner() {
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const h = healers.find((x) => String(x.id) === fv("healer"));
-            const name = String(h?.especialidad || "Sanador").split("·")[0].trim();
+            const h = healers.find((x) => String(x.id) === fv("healer")) || healers[0];
+            const name = String(h?.especialidad || "Kelsie & Omar").split("·")[0].trim();
             const modal = fv("modalidad", "online");
+            const datePicked = fv("fecha", todayKey());
+            const horaPicked = fv("hora", "10:00 AM");
+            const customTitle = fv("titulo").trim();
             const ok = await runAction(
               "book_healer_session",
               {
                 sanador_usuario_id: h?.sanador_usuario_id || 3,
                 modalidad: modal,
-                fecha_sesion: new Date(`${fv("fecha")}T10:00:00`).toISOString(),
+                fecha_sesion: `${datePicked}T10:00:00-10:00`,
+                hora: horaPicked,
                 es_sesion_gratuita_mensual: fv("gratis") === "1",
-                enlace_o_lugar: `${name} (${modal === "online" ? t("Videollamada", "Video call") : t("Presencial", "In person")})`,
+                enlace_o_lugar:
+                  customTitle ||
+                  `${t("Sesión con", "Session with")} ${name} (${modal === "online" ? t("Zoom en vivo", "Live Zoom") : t("Presencial", "In person")})`,
+                notas: fv("notas"),
               },
-              t("¡Sesión reservada!", "Session booked!")
+              t("¡Sesión reservada en tu calendario!", "Session booked in your calendar!")
             );
-            if (ok) setSheet(null);
+            if (ok) {
+              setSelectedDay(datePicked);
+              setSheet(null);
+            }
           }}
         >
           <div className="space-y-2.5">
@@ -3166,11 +3177,21 @@ function PacienteDashboardInner() {
             })}
           </div>
           <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
-            {([["online", "Online"], ["presencial", t("En persona", "In person")]] as const).map(([id, label]) => (
+            {([["online", "Online (Zoom)"], ["presencial", t("En persona", "In person")]] as const).map(([id, label]) => (
               <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, modalidad: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("modalidad", "online") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>{label}</button>
             ))}
           </div>
-          <Field label={t("Fecha", "Date")}><input required type="date" className={inputCls} value={fv("fecha")} onChange={fs("fecha")} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("Fecha", "Date")}>
+              <input required type="date" className={inputCls} value={fv("fecha", todayKey())} onChange={fs("fecha")} />
+            </Field>
+            <Field label={t("Hora", "Time")}>
+              <input className={inputCls} value={fv("hora", "10:00 AM")} onChange={fs("hora")} placeholder="10:00 AM" />
+            </Field>
+          </div>
+          <Field label={t("Motivo o nota para tu sanador (opcional)", "Note for your healer (optional)")}>
+            <input className={inputCls} value={fv("notas")} onChange={fs("notas")} placeholder={t("Ej. Respiración, manejo de ansiedad, BAM...", "E.g. Breathwork, anxiety relief, BAM...")} />
+          </Field>
           <label className="flex items-center gap-3 rounded-2xl bg-[#E7F2F1] px-4 py-3 text-sm font-semibold text-espresso">
             <input type="checkbox" checked={fv("gratis") === "1"} onChange={(e) => setForm((p) => ({ ...p, gratis: e.target.checked ? "1" : "0" }))} className="h-5 w-5 accent-[#D85678]" />
             {t("Usar mi sesión gratuita del mes", "Use my free session this month")}

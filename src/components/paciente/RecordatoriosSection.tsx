@@ -157,6 +157,16 @@ export function RecordatoriosSection({
     return { y: y || 2026, m: (m || 11) - 1 };
   });
 
+  useEffect(() => {
+    if (!selectedDay) return;
+    const [y, m] = selectedDay.split("-").map(Number);
+    if (y && m) {
+      setViewDate((prev) =>
+        prev.y === y && prev.m === m - 1 ? prev : { y, m: m - 1 }
+      );
+    }
+  }, [selectedDay]);
+
   const [detailEvent, setDetailEvent] = useState<any | null>(null);
   const [listModal, setListModal] = useState<"med" | "ses" | null>(null);
   const [selectedCircle, setSelectedCircle] = useState<any | null>(null);
@@ -1031,7 +1041,7 @@ export function RecordatoriosSection({
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3.5 min-w-0">
                               <span
-                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-2xs ${style.iconBg}`}
+                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm ${style.iconBg}`}
                               >
                                 {isMed ? (
                                   <Stethoscope className="h-5 w-5" />
@@ -1045,13 +1055,34 @@ export function RecordatoriosSection({
                                 </h4>
                                 <p className="truncate text-xs font-medium text-[#261C14]/70">
                                   {ev.hora || "09:30 AM"} {ev.lugar ? `· ${ev.lugar}` : ev.sub ? `· ${ev.sub}` : ""}
+                                  {ev.medico ? ` · ${ev.medico}` : ""}
                                 </p>
                               </div>
                             </div>
 
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#261C14] transition group-hover:bg-[#261C14] group-hover:text-white">
-                              <ChevronRight className="h-4 w-4" />
-                            </span>
+                            <div className="flex shrink-0 items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => openDetail(ev)}
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#261C14]/75 shadow-sm transition hover:bg-[#239BA2] hover:text-white"
+                                title={t("Editar cita", "Edit appointment")}
+                                aria-label={t("Editar", "Edit")}
+                              >
+                                <Edit2 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  openDetail(ev);
+                                  setConfirmDeleteEvent(true);
+                                }}
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#261C14]/65 shadow-sm transition hover:bg-[#C94A6A] hover:text-white"
+                                title={t("Eliminar cita", "Delete appointment")}
+                                aria-label={t("Eliminar", "Delete")}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
 
                           {ev.notas && (
@@ -1115,7 +1146,7 @@ export function RecordatoriosSection({
                               setSelectedDay(ev.date);
                               openDetail(ev);
                             }}
-                            className={`flex cursor-pointer items-center justify-between gap-3 rounded-[22px] ${style.bg} px-4 py-3 transition hover:brightness-97`}
+                            className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-[22px] ${style.bg} px-4 py-3 transition hover:brightness-97`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <span
@@ -1870,7 +1901,7 @@ export function RecordatoriosSection({
         <div className="!mt-0 fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
           <div
             onClick={() => setDetailEvent(null)}
-            className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-sm"
           />
           <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px]">
             <div className="flex items-start justify-between gap-3">
