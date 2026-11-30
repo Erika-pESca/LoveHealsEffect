@@ -2238,6 +2238,8 @@ function PacienteDashboardInner() {
             setDoctorFilter={setDoctorFilter}
             visibleTimeline={visibleTimeline}
             doctors={doctors}
+            healerSessions={data?.healerSessions || []}
+            resources={resources}
             todayHabits={todayHabits}
             updateDaily={updateDaily}
             openSheet={openSheet}
@@ -2926,18 +2928,18 @@ function PacienteDashboardInner() {
               <option value="Estudio de Imagen / Patología">{t("Imagen / patología", "Imaging / pathology")}</option>
             </select>
           </Field>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#D85678]/40 bg-[#FCECEE]/50 px-4 py-5 text-center text-sm font-bold text-[#C94A6A] transition hover:bg-[#FCECEE]">
-            <Upload className="h-5 w-5" />
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-5 text-center text-xs font-semibold text-stone-700 transition hover:border-stone-400 hover:bg-stone-100">
+            <Upload className="h-5 w-5 text-stone-500" />
             <span className="max-w-full truncate">
-              {docFile ? docFile.name : t("Elegir PDF, Word o foto (máx. 10 MB)", "Choose PDF, Word or photo (max 10 MB)")}
+              {docFile ? docFile.name : t("Seleccionar archivo PDF, Word o imagen (máx. 10 MB)", "Select PDF, Word or image file (max 10 MB)")}
             </span>
-            {docFile && (
-              <span className="text-[11px] font-medium text-espresso/60">
-                {docFile.size >= 1024 * 1024
+            <span className="text-[11px] font-normal text-stone-500">
+              {docFile
+                ? docFile.size >= 1024 * 1024
                   ? `${(docFile.size / (1024 * 1024)).toFixed(1)} MB`
-                  : `${Math.max(1, Math.round(docFile.size / 1024))} KB`}
-              </span>
-            )}
+                  : `${Math.max(1, Math.round(docFile.size / 1024))} KB`
+                : t("El sistema lee automáticamente el contenido para tus informes de 15 días.", "Text and key lab values are automatically extracted for your 15-day reports.")}
+            </span>
             <input
               type="file"
               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,image/*"

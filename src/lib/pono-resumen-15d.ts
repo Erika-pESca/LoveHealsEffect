@@ -2,46 +2,83 @@ export interface Pono15DayReport {
   windowStart: string;
   windowEnd: string;
   daysLogged: number;
+  waterDays: number;
+  waterGoalDays: number;
   avgWater: number | null;
   topMoods: Array<{ id: string; label: string; count: number }>;
   medAdherencePct: number | null;
   topSymptoms: Array<{ name: string; count: number }>;
   recentEntries: any[];
-  recentVisits: any[];
+  recentVisits: Array<{ fecha: string; titulo: string; lugar: string; hora?: string }>;
   upcomingVisits: any[];
-  resourcesUsed: Array<{ title: string; kind: string; completed: boolean }>;
+  resourcesUsed: Array<{
+    title: string;
+    kind: string;
+    categoryKey: "meditacion" | "lectura" | "alimentacion" | "movimiento" | "otro";
+    completed: boolean;
+  }>;
+  resourcesSummary: {
+    meditacion: number;
+    lectura: number;
+    alimentacion: number;
+    movimiento: number;
+  };
   circlesJoined: Array<{ title: string; date: string }>;
-  healerNotes: Array<{ date: string; healer: string; observed: string; advised: string }>;
-  documentInsights: Array<{ titulo: string; fecha: string; resumen: string; keywords: string[] }>;
+  healerNotes: Array<{
+    id?: number | string;
+    date: string;
+    healer: string;
+    observed: string;
+    patterns: string;
+    advised: string;
+    notes: string;
+  }>;
+  documentInsights: Array<{
+    titulo: string;
+    tipo: string;
+    fecha: string;
+    resumen: string;
+    keywords: string[];
+  }>;
   questionsDoctor: string[];
   questionsHealer: string[];
 }
 
 const MOOD_LABELS: Record<string, { es: string; en: string }> = {
-  radiante: { es: "Radiante", en: "Radiant" },
-  tranquila: { es: "Tranquila", en: "Calm" },
-  cansada: { es: "Cansada", en: "Tired" },
-  ansiosa: { es: "Ansiosa", en: "Anxious" },
-  triste: { es: "Triste", en: "Sad" },
-  dolor: { es: "Con molestias", en: "In discomfort" },
+  radiante: { es: "Con buena energía", en: "Good energy" },
+  tranquila: { es: "Tranquila / Estable", en: "Calm / Stable" },
+  cansada: { es: "Fatiga / Cansancio", en: "Fatigue / Tiredness" },
+  ansiosa: { es: "Ansiedad / Inquietud", en: "Anxiety / Restlessness" },
+  triste: { es: "Ánimo bajo", en: "Low mood" },
+  dolor: { es: "Con malestar físico", en: "Physical discomfort" },
 };
 
-const TYPE_LABELS: Record<string, { es: string; en: string }> = {
-  meditacion_audio: { es: "Meditación", en: "Meditation" },
-  musicoterapia: { es: "Musicoterapia", en: "Music therapy" },
-  spotify: { es: "Música y frecuencias", en: "Music & frequencies" },
-  video_bam: { es: "Movimiento BAM", en: "BAM Movement" },
-  libro: { es: "Libro", en: "Book" },
-  podcast: { es: "Podcast", en: "Podcast" },
-  tapping_eft: { es: "Tapping EFT", en: "EFT Tapping" },
-  guia_autocuidado: { es: "Cocina / Guía", en: "Kitchen / Guide" },
-  guia_pdf: { es: "Guía PDF", en: "PDF Guide" },
+const TYPE_LABELS: Record<
+  string,
+  {
+    es: string;
+    en: string;
+    cat: "meditacion" | "lectura" | "alimentacion" | "movimiento" | "otro";
+  }
+> = {
+  meditacion_audio: { es: "Meditación guiada", en: "Guided meditation", cat: "meditacion" },
+  musicoterapia: { es: "Musicoterapia", en: "Music therapy", cat: "meditacion" },
+  spotify: { es: "Frecuencias / Audio", en: "Audio / Frequencies", cat: "meditacion" },
+  podcast: { es: "Podcast", en: "Podcast", cat: "meditacion" },
+  libro: { es: "Libro", en: "Book", cat: "lectura" },
+  libro_pdf: { es: "Libro / PDF", en: "Book / PDF", cat: "lectura" },
+  guia_pdf: { es: "Guía de lectura", en: "Reading guide", cat: "lectura" },
+  guia_autocuidado: { es: "Alimentación y autocuidado", en: "Nutrition & self-care", cat: "alimentacion" },
+  video_bam: { es: "Movimiento consciente BAM", en: "BAM Movement", cat: "movimiento" },
+  tapping_eft: { es: "Regulación / Tapping EFT", en: "EFT Tapping", cat: "movimiento" },
 };
 
 const SYMPTOM_LIST = [
   "dolor",
   "náuseas",
   "nauseas",
+  "vómito",
+  "vomito",
   "fatiga",
   "cansancio",
   "fiebre",
@@ -55,6 +92,8 @@ const SYMPTOM_LIST = [
   "falta de apetito",
   "dolor de cabeza",
   "sofocos",
+  "estreñimiento",
+  "diarrea",
   "nausea",
   "pain",
   "fatigue",
@@ -72,9 +111,10 @@ function addDaysKey(baseKey: string, delta: number): string {
 }
 
 /**
- * Script local PONO (100% sin API externa): consolida los últimos 15 días de la paciente
- * cruzando bienestar diario (ánimo, agua, medicinas), participación en recursos, citas,
- * documentos analizados localmente y evolución registrada por los sanadores.
+ * Motor PONO por Script Local (0 llamadas a APIs externas):
+ * Consolida el reconteo exacto de los últimos 15 días de la paciente:
+ * perfil, citas realizadas, estado emocional diario, hidratación (vasos/día),
+ * adherencia de medicación, recursos practicados, documentos leídos y evolución de sanadores.
  */
 export function buildPono15DayReport(params: {
   ficha: any;
@@ -85,9 +125,9 @@ export function buildPono15DayReport(params: {
 }): Pono15DayReport {
   const { ficha, timeline = [], healerSessions = [], resources = [], isEs } = params;
   const windowEnd = toDateKey(new Date());
-  const windowStart = addDaysKey(windowEnd, -14); // últimos 15 días incluyendo hoy
+  const windowStart = addDaysKey(windowEnd, -14); // Ventana exacta de 15 días
 
-  // 1. Bienestar diario (últimos 15 días)
+  // 1. Reconteo diario (hidratación, estado emocional y medicación)
   const diary =
     ficha?.bienestar_diario && typeof ficha.bienestar_diario === "object"
       ? ficha.bienestar_diario
@@ -96,6 +136,7 @@ export function buildPono15DayReport(params: {
   let daysLogged = 0;
   let waterSum = 0;
   let waterDays = 0;
+  let waterGoalDays = 0;
   const moodCounts: Record<string, number> = {};
   let totalMedChecks = 0;
   let doneMedChecks = 0;
@@ -113,6 +154,7 @@ export function buildPono15DayReport(params: {
     if (typeof dayObj.water === "number" && dayObj.water > 0) {
       waterSum += dayObj.water;
       waterDays++;
+      if (dayObj.water >= 6) waterGoalDays++;
     }
     if (dayObj.mood) {
       moodCounts[String(dayObj.mood)] = (moodCounts[String(dayObj.mood)] || 0) + 1;
@@ -135,21 +177,20 @@ export function buildPono15DayReport(params: {
 
   const topMoods = Object.entries(moodCounts)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
     .map(([id, count]) => ({
       id,
       label: MOOD_LABELS[id]?.[isEs ? "es" : "en"] || id,
       count,
     }));
 
-  // 2. Bitácora clínica y síntomas (últimos 15 días)
+  // 2. Registros de evolución y síntomas en los últimos 15 días (excluyendo recordatorios futuros)
   const recentEntries = (Array.isArray(timeline) ? timeline : [])
     .filter((e) => {
       const d = String(e.fecha || "").slice(0, 10);
       return d >= windowStart && d <= windowEnd;
     })
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
-    .slice(0, 8);
+    .slice(0, 10);
 
   const symCounts: Record<string, number> = {};
   recentEntries.forEach((e) => {
@@ -157,39 +198,65 @@ export function buildPono15DayReport(params: {
     const blob = `${e.titulo || ""} ${e.detalle || ""} ${tags.join(" ")}`.toLowerCase();
     SYMPTOM_LIST.forEach((sym) => {
       if (blob.includes(sym)) {
-        symCounts[sym] = (symCounts[sym] || 0) + 1;
+        const canonical =
+          sym === "nauseas"
+            ? "náuseas"
+            : sym === "vomito"
+              ? "vómito"
+              : sym === "hinchazon"
+                ? "hinchazón"
+                : sym === "neuropatia"
+                  ? "neuropatía"
+                  : sym;
+        symCounts[canonical] = (symCounts[canonical] || 0) + 1;
       }
     });
   });
+
   const topSymptoms = Object.entries(symCounts)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
+    .slice(0, 6)
     .map(([name, count]) => ({
       name: name.charAt(0).toUpperCase() + name.slice(1),
       count,
     }));
 
-  // 3. Citas médicas recientes (15 días) y próximas
+  // 3. Citas médicas REALIZADAS (pasadas o hasta hoy), sin mezclar recordatorios futuros
   const allVisits = Array.isArray(ficha?.citas_medicas) ? ficha.citas_medicas : [];
   const recentVisits = allVisits
     .filter((c: any) => {
       const d = String(c.fecha || "").slice(0, 10);
-      return d >= windowStart && d <= windowEnd;
+      return Boolean(d) && d <= windowEnd;
     })
-    .sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)));
+    .sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)))
+    .slice(0, 5)
+    .map((c: any) => ({
+      fecha: String(c.fecha || "").slice(0, 10),
+      titulo: String(c.titulo || "Consulta médica"),
+      lugar: String(c.lugar || ""),
+      hora: c.hora ? String(c.hora) : undefined,
+    }));
+
   const upcomingVisits = allVisits
     .filter((c: any) => String(c.fecha || "").slice(0, 10) > windowEnd)
     .sort((a: any, b: any) => String(a.fecha).localeCompare(String(b.fecha)))
     .slice(0, 3);
 
-  // 4. Participación en recursos (meditaciones, libros, videos, recetas)
+  // 4. Participación en recursos (meditaciones, libros, alimentación/recetas, movimiento BAM)
   const resState = diary?._recursos_estado;
   const progressMap =
     resState?.progress && typeof resState.progress === "object"
       ? (resState.progress as Record<string, any>)
       : {};
 
-  const resourcesUsed: Array<{ title: string; kind: string; completed: boolean }> = [];
+  const resourcesUsed: Pono15DayReport["resourcesUsed"] = [];
+  const resourcesSummary = {
+    meditacion: 0,
+    lectura: 0,
+    alimentacion: 0,
+    movimiento: 0,
+  };
+
   for (const [rid, entry] of Object.entries(progressMap)) {
     const updatedDay = entry?.updatedAt ? String(entry.updatedAt).slice(0, 10) : "";
     if (updatedDay && updatedDay < windowStart) continue;
@@ -198,127 +265,135 @@ export function buildPono15DayReport(params: {
     );
     if (found) {
       const kindMeta = TYPE_LABELS[found.tipo_contenido];
+      const cat = kindMeta?.cat || "otro";
+      if (cat !== "otro") {
+        resourcesSummary[cat]++;
+      }
       resourcesUsed.push({
         title: isEs ? found.titulo_es : found.titulo_en || found.titulo_es,
-        kind: kindMeta ? (isEs ? kindMeta.es : kindMeta.en) : found.tipo_contenido || "",
+        kind: kindMeta ? (isEs ? kindMeta.es : kindMeta.en) : found.tipo_contenido || "Recurso",
+        categoryKey: cat,
         completed: Boolean(entry?.completed),
       });
     }
   }
 
-  // Healing Circles en los que se inscribió en últimos 15 días o próximos
+  // Círculos de sanación asistidos (solo fechas realizadas <= hoy)
   const circlesJoined: Array<{ title: string; date: string }> = [];
   (healerSessions || [])
     .filter((s: any) => s.estado_cita !== "cancelada")
     .forEach((s: any) => {
       const rawLoc = String(s.enlace_o_lugar || "");
-      if (!/^\[CIRCLE:\d+\]/.test(rawLoc)) return;
+      if (!/^\[CIRCLE:\d+\]/.test(rawLoc) && !/circle/i.test(rawLoc)) return;
       const cleanLoc = rawLoc.replace(/^\[CIRCLE:\d+\]\s*/, "").split(" | ")[0];
       const d = String(s.fecha_sesion || "").slice(0, 10);
-      if (d >= windowStart) {
+      if (d && d <= windowEnd && d >= addDaysKey(windowEnd, -30)) {
         circlesJoined.push({ title: cleanLoc, date: d });
       }
     });
 
-  // 5. Notas y evolución escrita por sanadores
+  // 5. Evolución y notas clínicas/holísticas registradas por los Sanadores
   const healerNotes = (healerSessions || [])
     .filter(
       (s: any) =>
         s.estado_cita === "completada" &&
-        (s.estado_observado_paciente || s.recomendaciones_dadas || s.transcripcion_o_notas)
+        (s.estado_observado_paciente ||
+          s.patrones_detectados ||
+          s.recomendaciones_dadas ||
+          s.transcripcion_o_notas)
     )
     .sort((a: any, b: any) =>
       String(b.fecha_sesion || "").localeCompare(String(a.fecha_sesion || ""))
     )
-    .slice(0, 4)
+    .slice(0, 5)
     .map((s: any) => ({
+      id: s.id,
       date: String(s.fecha_sesion || "").slice(0, 10),
-      healer: String(s.enlace_o_lugar || "").replace(/^\[CIRCLE:\d+\]\s*/, "").split(" | ")[0],
-      observed: String(s.estado_observado_paciente || s.transcripcion_o_notas || "").trim(),
+      healer: String(s.enlace_o_lugar || "Sanador")
+        .replace(/^\[CIRCLE:\d+\]\s*/, "")
+        .split(" | ")[0],
+      observed: String(s.estado_observado_paciente || "").trim(),
+      patterns: String(s.patrones_detectados || "").trim(),
       advised: String(s.recomendaciones_dadas || "").trim(),
+      notes: String(s.transcripcion_o_notas || "").trim(),
     }));
 
-  // 6. Documentos subidos y analizados localmente
+  // 6. Documentos clínicos leídos por el script local
   const docs = Array.isArray(ficha?.documentos_oncologo) ? ficha.documentos_oncologo : [];
-  const documentInsights = docs.slice(0, 4).map((d: any) => ({
-    titulo: String(d.titulo || d.archivoNombre || "Documento"),
+  const documentInsights: Pono15DayReport["documentInsights"] = docs.slice(0, 6).map((d: any) => ({
+    titulo: String(d.titulo || d.archivoNombre || "Documento clínico"),
+    tipo: String(d.tipo || "Estudio / Nota médica"),
     fecha: String(d.fecha || "").slice(0, 10),
     resumen: String(d.resumenExtraido || d.notas || "").trim(),
     keywords: Array.isArray(d.hallazgosClave) ? d.hallazgosClave : [],
   }));
 
-  // 7. Preguntas sugeridas dinámicas según datos reales de los 15 días
+  // 7. Puntos de consulta sugeridos según hallazgos reales de los 15 días
   const questionsDoctor: string[] = [];
   if (topSymptoms.length > 0) {
     questionsDoctor.push(
       isEs
-        ? `En los últimos 15 días presenté ${topSymptoms
+        ? `En los últimos 15 días registré ${topSymptoms
             .slice(0, 2)
-            .map((s) => s.name.toLowerCase())
-            .join(" y ")}. ¿Es esperado en mi etapa actual o requiere ajuste?`
-        : `Over the past 15 days I noticed ${topSymptoms
+            .map((s) => `${s.name.toLowerCase()} (${s.count} reg.)`)
+            .join(" y ")}. ¿Requiere ajuste de soporte o es esperado en mi etapa?`
+        : `Over the past 15 days I recorded ${topSymptoms
             .slice(0, 2)
-            .map((s) => s.name.toLowerCase())
-            .join(" and ")}. Is this expected or does it need adjustment?`
+            .map((s) => `${s.name.toLowerCase()} (${s.count}x)`)
+            .join(" and ")}. Is this expected or does it require adjustment?`
     );
   }
   if (medsCount > 0) {
     questionsDoctor.push(
       isEs
-        ? `¿Debo mantener o ajustar alguna dosis de mis ${medsCount} medicamentos actuales${
+        ? `Confirmar continuidad y dosificación del esquema actual (${medsCount} medicamentos activos)${
             Array.isArray(ficha?.suplementos) && ficha.suplementos.length > 0
-              ? " y su compatibilidad con mis suplementos"
-              : ""
-          }?`
-        : `Should I keep or adjust any dose of my ${medsCount} current medications${
-            Array.isArray(ficha?.suplementos) && ficha.suplementos.length > 0
-              ? " and their compatibility with my supplements"
-              : ""
-          }?`
+              ? " y su compatibilidad con los suplementos reportados."
+              : "."
+          }`
+        : `Confirm continuation and dosage of the current regimen (${medsCount} active medications).`
     );
   }
-  if (documentInsights.some((d: any) => d.resumen)) {
+  if (documentInsights.some((d) => d.resumen)) {
     questionsDoctor.push(
       isEs
-        ? "Según los últimos resultados/documentos adjuntos, ¿qué valores debemos vigilar en el próximo control?"
-        : "Based on my latest uploaded labs/documents, which values should we monitor next?"
+        ? "Revisar los parámetros reportados en los estudios adjuntos más recientes y definir fecha del próximo control."
+        : "Review parameters in the latest uploaded lab/clinical documents and confirm next follow-up date."
     );
   }
   questionsDoctor.push(
     isEs
-      ? "¿Qué señales de alerta debo vigilar en las próximas 2 semanas?"
-      : "What warning signs should I watch for over the next 2 weeks?"
+      ? "Definir signos de alarma específicos a vigilar durante los próximos 15 días."
+      : "Clarify specific warning signs to monitor over the next 15 days."
   );
 
   const questionsHealer: string[] = [];
-  if (topMoods.some((m) => m.id === "ansiosa" || m.id === "cansada" || m.id === "triste")) {
+  if (topMoods.length > 0) {
     questionsHealer.push(
       isEs
-        ? `Últimamente me he sentido con días de ${topMoods[0].label.toLowerCase()}. ¿Qué práctica suave me recomiendas para estos días?`
-        : `Lately I've had ${topMoods[0].label.toLowerCase()} days. What gentle practice do you recommend?`
+        ? `Durante estos 15 días predominó el estado «${topMoods[0].label}» (${topMoods[0].count} días). ¿Qué práctica de regulación se recomienda priorizar?`
+        : `Over the past 15 days «${topMoods[0].label}» was predominant (${topMoods[0].count} days). Which regulation practice should be prioritized?`
     );
   }
-  if (avgWater !== null && avgWater < 6) {
+  if (avgWater !== null) {
     questionsHealer.push(
       isEs
-        ? `Mi promedio de hidratación fue de ${avgWater} vasos/día. ¿Qué infusiones o rutinas me ayudan a hidratarme mejor?`
-        : `My hydration averaged ${avgWater} glasses/day. What teas or routines can help?`
+        ? `El promedio de hidratación fue de ${avgWater} vasos/día. Revisar pautas de hidratación y alimentación antiinflamatoria.`
+        : `Daily hydration averaged ${avgWater} glasses/day. Review hydration and anti-inflammatory nutrition guidelines.`
     );
   }
   questionsHealer.push(
     isEs
-      ? resourcesUsed.length > 0
-        ? `Estuve practicando ${resourcesUsed[0].title}. ¿Con qué recurso me sugieres continuar esta semana?`
-        : "¿Qué meditación, audio o rutina BAM se adapta mejor a mi energía actual?"
-      : resourcesUsed.length > 0
-        ? `I've been using ${resourcesUsed[0].title}. Which resource should I continue with this week?`
-        : "Which meditation, audio, or BAM routine fits my current energy best?"
+      ? "Acordar el plan de prácticas integrativas (meditación, lectura, movimiento suave) para las próximas dos semanas."
+      : "Agree on the integrative practice plan (meditation, reading, gentle movement) for the next two weeks."
   );
 
   return {
     windowStart,
     windowEnd,
     daysLogged,
+    waterDays,
+    waterGoalDays,
     avgWater,
     topMoods,
     medAdherencePct,
@@ -327,10 +402,134 @@ export function buildPono15DayReport(params: {
     recentVisits,
     upcomingVisits,
     resourcesUsed,
+    resourcesSummary,
     circlesJoined,
     healerNotes,
     documentInsights,
     questionsDoctor: questionsDoctor.slice(0, 4),
     questionsHealer: questionsHealer.slice(0, 4),
   };
+}
+
+/**
+ * Genera el texto ejecutivo formal de 15 días (100% por script local, sin API externa)
+ * para almacenar en `ficha_paciente.resumen_ia_pono` y mostrar en el Portal del Sanador.
+ */
+export function buildFormal15DaySummaryText(params: {
+  ficha: any;
+  timeline?: any[];
+  healerSessions?: any[];
+  resources?: any[];
+  caregiverName?: string | null;
+  isEs?: boolean;
+}): string {
+  const isEs = params.isEs !== false;
+  const { ficha, caregiverName } = params;
+  const timeline =
+    params.timeline ||
+    (Array.isArray(ficha?.bitacora_clinica) ? ficha.bitacora_clinica : []);
+  const report = buildPono15DayReport({
+    ficha,
+    timeline,
+    healerSessions: params.healerSessions || [],
+    resources: params.resources || [],
+    isEs,
+  });
+
+  const stageMap: Record<string, string> = {
+    diagnostico: "Diagnóstico",
+    tratamiento_activo: "Tratamiento activo",
+    cirugia_recuperacion: "Cirugía y recuperación",
+    post_tratamiento: "Post-tratamiento",
+  };
+
+  const meds = Array.isArray(ficha?.medicamentos_y_horarios)
+    ? ficha.medicamentos_y_horarios
+        .map((m: any) => `${m.nombre}${m.dosis ? ` (${m.dosis})` : ""}`)
+        .join(", ")
+    : "";
+
+  const lines: string[] = [];
+  lines.push(
+    `INFORME CONSOLIDADO DE 15 DÍAS (${report.windowStart} a ${report.windowEnd})`
+  );
+  lines.push(
+    `1. PERFIL: ${ficha?.nombre_paciente || "Paciente"} · Etapa: ${
+      stageMap[ficha?.etapa_actual] || ficha?.etapa_actual || "Diagnóstico"
+    }${caregiverName ? ` · Cuidador vinculado: ${caregiverName}` : ""}.${
+      ficha?.alergias ? ` Alergias: ${ficha.alergias}.` : ""
+    }`
+  );
+
+  const moodText =
+    report.topMoods.length > 0
+      ? report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")
+      : "Sin registros diarios en el periodo";
+  const waterText =
+    report.avgWater !== null
+      ? `${report.avgWater}/8 vasos/día (${report.waterGoalDays} días en meta)`
+      : "Sin registro de agua";
+  const medAdhText =
+    report.medAdherencePct !== null
+      ? ` · Adherencia medicación: ${report.medAdherencePct}%`
+      : "";
+
+  lines.push(
+    `2. RECONTEO DIARIO (15 DÍAS): Estado emocional: ${moodText} · Hidratación: ${waterText}${medAdhText}.`
+  );
+
+  if (ficha?.datos_nutricionales) {
+    lines.push(`3. ALIMENTACIÓN Y PAUTAS: ${ficha.datos_nutricionales}`);
+  }
+
+  if (meds) {
+    lines.push(`4. MEDICACIÓN ACTIVA: ${meds}.`);
+  }
+
+  if (report.resourcesUsed.length > 0 || report.circlesJoined.length > 0) {
+    const parts: string[] = [];
+    if (report.resourcesSummary.meditacion > 0)
+      parts.push(`Meditación/Audio (${report.resourcesSummary.meditacion})`);
+    if (report.resourcesSummary.lectura > 0)
+      parts.push(`Libros/Guías (${report.resourcesSummary.lectura})`);
+    if (report.resourcesSummary.alimentacion > 0)
+      parts.push(`Alimentación (${report.resourcesSummary.alimentacion})`);
+    if (report.resourcesSummary.movimiento > 0)
+      parts.push(`Movimiento/BAM (${report.resourcesSummary.movimiento})`);
+    if (report.circlesJoined.length > 0)
+      parts.push(`Círculos asistidos (${report.circlesJoined.length})`);
+    lines.push(
+      `5. PARTICIPACIÓN EN RECURSOS: ${parts.join(", ")} — ${report.resourcesUsed
+        .slice(0, 3)
+        .map((r) => r.title)
+        .join("; ")}.`
+    );
+  }
+
+  if (report.recentVisits.length > 0) {
+    lines.push(
+      `6. CITAS MÉDICAS TENIDAS: ${report.recentVisits
+        .slice(0, 3)
+        .map((v) => `${v.titulo} (${v.fecha})`)
+        .join("; ")}.`
+    );
+  }
+
+  if (report.documentInsights.some((d) => d.resumen)) {
+    const topDoc = report.documentInsights.find((d) => d.resumen)!;
+    lines.push(
+      `7. LECTURA DE DOCUMENTOS: ${topDoc.titulo} (${topDoc.fecha}) → ${topDoc.resumen}`
+    );
+  }
+
+  if (report.healerNotes.length > 0) {
+    const latest = report.healerNotes[0];
+    lines.push(
+      `8. ÚLTIMA EVOLUCIÓN DEL SANADOR [${latest.date}]: ${
+        latest.observed || latest.notes
+      }${latest.advised ? ` | Plan: ${latest.advised}` : ""}`
+    );
+  }
+
+  return lines.join("\n");
 }

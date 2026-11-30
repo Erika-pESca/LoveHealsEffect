@@ -42,6 +42,7 @@ import {
   Toast,
 } from "@/components/panel/ui";
 import { STAGES, todayKey, TYPE_META } from "@/components/paciente/PacienteDashboard";
+import { buildPono15DayReport } from "@/lib/pono-resumen-15d";
 
 import { CORAL } from "./types";
 import { InicioSection } from "./InicioSection";
@@ -706,101 +707,260 @@ function SanadorDashboardInner() {
 
       {/* ===================== HOJAS ===================== */}
 
-      {/* Ficha del paciente + PONO IA */}
-      <Sheet open={sheet === "patient" && !!activePatient} onClose={() => setSheet(null)}>
-        {activePatient && (
-          <div className="-mt-2 space-y-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-xl font-semibold tracking-[-0.025em] text-white">
-                {(activePatient.nombre_paciente || "P").charAt(0)}
-              </span>
-              <div>
-                <h3 className="text-xl font-semibold tracking-[-0.025em] text-espresso">{activePatient.nombre_paciente}</h3>
-                <p className="text-xs text-espresso/60">
-                  {(STAGES.find((s) => s.id === activePatient.etapa_actual) || STAGES[0])[isEs ? "es" : "en"]} ·{" "}
-                  {activePatient.caregiverName || t("sin cuidador", "no caregiver")}
-                </p>
-              </div>
-            </div>
+      {/* Ficha del paciente + Informe de 15 días */}
+      <Sheet
+        open={sheet === "patient" && !!activePatient}
+        onClose={() => setSheet(null)}
+        maxWidth="max-w-3xl"
+        title={t("Informe Consolidado de Paciente · Últimos 15 Días", "Consolidated Patient Report · Past 15 Days")}
+      >
+        {activePatient && (() => {
+          const pReport = buildPono15DayReport({
+            ficha: activePatient,
+            timeline: activePatient.bitacora_clinica || [],
+            healerSessions: activePatient.sessions || [],
+            resources: data?.allResources || [],
+            isEs,
+          });
+          const totalPractice = pReport.resourcesUsed.length + pReport.circlesJoined.length;
 
-            <div className="rounded-3xl border border-[#239BA2]/25 bg-gradient-to-br from-[#E7F2F1] to-white p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  PONO IA · {t("resumen pre-sesión", "pre-session summary")}
-                </span>
-                <button
-                  type="button"
-                  disabled={regenerating}
-                  onClick={async () => {
-                    setRegenerating(true);
-                    await runAction("regenerate_pono_summary", { ficha_paciente_id: activePatient.id }, t("Resumen actualizado", "Summary updated"));
-                    setRegenerating(false);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#239BA2] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-60"
-                >
-                  <RefreshCw className={`h-3 w-3 ${regenerating ? "animate-spin" : ""}`} />
-                  {t("Regenerar", "Regenerate")}
-                </button>
-              </div>
-              <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-espresso">{activePatient.resumen_ia_pono}</pre>
-            </div>
-
-            {(activePatient.medicamentos_y_horarios.length > 0 || activePatient.suplementos.length > 0) && (
-              <div>
-                <p className="mb-2 text-xs font-bold text-espresso/60">{t("Medicinas y suplementos", "Medications & supplements")}</p>
-                <div className="flex flex-wrap gap-2">
-                  {activePatient.medicamentos_y_horarios.map((m: any, i: number) => (
-                    <span key={`m${i}`} className="rounded-full bg-[#FAD4DC] px-3 py-1.5 text-xs font-bold text-espresso">💊 {m.nombre} · {m.horario}</span>
-                  ))}
-                  {activePatient.suplementos.map((s: any, i: number) => (
-                    <span key={`s${i}`} className="rounded-full bg-[#D7F3EA] px-3 py-1.5 text-xs font-bold text-espresso">🌿 {s.nombre}</span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {activePatient.documentos_oncologo.length > 0 && (
-              <div>
-                <p className="mb-2 text-xs font-bold text-espresso/60">{t("Documentos del oncólogo", "Oncologist documents")}</p>
-                <div className="space-y-2">
-                  {activePatient.documentos_oncologo.map((d: any, i: number) => (
-                    <div key={i} className="rounded-2xl bg-[#FAF7F2] px-4 py-2.5 text-xs">
-                      <p className="font-bold text-espresso">📄 {d.titulo}</p>
-                      {d.notas && <p className="text-espresso/65">{d.notas}</p>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div>
-              <p className="mb-2 text-xs font-bold text-espresso/60">{t("Historial de sesiones", "Session history")}</p>
-              <div className="space-y-2">
-                {(activePatient.sessions || []).length === 0 && <p className="text-xs text-espresso/55">{t("Primera sesión con ella.", "First session with her.")}</p>}
-                {(activePatient.sessions || []).map((s: any) => (
-                  <div key={s.id} className="rounded-2xl bg-[#FAF7F2] px-4 py-2.5 text-xs">
-                    <div className="flex justify-between font-bold text-espresso">
-                      <span className="truncate">{s.enlace_o_lugar}</span>
-                      <span className="text-[#239BA2]">{String(s.fecha_sesion).slice(0, 10)}</span>
-                    </div>
-                    {s.estado_observado_paciente && <p className="mt-1 text-espresso/70"><strong>{t("Estado", "State")}:</strong> {s.estado_observado_paciente}</p>}
-                    {s.recomendaciones_dadas && <p className="text-espresso/70"><strong>{t("Recomendó", "Advised")}:</strong> {s.recomendaciones_dadas}</p>}
+          return (
+            <div className="space-y-4 text-[#261C14]">
+              {/* Identificación */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#FAF7F2] ring-1 ring-[#261C14]/5 p-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 text-base font-bold text-[#261C14]/85">
+                    {(activePatient.nombre_paciente || "P").charAt(0)}
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-bold tracking-tight text-[#261C14]">
+                      {activePatient.nombre_paciente}
+                    </h3>
+                    <p className="text-xs text-[#261C14]/65">
+                      {(STAGES.find((s) => s.id === activePatient.etapa_actual) || STAGES[0])[isEs ? "es" : "en"]} ·{" "}
+                      {activePatient.caregiverName
+                        ? `${t("Cuidador:", "Caregiver:")} ${activePatient.caregiverName}`
+                        : t("Sin cuidador vinculado", "No caregiver linked")}
+                    </p>
                   </div>
-                ))}
+                </div>
+                <span className="rounded-full bg-white shadow-2xs px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/65">
+                  {pReport.windowStart} → {pReport.windowEnd}
+                </span>
               </div>
-            </div>
 
-            <PrimaryButton color={CORAL} onClick={() => openLog(activePatient.id)}>
-              <Mic className="h-4 w-4" />
-              {t("Registrar bitácora de esta paciente", "Log a session for this patient")}
-            </PrimaryButton>
-          </div>
-        )}
+              {activePatient.alergias && (
+                <div className="rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2 text-xs text-red-950">
+                  <strong className="font-bold uppercase tracking-wide text-red-800">
+                    {t("Alergias y precauciones:", "Allergies & cautions:")}
+                  </strong>{" "}
+                  {activePatient.alergias}
+                </div>
+              )}
+
+              {/* Indicadores de los últimos 15 días */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                    {t("Estado en 15 días", "15-day state")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-[#261C14]">
+                    {pReport.topMoods[0]
+                      ? `${pReport.topMoods[0].label} (${pReport.topMoods[0].count}d)`
+                      : t("Sin registro", "Not logged")}
+                  </p>
+                </div>
+                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                    {t("Agua / día", "Water / day")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-[#261C14]">
+                    {pReport.avgWater !== null
+                      ? `${pReport.avgWater} / 8 ${t("vasos", "glasses")}`
+                      : t("Sin registro", "Not logged")}
+                  </p>
+                </div>
+                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                    {t("Recursos practicados", "Resources practiced")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-[#261C14]">
+                    {totalPractice} {t("actividades", "activities")}
+                  </p>
+                </div>
+                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                    {t("Citas realizadas", "Completed visits")}
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-[#261C14]">
+                    {pReport.recentVisits.length} {t("registradas", "recorded")}
+                  </p>
+                </div>
+              </div>
+
+              {/* Resumen ejecutivo por script local */}
+              <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white ring-1 ring-[#239BA2]/20 p-4">
+                <div className="flex items-center justify-between gap-2 border-b border-stone-200 pb-2.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/75">
+                    {t("Síntesis Consolidada de 15 Días (Script PONO)", "15-Day Consolidated Synthesis (PONO Script)")}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={regenerating}
+                    onClick={async () => {
+                      setRegenerating(true);
+                      await runAction(
+                        "regenerate_pono_summary",
+                        { ficha_paciente_id: activePatient.id },
+                        t("Informe actualizado", "Report updated")
+                      );
+                      setRegenerating(false);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/75 hover:bg-stone-100 disabled:opacity-60"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${regenerating ? "animate-spin" : ""}`} />
+                    {t("Actualizar", "Refresh")}
+                  </button>
+                </div>
+                <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#261C14]/85">
+                  {activePatient.resumen_ia_pono}
+                </pre>
+              </div>
+
+              {/* Participación detallada en recursos */}
+              {totalPractice > 0 && (
+                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/65">
+                    {t("Participación en recursos durante los 15 días", "Resources practiced during past 15 days")}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {pReport.resourcesUsed.map((r, i) => (
+                      <span
+                        key={`pr-${i}`}
+                        className="rounded-full bg-[#EAF6F4] text-[#166064] px-2.5 py-1 text-xs font-medium text-[#261C14]/85"
+                      >
+                        {r.kind}: {r.title}
+                      </span>
+                    ))}
+                    {pReport.circlesJoined.map((c, i) => (
+                      <span
+                        key={`pc-${i}`}
+                        className="rounded-full bg-[#EAF6F4] text-[#166064] px-2.5 py-1 text-xs font-medium text-[#261C14]/85"
+                      >
+                        {t("Círculo:", "Circle:")} {c.title} ({c.date})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Medicación y Documentos */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/65">
+                    {t("Medicación y suplementos activos", "Active medications & supplements")}
+                  </p>
+                  {activePatient.medicamentos_y_horarios.length === 0 &&
+                  activePatient.suplementos.length === 0 ? (
+                    <p className="mt-2 text-xs text-[#261C14]/50">
+                      {t("Sin registros actuales.", "None recorded.")}
+                    </p>
+                  ) : (
+                    <ul className="mt-2 space-y-1 text-xs text-[#261C14]/75">
+                      {activePatient.medicamentos_y_horarios.map((m: any, i: number) => (
+                        <li key={`m${i}`}>
+                          <strong className="text-[#261C14]">{m.nombre}</strong>
+                          {m.dosis ? ` · ${m.dosis}` : ""}
+                          {m.horario ? ` (${m.horario})` : ""}
+                        </li>
+                      ))}
+                      {activePatient.suplementos.map((s: any, i: number) => (
+                        <li key={`s${i}`} className="text-[#261C14]/65">
+                          {s.nombre} ({t("Suplemento", "Supplement")})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/65">
+                    {t("Estudios y documentos cargados", "Uploaded studies & documents")}
+                  </p>
+                  {activePatient.documentos_oncologo.length === 0 ? (
+                    <p className="mt-2 text-xs text-[#261C14]/50">
+                      {t("Sin documentos adjuntos.", "No attached documents.")}
+                    </p>
+                  ) : (
+                    <div className="mt-2 space-y-2">
+                      {activePatient.documentos_oncologo.slice(0, 3).map((d: any, i: number) => (
+                        <div key={i} className="rounded-[14px] bg-[#FAF7F2] px-3 py-2 text-xs">
+                          <p className="font-semibold text-[#261C14]">{d.titulo}</p>
+                          {(d.resumenExtraido || d.notas) && (
+                            <p className="mt-0.5 line-clamp-2 text-[11px] text-[#261C14]/65">
+                              {d.resumenExtraido || d.notas}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Historial de informes de avance del sanador */}
+              <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/65">
+                  {t("Historial de Informes de Avance (Sanadores)", "Healer Progress Reports History")}
+                </p>
+                <div className="mt-2.5 space-y-2">
+                  {(activePatient.sessions || []).length === 0 && (
+                    <p className="text-xs text-[#261C14]/50">
+                      {t("Sin evoluciones registradas aún.", "No progress reports recorded yet.")}
+                    </p>
+                  )}
+                  {(activePatient.sessions || []).slice(0, 4).map((s: any) => (
+                    <div key={s.id} className="rounded-lg border bg-[#FAF7F2] ring-1 ring-[#261C14]/5 px-3.5 py-2.5 text-xs">
+                      <div className="flex justify-between gap-2 font-semibold text-[#261C14]">
+                        <span className="truncate">
+                          {String(s.enlace_o_lugar || "").replace(/^\[CIRCLE:\d+\]\s*/, "").split(" | ")[0]}
+                        </span>
+                        <span className="shrink-0 text-[#261C14]/50">{String(s.fecha_sesion).slice(0, 10)}</span>
+                      </div>
+                      {s.estado_observado_paciente && (
+                        <p className="mt-1 text-[#261C14]/75">
+                          <strong>{t("Estado observado", "Observed state")}:</strong> {s.estado_observado_paciente}
+                        </p>
+                      )}
+                      {s.recomendaciones_dadas && (
+                        <p className="mt-0.5 text-[#261C14]/65">
+                          <strong>{t("Plan / Recomendación", "Plan / Advice")}:</strong> {s.recomendaciones_dadas}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openLog(activePatient.id)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F48EA6] via-[#DC5678] to-[#B03052] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(216,86,120,0.3)] transition hover:brightness-105"
+              >
+                <Mic className="h-4 w-4" />
+                {t("Registrar Informe de Avance de la Paciente", "Record Patient Progress Report")}
+              </button>
+            </div>
+          );
+        })()}
       </Sheet>
 
-      {/* Bitácora post-sesión */}
-      <Sheet open={sheet === "log"} onClose={() => setSheet(null)} title={t("Bitácora post-sesión", "Post-session log")}>
+      {/* Informe de Avance / Evolución del Sanador */}
+      <Sheet
+        open={sheet === "log"}
+        onClose={() => setSheet(null)}
+        title={t("Informe de Avance y Evolución de Paciente", "Patient Progress & Evolution Report")}
+      >
         <form
           className="space-y-4"
           onSubmit={async (e) => {
@@ -817,11 +977,20 @@ function SanadorDashboardInner() {
                 transcripcion_o_notas: fv("transcripcion"),
                 archivo_adjunto_url: fv("archivo"),
               },
-              t("Bitácora guardada y PONO IA actualizada", "Log saved and PONO AI updated")
+              t(
+                "Evolución guardada e integrada al informe de 15 días de la paciente",
+                "Progress saved and integrated into the patient's 15-day report"
+              )
             );
             if (ok) setSheet(null);
           }}
         >
+          <p className="rounded-[14px] bg-[#FAF7F2] px-3.5 py-2.5 text-xs leading-relaxed text-[#261C14]/65">
+            {t(
+              "Este resumen alimenta directamente el expediente «Mi Camino» de la paciente y sus informes consolidados de 15 días.",
+              "This summary directly feeds the patient's «My Journey» chart and her 15-day consolidated reports."
+            )}
+          </p>
           <Field label={t("Paciente", "Patient")}>
             <select className={inputCls} value={fv("ficha")} onChange={(e) => setForm((p) => ({ ...p, ficha: e.target.value, sesion: "" }))}>
               {fichas.map((f) => (
@@ -829,9 +998,9 @@ function SanadorDashboardInner() {
               ))}
             </select>
           </Field>
-          <Field label={t("Cita programada (opcional)", "Booked session (optional)")}>
+          <Field label={t("Sesión vinculada (opcional)", "Linked session (optional)")}>
             <select className={inputCls} value={fv("sesion")} onChange={fs("sesion")}>
-              <option value="">{t("— Sesión directa nueva —", "— New direct session —")}</option>
+              <option value="">{t("— Informe de seguimiento directo —", "— Direct follow-up report —")}</option>
               {sessions
                 .filter((s) => String(s.ficha_paciente_id) === fv("ficha"))
                 .map((s) => (
@@ -840,46 +1009,49 @@ function SanadorDashboardInner() {
             </select>
           </Field>
           <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
-            {([["online", "Online"], ["presencial", t("En persona", "In person")]] as const).map(([id, label]) => (
+            {([["online", "Online"], ["presencial", t("Presencial", "In person")]] as const).map(([id, label]) => (
               <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, modalidad: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("modalidad", "online") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
                 {label}
               </button>
             ))}
           </div>
-          <Field label={t("¿Cómo la viste hoy?", "How did she seem today?")}>
-            <input required className={inputCls} value={fv("estado")} onChange={fs("estado")} placeholder={t("Más tranquila, leve fatiga…", "Calmer, mild fatigue…")} />
+          <Field label={t("Estado actual y avance observado", "Current state & observed progress")}>
+            <input required className={inputCls} value={fv("estado")} onChange={fs("estado")} placeholder={t("Ej. Mayor regulación del sueño, menor ansiedad pre-consulta…", "E.g. Improved sleep regulation, lower pre-visit anxiety…")} />
           </Field>
-          <Field label={t("Patrones o bloqueos", "Patterns or blocks")}>
-            <input className={inputCls} value={fv("patrones")} onChange={fs("patrones")} />
+          <Field label={t("Aspectos o patrones relevantes", "Relevant aspects or patterns")}>
+            <input className={inputCls} value={fv("patrones")} onChange={fs("patrones")} placeholder={t("Ej. Tensión cervical vespertina, baja hidratación matutina", "E.g. Evening neck tension, low morning hydration")} />
           </Field>
-          <Field label={t("Recomendaciones que dejaste", "Recommendations given")}>
-            <input required className={inputCls} value={fv("recomendaciones")} onChange={fs("recomendaciones")} />
+          <Field label={t("Plan y recomendaciones para los próximos 15 días", "Plan & recommendations for next 15 days")}>
+            <input required className={inputCls} value={fv("recomendaciones")} onChange={fs("recomendaciones")} placeholder={t("Ej. Respiración 4-7-8 nocturna y mantener 6 vasos de agua/día", "E.g. Nightly 4-7-8 breathwork and 6 glasses of water/day")} />
           </Field>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-bold text-espresso/80">{t("Transcripción o notas (alimenta a PONO IA)", "Transcript or notes (feeds PONO AI)")}</span>
+              <span className="text-xs font-bold text-[#261C14]/75">{t("Resumen ampliado o notas de la sesión", "Detailed session summary or notes")}</span>
+              <button
+                type="button"
+                onClick={toggleVoice}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition ${recording ? "border-red-600 bg-red-600 text-white" : "border-stone-300 bg-white text-[#261C14]/75 hover:bg-stone-50"}`}
+              >
+                {recording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                {recording ? t("Detener dictado", "Stop dictation") : t("Dictar por voz", "Voice dictate")}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={toggleVoice}
-              className={`mb-2 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold transition ${recording ? "animate-pulse bg-[#C94A6A] text-white" : "border border-[#D85678]/40 bg-[#FCECEE] text-[#C94A6A]"}`}
-            >
-              {recording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              {recording ? t("Escuchando… toca para detener", "Listening… tap to stop") : t("Dictar con la voz", "Dictate with voice")}
-            </button>
-            <textarea rows={3} className={inputCls} value={fv("transcripcion")} onChange={fs("transcripcion")} placeholder={t("Dicta o pega aquí la transcripción…", "Dictate or paste the transcript here…")} />
+            <textarea rows={3} className={inputCls} value={fv("transcripcion")} onChange={fs("transcripcion")} placeholder={t("Observaciones complementarias para el expediente…", "Additional notes for the patient chart…")} />
           </div>
 
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#D85678]/40 bg-[#FCECEE]/50 px-4 py-4 text-sm font-bold text-[#C94A6A]">
-            <Upload className="h-5 w-5" />
-            <span className="truncate">{fv("archivo") || t("Subir Word, PDF o audio", "Upload Word, PDF or audio")}</span>
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#D85678]/35 bg-[#FCECEE]/50 px-4 py-3.5 text-xs font-semibold text-[#261C14]/75 hover:bg-stone-100">
+            <Upload className="h-4 w-4 text-[#261C14]/50" />
+            <span className="truncate">{fv("archivo") || t("Adjuntar documento o guía complementaria (PDF, Word o audio)", "Attach supporting PDF, Word or audio")}</span>
             <input type="file" accept=".pdf,.doc,.docx,.mp3,.wav,.m4a" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) setForm((p) => ({ ...p, archivo: file.name })); }} />
           </label>
-          <PrimaryButton type="submit" color={CORAL}>
+          <button
+            type="submit"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F48EA6] via-[#DC5678] to-[#B03052] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(216,86,120,0.3)] transition hover:brightness-105"
+          >
             <Check className="h-4 w-4" />
-            {t("Guardar y actualizar PONO IA", "Save & update PONO AI")}
-          </PrimaryButton>
+            {t("Guardar informe de avance", "Save progress report")}
+          </button>
         </form>
       </Sheet>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Download,
@@ -14,7 +14,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { Card } from "@/components/panel/ui";
 
 export interface DocumentItem {
   id?: number | string;
@@ -26,6 +25,9 @@ export interface DocumentItem {
   archivoRuta?: string;
   mimeType?: string;
   sizeBytes?: number;
+  resumenExtraido?: string;
+  hallazgosClave?: string[];
+  storageProvider?: string;
 }
 
 interface DocumentCardsListProps {
@@ -43,14 +45,31 @@ function formatSize(bytes?: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+function getAccessibleDocUrl(doc: DocumentItem, download = false): string {
+  const raw = doc.archivoRuta || "";
+  if (!raw) return "";
+  if (raw.startsWith("https://res.cloudinary.com/")) {
+    const name = doc.archivoNombre || doc.titulo || "documento";
+    return `/api/documentos/cloud?url=${encodeURIComponent(raw)}&name=${encodeURIComponent(name)}${
+      download ? "&download=1" : ""
+    }`;
+  }
+  if (download && raw.startsWith("/api/documentos/")) {
+    return `${raw}?download=1`;
+  }
+  return raw;
+}
+
 function isImageDoc(doc: DocumentItem): boolean {
   if (doc.mimeType?.startsWith("image/")) return true;
-  return /\.(jpg|jpeg|png|webp|gif)$/i.test(doc.archivoNombre || "");
+  return /\.(jpg|jpeg|png|webp|gif)$/i.test(
+    `${doc.archivoNombre || ""} ${doc.archivoRuta || ""}`
+  );
 }
 
 function isPdfDoc(doc: DocumentItem): boolean {
   if (doc.mimeType === "application/pdf") return true;
-  return /\.pdf$/i.test(doc.archivoNombre || "");
+  return /\.pdf$/i.test(`${doc.archivoNombre || ""} ${doc.archivoRuta || ""}`);
 }
 
 function isDocxDoc(doc: DocumentItem): boolean {
@@ -60,16 +79,81 @@ function isDocxDoc(doc: DocumentItem): boolean {
   ) {
     return true;
   }
-  return /\.docx$/i.test(doc.archivoNombre || "");
+  return /\.docx$/i.test(`${doc.archivoNombre || ""} ${doc.archivoRuta || ""}`);
 }
 
 function matchesDocCategory(doc: DocumentItem, filter: string): boolean {
   if (filter === "todos") return true;
   const tipo = (doc.tipo || "").toLowerCase();
-  if (filter === "receta") return tipo.includes("receta") || tipo.includes("nota") || tipo.includes("indicac");
+  if (filter === "receta")
+    return tipo.includes("receta") || tipo.includes("nota") || tipo.includes("indicac");
   if (filter === "lab") return tipo.includes("lab");
   if (filter === "imagen") return tipo.includes("imagen") || tipo.includes("patolog");
   return true;
+}
+
+async function extractDocxParagraphsInBrowser(buf: ArrayBuffer): Promise<string[]> {
+  const bytes = new Uint8Array(buf);
+  const view = new DataView(buf);
+  const minEocd = Math.max(0, bytes.length - 65557);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= minEocd; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("Invalid docx zip");
+
+  const cdSize = view.getUint32(eocd + 12, true);
+  const cdOffset = view.getUint32(eocd + 16, true);
+  const cdEnd = Math.min(bytes.length, cdOffset + cdSize);
+  const decoder = new TextDecoder("utf-8");
+
+  let pos = cdOffset;
+  while (pos + 46 <= cdEnd) {
+    if (view.getUint32(pos, true) !== 0x02014b50) break;
+    const method = view.getUint16(pos + 10, true);
+    const compSize = view.getUint32(pos + 20, true);
+    const nameLen = view.getUint16(pos + 28, true);
+    const extraLen = view.getUint16(pos + 30, true);
+    const commentLen = view.getUint16(pos + 32, true);
+    const localOffset = view.getUint32(pos + 42, true);
+    const entryName = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+
+    if (entryName === "word/document.xml") {
+      const lfNameLen = view.getUint16(localOffset + 26, true);
+      const lfExtraLen = view.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lfNameLen + lfExtraLen;
+      const slice = bytes.subarray(dataStart, dataStart + compSize);
+
+      let xmlText = "";
+      if (method === 0) {
+        xmlText = decoder.decode(slice);
+      } else if (method === 8 && typeof DecompressionStream !== "undefined") {
+        const ds = new DecompressionStream("deflate-raw");
+        const stream = new Blob([slice]).stream().pipeThrough(ds);
+        const decompressed = await new Response(stream).arrayBuffer();
+        xmlText = decoder.decode(decompressed);
+      } else {
+        throw new Error("Unsupported compression");
+      }
+
+      const xmlDoc = new DOMParser().parseFromString(xmlText, "application/xml");
+      const pNodes = Array.from(xmlDoc.getElementsByTagName("w:p"));
+      const lines: string[] = [];
+      for (const p of pNodes) {
+        const tNodes = Array.from(p.getElementsByTagName("w:t"));
+        const text = tNodes.map((n) => n.textContent || "").join("").trim();
+        if (text) lines.push(text);
+      }
+      return lines;
+    }
+
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+
+  throw new Error("word/document.xml not found");
 }
 
 function OriginalDocxViewer({
@@ -83,7 +167,7 @@ function OriginalDocxViewer({
   heightClass: string;
   t: (es: string, en: string) => string;
 }) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [paragraphs, setParagraphs] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [fallbackHtml, setFallbackHtml] = useState(false);
 
@@ -91,27 +175,17 @@ function OriginalDocxViewer({
     let cancelled = false;
     setLoading(true);
     setFallbackHtml(false);
+    setParagraphs([]);
 
     async function loadDocx() {
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error("fetch failed");
         const buf = await res.arrayBuffer();
-        if (cancelled || !containerRef.current) return;
-
-        containerRef.current.innerHTML = "";
-        const { renderAsync } = await import("docx-preview");
-        await renderAsync(buf, containerRef.current, undefined, {
-          className: "lhe-docx-render",
-          inWrapper: true,
-          ignoreWidth: false,
-          ignoreHeight: false,
-          ignoreFonts: false,
-          breakPages: true,
-          useBase64URL: true,
-          renderHeaders: true,
-          renderFooters: true,
-        });
+        const lines = await extractDocxParagraphsInBrowser(buf);
+        if (!cancelled) {
+          setParagraphs(lines);
+        }
       } catch {
         if (!cancelled) setFallbackHtml(true);
       } finally {
@@ -126,30 +200,38 @@ function OriginalDocxViewer({
   }, [url]);
 
   if (fallbackHtml) {
+    const iframeSrc = url.startsWith("http")
+      ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`
+      : `${url}?preview=html`;
     return (
       <iframe
-        src={`${url}?preview=html`}
+        src={iframeSrc}
         title={title}
-        sandbox=""
-        className={`w-full rounded-2xl border border-espresso/10 bg-white ${heightClass}`}
+        className={`w-full rounded-lg border border-stone-200 bg-white ${heightClass}`}
       />
     );
   }
 
   return (
     <div
-      className={`relative w-full overflow-auto rounded-2xl border border-espresso/10 bg-[#E9E7E2] ${heightClass}`}
+      className={`relative w-full overflow-auto rounded-lg border border-stone-200 bg-stone-100 p-4 ${heightClass}`}
     >
-      {loading && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#E9E7E2]/90 text-xs font-semibold text-espresso/70">
-          <Loader2 className="h-6 w-6 animate-spin text-[#239BA2]" />
-          <span>{t("Cargando documento original...", "Loading original document...")}</span>
+      {loading ? (
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-xs font-medium text-stone-600">
+          <Loader2 className="h-5 w-5 animate-spin text-stone-700" />
+          <span>{t("Cargando documento...", "Loading document...")}</span>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-2xl rounded-lg border border-stone-200 bg-white p-6 text-xs leading-relaxed text-stone-800 shadow-2xs space-y-2.5">
+          {paragraphs.length === 0 ? (
+            <p className="text-stone-500">
+              {t("Documento sin texto extraíble.", "Document has no extractable text.")}
+            </p>
+          ) : (
+            paragraphs.map((line, idx) => <p key={idx}>{line}</p>)
+          )}
         </div>
       )}
-      <div
-        ref={containerRef}
-        className="min-h-full w-full p-2 [&_.lhe-docx-render-wrapper]:!bg-transparent [&_.lhe-docx-render-wrapper]:!p-3 [&_.lhe-docx-render]:!shadow-[0_6px_24px_rgba(38,35,34,0.14)]"
-      />
     </div>
   );
 }
@@ -171,53 +253,62 @@ function DocumentPreviewBody({
     setZoomed(false);
   }, [doc.archivoRuta]);
 
-  const heightClass = fullMode ? "h-[78vh]" : tall ? "h-[540px]" : "h-[65vh]";
+  const heightClass = fullMode ? "h-[78vh]" : tall ? "h-[500px]" : "h-[62vh]";
+  const accessibleUrl = getAccessibleDocUrl(doc, false);
 
   if (!doc.archivoRuta) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#6BB1AD]/35 bg-[#FAF7F2] p-6 text-center">
-        <FileText className="mx-auto h-10 w-10 text-[#6BB1AD]" />
-        <p className="mt-2.5 text-sm font-bold text-espresso">{doc.titulo}</p>
-        <p className="mt-1 text-xs text-espresso/60">
+      <div className="rounded-lg border border-dashed border-stone-300 bg-stone-50 p-6 text-center">
+        <FileText className="mx-auto h-8 w-8 text-stone-400" />
+        <p className="mt-2 text-sm font-semibold text-stone-800">{doc.titulo}</p>
+        <p className="mt-1 text-xs text-stone-500">
           {t(
-            "Registro de muestra sin archivo adjunto. Sube un PDF, Word o foto real para previsualizarlo aquí.",
-            "Sample entry without an attached file. Upload a real PDF, Word, or photo to preview it here."
+            "Registro sin archivo digital adjunto.",
+            "Record without an attached digital file."
           )}
         </p>
-        {doc.notas && (
-          <div className="mt-4 rounded-xl bg-white p-3.5 text-left text-xs leading-relaxed text-espresso/80 shadow-xs">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#239BA2]">
-              {t("Notas clínicas", "Clinical notes")}
-            </span>
-            {doc.notas}
-          </div>
-        )}
       </div>
     );
   }
 
   if (isImageDoc(doc)) {
     return (
-      <div className={`relative overflow-auto rounded-2xl bg-[#262322]/95 p-4 ${fullMode ? "h-[78vh]" : ""}`}>
+      <div
+        className={`relative overflow-auto rounded-lg border border-stone-200 bg-stone-900 p-4 ${
+          fullMode ? "h-[78vh]" : ""
+        }`}
+      >
         {fullMode && (
           <button
             type="button"
             onClick={() => setZoomed((z) => !z)}
-            className="sticky left-2 top-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-espresso shadow-md transition hover:bg-white"
+            className="sticky left-2 top-2 z-10 inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 shadow-sm"
           >
-            {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
-            <span>{zoomed ? t("Ajustar a pantalla", "Fit to screen") : t("Tamaño original", "Original size")}</span>
+            {zoomed ? (
+              <ZoomOut className="h-3.5 w-3.5" />
+            ) : (
+              <ZoomIn className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {zoomed
+                ? t("Ajustar a pantalla", "Fit to screen")
+                : t("Tamaño original", "Original size")}
+            </span>
           </button>
         )}
         <div className="flex min-h-full items-center justify-center">
           <img
-            src={doc.archivoRuta}
+            src={accessibleUrl}
             alt={doc.titulo}
             className={
               zoomed
-                ? "max-w-none rounded-lg shadow-lg"
-                : `w-auto rounded-xl object-contain shadow-lg ${
-                    fullMode ? "max-h-[72vh]" : tall ? "max-h-[520px]" : "max-h-[65vh]"
+                ? "max-w-none rounded"
+                : `w-auto rounded object-contain ${
+                    fullMode
+                      ? "max-h-[72vh]"
+                      : tall
+                        ? "max-h-[470px]"
+                        : "max-h-[60vh]"
                   }`
             }
           />
@@ -229,47 +320,37 @@ function DocumentPreviewBody({
   if (isPdfDoc(doc)) {
     return (
       <iframe
-        src={`${doc.archivoRuta}#view=FitH`}
+        src={`${accessibleUrl}#view=FitH`}
         title={doc.titulo}
-        className={`w-full rounded-2xl border border-espresso/10 bg-[#E9E7E2] ${heightClass}`}
+        className={`w-full rounded-lg border border-stone-200 bg-stone-100 ${heightClass}`}
       />
     );
   }
 
   if (isDocxDoc(doc)) {
-    if (fullMode) {
-      return (
-        <OriginalDocxViewer
-          url={doc.archivoRuta}
-          title={doc.titulo}
-          heightClass={heightClass}
-          t={t}
-        />
-      );
-    }
     return (
-      <iframe
-        src={`${doc.archivoRuta}?preview=html`}
+      <OriginalDocxViewer
+        url={accessibleUrl}
         title={doc.titulo}
-        sandbox=""
-        className={`w-full rounded-2xl border border-espresso/10 bg-white ${heightClass}`}
+        heightClass={heightClass}
+        t={t}
       />
     );
   }
 
   return (
-    <div className="rounded-2xl bg-[#FAF7F2] p-8 text-center">
-      <FileText className="mx-auto h-11 w-11 text-[#E6748E]" />
-      <p className="mt-3 text-sm font-bold text-espresso">
+    <div className="rounded-lg border border-stone-200 bg-stone-50 p-8 text-center">
+      <FileText className="mx-auto h-9 w-9 text-stone-400" />
+      <p className="mt-2.5 text-sm font-semibold text-stone-800">
         {t(
           "Vista previa no disponible para este formato.",
-          "Preview not available for this file format."
+          "Preview not available for this format."
         )}
       </p>
-      <p className="mt-1 text-xs text-espresso/60">
+      <p className="mt-1 text-xs text-stone-500">
         {t(
-          "Puedes descargarlo directamente para abrirlo en tu dispositivo.",
-          "You can download it directly to open it on your device."
+          "Utiliza el botón Descargar para abrir el archivo original.",
+          "Use the Download button to open the original file."
         )}
       </p>
     </div>
@@ -284,7 +365,9 @@ export function DocumentCardsList({
 }: DocumentCardsListProps) {
   const [typeFilter, setTypeFilter] = useState("todos");
   const [selectedKey, setSelectedKey] = useState<string | number | null>(null);
-  const [mobilePreviewDoc, setMobilePreviewDoc] = useState<DocumentItem | null>(null);
+  const [mobilePreviewDoc, setMobilePreviewDoc] = useState<DocumentItem | null>(
+    null
+  );
   const [downloadingUrl, setDownloadingUrl] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
     index: number;
@@ -294,20 +377,21 @@ export function DocumentCardsList({
   const handleDownload = async (doc: DocumentItem) => {
     if (!doc.archivoRuta || downloadingUrl === doc.archivoRuta) return;
     setDownloadingUrl(doc.archivoRuta);
+    const targetUrl = getAccessibleDocUrl(doc, true);
     try {
-      const res = await fetch(`${doc.archivoRuta}?download=1`);
+      const res = await fetch(targetUrl);
       if (!res.ok) throw new Error("download failed");
       const blob = await res.blob();
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = objectUrl;
-      a.download = doc.archivoNombre || "documento";
+      a.download = doc.archivoNombre || "documento-clinico";
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(objectUrl);
     } catch {
-      window.location.href = `${doc.archivoRuta}?download=1`;
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
     } finally {
       setDownloadingUrl(null);
     }
@@ -323,12 +407,18 @@ export function DocumentCardsList({
   }, [pendingDelete]);
 
   const indexedDocs = useMemo(
-    () => documents.map((doc, originalIndex) => ({ doc, originalIndex, key: doc.id ?? originalIndex })),
+    () =>
+      documents.map((doc, originalIndex) => ({
+        doc,
+        originalIndex,
+        key: doc.id ?? originalIndex,
+      })),
     [documents]
   );
 
   const filteredDocs = useMemo(
-    () => indexedDocs.filter(({ doc }) => matchesDocCategory(doc, typeFilter)),
+    () =>
+      indexedDocs.filter(({ doc }) => matchesDocCategory(doc, typeFilter)),
     [indexedDocs, typeFilter]
   );
 
@@ -344,35 +434,37 @@ export function DocumentCardsList({
   }, [filteredDocs, selectedKey]);
 
   const activeEntry =
-    filteredDocs.find((item) => item.key === selectedKey) ?? filteredDocs[0] ?? null;
+    filteredDocs.find((item) => item.key === selectedKey) ??
+    filteredDocs[0] ??
+    null;
 
   if (documents.length === 0) {
     return (
-      <Card className="border border-dashed border-[#6BB1AD]/35 bg-white/80 py-10 text-center">
-        <FolderOpen className="mx-auto h-10 w-10 text-[#6BB1AD]" />
-        <p className="mt-3 text-sm font-medium text-espresso/70">{emptyText}</p>
-      </Card>
+      <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 py-8 text-center">
+        <FolderOpen className="mx-auto h-8 w-8 text-stone-400" />
+        <p className="mt-2 text-xs font-medium text-stone-600">{emptyText}</p>
+      </div>
     );
   }
 
   return (
-    <>
-      {/* Filtros rápidos por tipo de documento */}
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-4">
+      {/* Filtros formales por categoría */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-stone-200 pb-3">
         {[
           ["todos", t("Todos", "All")],
-          ["receta", t("Recetas / Notas", "Prescriptions")],
-          ["lab", t("Laboratorios", "Labs")],
-          ["imagen", t("Imágenes", "Imaging")],
+          ["receta", t("Recetas e indicaciones", "Prescriptions & notes")],
+          ["lab", t("Laboratorios", "Lab results")],
+          ["imagen", t("Imagen y patología", "Imaging & pathology")],
         ].map(([id, label]) => (
           <button
             key={id}
             type="button"
             onClick={() => setTypeFilter(id)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               typeFilter === id
-                ? "bg-[#239BA2] text-white shadow-sm"
-                : "bg-white text-espresso/70 border border-espresso/10 hover:border-[#6BB1AD]/50"
+                ? "bg-stone-800 text-white"
+                : "bg-stone-100 text-stone-600 hover:bg-stone-200"
             }`}
           >
             {label}
@@ -380,19 +472,23 @@ export function DocumentCardsList({
         ))}
       </div>
 
-      {/* Layout Maestro-Detalle en escritorio: Lista izquierda + Previsualización derecha */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-3 lg:col-span-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+        {/* Lista izquierda */}
+        <div className="space-y-2.5 lg:col-span-5">
           {filteredDocs.length === 0 && (
-            <Card className="text-center text-sm text-espresso/60">
-              {t("No hay documentos en esta categoría.", "No documents in this category.")}
-            </Card>
+            <div className="rounded-lg border border-stone-200 bg-stone-50 p-4 text-center text-xs text-stone-500">
+              {t(
+                "No hay documentos en esta categoría.",
+                "No documents in this category."
+              )}
+            </div>
           )}
 
           {filteredDocs.map(({ doc: d, originalIndex, key }) => {
             const sizeLabel = formatSize(d.sizeBytes);
             const hasRealFile = Boolean(d.archivoRuta);
             const isSelected = activeEntry?.key === key;
+            const summaryText = d.resumenExtraido || d.notas || "";
 
             return (
               <div
@@ -406,121 +502,110 @@ export function DocumentCardsList({
                     setSelectedKey(key);
                   }
                 }}
-                className={`group cursor-pointer rounded-3xl border bg-white p-4 transition-all ${
+                className={`cursor-pointer rounded-xl border p-3.5 transition-colors ${
                   isSelected
-                    ? "border-[#239BA2] bg-[#F4F8F8] shadow-[0_10px_28px_rgba(35,155,162,0.14)]"
-                    : "border-white/90 shadow-sm hover:border-[#6BB1AD]/45 hover:shadow-md"
+                    ? "border-teal-700 bg-teal-50/40"
+                    : "border-stone-200 bg-white hover:border-stone-300"
                 }`}
               >
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition ${
-                      isSelected
-                        ? "bg-[#239BA2] text-white"
-                        : "bg-[#FDF3EF] text-[#E6748E]"
-                    }`}
-                  >
-                    <FileText className="h-5 w-5" />
-                  </span>
-
+                <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="truncate text-sm font-bold text-espresso">{d.titulo}</p>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPendingDelete({ index: originalIndex, doc: d });
-                        }}
-                        className="shrink-0 text-espresso/30 transition hover:text-[#C94A6A]"
-                        aria-label={t("Eliminar", "Delete")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <p className="mt-0.5 text-xs text-espresso/55">
-                      {d.tipo} · {d.fecha}
-                    </p>
-
-                    {d.notas && (
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-espresso/75">
-                        {d.notas}
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 shrink-0 text-stone-500" />
+                      <p className="truncate text-sm font-semibold text-stone-900">
+                        {d.titulo}
                       </p>
-                    )}
-
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      {d.archivoNombre && (
-                        <span className="max-w-[180px] truncate rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-espresso/70">
-                          📎 {d.archivoNombre}
-                          {sizeLabel ? ` (${sizeLabel})` : ""}
-                        </span>
-                      )}
-
-                      {hasRealFile ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedKey(key);
-                              setMobilePreviewDoc(d);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-full bg-[#E5F2F1] px-3 py-1 text-[11px] font-bold text-[#239BA2] transition hover:bg-[#d2eae8] lg:hidden"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>{t("Ver", "View")}</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={downloadingUrl === d.archivoRuta}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleDownload(d);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-full bg-[#FCECEE] px-3 py-1 text-[11px] font-bold text-[#C94A6A] transition hover:bg-[#f8dce0] disabled:opacity-70 lg:hidden"
-                          >
-                            {downloadingUrl === d.archivoRuta ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Download className="h-3.5 w-3.5" />
-                            )}
-                            <span>
-                              {downloadingUrl === d.archivoRuta
-                                ? t("Descargando...", "Downloading...")
-                                : t("Descargar", "Download")}
-                            </span>
-                          </button>
-                        </>
-                      ) : (
-                        <span className="rounded-full bg-espresso/5 px-2.5 py-1 text-[10px] font-semibold text-espresso/45">
-                          {t("Registro de muestra", "Sample entry")}
-                        </span>
-                      )}
                     </div>
+                    <p className="mt-0.5 text-[11px] text-stone-500">
+                      {d.fecha} · {d.tipo}
+                      {sizeLabel ? ` · ${sizeLabel}` : ""}
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPendingDelete({ index: originalIndex, doc: d });
+                    }}
+                    className="shrink-0 text-stone-400 hover:text-rose-700"
+                    aria-label={t("Eliminar", "Delete")}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
+
+                {summaryText && (
+                  <div className="mt-2 rounded-md border border-stone-200/80 bg-stone-50 px-2.5 py-2 text-[11px] leading-relaxed text-stone-700">
+                    <span className="font-semibold text-stone-800">
+                      {d.resumenExtraido
+                        ? t("Lectura automática: ", "Auto-extracted: ")
+                        : t("Nota: ", "Note: ")}
+                    </span>
+                    <span className="line-clamp-2">{summaryText}</span>
+                  </div>
+                )}
+
+                {Array.isArray(d.hallazgosClave) && d.hallazgosClave.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {d.hallazgosClave.slice(0, 4).map((kw, idx) => (
+                      <span
+                        key={idx}
+                        className="rounded border border-stone-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-stone-600"
+                      >
+                        {kw}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {hasRealFile && (
+                  <div className="mt-2.5 flex items-center gap-2 lg:hidden">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedKey(key);
+                        setMobilePreviewDoc(d);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>{t("Ver", "View")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={downloadingUrl === d.archivoRuta}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleDownload(d);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md bg-stone-800 px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-60"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{t("Descargar", "Download")}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
 
-        {/* Panel derecho de Previsualización en vivo (Desktop) */}
-        <div className="hidden lg:sticky lg:top-6 lg:block lg:col-span-7">
+        {/* Panel derecho de vista previa en escritorio */}
+        <div className="hidden lg:block lg:col-span-7">
           {activeEntry ? (
-            <div className="rounded-[28px] border border-white/90 bg-white p-5 shadow-[0_14px_36px_rgba(35,155,162,0.1)]">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-espresso/10 pb-3.5">
+            <div className="rounded-xl border border-stone-200 bg-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 pb-3">
                 <div className="min-w-0 flex-1">
-                  <span className="inline-block rounded-full bg-[#E5F2F1] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#239BA2]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-teal-800">
                     {activeEntry.doc.tipo}
-                  </span>
-                  <h3 className="mt-1.5 truncate text-xl font-semibold tracking-[-0.025em] text-espresso">
+                  </p>
+                  <h4 className="mt-0.5 truncate text-base font-bold text-stone-900">
                     {activeEntry.doc.titulo}
-                  </h3>
-                  <p className="mt-0.5 truncate text-xs text-espresso/60">
-                    {activeEntry.doc.archivoNombre || t("Sin archivo adjunto", "No file attached")}
-                    {activeEntry.doc.sizeBytes ? ` · ${formatSize(activeEntry.doc.sizeBytes)}` : ""}
-                    {` · ${activeEntry.doc.fecha}`}
+                  </h4>
+                  <p className="text-xs text-stone-500">
+                    {activeEntry.doc.archivoNombre || t("Sin archivo", "No file")} ·{" "}
+                    {activeEntry.doc.fecha}
                   </p>
                 </div>
 
@@ -529,98 +614,85 @@ export function DocumentCardsList({
                     <button
                       type="button"
                       onClick={() => setMobilePreviewDoc(activeEntry.doc)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F2F1] px-3.5 py-2 text-xs font-bold text-[#239BA2] transition hover:bg-[#d2eae8] active:scale-95"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
-                      <span>{t("Abrir", "Open")}</span>
+                      <span>{t("Ampliar", "Expand")}</span>
                     </button>
                     <button
                       type="button"
                       disabled={downloadingUrl === activeEntry.doc.archivoRuta}
                       onClick={() => void handleDownload(activeEntry.doc)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#E6748E] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#d65c78] active:scale-95 disabled:cursor-wait disabled:opacity-75"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-stone-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-900 disabled:opacity-60"
                     >
-                      {downloadingUrl === activeEntry.doc.archivoRuta ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Download className="h-3.5 w-3.5" />
-                      )}
-                      <span>
-                        {downloadingUrl === activeEntry.doc.archivoRuta
-                          ? t("Descargando...", "Downloading...")
-                          : t("Descargar", "Download")}
-                      </span>
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{t("Descargar", "Download")}</span>
                     </button>
                   </div>
                 )}
               </div>
 
-              {activeEntry.doc.notas && activeEntry.doc.archivoRuta && (
-                <div className="mt-3 rounded-2xl bg-[#FDF3EF] px-4 py-2.5 text-xs leading-relaxed text-espresso/80">
-                  <span className="font-bold text-[#C9526D]">
-                    {t("Notas del médico: ", "Doctor notes: ")}
-                  </span>
-                  {activeEntry.doc.notas}
+              {(activeEntry.doc.resumenExtraido || activeEntry.doc.notas) && (
+                <div className="mt-3 space-y-1.5 rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-700">
+                  {activeEntry.doc.resumenExtraido && (
+                    <p>
+                      <strong className="font-semibold text-stone-900">
+                        {t("Síntesis extraída del archivo: ", "Extracted file summary: ")}
+                      </strong>
+                      {activeEntry.doc.resumenExtraido}
+                    </p>
+                  )}
+                  {activeEntry.doc.notas && (
+                    <p>
+                      <strong className="font-semibold text-stone-900">
+                        {t("Observaciones registradas: ", "Recorded notes: ")}
+                      </strong>
+                      {activeEntry.doc.notas}
+                    </p>
+                  )}
                 </div>
               )}
 
-              <div className="mt-4">
+              <div className="mt-3">
                 <DocumentPreviewBody doc={activeEntry.doc} t={t} tall />
               </div>
             </div>
-          ) : (
-            <div className="flex h-64 items-center justify-center rounded-[28px] border border-dashed border-espresso/15 bg-white/70 p-6 text-center text-sm text-espresso/50">
-              {t(
-                "Selecciona un documento a la izquierda para previsualizarlo aquí.",
-                "Select a document on the left to preview it here."
-              )}
-            </div>
-          )}
+          ) : null}
         </div>
       </div>
 
-      {/* Modal de vista ampliada (escritorio al dar "Abrir" y móvil al dar "Ver") */}
+      {/* Modal vista ampliada */}
       {mobilePreviewDoc && mobilePreviewDoc.archivoRuta && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-espresso/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
           onClick={() => setMobilePreviewDoc(null)}
         >
           <div
-            className="flex max-h-[94vh] w-full max-w-6xl flex-col rounded-[28px] bg-white p-5 shadow-2xl"
+            className="flex max-h-[94vh] w-full max-w-6xl flex-col rounded-xl bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-espresso/10 pb-3">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-200 pb-3">
               <div className="min-w-0">
-                <h3 className="truncate text-lg font-semibold tracking-[-0.025em] text-espresso">
+                <h3 className="truncate text-base font-bold text-stone-900">
                   {mobilePreviewDoc.titulo}
                 </h3>
-                <p className="truncate text-xs text-espresso/60">
+                <p className="truncate text-xs text-stone-500">
                   {mobilePreviewDoc.archivoNombre} · {mobilePreviewDoc.fecha}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
-                  disabled={downloadingUrl === mobilePreviewDoc.archivoRuta}
                   onClick={() => void handleDownload(mobilePreviewDoc)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#E6748E] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#d65c78] active:scale-95 disabled:cursor-wait disabled:opacity-75"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-stone-800 px-3 py-1.5 text-xs font-semibold text-white"
                 >
-                  {downloadingUrl === mobilePreviewDoc.archivoRuta ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {downloadingUrl === mobilePreviewDoc.archivoRuta
-                      ? t("Descargando...", "Downloading...")
-                      : t("Descargar", "Download")}
-                  </span>
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{t("Descargar", "Download")}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMobilePreviewDoc(null)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-espresso/5 text-espresso/70 transition hover:bg-espresso/10"
-                  aria-label={t("Cerrar", "Close")}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-stone-200 text-stone-600 hover:bg-stone-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -633,68 +705,55 @@ export function DocumentCardsList({
           </div>
         </div>
       )}
-      {/* Modal de confirmación para eliminar documento */}
+
+      {/* Confirmación formal para eliminar */}
       {pendingDelete && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-espresso/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
           onClick={() => setPendingDelete(null)}
         >
           <div
-            className="w-full max-w-sm rounded-[28px] border border-white/90 bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-xl border border-stone-200 bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FCECEE] text-[#C94A6A]">
-                <AlertTriangle className="h-5 w-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-base font-bold text-espresso">
-                  {t("¿Eliminar documento?", "Delete document?")}
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+              <div>
+                <h3 className="text-sm font-bold text-stone-900">
+                  {t("Confirmar eliminación", "Confirm deletion")}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-espresso/70">
-                  {t(
-                    "Estás a punto de eliminar",
-                    "You are about to delete"
-                  )}{" "}
-                  <span className="font-bold text-espresso">
+                <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                  {t("Se eliminará el documento", "This will delete")}{" "}
+                  <strong className="text-stone-900">
                     “{pendingDelete.doc.titulo}”
-                  </span>
-                  {pendingDelete.doc.archivoNombre
-                    ? ` (${pendingDelete.doc.archivoNombre})`
-                    : ""}
-                  .{" "}
-                  {t(
-                    "Esta acción no se puede deshacer.",
-                    "This action cannot be undone."
-                  )}
+                  </strong>
+                  . {t("Esta acción no se puede deshacer.", "This action cannot be undone.")}
                 </p>
               </div>
             </div>
-
-            <div className="mt-5 flex items-center justify-end gap-2.5">
+            <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPendingDelete(null)}
-                className="rounded-full bg-[#FAF7F2] px-4 py-2 text-xs font-bold text-espresso/75 transition hover:bg-espresso/10"
+                className="rounded-md border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-700"
               >
                 {t("Cancelar", "Cancel")}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  const idxToDelete = pendingDelete.index;
+                  const idx = pendingDelete.index;
                   setPendingDelete(null);
-                  onDelete(idxToDelete);
+                  onDelete(idx);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#C94A6A] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#b53d5c] active:scale-95"
+                className="rounded-md bg-rose-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>{t("Sí, eliminar", "Yes, delete")}</span>
+                {t("Eliminar", "Delete")}
               </button>
             </div>
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

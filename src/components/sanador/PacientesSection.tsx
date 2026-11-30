@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ChevronRight, Mic, Sparkles } from "lucide-react";
+import { ChevronRight, FileText, PenLine } from "lucide-react";
 import { STAGES } from "@/components/paciente/PacienteDashboard";
 
 interface PacientesSectionProps {
@@ -20,25 +20,33 @@ export function PacientesSection({
   openSheet,
 }: PacientesSectionProps) {
   return (
-    <main className="mt-6 space-y-5">
-      <div className="animate-fade-in">
-        <h2 className="text-3xl font-semibold tracking-[-0.025em] leading-tight text-espresso">
-          {t("Mis pacientes", "My patients")}
+    <main className="mt-6 space-y-5 text-[#261C14]">
+      <div>
+        <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#261C14]">
+          {isEs ? "Mis " : "My "}
+          <span className="font-serif font-normal italic text-[#E8809A]">
+            {isEs ? "pacientes" : "patients"}
+          </span>
         </h2>
-        <p className="mt-1 text-sm text-espresso/60">
+        <p className="mt-1 text-sm text-[#261C14]/60">
           {t(
-            "Toca una ficha para leer el resumen de PONO IA antes de la sesión.",
-            "Tap a chart to read the PONO AI summary before the session."
+            "Revisa el informe de los últimos 15 días de cada paciente y registra su avance después de cada sesión.",
+            "Review each patient's last 15 days and record her progress after every session."
           )}
         </p>
       </div>
-      <div className="space-y-3">
+
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {fichas.map((f) => {
           const stage = STAGES.find((s) => s.id === f.etapa_actual) || STAGES[0];
+          const completedLogs = (f.sessions || []).filter(
+            (s: any) => s.estado_cita === "completada"
+          ).length;
+
           return (
             <div
               key={f.id}
-              className="flex flex-col gap-3 rounded-[26px] bg-white p-4 shadow-[0_8px_22px_rgba(80,60,90,0.07)] sm:flex-row sm:items-center"
+              className="flex flex-col gap-4 rounded-[28px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 transition hover:shadow-sm"
             >
               <button
                 type="button"
@@ -46,30 +54,44 @@ export function PacientesSection({
                   setPatientId(f.id);
                   openSheet("patient");
                 }}
-                className="flex flex-1 items-center gap-4 text-left transition active:scale-[0.99]"
+                className="flex items-center gap-4 text-left"
               >
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-xl font-semibold tracking-[-0.025em] text-white">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-xl font-semibold text-white">
                   {(f.nombre_paciente || "P").charAt(0)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-bold text-espresso">
+                  <span className="block truncate text-base font-bold text-[#261C14]">
                     {f.nombre_paciente}
                   </span>
-                  <span className="mt-0.5 block text-xs text-espresso/60">
-                    {stage.emoji} {isEs ? stage.es : stage.en} ·{" "}
-                    {f.caregiverName
-                      ? `${t("con", "with")} ${f.caregiverName.split(" ")[0]}`
-                      : t("sin cuidador", "no caregiver")}
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[11px] font-bold text-[#166064]">
+                      {isEs ? stage.es : stage.en}
+                    </span>
+                    <span className="rounded-full bg-[#FAF7F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#261C14]/65">
+                      {t(`${completedLogs} evoluciones`, `${completedLogs} progress notes`)}
+                    </span>
                   </span>
-                  <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#E7F2F1] px-2.5 py-0.5 text-[10px] font-bold text-[#239BA2]">
-                    <Sparkles className="h-3 w-3" />
-                    {t("Resumen PONO IA listo", "PONO AI summary ready")}
+                  <span className="mt-1 block truncate text-xs text-[#261C14]/50">
+                    {f.caregiverName
+                      ? `${t("Cuidador:", "Caregiver:")} ${f.caregiverName}`
+                      : t("Sin cuidador vinculado", "No caregiver linked")}
                   </span>
                 </span>
-                <ChevronRight className="h-5 w-5 shrink-0 text-espresso/30 sm:hidden" />
+                <ChevronRight className="h-5 w-5 shrink-0 text-[#261C14]/25" />
               </button>
 
-              <div className="flex items-center gap-2 sm:shrink-0">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPatientId(f.id);
+                    openSheet("patient");
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#EAF6F4] px-4 py-2.5 text-xs font-bold text-[#166064] transition hover:bg-[#239BA2] hover:text-white"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  {t("Informe 15 días", "15-day report")}
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -79,10 +101,10 @@ export function PacientesSection({
                       modalidad: "online",
                     })
                   }
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FCECEE] px-4 py-2 text-xs font-bold text-[#C94A6A] transition hover:bg-[#E8809A] hover:text-white active:scale-95 sm:flex-initial"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FCECEE] px-4 py-2.5 text-xs font-bold text-[#C94A6A] transition hover:bg-[#E8809A] hover:text-white"
                 >
-                  <Mic className="h-3.5 w-3.5" />
-                  {t("Escribir evolución", "Write progress note")}
+                  <PenLine className="h-3.5 w-3.5" />
+                  {t("Registrar avance", "Record progress")}
                 </button>
               </div>
             </div>

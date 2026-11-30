@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyRoleSessionFromCookies } from "@/lib/auth";
-import { generatePonoExecutiveSummary } from "@/lib/gemini";
+import { buildFormal15DaySummaryText } from "@/lib/pono-resumen-15d";
 import { traducirBilingue } from "@/lib/traductor";
 
 async function resolveHealerUser(req: NextRequest) {
@@ -53,6 +53,11 @@ export async function GET(req: NextRequest) {
       .from("sanadores_y_contenidos")
       .select("*");
     const allContents = Array.isArray(contentsData) ? contentsData : [];
+    const allResources = allContents.filter(
+      (c) =>
+        (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
+        c.nivel !== "__CAT_RECURSO__"
+    );
 
     const { data: ticketsData } = await supabaseAdmin
       .from("tickets_feedback")
@@ -60,44 +65,41 @@ export async function GET(req: NextRequest) {
       .eq("usuario_id", user.id);
     const tickets = Array.isArray(ticketsData) ? ticketsData : [];
 
-    // Enriquecer cada ficha_paciente con el nombre de su cuidador y su historial de sesiones
-    const fichas = await Promise.all(
-      fichasRaw.map(async (f) => {
-        const caregiverUser = f.cuidador_usuario_id
-          ? allUsers.find((u) => u.id === f.cuidador_usuario_id)
-          : null;
-        const patientSessions = allSessions.filter(
-          (s) => s.ficha_paciente_id === f.id
-        );
+    // Enriquecer cada ficha_paciente con el nombre de su cuidador y el consolidado de 15 días por script local
+    const fichas = fichasRaw.map((f) => {
+      const caregiverUser = f.cuidador_usuario_id
+        ? allUsers.find((u) => u.id === f.cuidador_usuario_id)
+        : null;
+      const patientSessions = allSessions.filter(
+        (s) => s.ficha_paciente_id === f.id
+      );
 
-        let resumenIa = f.resumen_ia_pono || "";
-        if (!resumenIa) {
-          const generated = await generatePonoExecutiveSummary({
-            ficha: f,
-            bitacoras: patientSessions,
-            caregiverName: caregiverUser?.nombre || null,
-          });
-          resumenIa = generated.summary;
-        }
+      const resumenIa = buildFormal15DaySummaryText({
+        ficha: f,
+        healerSessions: patientSessions,
+        resources: allResources,
+        caregiverName: caregiverUser?.nombre || null,
+      });
 
-        return {
-          ...f,
-          caregiverName: caregiverUser?.nombre || null,
-          caregiverEmail:
-            caregiverUser?.correo || f.correo_invitacion_cuidador || null,
-          resumen_ia_pono: resumenIa,
-          suplementos: Array.isArray(f.suplementos) ? f.suplementos : [],
-          medicamentos_y_horarios: Array.isArray(f.medicamentos_y_horarios)
-            ? f.medicamentos_y_horarios
-            : [],
-          citas_medicas: Array.isArray(f.citas_medicas) ? f.citas_medicas : [],
-          documentos_oncologo: Array.isArray(f.documentos_oncologo)
-            ? f.documentos_oncologo
-            : [],
-          sessions: patientSessions,
-        };
-      })
-    );
+      return {
+        ...f,
+        caregiverName: caregiverUser?.nombre || null,
+        caregiverEmail:
+          caregiverUser?.correo || f.correo_invitacion_cuidador || null,
+        resumen_ia_pono: resumenIa,
+        bitacora_clinica: Array.isArray(f.bitacora_clinica) ? f.bitacora_clinica : [],
+        bienestar_diario: f.bienestar_diario && typeof f.bienestar_diario === "object" ? f.bienestar_diario : {},
+        suplementos: Array.isArray(f.suplementos) ? f.suplementos : [],
+        medicamentos_y_horarios: Array.isArray(f.medicamentos_y_horarios)
+          ? f.medicamentos_y_horarios
+          : [],
+        citas_medicas: Array.isArray(f.citas_medicas) ? f.citas_medicas : [],
+        documentos_oncologo: Array.isArray(f.documentos_oncologo)
+          ? f.documentos_oncologo
+          : [],
+        sessions: patientSessions,
+      };
+    });
 
     let myProfiles = allContents.filter(
       (c) =>
@@ -135,6 +137,7 @@ export async function GET(req: NextRequest) {
       ok: true,
       user,
       fichas,
+      allResources,
       sessions: allSessions.filter(
         (s) => !s.sanador_usuario_id || Number(s.sanador_usuario_id) === Number(user.id)
       ),
@@ -201,28 +204,24 @@ export async function PATCH(req: NextRequest) {
         });
       }
 
-      // Regenerar inmediatamente el Resumen Ejecutivo PONO IA con la nueva bitácora
-      const { data: ficha } = await supabaseAdmin
-        .from("ficha_paciente")
-        .select("*")
-        .eq("id", fichaId)
-        .maybeSingle();
-
-      const { data: logs } = await supabaseAdmin
-        .from("citas_y_bitacora_sanador")
-        .select("*")
-        .eq("ficha_paciente_id", fichaId);
+      // Regenerar inmediatamente el Informe Consolidado de 15 Días por script local
+      const [{ data: ficha }, { data: logs }, { data: contentsData }] = await Promise.all([
+        supabaseAdmin.from("ficha_paciente").select("*").eq("id", fichaId).maybeSingle(),
+        supabaseAdmin.from("citas_y_bitacora_sanador").select("*").eq("ficha_paciente_id", fichaId),
+        supabaseAdmin.from("sanadores_y_contenidos").select("*"),
+      ]);
 
       if (ficha) {
-        const generated = await generatePonoExecutiveSummary({
+        const summary = buildFormal15DaySummaryText({
           ficha,
-          bitacoras: Array.isArray(logs) ? logs : [],
+          healerSessions: Array.isArray(logs) ? logs : [],
+          resources: Array.isArray(contentsData) ? contentsData : [],
         });
 
         await supabaseAdmin
           .from("ficha_paciente")
           .update({
-            resumen_ia_pono: generated.summary,
+            resumen_ia_pono: summary,
             resumen_ia_actualizado_en: new Date().toISOString(),
           })
           .eq("id", fichaId);
@@ -231,19 +230,14 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    // 2. Regenerar Resumen Ejecutivo de PONO IA bajo demanda
+    // 2. Regenerar Informe Consolidado de 15 Días bajo demanda (100% script local)
     if (action === "regenerate_pono_summary") {
       const fichaId = Number(payload.ficha_paciente_id || 1);
-      const { data: ficha } = await supabaseAdmin
-        .from("ficha_paciente")
-        .select("*")
-        .eq("id", fichaId)
-        .maybeSingle();
-
-      const { data: logs } = await supabaseAdmin
-        .from("citas_y_bitacora_sanador")
-        .select("*")
-        .eq("ficha_paciente_id", fichaId);
+      const [{ data: ficha }, { data: logs }, { data: contentsData }] = await Promise.all([
+        supabaseAdmin.from("ficha_paciente").select("*").eq("id", fichaId).maybeSingle(),
+        supabaseAdmin.from("citas_y_bitacora_sanador").select("*").eq("ficha_paciente_id", fichaId),
+        supabaseAdmin.from("sanadores_y_contenidos").select("*"),
+      ]);
 
       if (!ficha) {
         return NextResponse.json(
@@ -252,23 +246,24 @@ export async function PATCH(req: NextRequest) {
         );
       }
 
-      const generated = await generatePonoExecutiveSummary({
+      const summary = buildFormal15DaySummaryText({
         ficha,
-        bitacoras: Array.isArray(logs) ? logs : [],
+        healerSessions: Array.isArray(logs) ? logs : [],
+        resources: Array.isArray(contentsData) ? contentsData : [],
       });
 
       await supabaseAdmin
         .from("ficha_paciente")
         .update({
-          resumen_ia_pono: generated.summary,
+          resumen_ia_pono: summary,
           resumen_ia_actualizado_en: new Date().toISOString(),
         })
         .eq("id", fichaId);
 
       return NextResponse.json({
         ok: true,
-        summary: generated.summary,
-        source: generated.source,
+        summary,
+        source: "script_15d",
       });
     }
 

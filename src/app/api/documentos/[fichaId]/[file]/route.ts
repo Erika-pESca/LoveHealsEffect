@@ -1,7 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
-import mammoth from "mammoth";
 import { NextRequest, NextResponse } from "next/server";
+import { convertDocxBufferToHtml } from "@/lib/lector-documentos";
 import {
   canAccessFichaDocument,
   getMimeTypeFromFilename,
@@ -73,8 +73,8 @@ export async function GET(
     const displayName = safeFileName.replace(/^\d+-[a-f0-9]+-/, "");
 
     if (preview === "html" && /\.docx$/i.test(safeFileName)) {
-      const result = await mammoth.convertToHtml({ buffer: fileBuffer });
-      const html = buildDocxPreviewHtml(result.value || "<p>(Documento vacío)</p>");
+      const bodyHtml = convertDocxBufferToHtml(fileBuffer);
+      const html = buildDocxPreviewHtml(bodyHtml || "<p>(Documento vacío)</p>");
       return new NextResponse(html, {
         status: 200,
         headers: {
