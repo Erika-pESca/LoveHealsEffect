@@ -387,18 +387,21 @@ function MobileBottomNavInner() {
     ];
 
     const finalCenters = centers.length === 5 ? centers : fallbackCenters;
-    physicsRef.current.w = w;
-    physicsRef.current.centers = finalCenters;
+    const p = physicsRef.current;
+    p.w = w;
+    p.centers = finalCenters;
+    p.fromX = finalCenters[p.from] ?? w / 2;
+    p.toX = finalCenters[p.to] ?? w / 2;
 
-    const currentX = finalCenters[physicsRef.current.idx] ?? w / 2;
-    if (physicsRef.current.phase === "idle") {
-      physicsRef.current.bxp = currentX;
-      physicsRef.current.nx = currentX;
-      const initialPath = generatePathD(w, currentX, DEPTH, []);
+    const currentX = finalCenters[p.idx] ?? w / 2;
+    if (p.phase === "idle" || p.phase === "land") {
+      p.bxp = currentX;
+      p.nx = currentX;
+      const initialPath = generatePathD(w, currentX, p.phase === "idle" ? DEPTH : p.dp, p.ripples);
       setPathD(initialPath);
       if (pathRef.current) pathRef.current.setAttribute("d", initialPath);
       if (bubbleRef.current) {
-        bubbleRef.current.style.transform = `translate3d(${currentX - R}px, 0px, 0) scale(1, 1)`;
+        bubbleRef.current.style.transform = `translate3d(${currentX - R}px, ${p.by}px, 0) scale(1, 1)`;
       }
     }
   }, [generatePathD]);
@@ -497,7 +500,9 @@ function MobileBottomNavInner() {
       if (s >= 1) land();
     } else if (p.phase === "land") {
       p.pt += DT;
-      p.bxp = p.toX;
+      const targetX = p.centers[p.to] ?? p.toX;
+      p.bxp = targetX;
+      p.nx = targetX;
       p.by = -H_END * (1 - Math.max(0, Math.min(1, p.dp / DEPTH)));
       if (p.pt > 120 && Math.abs(p.dp - DEPTH) < 0.15 && Math.abs(p.dv) < 0.15) {
         p.phase = "idle";
@@ -595,6 +600,8 @@ function MobileBottomNavInner() {
   }, [targetActiveIndex, triggerGo]);
 
   useEffect(() => {
+    if (!role) return;
+
     physicsRef.current.reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -615,7 +622,7 @@ function MobileBottomNavInner() {
         cancelAnimationFrame(physicsRef.current.raf);
       }
     };
-  }, [measure]);
+  }, [measure, role]);
 
   if (!role || !tabs) {
     return null;
@@ -671,6 +678,7 @@ function MobileBottomNavInner() {
             left: 0,
             width: `${R * 2}px`,
             height: `${R * 2}px`,
+            transform: `translate3d(${(physicsRef.current.centers[activeIdx] ?? (barWidth * (activeIdx * 2 + 1)) / 10) - R}px, 0px, 0)`,
             background:
               "linear-gradient(135deg, #F48EA6 0%, #DC5678 50%, #B03052 100%)",
             boxShadow:

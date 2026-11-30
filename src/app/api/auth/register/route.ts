@@ -5,6 +5,7 @@ import {
   createSessionToken,
   createInvitationToken,
   verifyInvitationToken,
+  getRoleSessionCookieName,
   getSessionCookieOptions,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
@@ -222,6 +223,7 @@ export async function POST(req: NextRequest) {
             .from("usuarios")
             .select("id, nombre, correo")
             .eq("correo", cleanPatientEmail)
+            .eq("rol", "paciente")
             .maybeSingle();
 
           if (existingPatientUser) {
@@ -343,6 +345,7 @@ export async function POST(req: NextRequest) {
             .from("usuarios")
             .select("id, nombre, correo")
             .eq("correo", cleanCaregiverEmail)
+            .eq("rol", "cuidador")
             .maybeSingle();
 
           if (existingCuidadorUser) {
@@ -483,11 +486,17 @@ export async function POST(req: NextRequest) {
       linkedPartnerEmail,
     });
 
-    // 7. Guardar sesión en cookie segura HttpOnly
+    // 7. Guardar sesión en cookie segura HttpOnly aislada por rol + cookie general
+    const cookieOpts = getSessionCookieOptions();
+    response.cookies.set(
+      getRoleSessionCookieName(newUser.rol as any),
+      sessionToken,
+      cookieOpts
+    );
     response.cookies.set(
       SESSION_COOKIE_NAME,
       sessionToken,
-      getSessionCookieOptions()
+      cookieOpts
     );
 
     return response;

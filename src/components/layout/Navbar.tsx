@@ -98,7 +98,7 @@ export function Navbar() {
           </div>
 
           <Link
-            href="/auth/registro"
+            href="/auth/login"
             className="inline-flex items-center rounded-full bg-[#E8809A] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_rgba(232,128,154,0.35)] transition hover:brightness-105"
           >
             {isEs ? "Empieza aquí" : "Start here"}

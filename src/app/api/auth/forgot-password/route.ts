@@ -29,13 +29,16 @@ export async function POST(req: NextRequest) {
       .eq("correo", cleanEmail)
       .maybeSingle();
 
-    // Por seguridad, si el correo no existe, no lo revelamos al atacante pero respondemos OK
+    // Validar si el correo existe en la plataforma
     if (!user) {
-      return NextResponse.json({
-        ok: true,
-        message:
-          "Si el correo está registrado en la plataforma, recibirás un mensaje con las instrucciones de recuperación.",
-      });
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Este correo no se encuentra registrado en la plataforma. Si crees que es un error o necesitas ayuda, comunícate con los administradores del equipo al correo app@lovehealscoaching.com.",
+        },
+        { status: 404 }
+      );
     }
 
     // 2. Generar token de recuperación firmado (válido por 1 hora)

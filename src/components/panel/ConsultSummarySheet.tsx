@@ -5,7 +5,9 @@ import {
   AlertCircle,
   ClipboardList,
   Copy,
+  Droplets,
   FileText,
+  Heart,
   Pill,
   Printer,
   Share2,
@@ -14,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { STAGES } from "@/components/paciente/types";
+import { buildPono15DayReport } from "@/lib/pono-resumen-15d";
 
 interface ConsultSummarySheetProps {
   open: boolean;
@@ -23,6 +26,8 @@ interface ConsultSummarySheetProps {
   patientName: string;
   ficha: any;
   timeline: any[];
+  healerSessions?: any[];
+  resources?: any[];
   onToast: (msg: string) => void;
   t: (es: string, en: string) => string;
   isEs: boolean;
@@ -44,6 +49,8 @@ export function ConsultSummarySheet({
   patientName,
   ficha,
   timeline,
+  healerSessions = [],
+  resources = [],
   onToast,
   t,
   isEs,
@@ -68,7 +75,14 @@ export function ConsultSummarySheet({
   const docs: any[] = Array.isArray(ficha.documentos_oncologo)
     ? ficha.documentos_oncologo
     : [];
-  const recentTimeline = (Array.isArray(timeline) ? timeline : []).slice(0, 5);
+  const report = buildPono15DayReport({
+    ficha,
+    timeline,
+    healerSessions,
+    resources,
+    isEs,
+  });
+  const recentTimeline = report.recentEntries.length > 0 ? report.recentEntries : (Array.isArray(timeline) ? timeline : []).slice(0, 5);
   const todayStr = new Date().toLocaleDateString(isEs ? "es-ES" : "en-US", {
     year: "numeric",
     month: "long",
@@ -77,49 +91,35 @@ export function ConsultSummarySheet({
 
   const isDoctor = audience === "medico";
 
-  const suggestedQuestions = isDoctor
-    ? isEs
-      ? [
-          `¿Debo ajustar alguna dosis o horario en mis medicamentos actuales (${meds.length} registrados)?`,
-          supplements.length > 0
-            ? "¿Todos mis suplementos actuales son compatibles con mi etapa de tratamiento?"
-            : "¿Recomienda algún suplemento o cuidado de apoyo para esta etapa?",
-          "¿Qué síntomas de alerta debo vigilar antes de la próxima consulta?",
-          "¿Cuál es el siguiente examen o control que debemos programar?",
-        ]
-      : [
-          `Should I adjust any dose or schedule in my current medications (${meds.length} listed)?`,
-          supplements.length > 0
-            ? "Are all my current supplements safe with my treatment stage?"
-            : "Do you recommend any supportive supplement or care for this stage?",
-          "What warning symptoms should I watch for before our next visit?",
-          "What is the next lab test or follow-up we should schedule?",
-        ]
-    : isEs
-      ? [
-          "¿Qué práctica suave (respiración, meditación o sonido) recomiendas para mi nivel de energía actual?",
-          "¿Cómo puedo apoyar mejor mi descanso y manejo emocional esta semana?",
-          "¿Qué hábitos de alimentación o autocuidado se adaptan mejor a mi etapa actual?",
-        ]
-      : [
-          "Which gentle practice (breathwork, meditation, or sound) fits my current energy best?",
-          "How can I better support my rest and emotional balance this week?",
-          "Which nutrition or self-care habits best support my current stage?",
-        ];
+  const suggestedQuestions = isDoctor ? report.questionsDoctor : report.questionsHealer;
 
   const buildPlainText = () => {
     const lines: string[] = [];
     lines.push(
       `LOVE HEALS EFFECT · ${
         isDoctor
-          ? t("RESUMEN PARA CONSULTA MÉDICA", "MEDICAL VISIT SUMMARY")
-          : t("RESUMEN PARA SESIÓN CON SANADOR", "HEALER SESSION SUMMARY")
+          ? t("BITÁCORA PARA CONSULTA MÉDICA (ÚLTIMOS 15 DÍAS)", "MEDICAL VISIT LOG (PAST 15 DAYS)")
+          : t("BITÁCORA PARA SESIÓN CON SANADOR (ÚLTIMOS 15 DÍAS)", "HEALER SESSION LOG (PAST 15 DAYS)")
       }`
     );
     lines.push(`${t("Paciente", "Patient")}: ${patientName}`);
-    lines.push(`${t("Fecha", "Date")}: ${todayStr}`);
+    lines.push(`${t("Fecha", "Date")}: ${todayStr} (${report.windowStart} → ${report.windowEnd})`);
     lines.push(`${t("Etapa actual", "Current stage")}: ${stageLabel}`);
     lines.push("");
+
+    if (report.topMoods.length > 0 || report.avgWater !== null || report.medAdherencePct !== null) {
+      lines.push(`${t("RESUMEN DE LOS ÚLTIMOS 15 DÍAS (PONO)", "PAST 15 DAYS SUMMARY (PONO)")}:`);
+      if (report.topMoods.length > 0) {
+        lines.push(`- ${t("Cómo se ha sentido", "How she felt")}: ${report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")}`);
+      }
+      if (report.avgWater !== null) {
+        lines.push(`- ${t("Hidratación promedio", "Avg hydration")}: ${report.avgWater}/8 ${t("vasos/día", "glasses/day")}`);
+      }
+      if (report.medAdherencePct !== null) {
+        lines.push(`- ${t("Cumplimiento de medicinas", "Medication adherence")}: ${report.medAdherencePct}%`);
+      }
+      lines.push("");
+    }
 
     if (ficha.alergias) {
       lines.push(`⚠ ${t("Alergias", "Allergies")}: ${ficha.alergias}`);
@@ -132,9 +132,22 @@ export function ConsultSummarySheet({
       lines.push("");
     }
 
-    if (!isDoctor && ficha.datos_nutricionales) {
-      lines.push(`${t("Alimentación e hidratación", "Nutrition & hydration")}:`);
-      lines.push(ficha.datos_nutricionales);
+    if (!isDoctor && (report.resourcesUsed.length > 0 || report.circlesJoined.length > 0)) {
+      lines.push(`${t("Participación en recursos y comunidad (15 días)", "Resources & community joined (15 days)")}:`);
+      report.resourcesUsed.forEach((r) =>
+        lines.push(`- ${r.kind}: ${r.title}${r.completed ? ` (${t("Completado", "Completed")})` : ""}`)
+      );
+      report.circlesJoined.forEach((c) =>
+        lines.push(`- Healing Circle: ${c.title} (${c.date})`)
+      );
+      lines.push("");
+    }
+
+    if (report.healerNotes.length > 0) {
+      lines.push(`${t("Notas y evolución de sanadores", "Healer progress notes")}:`);
+      report.healerNotes.forEach((h) => {
+        lines.push(`- [${h.date}] ${h.observed}${h.advised ? ` · ${t("Recomendó", "Advised")}: ${h.advised}` : ""}`);
+      });
       lines.push("");
     }
 
@@ -161,17 +174,17 @@ export function ConsultSummarySheet({
     }
 
     if (recentTimeline.length > 0) {
-      lines.push(`${t("Registros recientes de bitácora", "Recent journal entries")}:`);
+      lines.push(`${t("Registros de los últimos 15 días", "Past 15 days journal entries")}:`);
       recentTimeline.forEach((item) => {
         lines.push(`- [${item.fecha}] ${item.titulo}${item.detalle ? `: ${item.detalle}` : ""}`);
       });
       lines.push("");
     }
 
-    if (isDoctor && docs.length > 0) {
-      lines.push(`${t("Documentos recientes", "Recent documents")}:`);
-      docs.slice(0, 5).forEach((d) => {
-        lines.push(`- [${d.fecha}] ${d.titulo} (${d.tipo})`);
+    if (isDoctor && report.documentInsights.length > 0) {
+      lines.push(`${t("Documentos clínicos analizados", "Analyzed clinical documents")}:`);
+      report.documentInsights.forEach((d) => {
+        lines.push(`- [${d.fecha}] ${d.titulo}${d.resumen ? ` → ${d.resumen}` : ""}`);
       });
       lines.push("");
     }
@@ -493,36 +506,92 @@ export function ConsultSummarySheet({
               </div>
             )}
 
-            {/* Documentos recientes (para médico) o Nutrición (para sanador) */}
-            {isDoctor && docs.length > 0 && (
+            {/* Documentos analizados por PONO (para médico) o Recursos + Evolución de Sanadores (para sanador) */}
+            {isDoctor && report.documentInsights.length > 0 && (
               <div className="rounded-2xl border border-espresso/10 bg-white p-3.5">
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-espresso/70">
                   <FileText className="h-3.5 w-3.5 text-[#B8913A]" />
                   <span>
-                    {t("Documentos clínicos", "Clinical documents")} ({docs.length})
+                    {t("Documentos analizados por PONO", "Documents analyzed by PONO")} ({report.documentInsights.length})
                   </span>
                 </div>
+                <div className="mt-2 space-y-2">
+                  {report.documentInsights.slice(0, 3).map((d, idx) => (
+                    <div key={idx} className="rounded-xl bg-[#FAF7F2] px-3 py-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-bold text-espresso">📄 {d.titulo}</span>
+                        <span className="shrink-0 text-[10px] text-espresso/45">{d.fecha}</span>
+                      </div>
+                      {d.resumen && (
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-espresso/75">
+                          {d.resumen}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {!isDoctor && (report.resourcesUsed.length > 0 || report.circlesJoined.length > 0) && (
+              <div className="rounded-2xl border border-espresso/10 bg-[#E7F2F1]/55 p-3.5">
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#239BA2]">
+                  <Heart className="h-3.5 w-3.5" />
+                  <span>{t("Participación en recursos (15 días)", "Resources joined (15 days)")}</span>
+                </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {docs.slice(0, 4).map((d, idx) => (
-                    <span
-                      key={d.id ?? idx}
-                      className="rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-medium text-espresso"
-                    >
-                      📄 {d.titulo} <span className="text-espresso/45">({d.fecha})</span>
+                  {report.resourcesUsed.slice(0, 4).map((r, i) => (
+                    <span key={`ru-${i}`} className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-espresso shadow-2xs">
+                      {r.kind}: {r.title} {r.completed ? "✓" : ""}
+                    </span>
+                  ))}
+                  {report.circlesJoined.slice(0, 2).map((c, i) => (
+                    <span key={`cj-${i}`} className="rounded-full bg-[#FCECEE] px-2.5 py-1 text-[11px] font-semibold text-[#C94A6A]">
+                      🌺 {c.title}
                     </span>
                   ))}
                 </div>
               </div>
             )}
 
-            {!isDoctor && ficha.datos_nutricionales && (
-              <div className="rounded-2xl border border-espresso/10 bg-[#E7F2F1]/55 p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#239BA2]">
-                  {t("Alimentación e hidratación", "Nutrition & hydration")}
+            {report.healerNotes.length > 0 && (
+              <div className="rounded-2xl border border-espresso/10 bg-white p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#C94A6A]">
+                  {t("Aporte de sanadores", "Healer progress notes")}
                 </p>
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-espresso/80">
-                  {ficha.datos_nutricionales}
-                </p>
+                <div className="mt-1.5 space-y-1.5 text-xs text-espresso/80">
+                  {report.healerNotes.slice(0, 2).map((h, i) => (
+                    <p key={i} className="line-clamp-2 leading-snug">
+                      <strong className="text-espresso">[{h.date}]</strong> {h.observed}
+                      {h.advised ? ` · ${h.advised}` : ""}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Resumen rápido de los últimos 15 días: agua, ánimo, adherencia */}
+            {(report.avgWater !== null || report.topMoods.length > 0 || report.medAdherencePct !== null) && (
+              <div className="flex flex-wrap gap-1.5 rounded-2xl bg-[#FAF7F2] px-3 py-2.5 text-[11px] font-bold text-espresso/80">
+                <span className="mr-1 text-[10px] uppercase tracking-wider text-espresso/45">
+                  {t("Últimos 15 días:", "Past 15 days:")}
+                </span>
+                {report.topMoods[0] && (
+                  <span className="rounded-full bg-white px-2.5 py-0.5 shadow-2xs">
+                    💛 {report.topMoods[0].label}
+                  </span>
+                )}
+                {report.avgWater !== null && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[#1B84B8] shadow-2xs">
+                    <Droplets className="h-3 w-3" />
+                    {report.avgWater}/8 {t("vasos/día", "gl/day")}
+                  </span>
+                )}
+                {report.medAdherencePct !== null && (
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[#166064] shadow-2xs">
+                    💊 {report.medAdherencePct}%
+                  </span>
+                )}
               </div>
             )}
 

@@ -2,7 +2,13 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { NextRequest } from "next/server";
-import { SESSION_COOKIE_NAME, SessionPayload, verifySessionToken } from "@/lib/auth";
+import {
+  AppRoleKey,
+  SESSION_COOKIE_NAME,
+  SessionPayload,
+  verifyRoleSessionFromCookies,
+  verifySessionToken,
+} from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
 
 export const MAX_DOC_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -18,9 +24,29 @@ export const ALLOWED_DOC_MIME_MAP: Record<string, string> = {
 };
 
 export function getSessionFromRequest(req: NextRequest): SessionPayload | null {
+  const referer = req.headers.get("referer") || "";
+  const rolesByReferer: Array<[string, AppRoleKey]> = [
+    ["/sanador", "sanador"],
+    ["/admin", "admin"],
+    ["/cuidador", "cuidador"],
+    ["/paciente", "paciente"],
+  ];
+  for (const [prefix, r] of rolesByReferer) {
+    if (referer.includes(prefix)) {
+      const matched = verifyRoleSessionFromCookies(req.cookies, r);
+      if (matched) return matched;
+    }
+  }
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return null;
-  return verifySessionToken(token);
+  if (token) {
+    const parsed = verifySessionToken(token);
+    if (parsed) return parsed;
+  }
+  for (const r of ["sanador", "admin", "paciente", "cuidador"] as AppRoleKey[]) {
+    const fallback = verifyRoleSessionFromCookies(req.cookies, r);
+    if (fallback) return fallback;
+  }
+  return null;
 }
 
 export function getUploadsDir(fichaId: number | string): string {

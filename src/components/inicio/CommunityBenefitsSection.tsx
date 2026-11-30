@@ -767,7 +767,7 @@ export function CommunityBenefitsSection() {
 
             <div className="mt-7 flex justify-center">
               <Link
-                href="/auth/registro"
+                href="/auth/login"
                 className="group inline-flex items-center gap-3 rounded-full bg-[#E8809A] py-3 pl-8 pr-3 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(232,128,154,0.38)] transition hover:brightness-105"
               >
                 <span>{isEs ? "Empieza aquí — Es gratis" : "Start here — It's free"}</span>

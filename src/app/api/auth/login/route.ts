@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import {
   comparePassword,
   createSessionToken,
+  getRoleSessionCookieName,
   getSessionCookieOptions,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
@@ -50,17 +51,59 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3. Si el usuario seleccionó un rol diferente al asignado, advertir o adaptar
-    if (role && user.rol !== role && user.rol !== "admin") {
-      const rolActual = user.rol === "paciente" ? "Paciente" : "Cuidador";
-      const rolSeleccionado = role === "paciente" ? "Paciente" : "Cuidador";
+    // 2.5 Verificar estado activo
+    if (user.estado === "inactivo") {
+      return NextResponse.json(
+        { ok: false, error: "Tu cuenta está inactiva. Contacta a soporte." },
+        { status: 403 }
+      );
+    }
+
+    // 3. Validar coincidencia de rol según el portal usado
+    if (role === "sanador" && user.rol !== "sanador") {
       return NextResponse.json(
         {
           ok: false,
-          error: `Tu cuenta está registrada como ${rolActual}. Por favor selecciona '${rolActual}' arriba para ingresar.`,
+          error: "Esta cuenta no pertenece al portal de Sanadores.",
         },
         { status: 403 }
       );
+    }
+
+    if (role === "admin" && user.rol !== "admin") {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Esta cuenta no tiene permisos de Administrador.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (role === "paciente" || role === "cuidador") {
+      if (user.rol === "sanador" || user.rol === "admin") {
+        const portal = user.rol === "sanador" ? "Sanadores" : "Admin";
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Esta cuenta es de ${portal}. Ingresa desde el enlace "${portal}" en la barra superior.`,
+          },
+          { status: 403 }
+        );
+      }
+
+      if (user.rol !== role) {
+        const rolActual = user.rol === "paciente" ? "Paciente" : "Cuidador";
+        const botonCorrecto =
+          user.rol === "paciente" ? "Soy la Paciente" : "Soy Cuidador";
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Tu cuenta está registrada como ${rolActual}. Selecciona "${botonCorrecto}" arriba para ingresar.`,
+          },
+          { status: 403 }
+        );
+      }
     }
 
     // 4. Buscar ficha_paciente vinculada
@@ -124,6 +167,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json({
       ok: true,
       message: "Sesión iniciada con éxito",
+      mustChangePassword: user.estado === "pendiente_activacion",
       user: {
         id: user.id,
         nombre: user.nombre,
@@ -134,11 +178,17 @@ export async function POST(req: NextRequest) {
       redirectUrl: redirectPath,
     });
 
-    // 6. Guardar en cookie segura
+    // 6. Guardar en cookie segura aislada por rol + cookie general
+    const cookieOpts = getSessionCookieOptions();
+    response.cookies.set(
+      getRoleSessionCookieName(user.rol as any),
+      sessionToken,
+      cookieOpts
+    );
     response.cookies.set(
       SESSION_COOKIE_NAME,
       sessionToken,
-      getSessionCookieOptions()
+      cookieOpts
     );
 
     return response;

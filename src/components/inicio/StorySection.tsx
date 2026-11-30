@@ -216,7 +216,7 @@ export function StorySection() {
                   </ul>
 
                   <Link
-                    href="/auth/registro"
+                    href="/auth/login"
                     className="group mt-6 inline-flex items-center gap-3 rounded-full bg-[#E8809A] py-2 pl-6 pr-2 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(232,128,154,0.28)] transition hover:brightness-105"
                   >
                     <span>{isEs ? "Empieza aquí" : "Start here"}</span>

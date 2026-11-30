@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { useSearchParams } from "next/navigation";
 import {
   Calendar,
   CalendarHeart,
@@ -12,6 +14,7 @@ import {
   Copy,
   Edit2,
   ExternalLink,
+  Heart,
   HeartHandshake,
   Leaf,
   MapPin,
@@ -25,16 +28,18 @@ import {
   Sunrise,
   Trash2,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import { inputCls, PrimaryButton } from "@/components/panel/ui";
-import { todayKey } from "@/components/paciente/PacienteDashboard";
+import { todayKey } from "@/components/paciente/types";
 
 interface RecordatoriosSectionProps {
   t: (es: string, en: string) => string;
   isEs: boolean;
   ficha?: any;
   caregiver?: any;
+  patientName?: string;
   medReminders: any[];
   medsDone?: number;
   medsPct?: number;
@@ -50,6 +55,8 @@ interface RecordatoriosSectionProps {
   eventsByDay: Record<string, any[]>;
   upcoming?: any[];
   healerSessions?: any[];
+  resources?: any[];
+  audienceVariant?: "paciente" | "cuidador";
   fmtDate: (dayKey: string) => string;
   runAction: (action: string, payload?: any, msg?: string, options?: any) => Promise<any>;
   openSheet: (sheet: string, initial?: Record<string, string>) => void;
@@ -58,120 +65,6 @@ interface RecordatoriosSectionProps {
 }
 
 type MainTab = "calendario" | "medicinas";
-
-interface CircleInfo {
-  iso: string;
-  dayNum: string;
-  monthShortEs: string;
-  monthShortEn: string;
-  fullDateEs: string;
-  fullDateEn: string;
-  time: string;
-  topicEs: string;
-  topicEn: string;
-  badgeEs: string;
-  badgeEn: string;
-  summaryEs: string;
-  summaryEn: string;
-  videoUrl?: string;
-  img: string;
-  pastel: string;
-  stepsEs: { time: string; title: string; detail: string }[];
-  stepsEn: { time: string; title: string; detail: string }[];
-}
-
-const HEALING_CIRCLES: CircleInfo[] = [
-  {
-    iso: "2026-11-29T18:00:00-10:00",
-    dayNum: "29",
-    monthShortEs: "Nov",
-    monthShortEn: "Nov",
-    fullDateEs: "Sábado 29 de Noviembre · 6:00 PM HST",
-    fullDateEn: "Saturday, November 29 · 6:00 PM HST",
-    time: "6:00 PM HST",
-    badgeEs: "Zoom o presencial · 100% gratis",
-    badgeEn: "Zoom or in person · 100% free",
-    topicEs: "Respirar en paz y soltar tensión",
-    topicEn: "Breathe in peace & release tension",
-    summaryEs:
-      "Encuentro guiado por Kelsie y Omar para suavizar el sistema nervioso, soltar la carga emocional de la semana y descansar acompañada.",
-    summaryEn:
-      "Guided gathering with Kelsie and Omar to regulate your nervous system, release weekly tension, and rest in compassionate company.",
-    videoUrl: "https://www.youtube.com/embed/inpok4MKVLM?rel=0",
-    img: "/img/love-circle.jpg",
-    pastel: "bg-[#FFD6E5]",
-    stepsEs: [
-      { time: "10 min", title: "Bienvenida Aloha", detail: "Llegamos sin presiones y respiramos juntas." },
-      { time: "25 min", title: "Respiración 4-7-8", detail: "Técnica suave para relajar pecho, hombros y linfa." },
-      { time: "25 min", title: "Círculo de escucha", detail: "Compartir opcional o simplemente descansar." },
-    ],
-    stepsEn: [
-      { time: "10 min", title: "Aloha welcome", detail: "Arrive gently with zero pressure." },
-      { time: "25 min", title: "4-7-8 breathwork", detail: "Gentle release for chest, shoulders, and lymph." },
-      { time: "25 min", title: "Listening circle", detail: "Optional sharing or peaceful quiet rest." },
-    ],
-  },
-  {
-    iso: "2026-12-06T18:00:00-10:00",
-    dayNum: "6",
-    monthShortEs: "Dic",
-    monthShortEn: "Dec",
-    fullDateEs: "Sábado 6 de Diciembre · 6:00 PM HST",
-    fullDateEn: "Saturday, December 6 · 6:00 PM HST",
-    time: "6:00 PM HST",
-    badgeEs: "Pacientes y cuidadores · Gratis",
-    badgeEn: "Patients & caregivers · Free",
-    topicEs: "Pacientes y cuidadores juntos",
-    topicEn: "Patients & caregivers together",
-    summaryEs:
-      "Sesión especial con Omar Melero para regular el estrés en familia y crear acuerdos amorosos sin agotamiento.",
-    summaryEn:
-      "Special session with Omar Melero to balance family stress and build caring routines without burnout.",
-    videoUrl: "https://www.youtube.com/embed/inpok4MKVLM?rel=0",
-    img: "/img/love-circle.jpg",
-    pastel: "bg-[#CFEDE8]",
-    stepsEs: [
-      { time: "10 min", title: "Conexión en espejo", detail: "Honrar el camino recorrido juntos." },
-      { time: "25 min", title: "Respiración compartida", detail: "Calma diafragmática en pareja o familia." },
-      { time: "25 min", title: "Acuerdos suaves", detail: "Preguntas prácticas para el cuidado diario." },
-    ],
-    stepsEn: [
-      { time: "10 min", title: "Mirror connection", detail: "Honoring your shared journey kindly." },
-      { time: "25 min", title: "Shared breathwork", detail: "Diaphragmatic calm together." },
-      { time: "25 min", title: "Gentle agreements", detail: "Practical tools for everyday support." },
-    ],
-  },
-  {
-    iso: "2026-12-13T18:00:00-10:00",
-    dayNum: "13",
-    monthShortEs: "Dic",
-    monthShortEn: "Dec",
-    fullDateEs: "Sábado 13 de Diciembre · 6:00 PM HST",
-    fullDateEn: "Saturday, December 13 · 6:00 PM HST",
-    time: "6:00 PM HST",
-    badgeEs: "Tapping & Sonido · Gratis",
-    badgeEn: "Tapping & Sound · Free",
-    topicEs: "Tapping y cuencos de cuarzo",
-    topicEn: "EFT Tapping & Quartz Bowls",
-    summaryEs:
-      "Liberación emocional suave con puntos de EFT Tapping y baño sonoro con cuencos de cuarzo de Hawái para aliviar miedo y fatiga.",
-    summaryEn:
-      "Gentle emotional release with EFT Tapping and a Hawaiian crystal singing bowl bath to ease worry and fatigue.",
-    videoUrl: "https://www.youtube.com/embed/inpok4MKVLM?rel=0",
-    img: "/img/sound-healing.jpg",
-    pastel: "bg-[#FFF0B5]",
-    stepsEs: [
-      { time: "10 min", title: "Puntos suaves", detail: "Reconocer sensaciones físicas con ternura." },
-      { time: "25 min", title: "EFT Tapping guiado", detail: "Soltar ansiedad antes de estudios médicos." },
-      { time: "25 min", title: "Cuencos de cuarzo", detail: "Descanso profundo en frecuencias armónicas." },
-    ],
-    stepsEn: [
-      { time: "10 min", title: "Gentle acupoints", detail: "Noticing physical tension with kindness." },
-      { time: "25 min", title: "Guided EFT Tapping", detail: "Releasing worry before medical scans." },
-      { time: "25 min", title: "Quartz bowls bath", detail: "Deep restorative rest in harmonic sound." },
-    ],
-  },
-];
 
 /** Clasifica horario para color pastel y etiqueta */
 function getTimeSlot(horario: string): {
@@ -226,19 +119,37 @@ export function RecordatoriosSection({
   isEs,
   ficha,
   caregiver,
+  patientName,
+  todayHabits = {},
+  updateDaily,
   marks,
   selectedDay,
   setSelectedDay,
   eventsByDay,
   upcoming = [],
   healerSessions = [],
+  resources = [],
+  audienceVariant = "paciente",
   fmtDate,
   runAction,
   openSheet,
+  goToTab,
   healers,
 }: RecordatoriosSectionProps) {
-  const [tab, setTab] = useState<MainTab>("calendario");
+  const searchParams = useSearchParams();
+  const subParam = searchParams.get("sub");
+  const [tab, setTab] = useState<MainTab>(() =>
+    subParam === "medicinas" ? "medicinas" : "calendario"
+  );
   const [medFilter, setMedFilter] = useState<"all" | "manana" | "tarde" | "noche">("all");
+
+  useEffect(() => {
+    if (subParam === "medicinas") {
+      setTab("medicinas");
+    } else if (subParam === "calendario") {
+      setTab("calendario");
+    }
+  }, [subParam]);
 
   /* Calendario mensual propio con diseño de bolitas pastel (estilo Habitz / Pet Health) */
   const [viewDate, setViewDate] = useState(() => {
@@ -247,9 +158,88 @@ export function RecordatoriosSection({
   });
 
   const [detailEvent, setDetailEvent] = useState<any | null>(null);
-  const [selectedCircle, setSelectedCircle] = useState<CircleInfo | null>(null);
+  const [listModal, setListModal] = useState<"med" | "ses" | null>(null);
+  const [selectedCircle, setSelectedCircle] = useState<any | null>(null);
+  const [circleRsvpRol, setCircleRsvpRol] = useState<"solo" | "ambos">("solo");
+  const [circleRsvpSubmitting, setCircleRsvpSubmitting] = useState(false);
+
+  const liveCircles = useMemo(() => {
+    return (resources || [])
+      .filter(
+        (r: any) =>
+          r.tipo_contenido === "love_circle" ||
+          r.tipo_contenido === "workshop" ||
+          r.tipo_registro === "workshop"
+      )
+      .sort((a: any, b: any) => {
+        const da = a.fecha_evento ? new Date(a.fecha_evento).getTime() : Number.MAX_SAFE_INTEGER;
+        const db = b.fecha_evento ? new Date(b.fecha_evento).getTime() : Number.MAX_SAFE_INTEGER;
+        return da - db;
+      });
+  }, [resources]);
+
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  useEffect(() => {
+    if (liveCircles.length <= 1 || heroPaused || selectedCircle) return;
+    const timer = setInterval(() => setHeroIdx((p) => (p + 1) % liveCircles.length), 5500);
+    return () => clearInterval(timer);
+  }, [liveCircles.length, heroPaused, selectedCircle]);
+  const heroCircle = liveCircles.length ? liveCircles[heroIdx % liveCircles.length] : null;
+  const visibleCircleList = useMemo(() => {
+    if (liveCircles.length <= 3) return liveCircles;
+    const start = heroIdx % liveCircles.length;
+    return [0, 1, 2].map((o) => liveCircles[(start + o) % liveCircles.length]);
+  }, [liveCircles, heroIdx]);
+
+  const isRegisteredInCircle = (circleId: number | string) => {
+    const tag = `[CIRCLE:${circleId}]`;
+    return (healerSessions || []).some(
+      (s: any) => s.estado_cita !== "cancelada" && String(s.enlace_o_lugar || "").includes(tag)
+    );
+  };
+
+  const formatCircleDateMeta = (iso?: string) => {
+    if (!iso) {
+      return {
+        dayNum: "--",
+        monthShort: isEs ? "PRÓX" : "SOON",
+        time: "",
+        shortFull: isEs ? "Fecha por confirmar" : "Date TBA",
+      };
+    }
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) {
+      return { dayNum: "--", monthShort: "", time: "", shortFull: iso };
+    }
+    const dayNum = String(d.getDate());
+    const monthShort = d
+      .toLocaleDateString(isEs ? "es-ES" : "en-US", { month: "short" })
+      .replace(".", "")
+      .toUpperCase();
+    const weekday = d
+      .toLocaleDateString(isEs ? "es-ES" : "en-US", { weekday: "short" })
+      .replace(".", "")
+      .toUpperCase();
+    const time = d.toLocaleTimeString(isEs ? "es-ES" : "en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+    return {
+      dayNum,
+      monthShort,
+      time,
+      shortFull: `${weekday} ${dayNum} ${monthShort.toLowerCase()}`,
+    };
+  };
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduleTime, setRescheduleTime] = useState("");
+  const [rescheduleError, setRescheduleError] = useState("");
+  const [rescheduleOverlap, setRescheduleOverlap] = useState<string | null>(null);
+  const [isRescheduling, setIsRescheduling] = useState(false);
+  const [savingDetail, setSavingDetail] = useState(false);
+  const [confirmDeleteEvent, setConfirmDeleteEvent] = useState(false);
   const [copiedZoom, setCopiedZoom] = useState(false);
 
   const [medModal, setMedModal] = useState<{
@@ -260,6 +250,11 @@ export function RecordatoriosSection({
     nombre: string;
     dosis: string;
     horario: string;
+    horarios?: string[];
+    frecuencia: string;
+    repeticion: "todos" | "dias_semana" | "por_dias";
+    dias_semana: string[];
+    duracion_dias: string;
     indicaciones: string;
   }>({
     open: false,
@@ -268,8 +263,13 @@ export function RecordatoriosSection({
     nombre: "",
     dosis: "",
     horario: "08:00 AM",
+    frecuencia: "1x",
+    repeticion: "todos",
+    dias_semana: [],
+    duracion_dias: "5",
     indicaciones: "",
   });
+  const [savingMed, setSavingMed] = useState(false);
 
   const [deleteConfirm, setDeleteConfirm] = useState<{
     kind: "med" | "supp";
@@ -300,27 +300,45 @@ export function RecordatoriosSection({
       .filter((s: any) => s.estado_cita !== "cancelada")
       .map((s: any) => {
         const raw = String(s.fecha_sesion || "");
-        const date = raw.slice(0, 10);
-        const hora = raw.includes("T") ? raw.slice(11, 16) : "18:00";
-        const isCircle = /circle|círculo/i.test(String(s.enlace_o_lugar || ""));
+        const parsedDate = raw ? new Date(raw) : null;
+        const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+        const date = hasValidDate ? parsedDate.toLocaleDateString("en-CA") : raw.slice(0, 10);
+        const hora = hasValidDate
+          ? parsedDate.toLocaleTimeString(isEs ? "es-ES" : "en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+          })
+          : raw.includes("T")
+            ? raw.slice(11, 16)
+            : "18:00";
+        const rawLoc = String(s.enlace_o_lugar || "");
+        const circleMatch = rawLoc.match(/^\[CIRCLE:(\d+)\]\s*/);
+        const isCircle = Boolean(circleMatch) || /circle|círculo/i.test(rawLoc);
+        const circleId = circleMatch ? Number(circleMatch[1]) : undefined;
+        const cleanLoc = rawLoc.replace(/^\[CIRCLE:\d+\]\s*/, "");
+        const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
         return {
           kind: "ses" as const,
           sessionId: s.id,
           isCircle,
-          title: s.enlace_o_lugar || (isEs ? "Sesión Love Heals" : "Love Heals Session"),
+          circleId,
+          title: cleanTitle || (isEs ? "Sesión Love Heals" : "Love Heals Session"),
           date,
-          hora: `${hora} HST`,
+          hora,
           modalidad: s.modalidad || "online",
           gratis: Boolean(s.es_sesion_gratuita_mensual),
-          zoomUrl: s.zoom_url || "https://zoom.us/j/lovehealseffect-circle",
+          zoomUrl: (extractedLink || "").trim() || s.zoom_url || "",
           sub:
             s.modalidad === "presencial"
-              ? isEs
-                ? "Honolulu, O'ahu"
-                : "Honolulu, O'ahu"
-              : isEs
-                ? "Zoom en vivo"
-                : "Live Zoom",
+              ? "Honolulu, O'ahu"
+              : isCircle
+                ? isEs
+                  ? "Encuentro en vivo"
+                  : "Live gathering"
+                : isEs
+                  ? "Sala en vivo"
+                  : "Live room",
         };
       })
       .sort((a: any, b: any) => a.date.localeCompare(b.date));
@@ -330,9 +348,16 @@ export function RecordatoriosSection({
     const raw = Array.isArray(ficha?.medicamentos_y_horarios) ? ficha.medicamentos_y_horarios : [];
     return raw.map((m: any, idx: number) => ({
       index: idx,
+      id: m.id ?? idx,
       nombre: m.nombre,
       dosis: m.dosis || "",
       horario: m.horario || "08:00 AM",
+      horarios: Array.isArray(m.horarios) && m.horarios.length > 0 ? m.horarios : [m.horario || "08:00 AM"],
+      frecuencia: (m.frecuencia || "1x") as "1x" | "cada_12h" | "cada_8h" | "cada_6h" | "sos",
+      repeticion: (m.repeticion || "todos") as "todos" | "dias_semana" | "por_dias",
+      dias_semana: Array.isArray(m.dias_semana) ? m.dias_semana : ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+      duracion_dias: m.duracion_dias ?? null,
+      fecha_inicio: m.fecha_inicio || todayKey(),
       indicaciones: m.indicaciones || "",
     }));
   }, [ficha]);
@@ -341,9 +366,16 @@ export function RecordatoriosSection({
     const raw = Array.isArray(ficha?.suplementos) ? ficha.suplementos : [];
     return raw.map((s: any, idx: number) => ({
       index: idx,
+      id: s.id ?? idx,
       nombre: s.nombre,
       dosis: s.dosis || "",
       horario: s.horario || "01:00 PM",
+      horarios: Array.isArray(s.horarios) && s.horarios.length > 0 ? s.horarios : [s.horario || "01:00 PM"],
+      frecuencia: (s.frecuencia || "1x") as "1x" | "cada_12h" | "cada_8h" | "cada_6h" | "sos",
+      repeticion: (s.repeticion || "todos") as "todos" | "dias_semana" | "por_dias",
+      dias_semana: Array.isArray(s.dias_semana) ? s.dias_semana : ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+      duracion_dias: s.duracion_dias ?? null,
+      fecha_inicio: s.fecha_inicio || todayKey(),
       indicaciones: s.indicaciones || "",
     }));
   }, [ficha]);
@@ -356,6 +388,38 @@ export function RecordatoriosSection({
 
   const nextMed = medicalVisits.find((v: any) => v.date >= todayKey()) || medicalVisits[0];
   const nextSes = activeBookings.find((b: any) => b.date >= todayKey()) || activeBookings[0];
+
+  /* Las 3 fechas más próximas a acercarse (citas médicas + sesiones con sanadores desde hoy) */
+  const closestUpcoming3 = useMemo(() => {
+    const today = todayKey();
+    const allFuture = [...medicalVisits, ...activeBookings]
+      .filter((ev: any) => ev.date && ev.date >= today)
+      .sort((a: any, b: any) => {
+        const cmp = a.date.localeCompare(b.date);
+        if (cmp !== 0) return cmp;
+        return String(a.hora || "").localeCompare(String(b.hora || ""));
+      });
+    return allFuture.slice(0, 3);
+  }, [medicalVisits, activeBookings]);
+
+  const daysUntilLabel = (dateStr: string) => {
+    const today = new Date(`${todayKey()}T00:00:00`);
+    const target = new Date(`${dateStr}T00:00:00`);
+    const diff = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    if (diff <= 0) return t("Hoy", "Today");
+    if (diff === 1) return t("Mañana", "Tomorrow");
+    return isEs ? `En ${diff} días` : `In ${diff} days`;
+  };
+
+  const MONTHS_ES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const fmtBadgeDate = (dateStr: string) => {
+    if (!dateStr || dateStr.length < 10) return dateStr || "--";
+    const day = Number(dateStr.slice(8, 10));
+    const mIdx = Number(dateStr.slice(5, 7)) - 1;
+    const mName = (isEs ? MONTHS_ES : MONTHS_EN)[mIdx] || "";
+    return isEs ? `${day} ${mName}` : `${mName} ${day}`;
+  };
 
   /* Generación de días del calendario mensual */
   const calendarDays = useMemo(() => {
@@ -385,37 +449,238 @@ export function RecordatoriosSection({
     setDetailEvent(ev);
     setRescheduleDate(ev.date || todayKey());
     setRescheduleTime(ev.hora?.replace(" HST", "") || "10:00 AM");
+    setRescheduleError("");
+    setRescheduleOverlap(null);
+    setIsRescheduling(false);
+    setSavingDetail(false);
+    setConfirmDeleteEvent(false);
     setCopiedZoom(false);
   };
 
+  const to24hTime = (raw: string): string => {
+    const clean = (raw || "").trim().toUpperCase();
+    const match12 = clean.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+    if (match12) {
+      let hh = Number(match12[1]);
+      const mm = match12[2];
+      const ap = match12[3];
+      if (ap === "PM" && hh < 12) hh += 12;
+      if (ap === "AM" && hh === 12) hh = 0;
+      return `${String(hh).padStart(2, "0")}:${mm}`;
+    }
+    const match24 = clean.match(/^(\d{1,2}):(\d{2})$/);
+    if (match24) {
+      return `${match24[1].padStart(2, "0")}:${match24[2]}`;
+    }
+    return "08:00";
+  };
+
+  const from24hTo12h = (raw24: string): string => {
+    const m = (raw24 || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return "08:00 AM";
+    const h24 = Number(m[1]) % 24;
+    const min = m[2];
+    const ap = h24 >= 12 ? "PM" : "AM";
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `${String(h12).padStart(2, "0")}:${min} ${ap}`;
+  };
+
+  const parse12hParts = (raw: string): { hour: string; minute: string; period: "AM" | "PM" } => {
+    const clean = (raw || "08:00 AM").trim().toUpperCase();
+    const m12 = clean.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+    if (m12) {
+      const h = Math.min(12, Math.max(1, Number(m12[1])));
+      return {
+        hour: String(h).padStart(2, "0"),
+        minute: m12[2],
+        period: m12[3] === "PM" ? "PM" : "AM",
+      };
+    }
+    const t24 = to24hTime(raw);
+    return parse12hParts(from24hTo12h(t24));
+  };
+
+  const DEFAULT_DOSE_TIMES: Record<number, string[]> = {
+    1: ["08:00 AM"],
+    2: ["08:00 AM", "08:00 PM"],
+    3: ["08:00 AM", "02:00 PM", "08:00 PM"],
+    4: ["08:00 AM", "12:00 PM", "04:00 PM", "08:00 PM"],
+    5: ["07:00 AM", "10:00 AM", "01:00 PM", "04:00 PM", "07:00 PM"],
+    6: ["06:00 AM", "09:00 AM", "12:00 PM", "03:00 PM", "06:00 PM", "09:00 PM"],
+  };
+
+  const getDoseCount = (freq: string): number => {
+    if (freq === "sos") return 0;
+    if (freq === "cada_12h") return 2;
+    if (freq === "cada_8h") return 3;
+    if (freq === "cada_6h") return 4;
+    const m = String(freq || "").match(/^(\d)x$/);
+    return m ? Math.min(6, Math.max(1, Number(m[1]))) : 1;
+  };
+
+  const DOSE_ORDINALS_ES = ["Primera", "Segunda", "Tercera", "Cuarta", "Quinta", "Sexta"];
+  const DOSE_ORDINALS_EN = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"];
+
+  const getDayMoment = (time12: string) => {
+    const h = Number(to24hTime(time12).split(":")[0]);
+    if (h >= 5 && h < 12) return { es: "Mañana", en: "Morning", icon: Sunrise, bg: "bg-[#FFF1B8]", text: "text-[#8A6A00]" };
+    if (h >= 12 && h < 18) return { es: "Tarde", en: "Afternoon", icon: Sun, bg: "bg-[#FFE0D2]", text: "text-[#B4532A]" };
+    return { es: "Noche", en: "Night", icon: Moon, bg: "bg-[#E7E3FF]", text: "text-[#5648B8]" };
+  };
+
+  const computeDoseTimes = (firstTime: string, freq: string): string[] => {
+    if (freq === "sos") return [t("Según síntoma", "As needed")];
+    const count = getDoseCount(freq);
+    if (/^\dx$/.test(freq)) {
+      const base = [...(DEFAULT_DOSE_TIMES[count] || DEFAULT_DOSE_TIMES[1])];
+      if (firstTime && count === 1) base[0] = firstTime;
+      return base;
+    }
+    const clean = (firstTime || "08:00 AM").trim().toUpperCase();
+    const m12 = clean.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+    let startHour = 8;
+    let startMin = "00";
+    if (m12) {
+      let hh = Number(m12[1]);
+      startMin = m12[2];
+      if (m12[3] === "PM" && hh < 12) hh += 12;
+      if (m12[3] === "AM" && hh === 12) hh = 0;
+      startHour = hh;
+    } else {
+      const m24 = clean.match(/^(\d{1,2}):(\d{2})$/);
+      if (m24) {
+        startHour = Number(m24[1]) % 24;
+        startMin = m24[2];
+      }
+    }
+    const fmt12 = (h24: number) => {
+      const h = ((h24 % 24) + 24) % 24;
+      const ap = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${String(h12).padStart(2, "0")}:${startMin} ${ap}`;
+    };
+    if (freq === "cada_12h") return [fmt12(startHour), fmt12(startHour + 12)];
+    if (freq === "cada_8h") return [fmt12(startHour), fmt12(startHour + 8), fmt12(startHour + 16)];
+    if (freq === "cada_6h") return [fmt12(startHour), fmt12(startHour + 6), fmt12(startHour + 12), fmt12(startHour + 18)];
+    return [fmt12(startHour)];
+  };
+
+  const WEEK_DAYS_META = [
+    { id: "lun", shortEs: "L", shortEn: "M", labelEs: "Lun", labelEn: "Mon", jsDay: 1 },
+    { id: "mar", shortEs: "M", shortEn: "T", labelEs: "Mar", labelEn: "Tue", jsDay: 2 },
+    { id: "mie", shortEs: "X", shortEn: "W", labelEs: "Mié", labelEn: "Wed", jsDay: 3 },
+    { id: "jue", shortEs: "J", shortEn: "T", labelEs: "Jue", labelEn: "Thu", jsDay: 4 },
+    { id: "vie", shortEs: "V", shortEn: "F", labelEs: "Vie", labelEn: "Fri", jsDay: 5 },
+    { id: "sab", shortEs: "S", shortEn: "S", labelEs: "Sáb", labelEn: "Sat", jsDay: 6 },
+    { id: "dom", shortEs: "D", shortEn: "S", labelEs: "Dom", labelEn: "Sun", jsDay: 0 },
+  ];
+
+  const isMedDueToday = (item: any): boolean => {
+    if (item.repeticion === "dias_semana" && Array.isArray(item.dias_semana)) {
+      const todayJs = new Date().getDay();
+      const todayId = WEEK_DAYS_META.find((d) => d.jsDay === todayJs)?.id || "lun";
+      return item.dias_semana.includes(todayId);
+    }
+    if (item.repeticion === "por_dias" && item.duracion_dias && item.fecha_inicio) {
+      const start = new Date(`${item.fecha_inicio}T00:00:00`);
+      const now = new Date(`${todayKey()}T00:00:00`);
+      const elapsed = Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+      return elapsed >= 0 && elapsed < Number(item.duracion_dias);
+    }
+    return true;
+  };
+
+  const formatScheduleSummary = (item: any): string => {
+    const count = getDoseCount(item.frecuencia || "1x");
+    const freqLabel =
+      item.frecuencia === "sos"
+        ? t("Según síntoma", "As needed")
+        : count === 1
+          ? t("1 vez al día", "Once daily")
+          : t(`${count} veces al día`, `${count} times a day`);
+    if (item.repeticion === "dias_semana" && Array.isArray(item.dias_semana)) {
+      const names = WEEK_DAYS_META.filter((d) => item.dias_semana.includes(d.id)).map((d) =>
+        isEs ? d.labelEs : d.labelEn
+      );
+      return `${freqLabel} · ${names.join(", ")}`;
+    }
+    if (item.repeticion === "por_dias" && item.duracion_dias) {
+      return `${freqLabel} · ${t(`Por ${item.duracion_dias} días`, `For ${item.duracion_dias} days`)}`;
+    }
+    return `${freqLabel} · ${t("Todos los días", "Every day")}`;
+  };
+
+  /** Horarios actuales del formulario: los que eligió la persona, o los sugeridos si aún no ha elegido. */
+  const getModalDoseTimes = (): string[] => {
+    if (medModal.frecuencia === "sos") return [t("Según síntoma", "As needed")];
+    const count = getDoseCount(medModal.frecuencia);
+    const chosen = Array.isArray(medModal.horarios) ? medModal.horarios : [];
+    const defaults = DEFAULT_DOSE_TIMES[count] || DEFAULT_DOSE_TIMES[1];
+    return Array.from({ length: count }, (_, i) => chosen[i] || (i === 0 && count === 1 ? medModal.horario : "") || defaults[i]);
+  };
+
+  const sortTimes12 = (arr: string[]) =>
+    [...arr].sort((a, b) => to24hTime(a).localeCompare(to24hTime(b)));
+
   const handleSaveMed = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!medModal.nombre.trim()) return;
+    if (!medModal.nombre.trim() || savingMed) return;
+    if (medModal.repeticion === "dias_semana" && medModal.dias_semana.length === 0) {
+      return;
+    }
+    const rawTimes = getModalDoseTimes();
+    if (medModal.frecuencia !== "sos" && new Set(rawTimes.map(to24hTime)).size !== rawTimes.length) {
+      return;
+    }
+    setSavingMed(true);
+    const horarios = medModal.frecuencia === "sos" ? rawTimes : sortTimes12(rawTimes);
+    const payload = {
+      index: medModal.index,
+      nombre: medModal.nombre.trim(),
+      dosis: medModal.dosis.trim() || t("1 dosis", "1 dose"),
+      horario: horarios[0] || "08:00 AM",
+      horarios,
+      frecuencia: medModal.frecuencia === "sos" ? "sos" : `${getDoseCount(medModal.frecuencia)}x`,
+      repeticion: medModal.repeticion,
+      dias_semana:
+        medModal.repeticion === "dias_semana" && medModal.dias_semana.length > 0
+          ? medModal.dias_semana
+          : ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+      duracion_dias: medModal.repeticion === "por_dias" ? Number(medModal.duracion_dias || 5) : null,
+      indicaciones: medModal.indicaciones.trim(),
+    };
+    setMedModal((prev) => ({ ...prev, open: false }));
     if (medModal.isEditing && medModal.index !== undefined) {
       await runAction(
         medModal.kind === "med" ? "update_medication" : "update_supplement",
-        {
-          index: medModal.index,
-          nombre: medModal.nombre,
-          dosis: medModal.dosis,
-          horario: medModal.horario,
-          indicaciones: medModal.indicaciones,
-        },
+        payload,
         t("Actualizado en tu botiquín", "Updated in your kit")
       );
     } else {
       await runAction(
         medModal.kind === "med" ? "add_medication" : "add_supplement",
-        {
-          nombre: medModal.nombre,
-          dosis: medModal.dosis || "1 dosis",
-          horario: medModal.horario || "08:00 AM",
-          indicaciones: medModal.indicaciones,
-        },
+        payload,
         t("Agregado a tu botiquín", "Added to your kit")
       );
     }
-    setMedModal((prev) => ({ ...prev, open: false }));
+    setSavingMed(false);
+  };
+
+  const toggleDoseToday = (kind: "med" | "supp", item: any, doseIdx: number) => {
+    const horarios: string[] = Array.isArray(item.horarios) && item.horarios.length > 0 ? item.horarios : [item.horario];
+    const slotKey = `${kind}-${item.id}-${doseIdx}`;
+    const mainKey = `${kind}-${item.id}`;
+    const currentTaken =
+      horarios.length === 1
+        ? Boolean(todayHabits[slotKey] ?? todayHabits[mainKey])
+        : Boolean(todayHabits[slotKey]);
+    const nextTaken = !currentTaken;
+    const patchHabits: Record<string, boolean> = { [slotKey]: nextTaken };
+    const allDone = horarios.every((_, idx) =>
+      idx === doseIdx ? nextTaken : Boolean(todayHabits[`${kind}-${item.id}-${idx}`])
+    );
+    patchHabits[mainKey] = allDone;
+    updateDaily({ habits: patchHabits });
   };
 
   const handleDeleteMed = async () => {
@@ -436,16 +701,32 @@ export function RecordatoriosSection({
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#261C14] sm:text-4xl">
-            {isEs ? "Tus " : "Your "}
-            <span className="font-serif italic font-normal text-[#E8809A]">
-              {isEs ? "recordatorios" : "reminders"}
-            </span>
+            {patientName ? (
+              <>
+                {isEs ? "Tus recordatorios con " : "Your reminders with "}
+                <span className="font-serif italic font-normal text-[#239BA2]">
+                  {patientName}
+                </span>
+              </>
+            ) : (
+              <>
+                {isEs ? "Tus " : "Your "}
+                <span className="font-serif italic font-normal text-[#E8809A]">
+                  {isEs ? "recordatorios" : "reminders"}
+                </span>
+              </>
+            )}
           </h2>
           <p className="mt-0.5 text-sm text-[#261C14]/60">
-            {t(
-              "Tu agenda de citas y tu botiquín organizados en un solo lugar.",
-              "Your appointment schedule and medication kit in one place."
-            )}
+            {patientName
+              ? t(
+                `Para que estés al día con ${patientName}: su agenda de citas y su botiquín organizados en un solo lugar.`,
+                `To stay up to date with ${patientName}: her appointment schedule and medication kit in one place.`
+              )
+              : t(
+                "Tu agenda de citas y tu botiquín organizados en un solo lugar.",
+                "Your appointment schedule and medication kit in one place."
+              )}
           </p>
         </div>
 
@@ -455,11 +736,10 @@ export function RecordatoriosSection({
             <button
               type="button"
               onClick={() => setTab("calendario")}
-              className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${
-                tab === "calendario"
-                  ? "bg-gradient-to-r from-[#E8809A] to-[#D85678] text-white shadow-[0_6px_16px_rgba(232,128,154,0.32)]"
-                  : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#C94A6A]"
-              }`}
+              className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${tab === "calendario"
+                ? "bg-gradient-to-r from-[#E8809A] to-[#D85678] text-white shadow-[0_6px_16px_rgba(232,128,154,0.32)]"
+                : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#C94A6A]"
+                }`}
             >
               <Calendar className="h-3.5 w-3.5" />
               {t("Calendario y Citas", "Calendar & Visits")}
@@ -467,32 +747,22 @@ export function RecordatoriosSection({
             <button
               type="button"
               onClick={() => setTab("medicinas")}
-              className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${
-                tab === "medicinas"
-                  ? "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)]"
-                  : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#239BA2]"
-              }`}
+              className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${tab === "medicinas"
+                ? "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)]"
+                : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#239BA2]"
+                }`}
             >
               <Pill className="h-3.5 w-3.5" />
               {t("Botiquín y Horarios", "Meds & Times")}
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                  tab === "medicinas" ? "bg-white/25 text-white" : "bg-[#FCECEE] text-[#C94A6A]"
-                }`}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${tab === "medicinas" ? "bg-white/25 text-white" : "bg-[#FCECEE] text-[#C94A6A]"
+                  }`}
               >
                 {listaMedicamentos.length + listaSuplementos.length}
               </span>
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => openSheet("caregiver", { correo: ficha?.correo_invitacion_cuidador || "" })}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF6F4] px-4 py-2.5 text-xs font-bold text-[#1E747A] ring-1 ring-[#239BA2]/20 transition hover:bg-[#239BA2] hover:text-white"
-          >
-            <HeartHandshake className="h-3.5 w-3.5" />
-            {caregiver?.linked ? caregiver.nombre : t("Vincular cuidador", "Link caregiver")}
-          </button>
         </div>
       </div>
 
@@ -545,11 +815,10 @@ export function RecordatoriosSection({
                           key={offset}
                           type="button"
                           onClick={() => setViewDate({ y: d.getFullYear(), m: d.getMonth() })}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition ${
-                            isCurrentView
-                              ? "bg-[#E8809A] text-white shadow-[0_4px_12px_rgba(232,128,154,0.35)]"
-                              : "text-[#261C14]/60 hover:bg-white/80 hover:text-[#261C14]"
-                          }`}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition ${isCurrentView
+                            ? "bg-[#E8809A] text-white shadow-[0_4px_12px_rgba(232,128,154,0.35)]"
+                            : "text-[#261C14]/60 hover:bg-white/80 hover:text-[#261C14]"
+                            }`}
                         >
                           {shortM}
                         </button>
@@ -608,25 +877,22 @@ export function RecordatoriosSection({
                         key={cell.key}
                         type="button"
                         onClick={() => setSelectedDay(cell.key)}
-                        className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${
-                          isToday && !isSelected ? "ring-2 ring-[#E8809A]" : ""
-                        }`}
+                        className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${isToday && !isSelected ? "ring-2 ring-[#E8809A]" : ""
+                          }`}
                       >
                         <span>{cell.day}</span>
                         {(hasMed || hasSes) && (
                           <span className="mt-0.5 flex gap-0.5">
                             {hasMed && (
                               <span
-                                className={`h-1.5 w-1.5 rounded-full ${
-                                  isSelected ? "bg-[#CFEDE8]" : "bg-[#239BA2]"
-                                }`}
+                                className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-[#CFEDE8]" : "bg-[#239BA2]"
+                                  }`}
                               />
                             )}
                             {hasSes && (
                               <span
-                                className={`h-1.5 w-1.5 rounded-full ${
-                                  isSelected ? "bg-[#FFD6E5]" : "bg-[#E8809A]"
-                                }`}
+                                className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-[#FFD6E5]" : "bg-[#E8809A]"
+                                  }`}
                               />
                             )}
                           </span>
@@ -653,50 +919,56 @@ export function RecordatoriosSection({
                 </div>
               </div>
 
-              {/* 2 Tarjetas Bento Pastel debajo del calendario */}
+              {/* 2 Tarjetas Bento Pastel compactas que abren su ventana emergente con toda la lista */}
               <div className="grid grid-cols-2 gap-4">
                 <button
                   type="button"
-                  onClick={() => nextMed && (setSelectedDay(nextMed.date), openDetail(nextMed))}
-                  className="flex flex-col justify-between rounded-[26px] bg-[#CFEDE8] p-4 sm:p-5 text-left transition hover:brightness-97 active:scale-98"
+                  onClick={() => setListModal("med")}
+                  className="group flex flex-col justify-between rounded-[26px] bg-[#CFEDE8] p-4 text-left transition hover:brightness-97 active:scale-98 sm:p-5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#166064]">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#166064] shadow-2xs">
                       <Stethoscope className="h-4 w-4" />
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#166064]/75">
-                      {t("Próxima cita", "Next visit")}
+                    <span className="rounded-full bg-white/75 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#166064]">
+                      {medicalVisits.length} {t("citas", "visits")}
                     </span>
                   </div>
                   <div className="mt-3">
-                    <p className="text-2xl font-bold text-[#166064]">
-                      {nextMed ? `${nextMed.date.slice(8, 10)}/${nextMed.date.slice(5, 7)}` : "--"}
+                    <p className="text-xl font-bold text-[#166064] sm:text-2xl">
+                      {nextMed ? fmtBadgeDate(nextMed.date) : "--"}
                     </p>
-                    <p className="truncate text-xs font-semibold text-[#166064]/80">
-                      {nextMed ? nextMed.title : t("Sin citas", "No visits")}
+                    <p className="truncate text-xs font-bold text-[#166064]/90">
+                      {nextMed ? nextMed.title : t("Mis citas médicas", "My medical visits")}
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#166064]/70 group-hover:text-[#166064]">
+                      {t("Ver todas las citas →", "View all visits →")}
                     </p>
                   </div>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => nextSes && (setSelectedDay(nextSes.date), openDetail(nextSes))}
-                  className="flex flex-col justify-between rounded-[26px] bg-[#FFD6E5] p-4 sm:p-5 text-left transition hover:brightness-97 active:scale-98"
+                  onClick={() => setListModal("ses")}
+                  className="group flex flex-col justify-between rounded-[26px] bg-[#FFD6E5] p-4 text-left transition hover:brightness-97 active:scale-98 sm:p-5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#9E2A47]">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#9E2A47] shadow-2xs">
                       <CalendarHeart className="h-4 w-4" />
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#9E2A47]/75">
-                      {t("Sanación", "Healing")}
+                    <span className="rounded-full bg-white/75 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9E2A47]">
+                      {activeBookings.length} {t("sesiones", "sessions")}
                     </span>
                   </div>
                   <div className="mt-3">
-                    <p className="text-2xl font-bold text-[#9E2A47]">
-                      {nextSes ? `${nextSes.date.slice(8, 10)}/${nextSes.date.slice(5, 7)}` : "--"}
+                    <p className="text-xl font-bold text-[#9E2A47] sm:text-2xl">
+                      {nextSes ? fmtBadgeDate(nextSes.date) : "--"}
                     </p>
-                    <p className="truncate text-xs font-semibold text-[#9E2A47]/80">
-                      {nextSes ? nextSes.title : t("Reserva gratis", "Book free")}
+                    <p className="truncate text-xs font-bold text-[#9E2A47]/90">
+                      {nextSes ? nextSes.title : t("Citas con sanadores", "Healer sessions")}
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#9E2A47]/70 group-hover:text-[#9E2A47]">
+                      {t("Ver todas las sesiones →", "View all sessions →")}
                     </p>
                   </div>
                 </button>
@@ -793,7 +1065,11 @@ export function RecordatoriosSection({
                               {fmtDate(ev.date)}
                             </span>
                             <span className="text-[11px] font-bold text-[#261C14]/65">
-                              {isMed ? t("Cita médica", "Medical visit") : t("Sesión Love Heals", "Love Heals")}
+                              {isMed
+                                ? t("Cita médica", "Medical visit")
+                                : ev.isCircle
+                                  ? "Healing Circle"
+                                  : t("Sesión Love Heals", "Love Heals")}
                             </span>
                           </div>
                         </div>
@@ -814,26 +1090,28 @@ export function RecordatoriosSection({
                   )}
                 </div>
 
-                {/* Próximas citas en tarjetas pastel compactas */}
-                {upcoming.length > 0 && (
+                {/* Próximas 3 fechas más cercanas a hoy */}
+                {closestUpcoming3.length > 0 && (
                   <div className="mt-6 border-t border-[#261C14]/5 pt-5">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#261C14]/45">
-                        {t("Próximas fechas", "Upcoming dates")}
+                        {t("Próximas fechas por acercarse", "Closest upcoming dates")}
                       </span>
-                      <span className="text-xs font-bold text-[#261C14]/50">
-                        {upcoming.length}
+                      <span className="rounded-full bg-[#FAF7F2] px-2.5 py-0.5 text-[11px] font-bold text-[#261C14]/60">
+                        {t(`Top ${closestUpcoming3.length}`, `Top ${closestUpcoming3.length}`)}
                       </span>
                     </div>
 
                     <div className="space-y-2.5">
-                      {upcoming.slice(0, 3).map((ev: any, idx: number) => {
+                      {closestUpcoming3.map((ev: any, idx: number) => {
                         const style = SCHEDULE_PASTELS[(idx + 1) % SCHEDULE_PASTELS.length];
                         const isMed = ev.kind === "med";
                         return (
                           <div
-                            key={idx}
+                            key={`${ev.kind}-${ev.date}-${idx}`}
                             onClick={() => {
+                              const [yy, mm] = ev.date.split("-").map(Number);
+                              if (yy && mm) setViewDate({ y: yy, m: mm - 1 });
                               setSelectedDay(ev.date);
                               openDetail(ev);
                             }}
@@ -855,12 +1133,18 @@ export function RecordatoriosSection({
                                 </p>
                                 <p className="truncate text-[11px] font-medium text-[#261C14]/65">
                                   {fmtDate(ev.date)} · {ev.hora || ev.sub}
+                                  {ev.lugar ? ` · ${ev.lugar}` : ""}
                                 </p>
                               </div>
                             </div>
-                            <span className="shrink-0 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#261C14]">
-                              {ev.date.slice(8, 10)}/{ev.date.slice(5, 7)}
-                            </span>
+                            <div className="flex shrink-0 flex-col items-end gap-0.5">
+                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#261C14]">
+                                {fmtBadgeDate(ev.date)}
+                              </span>
+                              <span className="text-[10px] font-bold text-[#261C14]/55">
+                                {daysUntilLabel(ev.date)}
+                              </span>
+                            </div>
                           </div>
                         );
                       })}
@@ -869,71 +1153,172 @@ export function RecordatoriosSection({
                 )}
               </div>
 
-              {/* Tarjeta compacta de Healing Circles (con foto real + pills interactivas para ver video/resumen) */}
-              <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-center">
-                  <div className="relative h-44 overflow-hidden rounded-[22px] sm:col-span-5 sm:h-full min-h-[175px]">
-                    <img
-                      src="/img/love-circle.jpg"
-                      alt="Healing Circles"
-                      className="h-full w-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <span className="rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                        100% gratis
+              {/* Tarjeta compacta de Healing Circles reales creados por Admin */}
+              <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 sm:p-6">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-[#261C14]/6 pb-3.5">
+                  <div>
+                    <h3 className="text-xl font-bold leading-snug tracking-[-0.025em] text-[#261C14] sm:text-2xl">
+                      {isEs ? "Encuentros en vivo y " : "Live gatherings & "}
+                      <span className="font-serif italic font-normal text-[#E8809A]">
+                        {isEs ? "espacios gratuitos" : "free spaces"}
                       </span>
-                      <h4 className="mt-1 font-serif text-lg font-bold leading-tight text-white">
-                        Healing Circles
-                      </h4>
-                      <p className="text-[11px] text-white/85">Kelsie & Omar · Zoom</p>
-                    </div>
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[#261C14]/60">
+                      {t(
+                        "Inscríbete con un toque y se agendarán automáticamente en tu calendario.",
+                        "Sign up in one tap and they'll be added automatically to your calendar."
+                      )}
+                    </p>
                   </div>
-
-                  <div className="space-y-2.5 sm:col-span-7">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
-                        {t("Próximos círculos en vivo", "Upcoming live circles")}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openSheet("meet_founders")}
-                        className="text-[11px] font-bold text-[#239BA2] hover:underline"
-                      >
-                        {t("Kelsie & Omar", "Kelsie & Omar")}
-                      </button>
-                    </div>
-
-                    <div className="space-y-2">
-                      {HEALING_CIRCLES.map((c, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setSelectedCircle(c)}
-                          className={`flex w-full items-center justify-between gap-2 rounded-2xl ${c.pastel} px-3.5 py-2.5 text-left transition hover:brightness-97`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="flex h-8 w-9 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[10px] font-extrabold leading-tight text-[#261C14]">
-                              <span>{c.dayNum}</span>
-                              <span className="text-[8px] uppercase text-[#261C14]/55">
-                                {isEs ? c.monthShortEs : c.monthShortEn}
-                              </span>
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-bold text-[#261C14]">
-                                {isEs ? c.topicEs : c.topicEn}
-                              </p>
-                              <p className="text-[10px] font-medium text-[#261C14]/65">{c.time}</p>
-                            </div>
-                          </div>
-                          <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#261C14]">
-                            {t("Ver", "View")}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  {goToTab && (
+                    <button
+                      type="button"
+                      onClick={() => goToTab("recursos")}
+                      className="text-xs font-bold text-[#239BA2] hover:underline"
+                    >
+                      {t("Ver recursos →", "See resources →")}
+                    </button>
+                  )}
                 </div>
+
+                {liveCircles.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center rounded-[24px] bg-[#FAF7F2] px-5 py-7 text-center">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EAF6F4] text-[#239BA2]">
+                      <Users className="h-5 w-5" />
+                    </span>
+                    <p className="mt-2.5 text-sm font-bold text-[#261C14]">
+                      {t("Aún no hay encuentros programados", "No upcoming circles scheduled yet")}
+                    </p>
+                    <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#261C14]/60">
+                      {t(
+                        "Cuando Kelsie y Omar publiquen nuevas fechas de Healing Circles aparecerán aquí para sumarlos a tu agenda.",
+                        "When Kelsie & Omar publish new Healing Circle dates, they will appear right here."
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  <div
+                    className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-stretch"
+                    onMouseEnter={() => setHeroPaused(true)}
+                    onMouseLeave={() => setHeroPaused(false)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCircleRsvpRol("solo");
+                        setSelectedCircle(heroCircle);
+                      }}
+                      className="group relative h-44 overflow-hidden rounded-[22px] text-left sm:col-span-5 sm:h-auto min-h-[175px]"
+                    >
+                      {liveCircles.map((c: any, idx: number) => {
+                        const isCur = c.id === heroCircle?.id;
+                        return (
+                          <img
+                            key={c.id || idx}
+                            src={c.imagen_url || "/img/love-circle.jpg"}
+                            alt={isCur ? "Healing Circles" : ""}
+                            aria-hidden={!isCur}
+                            className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
+                              isCur ? "opacity-100 scale-100 group-hover:scale-105" : "pointer-events-none opacity-0 scale-105"
+                            }`}
+                          />
+                        );
+                      })}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                      <div key={heroCircle?.id} className="animate-fade-in absolute bottom-3 left-3 right-3">
+                        <span className="inline-block rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                          {heroCircle && isRegisteredInCircle(heroCircle.id)
+                            ? `✓ ${t("Inscrito", "Joined")}`
+                            : t("100% gratis", "100% free")}
+                        </span>
+                        <h4 className="mt-1 line-clamp-2 font-serif text-lg font-bold capitalize leading-tight text-white">
+                          {heroCircle ? (isEs ? heroCircle.titulo_es : heroCircle.titulo_en || heroCircle.titulo_es) : "Healing Circles"}
+                        </h4>
+                        <p className="text-[11px] text-white/85">
+                          {heroCircle ? formatCircleDateMeta(heroCircle.fecha_evento).shortFull : ""}
+                          {heroCircle && formatCircleDateMeta(heroCircle.fecha_evento).time
+                            ? ` · ${formatCircleDateMeta(heroCircle.fecha_evento).time}`
+                            : ""}
+                        </p>
+                        {liveCircles.length > 1 && (
+                          <span className="mt-1.5 flex items-center gap-1">
+                            {liveCircles.map((c: any, idx: number) => (
+                              <span
+                                key={c.id || idx}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`${idx + 1}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setHeroIdx(idx);
+                                }}
+                                className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 ${
+                                  idx === heroIdx % liveCircles.length ? "w-4 bg-white" : "w-1.5 bg-white/45 hover:bg-white/75"
+                                }`}
+                              />
+                            ))}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+
+                    <div className="flex flex-col justify-center space-y-2.5 sm:col-span-7">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                        {t("Próximas fechas disponibles", "Upcoming available dates")} ({liveCircles.length})
+                      </span>
+
+                      <div className="space-y-2">
+                        {visibleCircleList.map((c: any, idx: number) => {
+                          const pastels = ["bg-[#FFD6E5]", "bg-[#CFEDE8]", "bg-[#FFF0B5]"];
+                          const dt = formatCircleDateMeta(c.fecha_evento);
+                          const registered = isRegisteredInCircle(c.id);
+                          const cTitle = isEs ? c.titulo_es : c.titulo_en || c.titulo_es;
+                          const host = c.disponibilidad_horaria?.anfitrion || "Kelsie & Omar";
+                          const isHero = c.id === heroCircle?.id;
+                          const colorIdx = Math.max(0, liveCircles.findIndex((x: any) => x.id === c.id));
+                          return (
+                            <button
+                              key={c.id || idx}
+                              type="button"
+                              onClick={() => {
+                                setCircleRsvpRol("solo");
+                                setSelectedCircle(c);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-2xl ${pastels[colorIdx % pastels.length]} px-3.5 py-2.5 text-left transition-all duration-500 hover:brightness-97 active:scale-[0.99] ${
+                                isHero ? "ring-2 ring-[#239BA2]/45 shadow-sm" : ""
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[11px] font-extrabold leading-tight text-[#261C14] shadow-2xs">
+                                  <span>{dt.dayNum}</span>
+                                  <span className="text-[8px] uppercase text-[#261C14]/55">
+                                    {dt.monthShort}
+                                  </span>
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold capitalize text-[#261C14]">
+                                    {cTitle}
+                                  </p>
+                                  <p className="truncate text-[10px] font-medium text-[#261C14]/65">
+                                    {dt.time ? `${dt.time} · ` : ""}{host}
+                                  </p>
+                                </div>
+                              </div>
+                              <span
+                                className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${registered
+                                  ? "bg-[#239BA2] text-white"
+                                  : "bg-white text-[#261C14] shadow-2xs"
+                                  }`}
+                              >
+                                {registered ? `✓ ${t("Inscrito", "Joined")}` : t("Inscribirme", "Join")}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -948,7 +1333,7 @@ export function RecordatoriosSection({
           {/* Top Bento Row: 2 Resumen Pastel + Filtro de Horarios */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             {/* Bento 1: Medicamentos Prescritos */}
-            <div className="flex flex-col justify-between rounded-[28px] bg-[#FFD6E5] p-5 md:col-span-4">
+            <div className="flex flex-col justify-between rounded-[28px] bg-[#FFD6E5] p-5 md:col-span-6">
               <div className="flex items-center justify-between">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#9E2A47] shadow-2xs">
                   <Pill className="h-5 w-5" />
@@ -963,6 +1348,10 @@ export function RecordatoriosSection({
                       nombre: "",
                       dosis: "",
                       horario: "08:00 AM",
+                      frecuencia: "1x",
+                      repeticion: "todos",
+                      dias_semana: [],
+                      duracion_dias: "5",
                       indicaciones: "",
                     })
                   }
@@ -981,7 +1370,7 @@ export function RecordatoriosSection({
             </div>
 
             {/* Bento 2: Suplementos */}
-            <div className="flex flex-col justify-between rounded-[28px] bg-[#CFEDE8] p-5 md:col-span-4">
+            <div className="flex flex-col justify-between rounded-[28px] bg-[#CFEDE8] p-5 md:col-span-6">
               <div className="flex items-center justify-between">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#166064] shadow-2xs">
                   <Leaf className="h-5 w-5" />
@@ -996,6 +1385,10 @@ export function RecordatoriosSection({
                       nombre: "",
                       dosis: "",
                       horario: "01:00 PM",
+                      frecuencia: "1x",
+                      repeticion: "todos",
+                      dias_semana: [],
+                      duracion_dias: "30",
                       indicaciones: "",
                     })
                   }
@@ -1012,42 +1405,6 @@ export function RecordatoriosSection({
                 </p>
               </div>
             </div>
-
-            {/* Bento 3: Filtro de Momentos del Día */}
-            <div className="flex flex-col justify-between rounded-[28px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 md:col-span-4">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
-                  {t("Sincronizado con tu inicio", "Synced with Home")}
-                </span>
-                <h3 className="mt-0.5 text-base font-bold text-[#261C14]">
-                  {t("Filtrar por horario", "Filter by time")}
-                </h3>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: "all", label: t("Todos", "All") },
-                    { id: "manana", label: t("Mañana", "Morning") },
-                    { id: "tarde", label: t("Tarde", "Afternoon") },
-                    { id: "noche", label: t("Noche", "Night") },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setMedFilter(f.id)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                      medFilter === f.id
-                        ? "bg-[#E8809A] text-white shadow-2xs"
-                        : "bg-[#FAF7F2] text-[#261C14]/65 hover:bg-[#FCECEE]"
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* Lista Limpia en 2 Columnas (Tarjetas blancas luminosas con ícono pastel) */}
@@ -1059,30 +1416,30 @@ export function RecordatoriosSection({
                   {t("Medicamentos prescritos", "Prescribed medications")}
                 </h4>
                 <span className="text-xs font-semibold text-[#261C14]/45">
-                  {listaMedicamentos.filter((m: any) => medFilter === "all" || getTimeSlot(m.horario).id === medFilter).length}{" "}
-                  {t("elementos", "items")}
+                  {listaMedicamentos.length} {t("elementos", "items")}
                 </span>
               </div>
 
-              {listaMedicamentos.filter((m: any) => medFilter === "all" || getTimeSlot(m.horario).id === medFilter).length === 0 ? (
+              {listaMedicamentos.length === 0 ? (
                 <div className="rounded-[24px] bg-white p-6 text-center text-xs text-[#261C14]/55 ring-1 ring-[#261C14]/5">
-                  {t("No hay medicamentos en este horario.", "No medications in this time slot.")}
+                  {t("Aún no has registrado medicamentos en tu botiquín.", "No medications in your kit yet.")}
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  {listaMedicamentos
-                    .filter((m: any) => medFilter === "all" || getTimeSlot(m.horario).id === medFilter)
-                    .map((m: any) => {
-                      const slot = getTimeSlot(m.horario);
-                      const SlotIcon = slot.icon;
-                      return (
-                        <div
-                          key={m.index}
-                          className="group flex items-center justify-between gap-3 rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/5 transition hover:shadow-sm"
-                        >
-                          <div className="flex items-center gap-3.5 min-w-0">
+                <div className="space-y-3">
+                  {listaMedicamentos.map((m: any) => {
+                    const slot = getTimeSlot(m.horarios?.[0] || m.horario);
+                    const SlotIcon = slot.icon;
+                    const dueToday = isMedDueToday(m);
+                    const horarios: string[] = m.horarios || [m.horario];
+                    return (
+                      <div
+                        key={m.index}
+                        className="rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/5 transition hover:shadow-sm space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-3.5 min-w-0">
                             <span
-                              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#261C14]`}
+                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#261C14]`}
                             >
                               <SlotIcon className="h-5 w-5" />
                             </span>
@@ -1097,10 +1454,14 @@ export function RecordatoriosSection({
                                   </span>
                                 )}
                               </div>
-                              <p className="mt-0.5 truncate text-xs text-[#261C14]/60">
-                                <strong className="font-semibold text-[#239BA2]">{m.horario}</strong>
-                                {m.indicaciones ? ` · ${m.indicaciones}` : ""}
+                              <p className="mt-0.5 text-xs font-semibold text-[#239BA2]">
+                                {formatScheduleSummary(m)}
                               </p>
+                              {m.indicaciones && (
+                                <p className="mt-0.5 text-xs text-[#261C14]/60">
+                                  {m.indicaciones}
+                                </p>
+                              )}
                             </div>
                           </div>
 
@@ -1115,7 +1476,12 @@ export function RecordatoriosSection({
                                   index: m.index,
                                   nombre: m.nombre,
                                   dosis: m.dosis,
-                                  horario: m.horario,
+                                  horario: m.horarios?.[0] || m.horario,
+                                  horarios: m.horarios,
+                                  frecuencia: m.frecuencia || "1x",
+                                  repeticion: m.repeticion || "todos",
+                                  dias_semana: m.dias_semana || ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+                                  duracion_dias: String(m.duracion_dias || 5),
                                   indicaciones: m.indicaciones,
                                 })
                               }
@@ -1136,8 +1502,58 @@ export function RecordatoriosSection({
                             </button>
                           </div>
                         </div>
-                      );
-                    })}
+
+                        {/* Tomas interactivas del día para este único medicamento */}
+                        <div className="border-t border-[#261C14]/6 pt-2.5">
+                          {dueToday ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                                {t("Tomas de hoy:", "Today's doses:")}
+                              </span>
+                              {horarios.map((hStr: string, dIdx: number) => {
+                                const slotKey = `med-${m.id}-${dIdx}`;
+                                const mainKey = `med-${m.id}`;
+                                const taken =
+                                  horarios.length === 1
+                                    ? Boolean(todayHabits[slotKey] ?? todayHabits[mainKey])
+                                    : Boolean(todayHabits[slotKey]);
+                                return (
+                                  <button
+                                    key={`${hStr}-${dIdx}`}
+                                    type="button"
+                                    onClick={() => toggleDoseToday("med", m, dIdx)}
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition active:scale-95 ${taken
+                                      ? "bg-[#239BA2] text-white shadow-2xs"
+                                      : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                                      }`}
+                                  >
+                                    {taken ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3 w-3 text-[#E8809A]" />}
+                                    <span>{hStr}</span>
+                                    <span className="text-[10px] opacity-80">
+                                      {taken ? t("· Tomada", "· Taken") : ""}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                              {horarios.every((_: string, dIdx: number) =>
+                                horarios.length === 1
+                                  ? Boolean(todayHabits[`med-${m.id}-${dIdx}`] ?? todayHabits[`med-${m.id}`])
+                                  : Boolean(todayHabits[`med-${m.id}-${dIdx}`])
+                              ) && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#D7F3EA] px-3 py-1 text-[11px] font-extrabold text-[#166064]">
+                                    🌟 {t("¡Lo lograste! Día de hoy completado", "You did it! Completed for today")}
+                                  </span>
+                                )}
+                            </div>
+                          ) : (
+                            <p className="text-[11px] font-semibold text-[#261C14]/50">
+                              {t("Hoy no corresponde toma según tu calendario.", "No dose scheduled for today.")}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1149,30 +1565,30 @@ export function RecordatoriosSection({
                   {t("Suplementos y apoyo", "Supplements & support")}
                 </h4>
                 <span className="text-xs font-semibold text-[#261C14]/45">
-                  {listaSuplementos.filter((s: any) => medFilter === "all" || getTimeSlot(s.horario).id === medFilter).length}{" "}
-                  {t("elementos", "items")}
+                  {listaSuplementos.length} {t("elementos", "items")}
                 </span>
               </div>
 
-              {listaSuplementos.filter((s: any) => medFilter === "all" || getTimeSlot(s.horario).id === medFilter).length === 0 ? (
+              {listaSuplementos.length === 0 ? (
                 <div className="rounded-[24px] bg-white p-6 text-center text-xs text-[#261C14]/55 ring-1 ring-[#261C14]/5">
-                  {t("No hay suplementos en este horario.", "No supplements in this time slot.")}
+                  {t("Aún no has registrado suplementos.", "No supplements registered yet.")}
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  {listaSuplementos
-                    .filter((s: any) => medFilter === "all" || getTimeSlot(s.horario).id === medFilter)
-                    .map((s: any) => {
-                      const slot = getTimeSlot(s.horario);
-                      const SlotIcon = slot.icon;
-                      return (
-                        <div
-                          key={s.index}
-                          className="group flex items-center justify-between gap-3 rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/5 transition hover:shadow-sm"
-                        >
-                          <div className="flex items-center gap-3.5 min-w-0">
+                <div className="space-y-3">
+                  {listaSuplementos.map((s: any) => {
+                    const slot = getTimeSlot(s.horarios?.[0] || s.horario);
+                    const SlotIcon = slot.icon;
+                    const dueToday = isMedDueToday(s);
+                    const horarios: string[] = s.horarios || [s.horario];
+                    return (
+                      <div
+                        key={s.index}
+                        className="rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/5 transition hover:shadow-sm space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-3.5 min-w-0">
                             <span
-                              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#261C14]`}
+                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#261C14]`}
                             >
                               <SlotIcon className="h-5 w-5" />
                             </span>
@@ -1187,10 +1603,14 @@ export function RecordatoriosSection({
                                   </span>
                                 )}
                               </div>
-                              <p className="mt-0.5 truncate text-xs text-[#261C14]/60">
-                                <strong className="font-semibold text-[#239BA2]">{s.horario}</strong>
-                                {s.indicaciones ? ` · ${s.indicaciones}` : ""}
+                              <p className="mt-0.5 text-xs font-semibold text-[#239BA2]">
+                                {formatScheduleSummary(s)}
                               </p>
+                              {s.indicaciones && (
+                                <p className="mt-0.5 text-xs text-[#261C14]/60">
+                                  {s.indicaciones}
+                                </p>
+                              )}
                             </div>
                           </div>
 
@@ -1205,7 +1625,12 @@ export function RecordatoriosSection({
                                   index: s.index,
                                   nombre: s.nombre,
                                   dosis: s.dosis,
-                                  horario: s.horario,
+                                  horario: s.horarios?.[0] || s.horario,
+                                  horarios: s.horarios,
+                                  frecuencia: s.frecuencia || "1x",
+                                  repeticion: s.repeticion || "todos",
+                                  dias_semana: s.dias_semana || ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+                                  duracion_dias: String(s.duracion_dias || 30),
                                   indicaciones: s.indicaciones,
                                 })
                               }
@@ -1226,9 +1651,214 @@ export function RecordatoriosSection({
                             </button>
                           </div>
                         </div>
-                      );
-                    })}
+
+                        <div className="border-t border-[#261C14]/6 pt-2.5">
+                          {dueToday ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                                {t("Tomas de hoy:", "Today's doses:")}
+                              </span>
+                              {horarios.map((hStr: string, dIdx: number) => {
+                                const slotKey = `supp-${s.id}-${dIdx}`;
+                                const mainKey = `supp-${s.id}`;
+                                const taken =
+                                  horarios.length === 1
+                                    ? Boolean(todayHabits[slotKey] ?? todayHabits[mainKey])
+                                    : Boolean(todayHabits[slotKey]);
+                                return (
+                                  <button
+                                    key={`${hStr}-${dIdx}`}
+                                    type="button"
+                                    onClick={() => toggleDoseToday("supp", s, dIdx)}
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition active:scale-95 ${taken
+                                      ? "bg-[#239BA2] text-white shadow-2xs"
+                                      : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4] hover:text-[#1E747A]"
+                                      }`}
+                                  >
+                                    {taken ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3 w-3 text-[#239BA2]" />}
+                                    <span>{hStr}</span>
+                                    <span className="text-[10px] opacity-80">
+                                      {taken ? t("· Tomado", "· Taken") : ""}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                              {horarios.every((_: string, dIdx: number) =>
+                                horarios.length === 1
+                                  ? Boolean(todayHabits[`supp-${s.id}-${dIdx}`] ?? todayHabits[`supp-${s.id}`])
+                                  : Boolean(todayHabits[`supp-${s.id}-${dIdx}`])
+                              ) && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#D7F3EA] px-3 py-1 text-[11px] font-extrabold text-[#166064]">
+                                    🌟 {t("¡Lo lograste! Día de hoy completado", "You did it! Completed for today")}
+                                  </span>
+                                )}
+                            </div>
+                          ) : (
+                            <p className="text-[11px] font-semibold text-[#261C14]/50">
+                              {t("Hoy no corresponde toma según tu calendario.", "No dose scheduled for today.")}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== POPUP DE TODAS LAS CITAS MÉDICAS O SANADORES ===================== */}
+      {listModal && (
+        <div className="!mt-0 fixed inset-0 z-[64] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
+          <div
+            onClick={() => setListModal(null)}
+            className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
+          />
+          <div className="relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#261C14]/8 pb-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${listModal === "med"
+                    ? "bg-[#CFEDE8] text-[#166064]"
+                    : "bg-[#FFD6E5] text-[#9E2A47]"
+                    }`}
+                >
+                  {listModal === "med" ? (
+                    <Stethoscope className="h-5 w-5" />
+                  ) : (
+                    <CalendarHeart className="h-5 w-5" />
+                  )}
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold text-[#261C14]">
+                    {listModal === "med"
+                      ? t("Todas mis citas médicas", "All my medical visits")
+                      : t("Mis citas con sanadores", "My healer sessions")}
+                  </h3>
+                  <p className="text-xs text-[#261C14]/55">
+                    {listModal === "med"
+                      ? t("Toca cualquier cita para ver detalles, reprogramar o eliminar.", "Tap any visit to view details, reschedule, or delete.")
+                      : t("Toca cualquier sesión para ver con quién es, entrar a Zoom o reprogramar.", "Tap any session to see details, join Zoom, or reschedule.")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setListModal(null)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FFD6E5]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex-1 space-y-2.5 overflow-y-auto pr-1">
+              {listModal === "med" ? (
+                medicalVisits.length === 0 ? (
+                  <div className="rounded-2xl bg-[#FAF7F2] p-6 text-center text-xs font-medium text-[#261C14]/60">
+                    {t("Aún no tienes citas médicas registradas.", "No medical visits scheduled yet.")}
+                  </div>
+                ) : (
+                  medicalVisits.map((v: any, i: number) => (
+                    <button
+                      key={`${v.date}-${v.idx}-${i}`}
+                      type="button"
+                      onClick={() => {
+                        const [yy, mm] = v.date.split("-").map(Number);
+                        if (yy && mm) setViewDate({ y: yy, m: mm - 1 });
+                        setSelectedDay(v.date);
+                        setListModal(null);
+                        openDetail(v);
+                      }}
+                      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3.5 text-left ring-1 ring-[#261C14]/5 transition hover:bg-[#EAF6F4]/70 active:scale-[0.99]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-[#261C14]">{v.title}</p>
+                        <p className="mt-0.5 truncate text-xs font-semibold text-[#1E747A]">
+                          {fmtDate(v.date)} · {v.hora}
+                        </p>
+                        {(v.lugar || v.medico) && (
+                          <p className="mt-0.5 truncate text-xs text-[#261C14]/60">
+                            {[v.medico, v.lugar].filter(Boolean).join(" · ")}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="rounded-full bg-[#CFEDE8] px-3 py-1 text-xs font-bold text-[#166064]">
+                          {fmtBadgeDate(v.date)}
+                        </span>
+                        <ChevronRight className="h-4 w-4 text-[#261C14]/40" />
+                      </div>
+                    </button>
+                  ))
+                )
+              ) : activeBookings.length === 0 ? (
+                <div className="rounded-2xl bg-[#FAF7F2] p-6 text-center text-xs font-medium text-[#261C14]/60">
+                  {t("Aún no tienes citas reservadas con sanadores.", "No healer sessions booked yet.")}
+                </div>
+              ) : (
+                activeBookings.map((b: any, i: number) => (
+                  <button
+                    key={`${b.sessionId || i}-${b.date}`}
+                    type="button"
+                    onClick={() => {
+                      const [yy, mm] = b.date.split("-").map(Number);
+                      if (yy && mm) setViewDate({ y: yy, m: mm - 1 });
+                      setSelectedDay(b.date);
+                      setListModal(null);
+                      openDetail(b);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3.5 text-left ring-1 ring-[#261C14]/5 transition hover:bg-[#FCECEE]/70 active:scale-[0.99]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-[#261C14]">{b.title}</p>
+                      <p className="mt-0.5 truncate text-xs font-semibold text-[#C94A6A]">
+                        {fmtDate(b.date)} · {b.hora}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-[#261C14]/60">
+                        {b.sub}
+                        {b.gratis ? ` · ${t("Sesión gratuita", "Free session")}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="rounded-full bg-[#FFD6E5] px-3 py-1 text-xs font-bold text-[#9E2A47]">
+                        {fmtBadgeDate(b.date)}
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-[#261C14]/40" />
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="mt-4 border-t border-[#261C14]/8 pt-4">
+              {listModal === "med" ? (
+                <PrimaryButton
+                  color="from-[#4DB6B0] to-[#239BA2]"
+                  onClick={() => {
+                    setListModal(null);
+                    openSheet("add-cita", { fecha: selectedDay, hora: "09:30 AM" });
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                  {t("Agregar nueva cita médica", "Add new medical visit")}
+                </PrimaryButton>
+              ) : (
+                <PrimaryButton
+                  onClick={() => {
+                    setListModal(null);
+                    openSheet("book", {
+                      healer: String(healers[0]?.id ?? ""),
+                      modalidad: "online",
+                      fecha: selectedDay,
+                      gratis: "1",
+                    });
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                  {t("Reservar con un sanador", "Book with a healer")}
+                </PrimaryButton>
               )}
             </div>
           </div>
@@ -1237,7 +1867,7 @@ export function RecordatoriosSection({
 
       {/* ===================== MODAL DETALLE DE CITA / SESIÓN ===================== */}
       {detailEvent && (
-        <div className="fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
+        <div className="!mt-0 fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
           <div
             onClick={() => setDetailEvent(null)}
             className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
@@ -1245,20 +1875,25 @@ export function RecordatoriosSection({
           <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px]">
             <div className="flex items-start justify-between gap-3">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold ${
-                  detailEvent.kind === "med"
-                    ? "bg-[#CFEDE8] text-[#166064]"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold ${detailEvent.kind === "med"
+                  ? "bg-[#CFEDE8] text-[#166064]"
+                  : detailEvent.isCircle
+                    ? "bg-[#EAF6F4] text-[#155E63]"
                     : "bg-[#FFD6E5] text-[#9E2A47]"
-                }`}
+                  }`}
               >
                 {detailEvent.kind === "med" ? (
                   <Stethoscope className="h-3.5 w-3.5" />
+                ) : detailEvent.isCircle ? (
+                  <Users className="h-3.5 w-3.5" />
                 ) : (
                   <CalendarHeart className="h-3.5 w-3.5" />
                 )}
                 {detailEvent.kind === "med"
                   ? t("Cita médica", "Medical visit")
-                  : t("Sesión Love Heals", "Love Heals Session")}
+                  : detailEvent.isCircle
+                    ? t("Healing Circle · Evento en vivo", "Healing Circle · Live event")
+                    : t("Sesión Love Heals", "Love Heals Session")}
               </span>
               <button
                 type="button"
@@ -1269,40 +1904,66 @@ export function RecordatoriosSection({
               </button>
             </div>
 
-            <h3 className="mt-3 text-xl font-bold text-[#261C14]">{detailEvent.title}</h3>
-            <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[#239BA2]">
-              <Calendar className="h-3.5 w-3.5" />
-              {fmtDate(detailEvent.date)} {detailEvent.hora ? `· ${detailEvent.hora}` : ""}
-            </p>
-            {detailEvent.lugar && (
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#261C14]/70">
-                <MapPin className="h-3.5 w-3.5 text-[#E8809A]" />
-                {detailEvent.lugar}
-              </p>
-            )}
+            <h3 className="mt-3 text-xl font-bold capitalize text-[#261C14]">{detailEvent.title}</h3>
+
+            {/* Resumen limpio de la cita */}
+            <div className="mt-3 grid grid-cols-1 gap-2 rounded-2xl bg-[#FAF7F2] p-3.5 sm:grid-cols-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#239BA2] shadow-2xs">
+                  <Calendar className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                    {t("Fecha y hora", "Date & time")}
+                  </span>
+                  <span className="block truncate text-xs font-bold text-[#261C14]">
+                    {fmtDate(detailEvent.date)} {detailEvent.hora ? `· ${detailEvent.hora}` : ""}
+                  </span>
+                </div>
+              </div>
+
+              {detailEvent.lugar && (
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#E8809A] shadow-2xs">
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                      {t("Lugar", "Location")}
+                    </span>
+                    <span className="block truncate text-xs font-bold text-[#261C14]">
+                      {detailEvent.lugar}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {detailEvent.notas && (
               <div className="mt-3 rounded-2xl bg-[#FAF7F2] p-3.5 text-xs text-[#261C14]/80">
                 {detailEvent.notas}
               </div>
             )}
 
-            {detailEvent.kind === "ses" && detailEvent.modalidad !== "presencial" && (
+            {detailEvent.kind === "ses" && detailEvent.modalidad !== "presencial" && detailEvent.zoomUrl && (
               <div className="mt-3 flex flex-wrap gap-2 rounded-2xl bg-[#CFEDE8]/60 p-3.5">
                 <a
-                  href={detailEvent.zoomUrl || "https://zoom.us/j/lovehealseffect-circle"}
+                  href={detailEvent.zoomUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#3a2c20]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  {t("Entrar a Zoom", "Open Zoom")}
+                  {/meet\.google/i.test(detailEvent.zoomUrl)
+                    ? t("Entrar a Google Meet", "Open Google Meet")
+                    : /zoom\.us/i.test(detailEvent.zoomUrl)
+                      ? t("Entrar a Zoom", "Open Zoom")
+                      : t("Entrar a la sala en vivo", "Join live room")}
                 </a>
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard?.writeText(
-                      detailEvent.zoomUrl || "https://zoom.us/j/lovehealseffect-circle"
-                    );
+                    navigator.clipboard?.writeText(detailEvent.zoomUrl);
                     setCopiedZoom(true);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#261C14]"
@@ -1317,247 +1978,1036 @@ export function RecordatoriosSection({
               </div>
             )}
 
-            <div className="mt-4 space-y-2.5 rounded-2xl bg-[#FAF7F2] p-4">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-[#261C14]">
-                <RefreshCw className="h-3.5 w-3.5 text-[#239BA2]" />
-                {t("Reprogramar fecha", "Reschedule date")}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="date"
-                  value={rescheduleDate}
-                  onChange={(e) => setRescheduleDate(e.target.value)}
-                  className={inputCls}
-                />
-                <input
-                  type="text"
-                  value={rescheduleTime}
-                  onChange={(e) => setRescheduleTime(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <PrimaryButton
-                onClick={async () => {
-                  if (detailEvent.kind === "med") {
-                    await runAction(
-                      "update_medical_appointment",
-                      { index: detailEvent.idx, fecha: rescheduleDate, hora: rescheduleTime },
-                      t("Cita reprogramada", "Appointment rescheduled")
-                    );
-                  } else {
-                    await runAction(
-                      "reschedule_healer_session",
-                      { id: detailEvent.sessionId, fecha_sesion: `${rescheduleDate}T18:00:00-10:00` },
-                      t("Sesión reprogramada", "Session rescheduled")
-                    );
-                  }
-                  setSelectedDay(rescheduleDate);
-                  setDetailEvent(null);
-                }}
-              >
-                <Clock className="h-4 w-4" />
-                {t("Guardar nueva fecha", "Save new date")}
-              </PrimaryButton>
-            </div>
+            {/* 1. VISTA DE ACCIONES PRINCIPALES */}
+            {!isRescheduling && !confirmDeleteEvent && (
+              detailEvent.isCircle ? (
+                <div className="mt-5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteEvent(true)}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FCECEE] py-3 px-4 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/20 transition hover:bg-[#C94A6A] hover:text-white active:scale-95"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>{t("Cancelar mi inscripción", "Cancel my registration")}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-5 grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRescheduleError("");
+                      setRescheduleOverlap(null);
+                      setIsRescheduling(true);
+                    }}
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#EAF6F4] py-3 px-4 text-xs font-bold text-[#1E747A] ring-1 ring-[#239BA2]/20 transition hover:bg-[#239BA2] hover:text-white active:scale-95"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>{t("Cambiar fecha u hora", "Change date or time")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteEvent(true)}
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FCECEE] py-3 px-4 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/20 transition hover:bg-[#C94A6A] hover:text-white active:scale-95"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>
+                      {detailEvent.kind === "med"
+                        ? t("Eliminar cita", "Delete visit")
+                        : t("Cancelar reserva", "Cancel booking")}
+                    </span>
+                  </button>
+                </div>
+              )
+            )}
 
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={async () => {
-                  if (detailEvent.kind === "med") {
-                    await runAction(
-                      "delete_medical_appointment",
-                      { index: detailEvent.idx },
-                      t("Cita eliminada", "Visit deleted")
+            {/* 2. PANEL DESPLEGABLE PARA REPROGRAMAR FECHA Y HORA */}
+            {isRescheduling && (
+              <div className="mt-4 space-y-3 rounded-2xl border border-[#239BA2]/20 bg-[#F2FAF8] p-4 animate-fade-in">
+                <div className="flex items-center justify-between">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-[#1E747A]">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    {t("Elige la nueva fecha y hora", "Choose new date & time")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsRescheduling(false);
+                      setRescheduleError("");
+                      setRescheduleOverlap(null);
+                    }}
+                    className="text-[11px] font-bold text-[#261C14]/55 hover:text-[#261C14]"
+                  >
+                    {t("Cancelar", "Cancel")}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-[#261C14]/70">
+                      {t("Nueva fecha", "New date")}
+                    </label>
+                    <input
+                      type="date"
+                      value={rescheduleDate}
+                      onChange={(e) => {
+                        setRescheduleDate(e.target.value);
+                        setRescheduleError("");
+                        setRescheduleOverlap(null);
+                      }}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-[#261C14]/70">
+                      {t("Nueva hora", "New time")}
+                    </label>
+                    <input
+                      type="text"
+                      value={rescheduleTime}
+                      onChange={(e) => {
+                        setRescheduleTime(e.target.value);
+                        setRescheduleError("");
+                        setRescheduleOverlap(null);
+                      }}
+                      placeholder="10:00 AM"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+
+                {/* Chips rápidos de hora para cambiar en 1 toque */}
+                <div className="flex flex-wrap gap-1.5">
+                  {["08:00 AM", "09:30 AM", "11:00 AM", "02:00 PM", "04:00 PM", "06:00 PM"].map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => {
+                        setRescheduleTime(slot);
+                        setRescheduleError("");
+                        setRescheduleOverlap(null);
+                      }}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${rescheduleTime.trim().toUpperCase() === slot
+                        ? "bg-[#239BA2] text-white"
+                        : "bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4]"
+                        }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+
+                {rescheduleError && (
+                  <p className="text-xs font-semibold text-[#C94A6A]">{rescheduleError}</p>
+                )}
+
+                {rescheduleOverlap && (
+                  <div className="rounded-xl border border-[#C98A2C]/35 bg-[#FFF4E2] p-3 space-y-2">
+                    <p className="text-xs font-bold leading-relaxed text-[#8A6A00]">
+                      {rescheduleOverlap}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRescheduleOverlap(null)}
+                        className="rounded-full bg-white py-1.5 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/10"
+                      >
+                        {t("Cambiar hora", "Change time")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingDetail}
+                        onClick={async () => {
+                          setRescheduleOverlap(null);
+                          setSavingDetail(true);
+                          let ok = false;
+                          if (detailEvent.kind === "med") {
+                            ok = await runAction(
+                              "update_medical_appointment",
+                              { index: detailEvent.idx, fecha: rescheduleDate, hora: rescheduleTime.trim() },
+                              t("Cita reprogramada", "Appointment rescheduled")
+                            );
+                          } else {
+                            const hhmm = to24hTime(rescheduleTime);
+                            ok = await runAction(
+                              "reschedule_healer_session",
+                              { id: detailEvent.sessionId, fecha_sesion: `${rescheduleDate}T${hhmm}:00-10:00` },
+                              t("Sesión reprogramada", "Session rescheduled")
+                            );
+                          }
+                          setSavingDetail(false);
+                          if (ok) {
+                            const [yy, mm] = rescheduleDate.split("-").map(Number);
+                            if (yy && mm) setViewDate({ y: yy, m: mm - 1 });
+                            setSelectedDay(rescheduleDate);
+                            setDetailEvent(null);
+                          }
+                        }}
+                        className="rounded-full bg-[#C98A2C] py-1.5 text-xs font-bold text-white shadow-xs disabled:opacity-60"
+                      >
+                        {savingDetail ? t("Guardando...", "Saving...") : t("Sí, asignar igual", "Yes, schedule anyway")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <PrimaryButton
+                  disabled={savingDetail}
+                  color="from-[#4DB6B0] to-[#239BA2]"
+                  onClick={async () => {
+                    if (savingDetail) return;
+                    if (!rescheduleDate) {
+                      setRescheduleError(t("Selecciona la nueva fecha.", "Select the new date."));
+                      return;
+                    }
+                    if (!rescheduleTime.trim()) {
+                      setRescheduleError(t("Ingresa la nueva hora.", "Enter the new time."));
+                      return;
+                    }
+                    const normTime = (s: string) => String(s || "").trim().toUpperCase().replace(/\s+/g, " ");
+                    const currentHourClean = normTime((detailEvent.hora || "").replace(" HST", ""));
+                    if (rescheduleDate === detailEvent.date && normTime(rescheduleTime) === currentHourClean) {
+                      setRescheduleError(
+                        t("Elige una fecha u hora diferente a la actual para reprogramar.", "Choose a different date or time to reschedule.")
+                      );
+                      return;
+                    }
+                    const conflict = (eventsByDay[rescheduleDate] || []).find(
+                      (ev: any) =>
+                        (ev.kind === "med" || ev.kind === "ses") &&
+                        !(ev.kind === detailEvent.kind && ev.idx === detailEvent.idx && ev.sessionId === detailEvent.sessionId) &&
+                        normTime(ev.hora?.replace(" HST", "") || "") === normTime(rescheduleTime)
                     );
-                  } else {
-                    await runAction(
-                      "cancel_healer_session",
-                      { id: detailEvent.sessionId },
-                      t("Reserva cancelada", "Booking cancelled")
-                    );
-                  }
-                  setDetailEvent(null);
-                }}
-                className="text-xs font-bold text-[#C94A6A] hover:underline"
-              >
-                {detailEvent.kind === "med"
-                  ? t("Eliminar cita", "Delete visit")
-                  : t("Cancelar reserva", "Cancel booking")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===================== MODAL INTERACTIVO DE HEALING CIRCLE ===================== */}
-      {selectedCircle && (
-        <div className="fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
-          <div
-            onClick={() => setSelectedCircle(null)}
-            className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
-          />
-          <div className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px]">
-            <div className="flex items-start justify-between gap-3">
-              <span className="rounded-full bg-[#CFEDE8] px-3.5 py-1 text-[11px] font-bold text-[#166064]">
-                {isEs ? selectedCircle.badgeEs : selectedCircle.badgeEn}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedCircle(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <h3 className="mt-3 font-serif text-2xl font-bold text-[#261C14]">
-              {isEs ? selectedCircle.topicEs : selectedCircle.topicEn}
-            </h3>
-            <p className="mt-1 text-xs font-bold text-[#239BA2]">
-              {isEs ? selectedCircle.fullDateEs : selectedCircle.fullDateEn}
-            </p>
-
-            {selectedCircle.videoUrl && (
-              <div className="mt-4 aspect-video w-full overflow-hidden rounded-2xl bg-[#FAF7F2]">
-                <iframe
-                  src={selectedCircle.videoUrl}
-                  title={isEs ? selectedCircle.topicEs : selectedCircle.topicEn}
-                  className="h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
+                    if (conflict) {
+                      setRescheduleOverlap(
+                        t(
+                          `Ya tienes «${conflict.title}» el ${fmtDate(rescheduleDate)} a las ${rescheduleTime.trim()}. ¿Deseas asignarla en esa misma fecha y hora?`,
+                          `You already have «${conflict.title}» on ${fmtDate(rescheduleDate)} at ${rescheduleTime.trim()}. Schedule at the same date and time?`
+                        )
+                      );
+                      return;
+                    }
+                    setSavingDetail(true);
+                    let ok = false;
+                    if (detailEvent.kind === "med") {
+                      ok = await runAction(
+                        "update_medical_appointment",
+                        { index: detailEvent.idx, fecha: rescheduleDate, hora: rescheduleTime.trim() },
+                        t("Cita reprogramada", "Appointment rescheduled")
+                      );
+                    } else {
+                      const hhmm = to24hTime(rescheduleTime);
+                      ok = await runAction(
+                        "reschedule_healer_session",
+                        { id: detailEvent.sessionId, fecha_sesion: `${rescheduleDate}T${hhmm}:00-10:00` },
+                        t("Sesión reprogramada", "Session rescheduled")
+                      );
+                    }
+                    setSavingDetail(false);
+                    if (ok) {
+                      const [yy, mm] = rescheduleDate.split("-").map(Number);
+                      if (yy && mm) setViewDate({ y: yy, m: mm - 1 });
+                      setSelectedDay(rescheduleDate);
+                      setDetailEvent(null);
+                    }
+                  }}
+                >
+                  <Clock className="h-4 w-4" />
+                  {savingDetail
+                    ? t("Guardando cambio...", "Saving change...")
+                    : t("Confirmar nueva fecha", "Confirm new date")}
+                </PrimaryButton>
               </div>
             )}
 
-            <p className="mt-4 text-xs leading-relaxed text-[#261C14]/75 sm:text-sm">
-              {isEs ? selectedCircle.summaryEs : selectedCircle.summaryEn}
-            </p>
-
-            <div className="mt-4 space-y-2 rounded-2xl bg-[#FAF7F2] p-4">
-              {(isEs ? selectedCircle.stepsEs : selectedCircle.stepsEn).map((step, i) => (
-                <div key={i} className="flex items-start gap-2.5 text-xs">
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#239BA2]">
-                    {step.time}
-                  </span>
-                  <p className="text-[#261C14]/80">
-                    <strong className="font-bold text-[#261C14]">{step.title}: </strong>
-                    {step.detail}
-                  </p>
+            {/* 3. PANEL DE CONFIRMACIÓN PARA ELIMINAR / CANCELAR */}
+            {confirmDeleteEvent && (
+              <div className="mt-4 rounded-2xl border border-[#C94A6A]/25 bg-[#FCECEE] p-4 text-center space-y-3 animate-fade-in">
+                <p className="text-xs font-bold text-[#9E2A47]">
+                  {detailEvent.kind === "med"
+                    ? t("¿Seguro que deseas eliminar esta cita? Esta acción no se puede deshacer.", "Are you sure you want to delete this visit? This cannot be undone.")
+                    : detailEvent.isCircle
+                      ? t("¿Seguro que deseas cancelar tu inscripción a este encuentro?", "Are you sure you want to cancel your registration for this gathering?")
+                      : t("¿Seguro que deseas cancelar esta reserva?", "Are you sure you want to cancel this booking?")}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={savingDetail}
+                    onClick={() => setConfirmDeleteEvent(false)}
+                    className="rounded-full bg-white py-2.5 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/10"
+                  >
+                    {t("No, mantener", "Keep it")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingDetail}
+                    onClick={async () => {
+                      if (savingDetail) return;
+                      setSavingDetail(true);
+                      if (detailEvent.kind === "med") {
+                        await runAction(
+                          "delete_medical_appointment",
+                          { index: detailEvent.idx },
+                          t("Cita eliminada", "Visit deleted")
+                        );
+                      } else if (detailEvent.isCircle && detailEvent.circleId) {
+                        await runAction(
+                          "cancel_circle_rsvp",
+                          { circleId: detailEvent.circleId },
+                          t("Inscripción cancelada", "Registration cancelled")
+                        );
+                      } else {
+                        await runAction(
+                          "cancel_healer_session",
+                          { id: detailEvent.sessionId },
+                          detailEvent.isCircle
+                            ? t("Inscripción cancelada", "Registration cancelled")
+                            : t("Reserva cancelada", "Booking cancelled")
+                        );
+                      }
+                      setSavingDetail(false);
+                      setConfirmDeleteEvent(false);
+                      setDetailEvent(null);
+                    }}
+                    className="rounded-full bg-[#C94A6A] py-2.5 text-xs font-bold text-white shadow-xs disabled:opacity-60"
+                  >
+                    {savingDetail
+                      ? t("Cancelando...", "Cancelling...")
+                      : detailEvent.kind === "med"
+                        ? t("Sí, eliminar", "Yes, delete")
+                        : t("Sí, cancelar", "Yes, cancel")}
+                  </button>
                 </div>
-              ))}
-            </div>
-
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCircle(null);
-                  openSheet("circle_rsvp", { fecha_circle: selectedCircle.iso });
-                }}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#261C14] py-3 text-xs font-bold text-white transition hover:bg-[#3a2c20]"
-              >
-                <Check className="h-4 w-4" />
-                {t("Inscribirme gratis", "Join for free")}
-              </button>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
+      {/* ===================== MODAL INTERACTIVO DE HEALING CIRCLE REAL (PORTAL) ===================== */}
+      {selectedCircle && typeof document !== "undefined" && createPortal((() => {
+        const cTitle = isEs ? selectedCircle.titulo_es : selectedCircle.titulo_en || selectedCircle.titulo_es;
+        const cDesc = isEs ? selectedCircle.descripcion_es : selectedCircle.descripcion_en || selectedCircle.descripcion_es;
+        const dt = formatCircleDateMeta(selectedCircle.fecha_evento);
+        const registered = isRegisteredInCircle(selectedCircle.id);
+        const meetLink = selectedCircle.media_url || "";
+        const promoVid = selectedCircle.disponibilidad_horaria?.video_promo_url || "";
+        const host = selectedCircle.disponibilidad_horaria?.anfitrion || "Kelsie & Omar";
+        const coverImg = selectedCircle.imagen_url || "/img/love-circle.jpg";
+
+        return (
+          <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
+            <button
+              type="button"
+              aria-label={t("Cerrar", "Close")}
+              onClick={() => setSelectedCircle(null)}
+              className="fixed inset-0 bg-[#1D1612]/60 backdrop-blur-md transition-opacity"
+            />
+            <div className="relative z-10 flex max-h-[90vh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[32px] bg-white shadow-[0_28px_80px_-16px_rgba(29,22,18,0.45)] ring-1 ring-white/25 sm:rounded-[32px]">
+              {/* Cabecera visual */}
+              <div className="relative h-44 w-full shrink-0 overflow-hidden">
+                <img src={coverImg} alt={cTitle} className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#18120E]/90 via-[#18120E]/45 to-black/20" />
+
+                <div className="absolute inset-x-5 top-4 flex items-center justify-between">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${registered ? "bg-[#239BA2] text-white shadow-sm" : "bg-white/90 text-[#155E63] shadow-sm"
+                      }`}
+                  >
+                    {registered ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {t("Lugar confirmado", "Spot confirmed")}
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3 w-3 text-[#239BA2]" />
+                        {t("Encuentro gratuito en vivo", "Free live gathering")}
+                      </>
+                    )}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCircle(null)}
+                    aria-label={t("Cerrar", "Close")}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="absolute inset-x-5 bottom-4">
+                  <h3 className="line-clamp-2 text-2xl font-bold capitalize leading-snug tracking-tight text-white">
+                    {cTitle}
+                  </h3>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-white/90">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 backdrop-blur-xs">
+                      <Calendar className="h-3 w-3 text-[#7CE0E6]" />
+                      {dt.shortFull} {dt.time ? `· ${dt.time}` : ""}
+                    </span>
+                    <span className="text-white/80">
+                      {t("Con", "With")} <strong className="font-semibold text-white">{host}</strong>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Contenido desplazable */}
+              <div className="space-y-4 overflow-y-auto p-6">
+                {promoVid && (
+                  <div className="overflow-hidden rounded-2xl bg-black shadow-sm">
+                    <video
+                      src={promoVid}
+                      poster={coverImg}
+                      controls
+                      playsInline
+                      controlsList="nodownload"
+                      className="aspect-video w-full object-contain"
+                    />
+                  </div>
+                )}
+
+                {cDesc && (
+                  <p className="rounded-2xl bg-[#FAF7F2] p-3.5 text-xs leading-relaxed text-[#261C14]/80 ring-1 ring-[#261C14]/5">
+                    {cDesc}
+                  </p>
+                )}
+
+                {registered ? (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-[#239BA2]/20 bg-[#F3FAF9] p-4">
+                      <p className="text-xs font-bold text-[#145357]">
+                        {t(
+                          "¡Ya tienes tu lugar reservado en tu calendario!",
+                          "Your spot is already saved in your calendar!"
+                        )}
+                      </p>
+                      {meetLink && meetLink.startsWith("http") && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <a
+                            href={meetLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#239BA2] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1b7f85]"
+                          >
+                            <Video className="h-4 w-4" />
+                            {/meet\.google/i.test(meetLink)
+                              ? t("Entrar a Google Meet", "Open Google Meet")
+                              : /zoom\.us/i.test(meetLink)
+                                ? t("Entrar a Zoom", "Open Zoom")
+                                : t("Entrar a la sala en vivo", "Join live room")}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => navigator.clipboard?.writeText(meetLink)}
+                            className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/15"
+                          >
+                            {t("Copiar enlace", "Copy link")}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await runAction(
+                          "cancel_circle_rsvp",
+                          { circleId: selectedCircle.id },
+                          t("Inscripción cancelada", "Registration cancelled")
+                        );
+                        setSelectedCircle(null);
+                      }}
+                      className="w-full rounded-full py-2 text-xs font-bold text-[#261C14]/45 transition hover:text-[#C94A6A]"
+                    >
+                      {t("No podré asistir · Cancelar inscripción", "Can't make it · Cancel registration")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <p className="mb-2 text-xs font-bold text-[#261C14]/75">
+                        {t("¿Cómo deseas participar?", "How would you like to join?")}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setCircleRsvpRol("solo")}
+                          className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition ${circleRsvpRol === "solo"
+                            ? "border-[#239BA2] bg-[#EFF9F8] ring-1 ring-[#239BA2]"
+                            : "border-[#261C14]/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                            }`}
+                        >
+                          <div
+                            className={`flex h-7 w-7 items-center justify-center rounded-xl ${circleRsvpRol === "solo"
+                              ? "bg-[#239BA2] text-white"
+                              : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10"
+                              }`}
+                          >
+                            <Heart className="h-3.5 w-3.5" />
+                          </div>
+                          <div>
+                            <p className="text-xs font-extrabold text-[#261C14]">
+                              {t("Asistiré yo", "Just me")}
+                            </p>
+                            <p className="text-[11px] text-[#261C14]/55">
+                              {t("Espacio personal", "Personal space")}
+                            </p>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setCircleRsvpRol("ambos")}
+                          className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition ${circleRsvpRol === "ambos"
+                            ? "border-[#239BA2] bg-[#EFF9F8] ring-1 ring-[#239BA2]"
+                            : "border-[#261C14]/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                            }`}
+                        >
+                          <div
+                            className={`flex h-7 w-7 items-center justify-center rounded-xl ${circleRsvpRol === "ambos"
+                              ? "bg-[#239BA2] text-white"
+                              : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10"
+                              }`}
+                          >
+                            <HeartHandshake className="h-3.5 w-3.5" />
+                          </div>
+                          <div>
+                            <p className="text-xs font-extrabold text-[#261C14]">
+                              {t("En familia", "Together")}
+                            </p>
+                            <p className="text-[11px] text-[#261C14]/55">
+                              {t("Paciente y Cuidador", "Patient & Caregiver")}
+                            </p>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="rounded-2xl bg-[#FAF7F2] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#261C14]/70">
+                      {circleRsvpRol === "ambos"
+                        ? t(
+                          "Enviaremos el enlace de Google Meet / Zoom a tu correo y también al de tu acompañante para que puedan reunirse o conectarse juntos.",
+                          "We'll email the Google Meet / Zoom link to both you and your companion so you can join together."
+                        )
+                        : t(
+                          "Te enviaremos el enlace de Google Meet / Zoom por correo y quedará sumado enseguida a tu calendario.",
+                          "We'll email your Google Meet / Zoom link and add this date directly to your calendar."
+                        )}
+                    </p>
+
+                    <button
+                      type="button"
+                      disabled={circleRsvpSubmitting}
+                      onClick={async () => {
+                        setCircleRsvpSubmitting(true);
+                        try {
+                          const ok = await runAction(
+                            "rsvp_healing_circle",
+                            {
+                              circleId: selectedCircle.id,
+                              asistente_rol: circleRsvpRol === "ambos" ? "ambos" : audienceVariant,
+                            },
+                            t(
+                              "¡Inscripción confirmada! Ya aparece en tu calendario 🌺",
+                              "Registration confirmed! Added to your calendar 🌺"
+                            )
+                          );
+                          if (ok && selectedCircle.fecha_evento) {
+                            const d = new Date(selectedCircle.fecha_evento);
+                            if (!Number.isNaN(d.getTime())) {
+                              const dayKey = d.toLocaleDateString("en-CA");
+                              setViewDate({ y: d.getFullYear(), m: d.getMonth() });
+                              setSelectedDay(dayKey);
+                            }
+                          }
+                        } finally {
+                          setCircleRsvpSubmitting(false);
+                        }
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#1A7F86] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(35,155,162,0.5)] transition hover:brightness-105 disabled:opacity-60"
+                    >
+                      <Calendar className="h-4 w-4" />
+                      {circleRsvpSubmitting
+                        ? t("Confirmando tu lugar…", "Confirming your spot…")
+                        : t("Reservar mi lugar gratis", "Reserve my free spot")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })(), document.body)}
+
       {/* ===================== MODAL CREAR / EDITAR MEDICINA O SUPLEMENTO ===================== */}
       {medModal.open && (
-        <div className="fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
+        <div className="!mt-0 fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
           <div
             onClick={() => setMedModal((p) => ({ ...p, open: false }))}
             className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-md rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px]">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-bold text-[#261C14]">
-                {medModal.isEditing
-                  ? t("Editar dosis u horario", "Edit dose or time")
-                  : medModal.kind === "med"
-                    ? t("Nueva medicina", "New medication")
-                    : t("Nuevo suplemento", "New supplement")}
-              </h3>
+          <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px] sm:p-7">
+            <div className="flex items-start justify-between gap-3 border-b border-[#261C14]/8 pb-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${medModal.kind === "med"
+                    ? "bg-[#FFD6E5] text-[#9E2A47]"
+                    : "bg-[#CFEDE8] text-[#166064]"
+                    }`}
+                >
+                  {medModal.kind === "med" ? <Pill className="h-5 w-5" /> : <Leaf className="h-5 w-5" />}
+                </span>
+                <div>
+                  <h3 className="text-xl font-bold tracking-[-0.02em] text-[#261C14]">
+                    {medModal.isEditing
+                      ? medModal.kind === "med"
+                        ? t("Editar medicamento y horarios", "Edit medication & schedule")
+                        : t("Editar suplemento y horarios", "Edit supplement & schedule")
+                      : medModal.kind === "med"
+                        ? t("Registrar medicamento", "Add medication")
+                        : t("Registrar suplemento", "Add supplement")}
+                  </h3>
+                  <p className="text-xs text-[#261C14]/55">
+                    {t(
+                      "Regístralo una sola vez y calculamos tus tomas del día automáticamente.",
+                      "Register it once and we calculate your daily doses automatically."
+                    )}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setMedModal((p) => ({ ...p, open: false }))}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FFD6E5]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveMed} className="mt-4 space-y-3.5">
-              <div>
-                <label className="text-xs font-bold text-[#261C14]/70">{t("Nombre", "Name")}</label>
-                <input
-                  required
-                  type="text"
-                  value={medModal.nombre}
-                  onChange={(e) => setMedModal((p) => ({ ...p, nombre: e.target.value }))}
-                  placeholder={medModal.kind === "med" ? "Tamoxifeno" : "Vitamina D3"}
-                  className={`mt-1 ${inputCls}`}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-[#261C14]/70">{t("Dosis", "Dose")}</label>
+            <form onSubmit={handleSaveMed} className="mt-5 space-y-5">
+              {/* 1. Nombre y Dosis */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-7">
+                  <label className="text-xs font-bold text-[#261C14]/75">
+                    {medModal.kind === "med"
+                      ? t("Nombre del medicamento *", "Medication name *")
+                      : t("Nombre del suplemento *", "Supplement name *")}
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={medModal.nombre}
+                    onChange={(e) => setMedModal((p) => ({ ...p, nombre: e.target.value }))}
+                    placeholder={medModal.kind === "med" ? "Ej: Tamoxifeno, Ondansetrón..." : "Ej: Vitamina D3, Magnesio..."}
+                    className={`mt-1 ${inputCls}`}
+                  />
+                </div>
+                <div className="sm:col-span-5">
+                  <label className="text-xs font-bold text-[#261C14]/75">
+                    {t("Dosis", "Dose")}
+                  </label>
                   <input
                     type="text"
                     value={medModal.dosis}
                     onChange={(e) => setMedModal((p) => ({ ...p, dosis: e.target.value }))}
-                    placeholder="20 mg"
-                    className={`mt-1 ${inputCls}`}
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-[#261C14]/70">{t("Horario", "Time")}</label>
-                  <input
-                    type="text"
-                    value={medModal.horario}
-                    onChange={(e) => setMedModal((p) => ({ ...p, horario: e.target.value }))}
-                    placeholder="08:00 AM"
+                    placeholder="Ej: 20 mg, 1 tableta"
                     className={`mt-1 ${inputCls}`}
                   />
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {["08:00 AM", "01:00 PM", "06:00 PM", "09:00 PM"].map((h) => (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-[#261C14]/45 mr-1">
+                  {t("Dosis rápidas:", "Quick doses:")}
+                </span>
+                {["1 tableta", "1 cápsula", "10 mg", "20 mg", "500 mg", "10 ml"].map((d) => (
                   <button
-                    key={h}
+                    key={d}
                     type="button"
-                    onClick={() => setMedModal((p) => ({ ...p, horario: h }))}
-                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                      medModal.horario === h
-                        ? "bg-[#261C14] text-white"
-                        : "bg-[#FAF7F2] text-[#261C14]/70"
-                    }`}
+                    onClick={() => setMedModal((p) => ({ ...p, dosis: d }))}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${medModal.dosis === d
+                      ? "bg-[#E8809A] text-white"
+                      : "bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FCECEE]"
+                      }`}
                   >
-                    {h}
+                    {d}
                   </button>
                 ))}
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-[#261C14]/70">
-                  {t("Indicaciones (opcional)", "Notes (optional)")}
+              {/* 2. ¿Cuántas veces al día y a qué hora cada toma? */}
+              {(() => {
+                const isSos = medModal.frecuencia === "sos";
+                const count = getDoseCount(medModal.frecuencia);
+                const doseTimes = getModalDoseTimes();
+                const dupSet = new Set<string>();
+                const duplicated = new Set<string>();
+                if (!isSos) {
+                  doseTimes.forEach((tm) => {
+                    const k = to24hTime(tm);
+                    if (dupSet.has(k)) duplicated.add(k);
+                    dupSet.add(k);
+                  });
+                }
+                const setCount = (n: number) =>
+                  setMedModal((p) => {
+                    const prev = Array.isArray(p.horarios) ? p.horarios : [];
+                    const defaults = DEFAULT_DOSE_TIMES[n] || DEFAULT_DOSE_TIMES[1];
+                    const keepPrev = getDoseCount(p.frecuencia) === n && p.frecuencia !== "sos";
+                    const next = Array.from({ length: n }, (_, i) => (keepPrev && prev[i]) || defaults[i]);
+                    return { ...p, frecuencia: `${n}x`, horarios: next, horario: next[0] };
+                  });
+                const setDoseTime = (idx: number, value: string) => {
+                  const next = [...doseTimes];
+                  next[idx] = value;
+                  setMedModal((p) => ({ ...p, horarios: next, horario: next[0] }));
+                };
+                const MINUTES = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"];
+                const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
+                const MOMENT_CHIPS = [
+                  { es: "Al despertar", en: "On waking", time: "07:00 AM" },
+                  { es: "Desayuno", en: "Breakfast", time: "08:00 AM" },
+                  { es: "Almuerzo", en: "Lunch", time: "01:00 PM" },
+                  { es: "Cena", en: "Dinner", time: "07:00 PM" },
+                  { es: "Antes de dormir", en: "Bedtime", time: "10:00 PM" },
+                ];
+
+                return (
+                  <div className="rounded-2xl bg-[#FAF7F2]/80 p-4 ring-1 ring-[#261C14]/5 space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[#261C14]">
+                        {t("1. ¿Cuántas veces al día lo tomas?", "1. How many times a day do you take it?")}
+                      </label>
+                      <p className="mt-0.5 text-[11px] text-[#261C14]/55">
+                        {t(
+                          "Elige el número de tomas y luego la hora de cada una, según tu propia rutina.",
+                          "Choose how many doses, then the time of each one, following your own routine."
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {[1, 2, 3, 4, 5, 6].map((n) => {
+                        const active = !isSos && count === n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => setCount(n)}
+                            className={`flex h-14 w-14 flex-col items-center justify-center rounded-2xl transition active:scale-95 ${active
+                              ? "bg-[#261C14] text-white shadow-sm"
+                              : "bg-white text-[#261C14] ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE]/60"
+                              }`}
+                          >
+                            <span className="text-lg font-extrabold leading-none">{n}</span>
+                            <span className={`mt-0.5 text-[9px] font-bold ${active ? "text-white/70" : "text-[#261C14]/45"}`}>
+                              {n === 1 ? t("vez", "time") : t("veces", "times")}
+                            </span>
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => setMedModal((p) => ({ ...p, frecuencia: "sos", horarios: [] }))}
+                        className={`flex h-14 flex-col items-start justify-center rounded-2xl px-3.5 transition active:scale-95 ${isSos
+                          ? "bg-[#261C14] text-white shadow-sm"
+                          : "bg-white text-[#261C14] ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE]/60"
+                          }`}
+                      >
+                        <span className="text-xs font-extrabold">{t("Solo si lo necesito", "Only when needed")}</span>
+                        <span className={`text-[9px] font-bold ${isSos ? "text-white/70" : "text-[#261C14]/45"}`}>
+                          {t("Sin horario fijo", "No fixed time")}
+                        </span>
+                      </button>
+                    </div>
+
+                    {isSos ? (
+                      <div className="rounded-2xl bg-white p-3.5 text-xs text-[#261C14]/65 ring-1 ring-[#261C14]/8">
+                        {t(
+                          "No te enviaremos recordatorios de hora. Podrás marcarlo cada vez que lo tomes.",
+                          "We won't send time reminders. You can log it each time you take it."
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {doseTimes.map((tm, idx) => {
+                          const parts = parse12hParts(tm);
+                          const moment = getDayMoment(tm);
+                          const MomentIcon = moment.icon;
+                          const isDup = duplicated.has(to24hTime(tm));
+                          const minuteOptions = MINUTES.includes(parts.minute) ? MINUTES : [...MINUTES, parts.minute].sort();
+                          return (
+                            <div
+                              key={`dose-${idx}`}
+                              className={`rounded-2xl bg-white p-3.5 shadow-2xs ring-1 transition ${isDup ? "ring-[#E8809A]" : "ring-[#261C14]/8"
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${moment.bg} ${moment.text}`}>
+                                    <MomentIcon className="h-4 w-4" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-extrabold text-[#261C14]">
+                                      {count === 1
+                                        ? t("Hora de tu toma", "Your dose time")
+                                        : `${isEs ? DOSE_ORDINALS_ES[idx] : DOSE_ORDINALS_EN[idx]} ${t("toma", "dose")}`}
+                                    </p>
+                                    <p className={`text-[10px] font-bold ${moment.text}`}>
+                                      {isEs ? moment.es : moment.en}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                {/* Selector de hora sin escribir: hora · minutos · AM/PM */}
+                                <div className="flex items-center gap-1 rounded-xl bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/8">
+                                  <select
+                                    aria-label={t("Hora", "Hour")}
+                                    value={parts.hour}
+                                    onChange={(e) => setDoseTime(idx, `${e.target.value}:${parts.minute} ${parts.period}`)}
+                                    className="cursor-pointer appearance-none rounded-lg bg-white px-2.5 py-1.5 text-center text-sm font-extrabold text-[#261C14] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#239BA2]/40"
+                                  >
+                                    {HOURS.map((hh) => (
+                                      <option key={hh} value={hh}>{hh}</option>
+                                    ))}
+                                  </select>
+                                  <span className="text-sm font-extrabold text-[#261C14]/40">:</span>
+                                  <select
+                                    aria-label={t("Minutos", "Minutes")}
+                                    value={parts.minute}
+                                    onChange={(e) => setDoseTime(idx, `${parts.hour}:${e.target.value} ${parts.period}`)}
+                                    className="cursor-pointer appearance-none rounded-lg bg-white px-2.5 py-1.5 text-center text-sm font-extrabold text-[#261C14] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#239BA2]/40"
+                                  >
+                                    {minuteOptions.map((mm) => (
+                                      <option key={mm} value={mm}>{mm}</option>
+                                    ))}
+                                  </select>
+                                  <div className="ml-0.5 inline-flex rounded-lg bg-white p-0.5 shadow-2xs">
+                                    {(["AM", "PM"] as const).map((ap) => (
+                                      <button
+                                        key={ap}
+                                        type="button"
+                                        onClick={() => setDoseTime(idx, `${parts.hour}:${parts.minute} ${ap}`)}
+                                        className={`rounded-md px-2 py-1 text-[10px] font-extrabold transition ${parts.period === ap ? "bg-[#239BA2] text-white" : "text-[#261C14]/50 hover:text-[#261C14]"
+                                          }`}
+                                      >
+                                        {ap}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Atajos por momento del día */}
+                              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                {MOMENT_CHIPS.map((chip) => {
+                                  const sel = to24hTime(chip.time) === to24hTime(tm);
+                                  return (
+                                    <button
+                                      key={chip.time}
+                                      type="button"
+                                      onClick={() => setDoseTime(idx, chip.time)}
+                                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${sel
+                                        ? "bg-[#239BA2] text-white"
+                                        : "bg-[#FAF7F2] text-[#261C14]/65 hover:bg-[#EAF6F4] hover:text-[#166064]"
+                                        }`}
+                                    >
+                                      {isEs ? chip.es : chip.en} · {chip.time}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              {isDup && (
+                                <p className="mt-2 text-[11px] font-semibold text-[#C94A6A]">
+                                  {t("Esta hora ya está elegida en otra toma. Elige una hora distinta.", "This time is already used by another dose. Pick a different time.")}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        {/* Resumen visual del día */}
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-[#EAF6F4] px-3.5 py-2.5">
+                          <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-[#1E747A]">
+                            {t("Te recordaremos a las:", "We'll remind you at:")}
+                          </span>
+                          {sortTimes12(doseTimes).map((tm, i) => (
+                            <span
+                              key={`sum-${i}`}
+                              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#166064] shadow-2xs"
+                            >
+                              <Clock className="h-3 w-3" />
+                              {tm}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* 3. ¿Qué días se repite? */}
+              <div className="rounded-2xl bg-[#FAF7F2]/80 p-4 ring-1 ring-[#261C14]/5 space-y-3">
+                <label className="block text-xs font-bold text-[#261C14]">
+                  {t("2. ¿Qué días se repite?", "2. Which days does it repeat?")}
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: "todos", es: "Todos los días", en: "Every day" },
+                      { id: "dias_semana", es: "Ciertos días", en: "Specific days" },
+                      { id: "por_dias", es: "Solo por X días", en: "For X days" },
+                    ] as const
+                  ).map((rep) => {
+                    const active = medModal.repeticion === rep.id;
+                    return (
+                      <button
+                        key={rep.id}
+                        type="button"
+                        onClick={() =>
+                          setMedModal((p) => ({
+                            ...p,
+                            repeticion: rep.id,
+                            dias_semana:
+                              rep.id === "dias_semana" && p.dias_semana.length === 7
+                                ? []
+                                : p.dias_semana,
+                          }))
+                        }
+                        className={`rounded-xl py-2.5 px-2 text-center text-xs font-bold transition ${active
+                          ? "bg-[#E8809A] text-white shadow-xs"
+                          : "bg-white text-[#261C14]/75 ring-1 ring-[#261C14]/10"
+                          }`}
+                      >
+                        {isEs ? rep.es : rep.en}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {medModal.repeticion === "dias_semana" && (
+                  <div className="pt-1 space-y-2">
+                    <p className="text-[11px] font-semibold text-[#261C14]/65">
+                      {t("Selecciona los días de la semana en que lo tomas:", "Select the days of the week:")}
+                    </p>
+                    <div className="flex justify-between gap-1.5">
+                      {WEEK_DAYS_META.map((d) => {
+                        const selected = medModal.dias_semana.includes(d.id);
+                        return (
+                          <button
+                            key={d.id}
+                            type="button"
+                            onClick={() => {
+                              setMedModal((p) => {
+                                const exists = p.dias_semana.includes(d.id);
+                                const next = exists
+                                  ? p.dias_semana.filter((x) => x !== d.id)
+                                  : [...p.dias_semana, d.id];
+                                return { ...p, dias_semana: next };
+                              });
+                            }}
+                            className={`flex h-10 w-10 flex-col items-center justify-center rounded-full text-xs font-bold transition ${selected
+                              ? "bg-[#239BA2] text-white shadow-xs"
+                              : "bg-white text-[#261C14]/65 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4]"
+                              }`}
+                          >
+                            {isEs ? d.labelEs : d.labelEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {medModal.dias_semana.length === 0 && (
+                      <p className="text-[11px] font-semibold text-[#C94A6A]">
+                        {t("Toca al menos un día de la semana para continuar.", "Tap at least one day of the week to continue.")}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {medModal.repeticion === "por_dias" && (
+                  <div className="pt-1 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#261C14]/75">
+                        {t("¿Durante cuántos días seguidos?", "For how many consecutive days?")}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={medModal.duracion_dias}
+                          onChange={(e) => setMedModal((p) => ({ ...p, duracion_dias: e.target.value }))}
+                          className="w-20 rounded-xl border border-[#261C14]/15 bg-white px-3 py-1.5 text-center text-xs font-bold text-[#261C14]"
+                        />
+                        <span className="text-xs font-semibold text-[#261C14]/65">
+                          {t("días", "days")}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {["3", "5", "7", "10", "14", "21", "30"].map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => setMedModal((p) => ({ ...p, duracion_dias: num }))}
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${medModal.duracion_dias === num
+                            ? "bg-[#239BA2] text-white"
+                            : "bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10"
+                            }`}
+                        >
+                          {num} {t("días", "days")}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 4. Indicaciones */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#261C14]/75">
+                  {t("3. Indicaciones o cómo tomarlo (opcional)", "3. Instructions (optional)")}
                 </label>
                 <input
                   type="text"
                   value={medModal.indicaciones}
                   onChange={(e) => setMedModal((p) => ({ ...p, indicaciones: e.target.value }))}
-                  placeholder={t("Con el desayuno", "With breakfast")}
-                  className={`mt-1 ${inputCls}`}
+                  placeholder={t("Ej: Con el desayuno, en ayunas, 30 min antes de comer...", "e.g., With breakfast, on an empty stomach...")}
+                  className={inputCls}
                 />
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    t("Con el desayuno", "With breakfast"),
+                    t("Después de comer", "After meals"),
+                    t("En ayunas", "Empty stomach"),
+                    t("Antes de dormir", "Before bed"),
+                    t("Con abundante agua", "With plenty of water"),
+                  ].map((ind) => (
+                    <button
+                      key={ind}
+                      type="button"
+                      onClick={() => setMedModal((p) => ({ ...p, indicaciones: ind }))}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${medModal.indicaciones === ind
+                        ? "bg-[#261C14] text-white"
+                        : "bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FCECEE]"
+                        }`}
+                    >
+                      {ind}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <PrimaryButton type="submit">
-                {medModal.isEditing ? t("Guardar cambios", "Save changes") : t("Guardar", "Save")}
+              <PrimaryButton type="submit" disabled={savingMed}>
+                <Check className="h-4 w-4" />
+                {medModal.isEditing
+                  ? t("Guardar cambios en mi botiquín", "Save changes to my kit")
+                  : t("Guardar en mi botiquín", "Save to my kit")}
               </PrimaryButton>
             </form>
           </div>
@@ -1566,7 +3016,7 @@ export function RecordatoriosSection({
 
       {/* ===================== MODAL CONFIRMACIÓN ELIMINAR ===================== */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 animate-fade-in">
+        <div className="!mt-0 fixed inset-0 z-[70] flex items-center justify-center p-4 animate-fade-in">
           <div
             onClick={() => setDeleteConfirm(null)}
             className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"

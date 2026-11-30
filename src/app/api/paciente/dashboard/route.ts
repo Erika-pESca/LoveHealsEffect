@@ -3,9 +3,14 @@ import { supabaseAdmin } from "@/lib/supabase";
 import {
   createInvitationToken,
   SESSION_COOKIE_NAME,
+  verifyRoleSessionFromCookies,
   verifySessionToken,
 } from "@/lib/auth";
-import { sendCaregiverInvitationEmail } from "@/lib/email";
+import {
+  sendCaregiverInvitationEmail,
+  sendHealingCircleCompanionEmail,
+  sendHealingCircleConfirmationEmail,
+} from "@/lib/email";
 import { comparePassword, hashPassword } from "@/lib/auth";
 import { validatePassword } from "@/lib/validation";
 import { deleteLocalDocument } from "@/lib/local-documents";
@@ -593,8 +598,7 @@ const DEFAULT_RESOURCES = [
 ];
 
 async function resolvePatientAndFicha(req: NextRequest) {
-  const cookie = req.cookies.get(SESSION_COOKIE_NAME);
-  const session = cookie?.value ? verifySessionToken(cookie.value) : null;
+  const session = verifyRoleSessionFromCookies(req.cookies, "paciente");
 
   let user: any = null;
 
@@ -609,26 +613,8 @@ async function resolvePatientAndFicha(req: NextRequest) {
     if (data) user = data;
   }
 
-  // Fallback para modo desarrollo directo sin cookie o si entra como admin a previsualizar
   if (!user || user.rol !== "paciente") {
-    const { data: firstPatient } = await supabaseAdmin
-      .from("usuarios")
-      .select(
-        "id, nombre, correo, telefono, rol, nivel_suscripcion, idioma_preferido, estado"
-      )
-      .eq("rol", "paciente")
-      .maybeSingle();
-
-    user = firstPatient || {
-      id: 1,
-      nombre: "Elena Kalani",
-      correo: "paciente@loveheals.com",
-      telefono: "8085550101",
-      rol: "paciente",
-      nivel_suscripcion: "gratuita",
-      idioma_preferido: "es",
-      estado: "activo",
-    };
+    return { user: null, ficha: null };
   }
 
   let { data: ficha } = await supabaseAdmin
@@ -687,6 +673,12 @@ async function resolvePatientAndFicha(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     const { user, ficha } = await resolvePatientAndFicha(req);
+    if (!user || !ficha) {
+      return NextResponse.json(
+        { ok: false, unauthorized: true, error: "Debes iniciar sesión como paciente" },
+        { status: 401 }
+      );
+    }
 
     // Consultas secundarias en paralelo para máxima velocidad de respuesta
     const [
@@ -758,7 +750,12 @@ export async function GET(req: NextRequest) {
     healerUsers.forEach((u: any) => {
       if (u?.id && u?.nombre) healerNameById.set(Number(u.id), String(u.nombre));
     });
-    const dbHealers = rows.filter((r) => r.tipo_registro === "perfil_sanador");
+    const dbHealers = rows
+      .filter((r) => r.tipo_registro === "perfil_sanador")
+      .map((h: any) => ({
+        ...h,
+        healerName: healerNameById.get(Number(h.sanador_usuario_id)) || "",
+      }));
     dbHealers.forEach((h: any) => {
       if (h?.sanador_usuario_id && !healerNameById.has(Number(h.sanador_usuario_id)) && h?.especialidad) {
         healerNameById.set(Number(h.sanador_usuario_id), String(h.especialidad).split("·")[0].trim());
@@ -768,6 +765,7 @@ export async function GET(req: NextRequest) {
       .filter(
         (r) =>
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
+          r.nivel !== "__CAT_RECURSO__" &&
           (r.publico_objetivo === "paciente" || r.publico_objetivo === "ambos")
       )
       .map((r) => ({
@@ -779,13 +777,25 @@ export async function GET(req: NextRequest) {
       }));
 
     const healers = dbHealers.length > 0 ? dbHealers : DEFAULT_HEALERS;
-    const resources = mergeResources(dbResources);
+    const resources = [...dbResources].sort(
+      (a: any, b: any) => Number(b.id || 0) - Number(a.id || 0)
+    );
+    const resourceCategories = rows.filter(
+      (r) => r.nivel === "__CAT_RECURSO__" || r.tipo_registro === "categoria_recurso"
+    );
 
     // Citas con sanadores (citas_y_bitacora_sanador)
+    const hasSession = Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value);
+
     const sessionsData = sessionsDataRes?.data;
-    const healerSessions =
-      Array.isArray(sessionsData) && sessionsData.length > 0
+    const healerSessions = Array.isArray(sessionsData)
+      ? sessionsData.length > 0
         ? sessionsData
+        : hasSession
+          ? []
+          : SAMPLE_HEALER_SESSIONS
+      : hasSession
+        ? []
         : SAMPLE_HEALER_SESSIONS;
 
     // Tickets de soporte / feedback enviados por la paciente
@@ -798,17 +808,19 @@ export async function GET(req: NextRequest) {
         : Array.isArray(ficha.resultados_laboratorio) &&
           ficha.resultados_laboratorio.length > 0
         ? ficha.resultados_laboratorio
-        : SAMPLE_BITACORA;
+        : hasSession
+          ? []
+          : SAMPLE_BITACORA;
 
     return NextResponse.json({
       ok: true,
       user,
       ficha: {
         ...ficha,
-        etapa_actual: ficha.etapa_actual || "tratamiento_activo",
-        historia_medica: ficha.historia_medica || SAMPLE_HISTORIA,
-        alergias: ficha.alergias || SAMPLE_ALERGIAS,
-        datos_nutricionales: ficha.datos_nutricionales || SAMPLE_NUTRICION,
+        etapa_actual: ficha.etapa_actual || "diagnostico",
+        historia_medica: ficha.historia_medica || (hasSession ? "" : SAMPLE_HISTORIA),
+        alergias: ficha.alergias || (hasSession ? "" : SAMPLE_ALERGIAS),
+        datos_nutricionales: ficha.datos_nutricionales || (hasSession ? "" : SAMPLE_NUTRICION),
         bienestar_diario:
           ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
             ? ficha.bienestar_diario
@@ -817,31 +829,42 @@ export async function GET(req: NextRequest) {
         suplementos:
           Array.isArray(ficha.suplementos) && ficha.suplementos.length > 0
             ? ficha.suplementos
-            : SAMPLE_SUPLEMENTOS,
+            : hasSession
+              ? []
+              : SAMPLE_SUPLEMENTOS,
         resultados_laboratorio: rawBitacora,
         medicamentos_y_horarios:
           Array.isArray(ficha.medicamentos_y_horarios) &&
           ficha.medicamentos_y_horarios.length > 0
             ? ficha.medicamentos_y_horarios
-            : SAMPLE_MEDICAMENTOS,
+            : hasSession
+              ? []
+              : SAMPLE_MEDICAMENTOS,
         citas_medicas:
           Array.isArray(ficha.citas_medicas) && ficha.citas_medicas.length > 0
             ? ficha.citas_medicas
-            : SAMPLE_CITAS,
+            : hasSession
+              ? []
+              : SAMPLE_CITAS,
         documentos_oncologo:
           Array.isArray(ficha.documentos_oncologo) &&
           ficha.documentos_oncologo.length > 0
             ? ficha.documentos_oncologo
-            : SAMPLE_DOCUMENTOS,
+            : hasSession
+              ? []
+              : SAMPLE_DOCUMENTOS,
         contactos_personales:
           Array.isArray(ficha.contactos_personales) &&
           ficha.contactos_personales.length > 0
             ? ficha.contactos_personales
-            : SAMPLE_CONTACTOS,
+            : hasSession
+              ? []
+              : SAMPLE_CONTACTOS,
       },
       caregiver,
       healers,
       resources,
+      resourceCategories,
       healerSessions,
       tickets,
     });
@@ -859,6 +882,12 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const { action, payload } = body;
     const { user, ficha } = await resolvePatientAndFicha(req);
+    if (!user || !ficha) {
+      return NextResponse.json(
+        { ok: false, unauthorized: true, error: "Debes iniciar sesión como paciente" },
+        { status: 401 }
+      );
+    }
 
     // ---- Línea de tiempo clínica (bitácora): eventos automáticos ----
     const today = new Date().toLocaleDateString("en-CA");
@@ -1024,7 +1053,7 @@ export async function PATCH(req: NextRequest) {
 
     // ---- Perfil: datos, contraseña y cambio de cuidador ----
     if (action === "update_profile") {
-      const nombre = String(payload.nombre || "").trim();
+      const nombre = String(payload.nombre ?? user.nombre ?? "").trim();
       if (!nombre) {
         return NextResponse.json(
           { ok: false, error: "El nombre no puede estar vacío" },
@@ -1037,9 +1066,19 @@ export async function PATCH(req: NextRequest) {
         updates.idioma_preferido = payload.idioma;
       }
       await supabaseAdmin.from("usuarios").update(updates).eq("id", user.id);
+
+      const fichaPatch: Record<string, any> = { nombre_paciente: nombre };
+      if (payload.avatar_url !== undefined) {
+        const diaryObj: Record<string, any> =
+          ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
+            ? { ...ficha.bienestar_diario }
+            : {};
+        diaryObj._profile_avatar = String(payload.avatar_url || "");
+        fichaPatch.bienestar_diario = diaryObj;
+      }
       await supabaseAdmin
         .from("ficha_paciente")
-        .update({ nombre_paciente: nombre })
+        .update(fichaPatch)
         .eq("id", ficha.id);
       return NextResponse.json({ ok: true });
     }
@@ -1131,6 +1170,52 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
+    if (action === "toggle_favorite_resource") {
+      const resourceId = String(payload.resourceId || "");
+      if (!resourceId) {
+        return NextResponse.json({ ok: false, error: "ID inválido" }, { status: 400 });
+      }
+      const diary: Record<string, any> =
+        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
+          ? { ...ficha.bienestar_diario }
+          : {};
+      const state = diary._recursos_estado && typeof diary._recursos_estado === "object"
+        ? { ...diary._recursos_estado }
+        : { favorites: [], progress: {} };
+      const favs: string[] = Array.isArray(state.favorites) ? [...state.favorites] : [];
+      const exists = favs.includes(resourceId);
+      state.favorites = exists ? favs.filter((id) => id !== resourceId) : [resourceId, ...favs];
+      diary._recursos_estado = state;
+      await supabaseAdmin.from("ficha_paciente").update({ bienestar_diario: diary }).eq("id", ficha.id);
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === "save_resource_progress") {
+      const resourceId = String(payload.resourceId || "");
+      if (!resourceId) {
+        return NextResponse.json({ ok: false, error: "ID inválido" }, { status: 400 });
+      }
+      const diary: Record<string, any> =
+        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
+          ? { ...ficha.bienestar_diario }
+          : {};
+      const state = diary._recursos_estado && typeof diary._recursos_estado === "object"
+        ? { ...diary._recursos_estado }
+        : { favorites: [], progress: {} };
+      const progress = state.progress && typeof state.progress === "object" ? { ...state.progress } : {};
+      progress[resourceId] = {
+        ...(progress[resourceId] || {}),
+        seconds: Number(payload.seconds || 0),
+        duration: Number(payload.duration || 0),
+        completed: Boolean(payload.completed),
+        updatedAt: new Date().toISOString(),
+      };
+      state.progress = progress;
+      diary._recursos_estado = state;
+      await supabaseAdmin.from("ficha_paciente").update({ bienestar_diario: diary }).eq("id", ficha.id);
+      return NextResponse.json({ ok: true, state });
+    }
+
     if (action === "update_stage") {
       await supabaseAdmin
         .from("ficha_paciente")
@@ -1156,18 +1241,25 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "add_medication") {
-      const current =
-        Array.isArray(ficha.medicamentos_y_horarios) &&
-        ficha.medicamentos_y_horarios.length > 0
-          ? [...ficha.medicamentos_y_horarios]
-          : [...SAMPLE_MEDICAMENTOS];
+      const current = Array.isArray(ficha.medicamentos_y_horarios)
+        ? [...ficha.medicamentos_y_horarios]
+        : [];
+      const horarios = Array.isArray(payload.horarios) && payload.horarios.length > 0
+        ? payload.horarios
+        : [payload.horario || "08:00 AM"];
       const updated = [
         ...current,
         {
           id: Date.now(),
           nombre: payload.nombre,
           dosis: payload.dosis || "",
-          horario: payload.horario || "",
+          horario: horarios.join(" · "),
+          horarios,
+          frecuencia: payload.frecuencia || "1x",
+          repeticion: payload.repeticion || "todos",
+          dias_semana: Array.isArray(payload.dias_semana) ? payload.dias_semana : ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+          duracion_dias: payload.duracion_dias ? Number(payload.duracion_dias) : null,
+          fecha_inicio: payload.fecha_inicio || today,
           indicaciones: payload.indicaciones || "",
           contraindicaciones: payload.contraindicaciones || "",
         },
@@ -1180,18 +1272,26 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "update_medication") {
-      const current =
-        Array.isArray(ficha.medicamentos_y_horarios) &&
-        ficha.medicamentos_y_horarios.length > 0
-          ? [...ficha.medicamentos_y_horarios]
-          : [...SAMPLE_MEDICAMENTOS];
+      const current = Array.isArray(ficha.medicamentos_y_horarios)
+        ? [...ficha.medicamentos_y_horarios]
+        : [];
       const idx = Number(payload.index);
       if (current[idx]) {
+        const horarios = Array.isArray(payload.horarios) && payload.horarios.length > 0
+          ? payload.horarios
+          : payload.horario
+            ? [payload.horario]
+            : current[idx].horarios || [current[idx].horario || "08:00 AM"];
         current[idx] = {
           ...current[idx],
           nombre: payload.nombre ?? current[idx].nombre,
           dosis: payload.dosis ?? current[idx].dosis,
-          horario: payload.horario ?? current[idx].horario,
+          horario: horarios.join(" · "),
+          horarios,
+          frecuencia: payload.frecuencia ?? current[idx].frecuencia ?? "1x",
+          repeticion: payload.repeticion ?? current[idx].repeticion ?? "todos",
+          dias_semana: Array.isArray(payload.dias_semana) ? payload.dias_semana : current[idx].dias_semana,
+          duracion_dias: payload.duracion_dias !== undefined ? (payload.duracion_dias ? Number(payload.duracion_dias) : null) : current[idx].duracion_dias,
           indicaciones: payload.indicaciones ?? current[idx].indicaciones,
         };
         await supabaseAdmin
@@ -1203,11 +1303,9 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "delete_medication") {
-      const current =
-        Array.isArray(ficha.medicamentos_y_horarios) &&
-        ficha.medicamentos_y_horarios.length > 0
-          ? [...ficha.medicamentos_y_horarios]
-          : [...SAMPLE_MEDICAMENTOS];
+      const current = Array.isArray(ficha.medicamentos_y_horarios)
+        ? [...ficha.medicamentos_y_horarios]
+        : [];
       const updated = current.filter(
         (_: any, idx: number) => idx !== payload.index
       );
@@ -1219,17 +1317,25 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "add_supplement") {
-      const current =
-        Array.isArray(ficha.suplementos) && ficha.suplementos.length > 0
-          ? [...ficha.suplementos]
-          : [...SAMPLE_SUPLEMENTOS];
+      const current = Array.isArray(ficha.suplementos)
+        ? [...ficha.suplementos]
+        : [];
+      const horarios = Array.isArray(payload.horarios) && payload.horarios.length > 0
+        ? payload.horarios
+        : [payload.horario || "01:00 PM"];
       const updated = [
         ...current,
         {
           id: Date.now(),
           nombre: payload.nombre,
           dosis: payload.dosis || "",
-          horario: payload.horario || "",
+          horario: horarios.join(" · "),
+          horarios,
+          frecuencia: payload.frecuencia || "1x",
+          repeticion: payload.repeticion || "todos",
+          dias_semana: Array.isArray(payload.dias_semana) ? payload.dias_semana : ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+          duracion_dias: payload.duracion_dias ? Number(payload.duracion_dias) : null,
+          fecha_inicio: payload.fecha_inicio || today,
           indicaciones: payload.indicaciones || "",
         },
       ];
@@ -1241,17 +1347,26 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "update_supplement") {
-      const current =
-        Array.isArray(ficha.suplementos) && ficha.suplementos.length > 0
-          ? [...ficha.suplementos]
-          : [...SAMPLE_SUPLEMENTOS];
+      const current = Array.isArray(ficha.suplementos)
+        ? [...ficha.suplementos]
+        : [];
       const idx = Number(payload.index);
       if (current[idx]) {
+        const horarios = Array.isArray(payload.horarios) && payload.horarios.length > 0
+          ? payload.horarios
+          : payload.horario
+            ? [payload.horario]
+            : current[idx].horarios || [current[idx].horario || "01:00 PM"];
         current[idx] = {
           ...current[idx],
           nombre: payload.nombre ?? current[idx].nombre,
           dosis: payload.dosis ?? current[idx].dosis,
-          horario: payload.horario ?? current[idx].horario,
+          horario: horarios.join(" · "),
+          horarios,
+          frecuencia: payload.frecuencia ?? current[idx].frecuencia ?? "1x",
+          repeticion: payload.repeticion ?? current[idx].repeticion ?? "todos",
+          dias_semana: Array.isArray(payload.dias_semana) ? payload.dias_semana : current[idx].dias_semana,
+          duracion_dias: payload.duracion_dias !== undefined ? (payload.duracion_dias ? Number(payload.duracion_dias) : null) : current[idx].duracion_dias,
           indicaciones: payload.indicaciones ?? current[idx].indicaciones,
         };
         await supabaseAdmin
@@ -1263,10 +1378,9 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "delete_supplement") {
-      const current =
-        Array.isArray(ficha.suplementos) && ficha.suplementos.length > 0
-          ? [...ficha.suplementos]
-          : [...SAMPLE_SUPLEMENTOS];
+      const current = Array.isArray(ficha.suplementos)
+        ? [...ficha.suplementos]
+        : [];
       const updated = current.filter(
         (_: any, idx: number) => idx !== payload.index
       );
@@ -1293,6 +1407,8 @@ export async function PATCH(req: NextRequest) {
           archivoRuta: payload.archivoRuta || "",
           mimeType: payload.mimeType || "",
           sizeBytes: payload.sizeBytes || 0,
+          resumenExtraido: payload.resumenExtraido || "",
+          hallazgosClave: Array.isArray(payload.hallazgosClave) ? payload.hallazgosClave : [],
           subidoPor: "paciente",
         },
         ...current,
@@ -1382,6 +1498,136 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, session: inserted });
     }
 
+    if (action === "rsvp_healing_circle") {
+      const circleId = Number(payload.circleId);
+      if (!circleId) {
+        return NextResponse.json({ ok: false, error: "Evento inválido" }, { status: 400 });
+      }
+      const { data: circle } = await supabaseAdmin
+        .from("sanadores_y_contenidos")
+        .select("*")
+        .eq("id", circleId)
+        .maybeSingle();
+      if (!circle) {
+        return NextResponse.json({ ok: false, error: "Encuentro no encontrado" }, { status: 404 });
+      }
+
+      const tag = `[CIRCLE:${circle.id}]`;
+      const { data: existingList } = await supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .select("*")
+        .eq("ficha_paciente_id", ficha.id);
+      const already = (existingList || []).find(
+        (s: any) => s.estado_cita !== "cancelada" && String(s.enlace_o_lugar || "").includes(tag)
+      );
+      if (already) {
+        return NextResponse.json({ ok: true, session: already, alreadyRegistered: true });
+      }
+
+      const asistenteRol =
+        payload.asistente_rol === "ambos" ? "ambos" : "paciente";
+      const meetLink = circle.media_url || "";
+      const eventDate = circle.fecha_evento || new Date().toISOString();
+      const { data: inserted, error: insErr } = await supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .insert({
+          ficha_paciente_id: ficha.id,
+          sanador_usuario_id: circle.sanador_usuario_id || 1,
+          reservado_por_usuario_id: user.id,
+          asistente_rol: asistenteRol,
+          modalidad: "online",
+          fecha_sesion: eventDate,
+          es_sesion_gratuita_mensual: true,
+          enlace_o_lugar: `${tag} ${circle.titulo_es}${meetLink ? ` | ${meetLink}` : ""}`,
+          estado_cita: "programada",
+        })
+        .select("*")
+        .single();
+
+      if (insErr) {
+        return NextResponse.json({ ok: false, error: insErr.message }, { status: 400 });
+      }
+
+      const fmt = new Date(eventDate).toLocaleString("es-ES", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+      let companionName = "";
+      let companionEmail = "";
+      if (asistenteRol === "ambos") {
+        if (ficha.cuidador_usuario_id) {
+          const { data: cgUser } = await supabaseAdmin
+            .from("usuarios")
+            .select("nombre, correo")
+            .eq("id", ficha.cuidador_usuario_id)
+            .maybeSingle();
+          if (cgUser?.correo) {
+            companionName = cgUser.nombre || "Tu cuidador";
+            companionEmail = cgUser.correo;
+          }
+        }
+        if (!companionEmail && ficha.correo_invitacion_cuidador) {
+          companionEmail = String(ficha.correo_invitacion_cuidador).trim();
+          companionName = "Tu cuidador";
+        }
+      }
+
+      const hostLabel = circle.disponibilidad_horaria?.anfitrion || "Kelsie & Omar";
+      await sendHealingCircleConfirmationEmail({
+        userName: user.nombre,
+        userEmail: user.correo,
+        circleTitle: circle.titulo_es,
+        circleDescription: circle.descripcion_es,
+        eventDateFormatted: fmt,
+        meetingLink: meetLink,
+        hostName: hostLabel,
+        attendingTogether: asistenteRol === "ambos",
+        companionName: companionEmail ? companionName : undefined,
+      });
+
+      if (
+        asistenteRol === "ambos" &&
+        companionEmail &&
+        companionEmail.toLowerCase() !== String(user.correo || "").toLowerCase()
+      ) {
+        await sendHealingCircleCompanionEmail({
+          companionName,
+          companionEmail,
+          inviterName: user.nombre,
+          inviterRoleLabel: "paciente",
+          circleTitle: circle.titulo_es,
+          circleDescription: circle.descripcion_es,
+          eventDateFormatted: fmt,
+          meetingLink: meetLink,
+          hostName: hostLabel,
+        });
+      }
+
+      return NextResponse.json({ ok: true, session: inserted, meetingLink: meetLink });
+    }
+
+    if (action === "cancel_circle_rsvp") {
+      const circleId = Number(payload.circleId);
+      const tag = `[CIRCLE:${circleId}]`;
+      const { data: rows } = await supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .select("id, enlace_o_lugar")
+        .eq("ficha_paciente_id", ficha.id);
+      for (const r of rows || []) {
+        if (String(r.enlace_o_lugar || "").includes(tag)) {
+          await supabaseAdmin
+            .from("citas_y_bitacora_sanador")
+            .update({ estado_cita: "cancelada" })
+            .eq("id", r.id);
+        }
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "reschedule_healer_session") {
       if (payload.id && Number(payload.id) < 9000) {
         await supabaseAdmin
@@ -1406,25 +1652,26 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "update_medical_appointment") {
-      const base =
-        Array.isArray(ficha.citas_medicas) && ficha.citas_medicas.length > 0
-          ? [...ficha.citas_medicas]
-          : [...SAMPLE_CITAS];
+      const base = Array.isArray(ficha.citas_medicas) ? [...ficha.citas_medicas] : [];
       const idx = Number(payload.index);
-      if (base[idx]) {
-        base[idx] = {
-          ...base[idx],
-          titulo: payload.titulo ?? base[idx].titulo,
-          fecha: payload.fecha || base[idx].fecha,
-          hora: payload.hora ?? base[idx].hora,
-          lugar: payload.lugar ?? base[idx].lugar,
-          notas: payload.notas ?? base[idx].notas,
-        };
-        await supabaseAdmin
-          .from("ficha_paciente")
-          .update({ citas_medicas: base })
-          .eq("id", ficha.id);
+      if (!Number.isInteger(idx) || !base[idx]) {
+        return NextResponse.json(
+          { ok: false, error: "No se encontró la cita médica para reprogramar." },
+          { status: 404 }
+        );
       }
+      base[idx] = {
+        ...base[idx],
+        titulo: payload.titulo ?? base[idx].titulo,
+        fecha: payload.fecha || base[idx].fecha,
+        hora: payload.hora ?? base[idx].hora,
+        lugar: payload.lugar ?? base[idx].lugar,
+        notas: payload.notas ?? base[idx].notas,
+      };
+      await supabaseAdmin
+        .from("ficha_paciente")
+        .update({ citas_medicas: base })
+        .eq("id", ficha.id);
       return NextResponse.json({ ok: true, items: base });
     }
 
@@ -1548,6 +1795,12 @@ export async function POST(req: NextRequest) {
       : new Date().toLocaleDateString("en-CA");
 
     const { user, ficha } = await resolvePatientAndFicha(req);
+    if (!user || !ficha) {
+      return NextResponse.json(
+        { ok: false, unauthorized: true, error: "Debes iniciar sesión como paciente" },
+        { status: 401 }
+      );
+    }
 
     const loadResources = async () => {
       const { data } = await supabaseAdmin
@@ -1559,7 +1812,7 @@ export async function POST(req: NextRequest) {
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
           (r.publico_objetivo === "paciente" || r.publico_objetivo === "ambos")
       );
-      return mergeResources(db);
+      return db;
     };
 
     const loadSessions = async () => {

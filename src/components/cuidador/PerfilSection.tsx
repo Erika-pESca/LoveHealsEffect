@@ -2,6 +2,7 @@
 
 import React from "react";
 import {
+  Camera,
   ChevronRight,
   Globe,
   HelpCircle,
@@ -16,6 +17,7 @@ interface PerfilSectionProps {
   isEs: boolean;
   setLocale: (l: "en" | "es") => void;
   firstName: string;
+  avatarUrl?: string;
   user: any;
   fc: any;
   fp: any;
@@ -34,6 +36,7 @@ export function PerfilSection({
   isEs,
   setLocale,
   firstName,
+  avatarUrl,
   user,
   fc,
   fp,
@@ -49,8 +52,34 @@ export function PerfilSection({
   return (
     <main className="mt-6 space-y-6">
       <div className="animate-fade-in text-center">
-        <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg">
-          {firstName.charAt(0)}
+        <div className="relative mx-auto inline-block">
+          <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg ring-4 ring-white">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={user.nombre} className="h-full w-full object-cover" />
+            ) : (
+              firstName.charAt(0)
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              openSheet("profile", {
+                nombre: user.nombre || "",
+                telefono: user.telefono || "",
+                relacion: fc?.relacion_familiar || "",
+                nivel: fc?.nivel_experiencia || "Inicial",
+                horarios: fc?.horarios_disponibles || "",
+                areas: fc?.areas_de_interes || "",
+                habitos: fc?.habitos_autocuidado || "",
+                avatar_url: avatarUrl || "",
+              })
+            }
+            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#261C14] text-white shadow-md ring-2 ring-white transition hover:bg-[#239BA2] active:scale-95"
+            aria-label={t("Cambiar foto de perfil", "Change profile photo")}
+            title={t("Cambiar foto de perfil", "Change profile photo")}
+          >
+            <Camera className="h-4 w-4" />
+          </button>
         </div>
         <h2 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-espresso">{user.nombre}</h2>
         <p className="text-xs text-espresso/55">{user.correo}</p>
@@ -80,11 +109,14 @@ export function PerfilSection({
             hint: fc?.nivel_experiencia || "",
             action: () =>
               openSheet("profile", {
+                nombre: user.nombre || "",
+                telefono: user.telefono || "",
                 relacion: fc?.relacion_familiar || "",
                 nivel: fc?.nivel_experiencia || "Inicial",
                 horarios: fc?.horarios_disponibles || "",
                 areas: fc?.areas_de_interes || "",
                 habitos: fc?.habitos_autocuidado || "",
+                avatar_url: avatarUrl || "",
               }),
           },
           {

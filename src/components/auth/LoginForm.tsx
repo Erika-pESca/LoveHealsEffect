@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Eye,
   EyeOff,
   Heart,
   Mail,
+  ShieldCheck,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -19,35 +21,57 @@ export function LoginForm() {
   const { locale } = useLanguage();
   const t = authDictionary[locale].login;
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tipo = searchParams.get("tipo");
+  const rolParam = searchParams.get("rol");
+  const isSanadorPortal = tipo === "sanador";
+  const isAdminPortal = tipo === "admin";
+  const isStaffPortal = isSanadorPortal || isAdminPortal;
 
-  const [role, setRole] = useState<"paciente" | "cuidador">("paciente");
-  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"paciente" | "cuidador">(
+    rolParam === "cuidador" ? "cuidador" : "paciente"
+  );
+
+  useEffect(() => {
+    if (rolParam === "cuidador" || rolParam === "paciente") {
+      setRole(rolParam);
+    }
+  }, [rolParam]);
+  const [email, setEmail] = useState(searchParams.get("correo") || "");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [pendingRedirect, setPendingRedirect] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
 
-    // Validaciones solicitadas: correo con @ y contraseña con mayúscula y número
+    // Validaciones de entrada para login
     const emailCheck = validateEmail(email);
     if (!emailCheck.valid) {
       setErrorMsg(emailCheck.error || "El correo debe incluir @ y un formato válido.");
       return;
     }
 
-    const passCheck = validatePassword(password);
-    if (!passCheck.valid) {
-      setErrorMsg(passCheck.error || "La contraseña debe incluir al menos una mayúscula y un número.");
+    if (!password.trim()) {
+      setErrorMsg(locale === "es" ? "Ingresa tu contraseña." : "Please enter your password.");
       return;
     }
 
     setLoading(true);
+
+    const effectiveRole = isSanadorPortal
+      ? "sanador"
+      : isAdminPortal
+        ? "admin"
+        : role;
 
     try {
       const res = await fetch("/api/auth/login", {
@@ -56,7 +80,7 @@ export function LoginForm() {
         body: JSON.stringify({
           email,
           password,
-          role,
+          role: effectiveRole,
         }),
       });
 
@@ -68,22 +92,87 @@ export function LoginForm() {
         return;
       }
 
+      if (data.mustChangePassword) {
+        setPendingRedirect(data.redirectUrl || `/${effectiveRole}`);
+        setLoading(false);
+        setSuccessMsg(
+          locale === "es"
+            ? "Es tu primer ingreso. Por seguridad, crea tu nueva contraseña personal."
+            : "First login detected. Please create your new personal password."
+        );
+        return;
+      }
+
       setSuccessMsg(
         locale === "es"
           ? "¡Bienvenida/o! Ingresando a tu espacio..."
           : "Welcome! Entering your space..."
       );
 
+      const destUrl = data.redirectUrl || `/${effectiveRole}`;
       setTimeout(() => {
-        router.push(data.redirectUrl || `/${role}`);
-        router.refresh();
-      }, 700);
+        if (typeof window !== "undefined") {
+          window.location.assign(destUrl);
+        } else {
+          router.push(destUrl);
+        }
+      }, 400);
     } catch {
       setErrorMsg(
         locale === "es"
           ? "Error de conexión al servidor. Inténtalo de nuevo."
           : "Connection error. Please try again."
       );
+      setLoading(false);
+    }
+  };
+
+  const handleFirstPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    const passCheck = validatePassword(newPassword);
+    if (!passCheck.valid) {
+      setErrorMsg(passCheck.error || "La contraseña debe tener al menos 6 caracteres, una mayúscula y un número.");
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setErrorMsg(locale === "es" ? "Las contraseñas no coinciden." : "Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/first-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setErrorMsg(data.error || "No se pudo actualizar la contraseña.");
+        setLoading(false);
+        return;
+      }
+
+      setSuccessMsg(
+        locale === "es"
+          ? "¡Contraseña actualizada! Ingresando a tu panel..."
+          : "Password updated! Entering your dashboard..."
+      );
+      const targetRole = isSanadorPortal ? "sanador" : isAdminPortal ? "admin" : role;
+      const destUrl = data.redirectUrl || pendingRedirect || `/${targetRole}`;
+      setTimeout(() => {
+        if (typeof window !== "undefined") {
+          window.location.assign(destUrl);
+        } else {
+          router.push(destUrl);
+        }
+      }, 400);
+    } catch {
+      setErrorMsg(locale === "es" ? "Error de conexión." : "Connection error.");
       setLoading(false);
     }
   };
@@ -108,56 +197,165 @@ export function LoginForm() {
       <div className="relative z-10 w-full max-w-[395px] rounded-[30px] border border-white/80 bg-white/75 p-7 text-espresso shadow-[0_24px_60px_rgba(107,177,173,0.22)] backdrop-blur-xl sm:p-8">
         <div className="flex items-center justify-between">
           <span className="rounded-full bg-[#E5F2F1] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-veranda-blue">
-            {t.badge}
+            {isSanadorPortal
+              ? locale === "es"
+                ? "Portal Sanadores"
+                : "Healers Portal"
+              : isAdminPortal
+                ? locale === "es"
+                  ? "Portal Admin"
+                  : "Admin Portal"
+                : t.badge}
           </span>
-          <div className="flex gap-1 rounded-full bg-white/80 p-1 text-[11px] font-semibold shadow-sm">
-            <span className="rounded-full bg-veranda-blue px-3 py-1 text-white">
-              Login
-            </span>
+          {!isStaffPortal ? (
+            <div className="flex gap-1 rounded-full bg-white/80 p-1 text-[11px] font-semibold shadow-sm">
+              <span className="rounded-full bg-veranda-blue px-3 py-1 text-white">
+                Login
+              </span>
+              <Link
+                href="/auth/registro"
+                className="rounded-full px-3 py-1 text-espresso/70 transition hover:text-espresso"
+              >
+                {locale === "es" ? "Registro" : "Sign up"}
+              </Link>
+            </div>
+          ) : (
             <Link
-              href="/auth/registro"
-              className="rounded-full px-3 py-1 text-espresso/70 transition hover:text-espresso"
+              href="/auth/login"
+              className="rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold text-espresso/70 shadow-sm transition hover:text-espresso"
             >
-              {locale === "es" ? "Registro" : "Sign up"}
+              {locale === "es" ? "Ir a familias" : "Family login"}
             </Link>
-          </div>
+          )}
         </div>
 
         <h1 className="mt-5 text-3xl font-semibold tracking-[-0.025em] tracking-tight text-espresso">
-          {t.title}
+          {isSanadorPortal
+            ? locale === "es"
+              ? "Acceso Sanadores"
+              : "Healer Sign In"
+            : isAdminPortal
+              ? locale === "es"
+                ? "Panel Administrador"
+                : "Admin Sign In"
+              : t.title}
         </h1>
         <p className="mt-1.5 text-xs leading-relaxed text-espresso/70">
-          {t.subtitle}
+          {isSanadorPortal
+            ? locale === "es"
+              ? "Ingresa con las credenciales asignadas por el administrador para gestionar tus sesiones y recursos."
+              : "Sign in with the credentials assigned by the administrator to manage sessions and resources."
+            : isAdminPortal
+              ? locale === "es"
+                ? "Ingresa con tu cuenta de administración para gestionar usuarios, sanadores y contenidos."
+                : "Sign in with your administrator account to manage users, healers, and content."
+              : t.subtitle}
         </p>
 
+        {pendingRedirect ? (
+          <form onSubmit={handleFirstPasswordSubmit} className="mt-6 space-y-3.5">
+            <div className="rounded-2xl bg-[#FFF4E2] px-4 py-3 text-xs font-semibold text-[#8A6A00]">
+              {locale === "es"
+                ? "Primer ingreso: cambia tu contraseña temporal por una personal (mín. 6 caracteres, 1 mayúscula y 1 número)."
+                : "First login: replace your temporary password with a personal one (min. 6 chars, 1 uppercase, 1 number)."}
+            </div>
+            <input
+              type="password"
+              required
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder={locale === "es" ? "Nueva contraseña" : "New password"}
+              className="w-full rounded-2xl border border-sky-cloud/35 bg-white/80 py-3.5 px-4 text-sm text-espresso placeholder:text-espresso/45 focus:border-veranda-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-veranda-blue/15"
+            />
+            <input
+              type="password"
+              required
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              placeholder={locale === "es" ? "Confirmar nueva contraseña" : "Confirm new password"}
+              className="w-full rounded-2xl border border-sky-cloud/35 bg-white/80 py-3.5 px-4 text-sm text-espresso placeholder:text-espresso/45 focus:border-veranda-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-veranda-blue/15"
+            />
+            {errorMsg && (
+              <div className="rounded-2xl border border-[#E8809A]/30 bg-[#FCECEE] px-4 py-2.5 text-xs font-medium text-[#C4546A]">
+                {errorMsg}
+              </div>
+            )}
+            {successMsg && (
+              <div className="rounded-2xl border border-[#5C8D67]/30 bg-[#F4F8F5] px-4 py-2.5 text-xs font-medium text-[#2A5C35]">
+                {successMsg}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#239BA2] py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105 disabled:opacity-60"
+            >
+              <span>
+                {loading
+                  ? locale === "es"
+                    ? "Guardando..."
+                    : "Saving..."
+                  : locale === "es"
+                    ? "Guardar contraseña y entrar"
+                    : "Save password & enter"}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
-          {/* Selector de rol de primeras */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white/90 p-1 shadow-sm">
-            <button
-              type="button"
-              onClick={() => setRole("paciente")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
-                role === "paciente"
-                  ? "bg-[#E8809A] text-white shadow-sm"
-                  : "text-espresso/70 hover:text-espresso"
-              }`}
-            >
-              <Heart className="h-3.5 w-3.5" />
-              <span>{locale === "es" ? "Soy la Paciente" : "I am Patient"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setRole("cuidador")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
-                role === "cuidador"
-                  ? "bg-[#E8809A] text-white shadow-sm"
-                  : "text-espresso/70 hover:text-espresso"
-              }`}
-            >
-              <Users className="h-3.5 w-3.5" />
-              <span>{locale === "es" ? "Soy Cuidador" : "I am Caregiver"}</span>
-            </button>
-          </div>
+          {/* Selector de rol solo para familias (Paciente / Cuidador) */}
+          {!isStaffPortal ? (
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white/90 p-1 shadow-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  setRole("paciente");
+                  setErrorMsg("");
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+                  role === "paciente"
+                    ? "bg-[#E8809A] text-white shadow-sm"
+                    : "text-espresso/70 hover:text-espresso"
+                }`}
+              >
+                <Heart className="h-3.5 w-3.5" />
+                <span>{locale === "es" ? "Soy la Paciente" : "I am Patient"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRole("cuidador");
+                  setErrorMsg("");
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+                  role === "cuidador"
+                    ? "bg-[#E8809A] text-white shadow-sm"
+                    : "text-espresso/70 hover:text-espresso"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>{locale === "es" ? "Soy Cuidador" : "I am Caregiver"}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 rounded-2xl bg-[#E5F2F1]/90 px-4 py-2.5 text-xs font-bold text-[#1E747A]">
+              {isSanadorPortal ? (
+                <Sparkles className="h-4 w-4 shrink-0" />
+              ) : (
+                <ShieldCheck className="h-4 w-4 shrink-0" />
+              )}
+              <span>
+                {isSanadorPortal
+                  ? locale === "es"
+                    ? "Solo inicio de sesión · Registro gestionado por Admin"
+                    : "Sign-in only · Accounts created by Admin"
+                  : locale === "es"
+                    ? "Acceso exclusivo para Administrador"
+                    : "Administrator access only"}
+              </span>
+            </div>
+          )}
 
           <div className="relative">
             <input
@@ -242,16 +440,19 @@ export function LoginForm() {
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
+        )}
 
-        <p className="mt-4 text-center text-xs text-espresso/75">
-          {t.noAccount}{" "}
-          <Link
-            href="/auth/registro"
-            className="font-bold text-cupid-pink hover:underline"
-          >
-            {t.createAccountLink}
-          </Link>
-        </p>
+        {!isStaffPortal && (
+          <p className="mt-4 text-center text-xs text-espresso/75">
+            {t.noAccount}{" "}
+            <Link
+              href="/auth/registro"
+              className="font-bold text-cupid-pink hover:underline"
+            >
+              {t.createAccountLink}
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import React from "react";
 import {
+  Camera,
   ChevronRight,
   Database,
   Download,
@@ -16,6 +17,8 @@ interface PerfilSectionProps {
   t: (es: string, en: string) => string;
   isEs: boolean;
   adminUser: any;
+  avatarUrl?: string;
+  onEditProfile?: () => void;
   users: any[];
   familyCells: any[];
   contents: any[];
@@ -31,6 +34,8 @@ export function PerfilSection({
   t,
   isEs,
   adminUser,
+  avatarUrl = "",
+  onEditProfile,
   users,
   familyCells,
   contents,
@@ -45,14 +50,28 @@ export function PerfilSection({
     <main className="mt-6 space-y-6">
       <div className="animate-fade-in text-center">
         <div
-          className={`mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br ${DARK} text-white shadow-lg`}
+          className={`mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${DARK} text-white shadow-lg ring-4 ring-white`}
         >
-          <ShieldCheck className="h-10 w-10 text-[#E8809A]" />
+          {avatarUrl ? (
+            <img src={avatarUrl} alt={adminUser.nombre} className="h-full w-full object-cover" />
+          ) : (
+            <ShieldCheck className="h-10 w-10 text-[#E8809A]" />
+          )}
         </div>
         <h2 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-espresso">
           {adminUser.nombre}
         </h2>
         <p className="text-xs text-espresso/55">{adminUser.correo}</p>
+        {onEditProfile && (
+          <button
+            type="button"
+            onClick={onEditProfile}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-espresso shadow-xs ring-1 ring-espresso/10 transition hover:bg-[#FAF7F2]"
+          >
+            <Camera className="h-3.5 w-3.5 text-[#E8809A]" />
+            {t("Editar perfil y foto", "Edit profile & photo")}
+          </button>
+        )}
       </div>
 
       <div>

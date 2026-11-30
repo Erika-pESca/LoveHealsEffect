@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     // 3. Actualizar en Supabase
     const { error: updateErr } = await supabaseAdmin
       .from("usuarios")
-      .update({ password_hash: passwordHash })
+      .update({ password_hash: passwordHash, estado: "activo" })
       .eq("id", payload.userId);
 
     if (updateErr) {

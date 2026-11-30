@@ -81,15 +81,23 @@ CREATE TABLE IF NOT EXISTS sanadores_y_contenidos (
     es_sanador_interno BOOLEAN DEFAULT TRUE,         -- TRUE para Omar y Kelsey en V1
     -- Campos de contenido o workshop
     tipo_contenido VARCHAR(40) DEFAULT 'video_bam'
-        CHECK (tipo_contenido IN ('guia_autocuidado', 'meditacion_audio', 'musicoterapia', 'video_bam', 'podcast', 'libro_pdf', 'workshop', 'love_circle')),
+        CHECK (tipo_contenido IN (
+            'guia_autocuidado', 'meditacion_audio', 'musicoterapia',
+            'video_bam', 'podcast', 'libro', 'libro_pdf', 'guia_pdf',
+            'spotify', 'tapping_eft', 'academia_lhe', 'workshop', 'love_circle'
+        )),
     titulo_es VARCHAR(255) DEFAULT '',
     titulo_en VARCHAR(255) DEFAULT '',
     descripcion_es TEXT DEFAULT '',
     descripcion_en TEXT DEFAULT '',
     media_url TEXT DEFAULT '',                         -- YouTube (no listado), Vimeo, Spotify o PDF
+    imagen_url TEXT DEFAULT '',
+    duracion VARCHAR(60) DEFAULT '',
+    nivel VARCHAR(80) DEFAULT '',
     fecha_evento TIMESTAMP WITH TIME ZONE,             -- Para Workshops / Love Circles sin cruce de horarios
     publico_objetivo VARCHAR(30) DEFAULT 'ambos' CHECK (publico_objetivo IN ('paciente', 'cuidador', 'ambos')),
     es_gratuito BOOLEAN DEFAULT TRUE,
+    costo_usd NUMERIC(10, 2) DEFAULT 0.00,
     estado VARCHAR(20) DEFAULT 'activo' CHECK (estado IN ('activo', 'inactivo')),
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -105,7 +113,7 @@ CREATE TABLE IF NOT EXISTS citas_y_bitacora_sanador (
     fecha_sesion TIMESTAMP WITH TIME ZONE NOT NULL,
     es_sesion_gratuita_mensual BOOLEAN DEFAULT FALSE,  -- 1 sesión mensual gratuita de coaching
     enlace_o_lugar TEXT DEFAULT '',
-    estado_cita VARCHAR(30) DEFAULT 'programada' CHECK (estado_cita IN ('programada', 'completada', 'cancelada')),
+    estado_cita VARCHAR(30) DEFAULT 'programada' CHECK (estado_cita IN ('programada', 'reprogramada', 'completada', 'cancelada')),
     -- Bitácora Post-Sesión y Audio a Texto / Transcripción
     estado_observado_paciente TEXT DEFAULT '',
     patrones_detectados TEXT DEFAULT '',

@@ -99,27 +99,28 @@ export async function sendCaregiverInvitationEmail(params: {
   const nameToGreet = caregiverName ? caregiverName.split(" ")[0] : "Hola";
 
   const contentHtml = `
-    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡${nameToGreet}!</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${nameToGreet}!</h2>
     <p style="margin: 0 0 14px 0;">
-      <strong style="color: #2D2B2A;">${patientName}</strong> se ha registrado en <strong>Love Heals Effect</strong> y te ha añadido como su persona de confianza y acompañante en su proceso de salud.
-    </p>
-    <p style="margin: 0 0 18px 0; color: #6E6865;">
-      En esta plataforma privada podrán compartir una <strong>Bitácora Médica</strong> unificada: control de medicamentos, horarios, fechas de quimios y citas, para que no tengas que repetir su historia una y otra vez ante cada médico o familiar.
+      <strong style="color: #2D2B2A;">${patientName}</strong> te invitó a acompañarla en <strong>Love Heals Effect</strong>, una plataforma privada de apoyo integral para pacientes con cáncer y sus cuidadores.
     </p>
 
-    <div style="background-color: #FCECEE; border-left: 4px solid #E8809A; padding: 14px 18px; border-radius: 12px; margin: 20px 0;">
-      <p style="margin: 0; font-size: 13px; color: #7F3348; line-height: 1.5;">
-        <strong>Tu acceso como Cuidador:</strong> Tendrás tu propio inicio de sesión privado con herramientas de autorregulación emocional, meditaciones para cuidadores y sincronización directa con los datos médicos de ${patientName}.
+    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 14px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: bold; color: #1E747A;">
+        Desde tu cuenta podrás ayudar a ${patientName} con:
       </p>
+      <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #4A4644; line-height: 1.65;">
+        <li><strong>Seguimiento diario:</strong> llevar juntos sus medicamentos, fechas, citas, documentos y cómo se ha sentido.</li>
+        <li><strong>Recursos y reuniones:</strong> acceder a guías prácticas, meditaciones y sesiones o encuentros en vivo para saber cómo apoyarla mejor (y cuidarte tú también).</li>
+      </ul>
     </div>
 
-    <div style="text-align: center; margin: 28px 0;">
+    <div style="text-align: center; margin: 26px 0;">
       <a href="${inviteLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
         Aceptar Invitación y Crear mi Contraseña →
       </a>
     </div>
 
-    <p style="margin: 20px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+    <p style="margin: 18px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
       <a href="${inviteLink}" style="color: #E8809A; word-break: break-all;">${inviteLink}</a>
     </p>
@@ -173,6 +174,61 @@ export async function sendPatientInvitationEmail(params: {
     subject,
     html: wrapEmailTemplate(subject, contentHtml),
     inviteLink,
+  });
+}
+
+/**
+ * 2b. Envía correo de invitación al Sanador creado desde el panel Admin.
+ */
+export async function sendHealerInvitationEmail(params: {
+  healerName: string;
+  healerEmail: string;
+  tempPassword: string;
+  loginLink: string;
+  specialty?: string;
+}): Promise<SendMailResult> {
+  const { healerName, healerEmail, tempPassword, loginLink, specialty } = params;
+  const firstName = healerName ? healerName.split(" ")[0] : "Hola";
+  const subject = `Invitación como Sanador/a en Love Heals Effect`;
+
+  const contentHtml = `
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${firstName}!</h2>
+    <p style="margin: 0 0 14px 0;">
+      Has sido registrado/a como <strong>Sanador/a especialista</strong>${specialty ? ` (${specialty})` : ""} en <strong>Love Heals Effect</strong>, para acompañar a pacientes con cáncer y sus cuidadores con tus recursos, meditaciones y sesiones.
+    </p>
+
+    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 10px 0; font-size: 13px; font-weight: bold; color: #1E747A;">
+        Tus credenciales temporales de ingreso:
+      </p>
+      <p style="margin: 0 0 6px 0; font-size: 13px; color: #2D2B2A;">
+        <strong>Correo:</strong> ${healerEmail}
+      </p>
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: #2D2B2A;">
+        <strong>Contraseña temporal:</strong> <code style="background: #FFFFFF; padding: 2px 8px; border-radius: 6px; border: 1px solid #E5DFD5; font-weight: bold;">${tempPassword}</code>
+      </p>
+      <p style="margin: 0; font-size: 12px; color: #6B6663;">
+        Por tu seguridad, apenas ingreses con estas credenciales, la plataforma te pedirá crear tu contraseña personal definitiva.
+      </p>
+    </div>
+
+    <div style="text-align: center; margin: 26px 0;">
+      <a href="${loginLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+        Ingresar y Actualizar Contraseña →
+      </a>
+    </div>
+
+    <p style="margin: 18px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
+      <a href="${loginLink}" style="color: #E8809A; word-break: break-all;">${loginLink}</a>
+    </p>
+  `;
+
+  return sendDirectEmail({
+    to: healerEmail,
+    subject,
+    html: wrapEmailTemplate(subject, contentHtml),
+    inviteLink: loginLink,
   });
 }
 
@@ -316,4 +372,223 @@ async function sendDirectEmail(options: {
       previewUrl: options.inviteLink,
     };
   }
+}
+
+/**
+ * 5. Envía correo de confirmación de inscripción a un Healing Circle con enlace Meet/Zoom.
+ */
+export async function sendHealingCircleConfirmationEmail(params: {
+  userName: string;
+  userEmail: string;
+  circleTitle: string;
+  circleDescription?: string;
+  eventDateFormatted: string;
+  meetingLink: string;
+  hostName?: string;
+  attendingTogether?: boolean;
+  companionName?: string;
+}): Promise<SendMailResult> {
+  const {
+    userName,
+    userEmail,
+    circleTitle,
+    circleDescription,
+    eventDateFormatted,
+    meetingLink,
+    hostName,
+    attendingTogether,
+    companionName,
+  } = params;
+  const firstName = userName ? userName.split(" ")[0] : "Aloha";
+  const subject = `Inscripción confirmada · ${circleTitle} (Love Heals Effect)`;
+
+  const contentHtml = `
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Te esperamos con el corazón abierto, ${firstName}! 🌺</h2>
+    <p style="margin: 0 0 14px 0;">
+      Tu lugar quedó confirmado para nuestro próximo encuentro gratuito de <strong>Love Heals Effect</strong>${hostName ? ` junto a <strong>${hostName}</strong>` : ""}.
+    </p>
+
+    ${
+      attendingTogether
+        ? `
+    <div style="background-color: #FFF4F7; border-left: 4px solid #E8809A; padding: 13px 16px; border-radius: 12px; margin: 14px 0; font-size: 13px; color: #4A383B;">
+      <strong>💞 Participación en familia:</strong> Reservaste este espacio para compartirlo junto a ${companionName ? `<strong>${companionName}</strong>` : "tu acompañante"}. ${companionName ? `También le enviamos a su correo una invitación con la fecha y el enlace directo para que puedan reunirse o conectarse juntos.` : ""}
+    </div>`
+        : ""
+    }
+
+    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 6px 0; font-size: 15px; font-weight: bold; color: #1E747A;">
+        ${circleTitle}
+      </p>
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: #2D2B2A;">
+        <strong>📅 Fecha y hora:</strong> ${eventDateFormatted}
+      </p>
+      ${circleDescription ? `<p style="margin: 0; font-size: 13px; color: #5C5754; line-height: 1.55;">${circleDescription}</p>` : ""}
+    </div>
+
+    ${
+      meetingLink && meetingLink.startsWith("http")
+        ? `
+    <div style="text-align: center; margin: 26px 0;">
+      <a href="${meetingLink}" style="display: inline-block; background-color: #239BA2; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(35, 155, 162, 0.3);">
+        Entrar a la Sala en Vivo (Meet / Zoom) →
+      </a>
+    </div>
+    <p style="margin: 14px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      Enlace directo a la reunión:<br>
+      <a href="${meetingLink}" style="color: #239BA2; word-break: break-all;">${meetingLink}</a>
+    </p>`
+        : ""
+    }
+
+    <p style="margin: 18px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      También quedó guardado automáticamente en la sección de <strong>Recordatorios</strong> de tu cuenta.
+    </p>
+  `;
+
+  return sendDirectEmail({
+    to: userEmail,
+    subject,
+    html: wrapEmailTemplate(subject, contentHtml),
+    inviteLink: meetingLink,
+  });
+}
+
+/**
+ * 6. Envía correo al acompañante (Cuidador o Paciente) cuando el otro miembro de la familia
+ *    confirma asistencia conjunta ("ambos") a un Healing Circle.
+ */
+export async function sendHealingCircleCompanionEmail(params: {
+  companionName: string;
+  companionEmail: string;
+  inviterName: string;
+  inviterRoleLabel: "paciente" | "cuidador";
+  circleTitle: string;
+  circleDescription?: string;
+  eventDateFormatted: string;
+  meetingLink: string;
+  hostName?: string;
+}): Promise<SendMailResult> {
+  const {
+    companionName,
+    companionEmail,
+    inviterName,
+    circleTitle,
+    circleDescription,
+    eventDateFormatted,
+    meetingLink,
+    hostName,
+  } = params;
+  const companionFirst = companionName ? companionName.split(" ")[0] : "Aloha";
+  const inviterFirst = inviterName ? inviterName.split(" ")[0] : inviterName;
+  const subject = `${inviterFirst} quiere compartir este encuentro contigo · ${circleTitle}`;
+
+  const contentHtml = `
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${companionFirst}! ${inviterFirst} te invitó a acompañarle 🌺</h2>
+    <p style="margin: 0 0 14px 0;">
+      <strong style="color: #2D2B2A;">${inviterName}</strong> acaba de confirmar su inscripción en nuestro próximo encuentro gratuito de <strong>Love Heals Effect</strong>${hostName ? ` junto a <strong>${hostName}</strong>` : ""} y eligió participar <strong>juntos en familia</strong> contigo.
+    </p>
+
+    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 6px 0; font-size: 15px; font-weight: bold; color: #1E747A;">
+        ${circleTitle}
+      </p>
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: #2D2B2A;">
+        <strong>📅 Fecha y hora:</strong> ${eventDateFormatted}
+      </p>
+      ${circleDescription ? `<p style="margin: 0; font-size: 13px; color: #5C5754; line-height: 1.55;">${circleDescription}</p>` : ""}
+    </div>
+
+    <div style="background-color: #EFF9F8; padding: 14px 16px; border-radius: 12px; margin: 16px 0; font-size: 13px; color: #165B60; line-height: 1.55;">
+      <strong>🤍 ¿Cómo pueden compartir el encuentro?</strong><br>
+      Pueden reunirse ese día para conectarse juntos desde un mismo dispositivo y vivir la experiencia en compañía, o si están en lugares distintos, entrar cada uno desde este mismo enlace directo.
+    </div>
+
+    ${
+      meetingLink && meetingLink.startsWith("http")
+        ? `
+    <div style="text-align: center; margin: 26px 0;">
+      <a href="${meetingLink}" style="display: inline-block; background-color: #239BA2; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(35, 155, 162, 0.3);">
+        Entrar a la Sala en Vivo (Meet / Zoom) →
+      </a>
+    </div>
+    <p style="margin: 14px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      Enlace directo a la reunión:<br>
+      <a href="${meetingLink}" style="color: #239BA2; word-break: break-all;">${meetingLink}</a>
+    </p>`
+        : ""
+    }
+
+    <p style="margin: 18px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      La fecha también quedó guardada automáticamente en el calendario compartido de <strong>Recordatorios</strong> en Love Heals Effect.
+    </p>
+  `;
+
+  return sendDirectEmail({
+    to: companionEmail,
+    subject,
+    html: wrapEmailTemplate(subject, contentHtml),
+    inviteLink: meetingLink,
+  });
+}
+
+/**
+ * 7. Envía recordatorio 10 minutos antes de iniciar un Healing Circle a las personas inscritas.
+ */
+export async function sendHealingCircleStartingSoonEmail(params: {
+  userName: string;
+  userEmail: string;
+  circleTitle: string;
+  meetingLink: string;
+  hostName?: string;
+  minutesRemaining?: number;
+}): Promise<SendMailResult> {
+  const {
+    userName,
+    userEmail,
+    circleTitle,
+    meetingLink,
+    hostName,
+    minutesRemaining = 10,
+  } = params;
+  const firstName = userName ? userName.split(" ")[0] : "Aloha";
+  const timeLabel =
+    minutesRemaining <= 1
+      ? "¡Está comenzando ahora!"
+      : `¡Empieza en ${minutesRemaining} minutos!`;
+  const subject = `⏰ ${timeLabel} · ${circleTitle}`;
+
+  const contentHtml = `
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Ya casi nos vemos, ${firstName}! 🌺</h2>
+    <p style="margin: 0 0 14px 0;">
+      Te recordamos con mucho cariño que tu encuentro gratuito <strong style="color: #1E747A;">${circleTitle}</strong>${hostName ? ` junto a <strong>${hostName}</strong>` : ""} está a punto de iniciar (${minutesRemaining <= 1 ? "comienza ahora mismo" : `en unos ${minutesRemaining} minutos`}).
+    </p>
+
+    <div style="background-color: #EFF9F8; border-left: 4px solid #239BA2; padding: 14px 18px; border-radius: 12px; margin: 16px 0; font-size: 13px; color: #165B60; line-height: 1.55;">
+      Prepara una taza de té o agua, busca un lugar cómodo y entra cuando estés lista/o. ¡Te esperamos!
+    </div>
+
+    ${
+      meetingLink && meetingLink.startsWith("http")
+        ? `
+    <div style="text-align: center; margin: 26px 0;">
+      <a href="${meetingLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+        Entrar ahora a la Sala en Vivo →
+      </a>
+    </div>
+    <p style="margin: 14px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      Enlace directo:<br>
+      <a href="${meetingLink}" style="color: #239BA2; word-break: break-all;">${meetingLink}</a>
+    </p>`
+        : ""
+    }
+  `;
+
+  return sendDirectEmail({
+    to: userEmail,
+    subject,
+    html: wrapEmailTemplate(subject, contentHtml),
+    inviteLink: meetingLink,
+  });
 }

@@ -137,7 +137,7 @@ export function RegisterWizard() {
     setRegisterError("");
 
     // Validaciones de datos del Paso 2
-    if (role === "cuidador") {
+    if (role === "cuidador" && !invitationInfo) {
       const patientCheck = validateName(patientName, isEs ? "nombre de la paciente" : "patient name");
       if (!patientCheck.valid) {
         setRegisterError(patientCheck.error || "Nombre de paciente inválido.");
@@ -150,7 +150,7 @@ export function RegisterWizard() {
           return;
         }
       }
-    } else if (role === "paciente" && inviteCaregiver) {
+    } else if (role === "paciente" && inviteCaregiver && !invitationInfo) {
       if (caregiverName) {
         const caregiverCheck = validateName(caregiverName, isEs ? "nombre del cuidador" : "caregiver name");
         if (!caregiverCheck.valid) {
@@ -235,12 +235,24 @@ export function RegisterWizard() {
   };
 
   const [copied, setCopied] = useState(false);
+  const getInviteUrl = () => {
+    if (serverInviteUrl) return serverInviteUrl;
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    return `${origin}/auth/registro?rol=${isPatient ? "cuidador" : "paciente"}&invitacion=acompanante`;
+  };
+
+  const getWhatsAppInviteHref = () => {
+    const url = getInviteUrl();
+    const targetName = isPatient ? caregiverName || "familiar" : patientName || "querida";
+    const text = isEs
+      ? `Hola ${targetName} 🤍 Te invito a unirte a nuestro espacio familiar en Love Heals Effect para acompañarnos en este camino. Regístrate aquí: ${url}`
+      : `Hi ${targetName} 🤍 I'm inviting you to join our family space on Love Heals Effect. Register here: ${url}`;
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  };
+
   const handleCopyInviteLink = () => {
     if (typeof window !== "undefined" && navigator.clipboard) {
-      const inviteUrl =
-        serverInviteUrl ||
-        `${window.location.origin}/auth/registro?rol=${isPatient ? "cuidador" : "paciente"}&invitacion=acompanante`;
-      navigator.clipboard.writeText(inviteUrl);
+      navigator.clipboard.writeText(getInviteUrl());
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
     }
@@ -532,7 +544,51 @@ export function RegisterWizard() {
         {step === 2 && (
           <form onSubmit={handleFinish} className="mt-5 space-y-4">
             {isPatient ? (
-              /* CASO PACIENTE: Preguntar si desea registrar a su familiar/acompañante (OPCIONAL) */
+              /* CASO PACIENTE */
+              invitationInfo ? (
+                <>
+                  <div className="rounded-2xl border border-[#239BA2]/25 bg-[#EAF6F4] p-4">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#1E747A]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      {isEs ? "Invitación aceptada" : "Invitation accepted"}
+                    </span>
+                    <h2 className="mt-2 text-xl font-semibold tracking-[-0.025em] text-espresso">
+                      {isEs
+                        ? `Ya estás conectada con ${invitationInfo.inviterName}`
+                        : `You are linked with ${invitationInfo.inviterName}`}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-espresso/75">
+                      {isEs
+                        ? "Tu acompañante ya dejó lista tu ficha. Solo confirma en qué etapa te encuentras para entrar."
+                        : "Your caregiver already prepared your chart. Just confirm your current stage to finish."}
+                    </p>
+                  </div>
+
+                  {/* Etapa actual */}
+                  <div className="pt-1">
+                    <label className="mb-1.5 block text-xs font-bold text-espresso/80">
+                      {t.fields.stageLabel}
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {t.fields.stages.map((s) => (
+                        <button
+                          key={s.value}
+                          type="button"
+                          onClick={() => setStage(s.value)}
+                          className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                            stage === s.value
+                              ? "bg-[#E8809A] text-white shadow-sm"
+                              : "bg-white/80 text-espresso/75 hover:bg-lychee"
+                          }`}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+              /* CASO PACIENTE NORMAL: Preguntar si desea registrar a su familiar/acompañante (OPCIONAL) */
               <>
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
@@ -677,8 +733,101 @@ export function RegisterWizard() {
                   </div>
                 </div>
               </>
+              )
+            ) : invitationInfo ? (
+              /* CASO CUIDADOR INVITADO POR LA PACIENTE: No vuelve a registrar paciente */
+              <>
+                <div className="rounded-2xl border border-[#239BA2]/25 bg-[#EAF6F4] p-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#1E747A]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {isEs ? "Invitación aceptada" : "Invitation accepted"}
+                  </span>
+                  <h2 className="mt-2 text-xl font-semibold tracking-[-0.025em] text-espresso">
+                    {isEs
+                      ? `Vas a acompañar a ${invitationInfo.patientName}`
+                      : `You will support ${invitationInfo.patientName}`}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-espresso/75">
+                    {isEs
+                      ? "Ella ya está registrada y te envió esta invitación. Solo cuéntanos tu parentesco y horarios para conectar sus cuentas."
+                      : "She is already registered and invited you. Just share your relationship and availability to link your accounts."}
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-espresso/80">
+                      {isEs ? `Parentesco con ${invitationInfo.patientName} *` : `Relationship with ${invitationInfo.patientName} *`}
+                    </label>
+                    <div className="mb-2 flex flex-wrap gap-1.5">
+                      {quickRelationships.map((rel) => {
+                        const isSelected =
+                          rel === "Otro" || rel === "Other"
+                            ? isOtherRel
+                            : relationship === rel && !isOtherRel;
+                        return (
+                          <button
+                            key={rel}
+                            type="button"
+                            onClick={() => handleSelectRelationship(rel)}
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                              isSelected
+                                ? "bg-[#E8809A] text-white shadow-xs"
+                                : "bg-white text-espresso/80 hover:bg-lychee"
+                            }`}
+                          >
+                            {rel}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {isOtherRel && (
+                      <div className="mt-2 space-y-1">
+                        <label className="block text-[11px] font-bold text-espresso/70">
+                          {isEs ? "¿Cuál es el parentesco? *" : "Specify relationship *"}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          autoFocus
+                          value={customRelationship}
+                          onChange={(e) => {
+                            setCustomRelationship(e.target.value);
+                            setRelationship(e.target.value);
+                          }}
+                          placeholder={isEs ? "Ej: Tía, Prima, Vecina, Amiga..." : "e.g., Aunt, Cousin, Neighbor..."}
+                          className={lightInput}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-espresso/80">
+                      {isEs ? "Horarios en que acompañas:" : "Available care hours:"}
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {quickAvailability.map((avail) => (
+                        <button
+                          key={avail}
+                          type="button"
+                          onClick={() => setAvailability(avail)}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                            availability === avail
+                              ? "bg-[#2D2B2A] text-white"
+                              : "bg-white text-espresso/80 hover:bg-lychee"
+                          }`}
+                        >
+                          {avail}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </>
             ) : (
-              /* CASO CUIDADOR: Registrar a la paciente es OBLIGATORIO */
+              /* CASO CUIDADOR NORMAL: Registrar a la paciente es OBLIGATORIO */
               <>
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
@@ -937,27 +1086,37 @@ export function RegisterWizard() {
                     </div>
 
                     {/* Botón para compartir enlace directo por WhatsApp */}
-                    <div className="mt-3.5 border-t border-espresso/10 pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div className="mt-3.5 border-t border-espresso/10 pt-3 flex flex-col gap-2">
                       <span className="text-[11px] font-semibold text-espresso/70">
                         {isEs ? "¿Deseas enviarle el enlace por WhatsApp?" : "Share link directly:"}
                       </span>
-                      <button
-                        type="button"
-                        onClick={handleCopyInviteLink}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-espresso shadow-xs border border-espresso/15 transition hover:bg-espresso/5 active:scale-95"
-                      >
-                        {copied ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-[#5C8D67]" />
-                            <span className="text-[#5C8D67]">{isEs ? "¡Enlace copiado!" : "Copied!"}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5 text-[#E8809A]" />
-                            <span>{isEs ? "Copiar enlace de invitación" : "Copy invite link"}</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={getWhatsAppInviteHref()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-3 py-2 text-[11px] font-bold text-white shadow-xs transition hover:brightness-95 active:scale-95"
+                        >
+                          <span>{isEs ? "Enviar por WhatsApp" : "Send via WhatsApp"}</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={handleCopyInviteLink}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 py-2 text-[11px] font-bold text-espresso shadow-xs border border-espresso/15 transition hover:bg-espresso/5 active:scale-95"
+                        >
+                          {copied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#5C8D67]" />
+                              <span className="text-[#5C8D67]">{isEs ? "¡Enlace copiado!" : "Copied!"}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 text-[#E8809A]" />
+                              <span>{isEs ? "Copiar enlace" : "Copy link"}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -1021,27 +1180,37 @@ export function RegisterWizard() {
                   </div>
 
                   {patientEmail && (
-                    <div className="mt-3.5 border-t border-espresso/10 pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div className="mt-3.5 border-t border-espresso/10 pt-3 flex flex-col gap-2">
                       <span className="text-[11px] font-semibold text-espresso/70">
                         {isEs ? "Compartir enlace por WhatsApp:" : "Share link directly:"}
                       </span>
-                      <button
-                        type="button"
-                        onClick={handleCopyInviteLink}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-espresso shadow-xs border border-espresso/15 transition hover:bg-espresso/5 active:scale-95"
-                      >
-                        {copied ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-[#5C8D67]" />
-                            <span className="text-[#5C8D67]">{isEs ? "¡Enlace copiado!" : "Copied!"}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5 text-[#E8809A]" />
-                            <span>{isEs ? "Copiar enlace de invitación" : "Copy invite link"}</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={getWhatsAppInviteHref()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-3 py-2 text-[11px] font-bold text-white shadow-xs transition hover:brightness-95 active:scale-95"
+                        >
+                          <span>{isEs ? "Enviar por WhatsApp" : "Send via WhatsApp"}</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={handleCopyInviteLink}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 py-2 text-[11px] font-bold text-espresso shadow-xs border border-espresso/15 transition hover:bg-espresso/5 active:scale-95"
+                        >
+                          {copied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#5C8D67]" />
+                              <span className="text-[#5C8D67]">{isEs ? "¡Enlace copiado!" : "Copied!"}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 text-[#E8809A]" />
+                              <span>{isEs ? "Copiar enlace" : "Copy link"}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

@@ -1,0 +1,193 @@
+"use client";
+
+import React from "react";
+import { Calendar, Heart, Pill, Sparkles, X } from "lucide-react";
+
+interface WelcomeGuideModalProps {
+  open: boolean;
+  onClose: () => void;
+  role: "paciente" | "cuidador";
+  userName: string;
+  patientName?: string;
+  isEs: boolean;
+}
+
+export function WelcomeGuideModal({
+  open,
+  onClose,
+  role,
+  userName,
+  patientName = "tu paciente",
+  isEs,
+}: WelcomeGuideModalProps) {
+  if (!open) return null;
+
+  const firstName = (userName || "").split(" ")[0] || (role === "paciente" ? "Bienvenida" : "Hola");
+  const patientFirst = (patientName || "").split(" ")[0] || "ella";
+  const isPaciente = role === "paciente";
+
+  const items = isPaciente
+    ? [
+        {
+          icon: Heart,
+          bg: "bg-[#FFD6E5] text-[#9E2A47]",
+          title: isEs ? "Tu etapa y tu ficha" : "Your stage & chart",
+          desc: isEs
+            ? "Indica en qué etapa te encuentras y completa tu historia, alergias y alimentación."
+            : "Set your current stage and keep your history, allergies, and nutrition handy.",
+        },
+        {
+          icon: Pill,
+          bg: "bg-[#CFEDE8] text-[#166064]",
+          title: isEs ? "Tus medicamentos" : "Your medications",
+          desc: isEs
+            ? "Ingresa tus medicinas, dosis y horarios para llevar tu control diario."
+            : "Add your medications, doses, and schedules for daily tracking.",
+        },
+        {
+          icon: Calendar,
+          bg: "bg-[#FFF0B5] text-[#8A6A00]",
+          title: isEs ? "Fechas y citas" : "Dates & appointments",
+          desc: isEs
+            ? "Registra tus próximas citas médicas, estudios y sesiones con sanadores."
+            : "Log upcoming medical appointments, lab visits, and healer sessions.",
+        },
+        {
+          icon: Sparkles,
+          bg: "bg-[#E7E3FF] text-[#5648B8]",
+          title: isEs ? "Disfruta los recursos" : "Enjoy the resources",
+          desc: isEs
+            ? "Explora meditaciones, movimiento suave, música, lecturas y Love Circles en vivo."
+            : "Explore meditations, gentle movement, music, readings, and live Love Circles.",
+        },
+      ]
+    : [
+        {
+          icon: Heart,
+          bg: "bg-[#CFEDE8] text-[#166064]",
+          title: isEs ? `Ficha y etapa de ${patientFirst}` : `${patientFirst}'s chart & stage`,
+          desc: isEs
+            ? `Actualiza su etapa actual, historia médica, alergias y alimentación para compartir sin repetir.`
+            : `Keep ${patientFirst}'s stage, medical history, allergies, and nutrition up to date.`,
+        },
+        {
+          icon: Pill,
+          bg: "bg-[#FFD6E5] text-[#9E2A47]",
+          title: isEs ? "Control de medicamentos" : "Medication tracking",
+          desc: isEs
+            ? `Ingresa sus medicinas y suplementos y marca cada dosis tomada en el día.`
+            : `Add her medications and supplements and check off daily doses.`,
+        },
+        {
+          icon: Calendar,
+          bg: "bg-[#FFF0B5] text-[#8A6A00]",
+          title: isEs ? "Fechas y citas médicas" : "Dates & appointments",
+          desc: isEs
+            ? `Registra sus próximas citas, controles y sesiones para que no se pase ninguna fecha.`
+            : `Log upcoming visits, checkups, and sessions so nothing is missed.`,
+        },
+        {
+          icon: Sparkles,
+          bg: "bg-[#E7E3FF] text-[#5648B8]",
+          title: isEs ? "Recursos para ambos" : "Resources for both",
+          desc: isEs
+            ? "Encuentra guías de cocina, pausas de calma y círculos de apoyo para ti y para ella."
+            : "Find cooking guides, calm pauses, and support circles for you and her.",
+        },
+      ];
+
+  return (
+    <div
+      className="!mt-0 fixed inset-0 z-[80] flex items-center justify-center bg-[#261C14]/50 p-4 backdrop-blur-sm animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-lg overflow-hidden rounded-[32px] bg-white p-6 shadow-2xl sm:p-7"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={isEs ? "Cerrar" : "Close"}
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/60 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="pr-8">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
+              isPaciente
+                ? "bg-[#FCECEE] text-[#C94A6A]"
+                : "bg-[#EAF6F4] text-[#1E747A]"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {isEs ? "Bienvenida a Love Heals Effect" : "Welcome to Love Heals Effect"}
+          </span>
+
+          <h2 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[#261C14] sm:text-3xl">
+            {isPaciente
+              ? isEs
+                ? `¡Bienvenida, ${firstName}!`
+                : `Welcome, ${firstName}!`
+              : isEs
+                ? `¡Hola ${firstName}!`
+                : `Welcome, ${firstName}!`}
+          </h2>
+          <p className="mt-1 text-sm text-[#261C14]/65">
+            {isPaciente
+              ? isEs
+                ? "Ya puedes explorar la plataforma a tu ritmo. Esto es lo que puedes hacer aquí:"
+                : "You can explore the platform at your own pace. Here is what you can do:"
+              : isEs
+                ? `Desde aquí acompañas el proceso de ${patientFirst}. Esto es lo que puedes hacer:`
+                : `Here you support ${patientFirst}'s journey. Here is what you can do:`}
+          </p>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="flex items-start gap-3 rounded-2xl bg-[#FAF7F2]/80 p-3.5 ring-1 ring-[#261C14]/5"
+              >
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.bg}`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#261C14]">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#261C14]/65">
+                    {item.desc}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className={`mt-6 w-full rounded-full py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105 active:scale-[0.99] ${
+            isPaciente
+              ? "bg-gradient-to-r from-[#E8809A] to-[#D85678]"
+              : "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2]"
+          }`}
+        >
+          {isPaciente
+            ? isEs
+              ? "Explorar mi espacio →"
+              : "Explore my space →"
+            : isEs
+              ? "Comenzar a acompañar →"
+              : "Start supporting →"}
+        </button>
+      </div>
+    </div>
+  );
+}

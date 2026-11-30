@@ -2,6 +2,7 @@
 
 import React from "react";
 import {
+  Camera,
   ChevronRight,
   Crown,
   Globe,
@@ -20,6 +21,7 @@ interface PerfilSectionProps {
   setLocale: (l: "en" | "es") => void;
   user: any;
   firstName: string;
+  avatarUrl?: string;
   stage: { id: string; emoji: string; es: string; en: string };
   ficha: any;
   isPremium: boolean;
@@ -39,6 +41,7 @@ export function PerfilSection({
   setLocale,
   user,
   firstName,
+  avatarUrl,
   stage,
   ficha,
   isPremium,
@@ -53,8 +56,34 @@ export function PerfilSection({
   return (
     <main className="mt-6 space-y-6">
       <div className="animate-fade-in text-center">
-        <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg">
-          {firstName.charAt(0)}
+        <div className="relative mx-auto inline-block">
+          <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg ring-4 ring-white">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={user.nombre}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              firstName.charAt(0)
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              openSheet("profile", {
+                nombre: user.nombre || "",
+                telefono: user.telefono || "",
+                idioma: user.idioma_preferido || locale,
+                avatar_url: avatarUrl || "",
+              })
+            }
+            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#261C14] text-white shadow-md ring-2 ring-white transition hover:bg-[#C94A6A] active:scale-95"
+            aria-label={t("Cambiar foto de perfil", "Change profile photo")}
+            title={t("Cambiar foto de perfil", "Change profile photo")}
+          >
+            <Camera className="h-4 w-4" />
+          </button>
         </div>
         <h2 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-espresso">
           {user.nombre}
@@ -108,6 +137,7 @@ export function PerfilSection({
                 nombre: user.nombre || "",
                 telefono: user.telefono || "",
                 idioma: user.idioma_preferido || locale,
+                avatar_url: avatarUrl || "",
               }),
           },
           {

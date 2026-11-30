@@ -146,8 +146,8 @@ export const TYPE_META: Record<
     grad: "from-[#FFF1B8] to-[#FAD4DC]",
   },
   spotify: {
-    es: "Spotify",
-    en: "Spotify",
+    es: "Música y frecuencias",
+    en: "Music & frequencies",
     icon: Headphones,
     grad: "from-[#D7F3EA] to-[#CFEDE8]",
   },

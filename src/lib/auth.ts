@@ -182,6 +182,29 @@ export function verifyPasswordResetToken(
  */
 export const SESSION_COOKIE_NAME = "lhe_session";
 
+export type AppRoleKey = "paciente" | "cuidador" | "sanador" | "admin";
+
+export function getRoleSessionCookieName(rol: AppRoleKey): string {
+  return `lhe_session_${rol}`;
+}
+
+export function verifyRoleSessionFromCookies(
+  cookieGetter: { get: (name: string) => { value?: string } | undefined },
+  rol: AppRoleKey
+): SessionPayload | null {
+  const roleToken = cookieGetter.get(getRoleSessionCookieName(rol))?.value;
+  if (roleToken) {
+    const parsed = verifySessionToken(roleToken);
+    if (parsed && parsed.rol === rol) return parsed;
+  }
+  const legacyToken = cookieGetter.get(SESSION_COOKIE_NAME)?.value;
+  if (legacyToken) {
+    const parsed = verifySessionToken(legacyToken);
+    if (parsed && parsed.rol === rol) return parsed;
+  }
+  return null;
+}
+
 export function getSessionCookieOptions() {
   return {
     httpOnly: true,

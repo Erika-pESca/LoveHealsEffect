@@ -37,7 +37,7 @@ export function Footer() {
           <span>{dict.footer.subtitle}</span>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-4">
           <Link href="/" className="hover:text-veranda-blue">
             {locale === "es" ? "Inicio" : "Home"}
           </Link>
@@ -46,6 +46,19 @@ export function Footer() {
           </Link>
           <Link href="/auth/registro" className="hover:text-veranda-blue">
             {locale === "es" ? "Registro" : "Sign up"}
+          </Link>
+          <span className="text-espresso/25">|</span>
+          <Link
+            href="/auth/login?tipo=sanador"
+            className="font-semibold text-[#239BA2] hover:underline"
+          >
+            {locale === "es" ? "Sanadores" : "Healers"}
+          </Link>
+          <Link
+            href="/auth/login?tipo=admin"
+            className="font-semibold text-[#C94A6A] hover:underline"
+          >
+            Admin
           </Link>
           <span className="hidden sm:inline">{dict.footer.copyright}</span>
         </div>

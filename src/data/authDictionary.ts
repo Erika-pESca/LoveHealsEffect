@@ -4,7 +4,7 @@ export const authDictionary = {
       badge: "Honolulu · QR Event Access",
       title: "Welcome back to your care space",
       subtitle:
-        "Sign in with your personal credentials. Patients, Caregivers, Healers (Omar & Kelsie), and Admins each enter their tailored view.",
+        "Sign in with your personal credentials. Patients and Caregivers enter their shared care space.",
       emailLabel: "Email address",
       emailPlaceholder: "you@example.com",
       passwordLabel: "Password",
@@ -85,7 +85,7 @@ export const authDictionary = {
       badge: "Honolulu · Acceso QR Eventos",
       title: "Bienvenida de nuevo a tu espacio",
       subtitle:
-        "Ingresa con tus credenciales personales. Pacientes, Cuidadores, Sanadores (Omar y Kelsie) y Administradores entran a su vista adaptada.",
+        "Ingresa con tus credenciales personales. Pacientes y Cuidadores entran a su espacio compartido.",
       emailLabel: "Correo electrónico",
       emailPlaceholder: "tu@correo.com",
       passwordLabel: "Contraseña",

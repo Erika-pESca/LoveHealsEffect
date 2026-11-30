@@ -1,5 +1,13 @@
 "use client";
 
+import { CentroNotificaciones } from "@/components/compartido/CentroNotificaciones";
+import { AlertaCirculoEnVivo } from "@/components/compartido/AlertaCirculoEnVivo";
+import {
+  MiniReproductorAudio,
+  ReproductorPropio,
+  type ResourceProgressEntry,
+  type ResourcesUserState,
+} from "@/components/compartido/ReproductorRecursos";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -7,11 +15,13 @@ import {
   Bell,
   BookOpen,
   CalendarHeart,
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Clock,
   Copy,
   Crown,
   Droplets,
@@ -22,6 +32,7 @@ import {
   Heart,
   HelpCircle,
   KeyRound,
+  Leaf,
   Lock,
   LogOut,
   Mic,
@@ -41,6 +52,7 @@ import {
   Syringe,
   Trash2,
   Upload,
+  User,
   UserCog,
   Users,
   Video,
@@ -61,6 +73,7 @@ import { InicioSection } from "./InicioSection";
 import { RecursosSection } from "./RecursosSection";
 import { MiCaminoSection } from "./MiCaminoSection";
 import { ConsultSummarySheet } from "@/components/panel/ConsultSummarySheet";
+import { WelcomeGuideModal } from "@/components/panel/BienvenidaModal";
 import { RecordatoriosSection } from "./RecordatoriosSection";
 import { PerfilSection } from "./PerfilSection";
 
@@ -125,87 +138,87 @@ const BITACORA_TYPE_OPTIONS: Array<{
   accent: string;
   pastelBg: string;
 }> = [
-  {
-    id: "sintoma",
-    es: "Síntoma",
-    en: "Symptom",
-    descEs: "Cómo se siente tu cuerpo",
-    descEn: "How your body feels",
-    icon: Activity,
-    accent: "#C9526D",
-    pastelBg: "#FFF0EC",
-  },
-  {
-    id: "cita",
-    es: "Cita médica",
-    en: "Medical visit",
-    descEs: "Consulta con especialista",
-    descEn: "Specialist appointment",
-    icon: Stethoscope,
-    accent: "#239BA2",
-    pastelBg: "#E5F2F1",
-  },
-  {
-    id: "procedimiento",
-    es: "Procedimiento",
-    en: "Procedure",
-    descEs: "Quimio, radio o examen",
-    descEn: "Chemo, radiation or exam",
-    icon: Syringe,
-    accent: "#239BA2",
-    pastelBg: "#E6F4F2",
-  },
-  {
-    id: "medicamento",
-    es: "Medicina",
-    en: "Medication",
-    descEs: "Dosis, toma o ajuste",
-    descEn: "Dose or adjustment",
-    icon: Pill,
-    accent: "#C94A6A",
-    pastelBg: "#FCECEE",
-  },
-  {
-    id: "diagnostico",
-    es: "Diagnóstico",
-    en: "Diagnosis",
-    descEs: "Resultado o estudio",
-    descEn: "Result or study",
-    icon: ScanSearch,
-    accent: "#B8862D",
-    pastelBg: "#FFF4E2",
-  },
-  {
-    id: "documento",
-    es: "Documento",
-    en: "Document",
-    descEs: "Receta o informe médico",
-    descEn: "Prescription or report",
-    icon: FileText,
-    accent: "#B8862D",
-    pastelBg: "#F4F2E6",
-  },
-  {
-    id: "sanador",
-    es: "Sanador",
-    en: "Healer",
-    descEs: "Terapia o bienestar",
-    descEn: "Therapy or wellness",
-    icon: Sparkles,
-    accent: "#C94A6A",
-    pastelBg: "#FFF5F7",
-  },
-  {
-    id: "nota",
-    es: "Nota personal",
-    en: "Personal note",
-    descEs: "Dudas o reflexiones",
-    descEn: "Questions or thoughts",
-    icon: ClipboardList,
-    accent: "#5C8D67",
-    pastelBg: "#EAF4EC",
-  },
-];
+    {
+      id: "sintoma",
+      es: "Síntoma",
+      en: "Symptom",
+      descEs: "Cómo se siente tu cuerpo",
+      descEn: "How your body feels",
+      icon: Activity,
+      accent: "#C9526D",
+      pastelBg: "#FFF0EC",
+    },
+    {
+      id: "cita",
+      es: "Cita médica",
+      en: "Medical visit",
+      descEs: "Consulta con especialista",
+      descEn: "Specialist appointment",
+      icon: Stethoscope,
+      accent: "#239BA2",
+      pastelBg: "#E5F2F1",
+    },
+    {
+      id: "procedimiento",
+      es: "Procedimiento",
+      en: "Procedure",
+      descEs: "Quimio, radio o examen",
+      descEn: "Chemo, radiation or exam",
+      icon: Syringe,
+      accent: "#239BA2",
+      pastelBg: "#E6F4F2",
+    },
+    {
+      id: "medicamento",
+      es: "Medicina",
+      en: "Medication",
+      descEs: "Dosis, toma o ajuste",
+      descEn: "Dose or adjustment",
+      icon: Pill,
+      accent: "#C94A6A",
+      pastelBg: "#FCECEE",
+    },
+    {
+      id: "diagnostico",
+      es: "Diagnóstico",
+      en: "Diagnosis",
+      descEs: "Resultado o estudio",
+      descEn: "Result or study",
+      icon: ScanSearch,
+      accent: "#B8862D",
+      pastelBg: "#FFF4E2",
+    },
+    {
+      id: "documento",
+      es: "Documento",
+      en: "Document",
+      descEs: "Receta o informe médico",
+      descEn: "Prescription or report",
+      icon: FileText,
+      accent: "#B8862D",
+      pastelBg: "#F4F2E6",
+    },
+    {
+      id: "sanador",
+      es: "Sanador",
+      en: "Healer",
+      descEs: "Terapia o bienestar",
+      descEn: "Therapy or wellness",
+      icon: Sparkles,
+      accent: "#C94A6A",
+      pastelBg: "#FFF5F7",
+    },
+    {
+      id: "nota",
+      es: "Nota personal",
+      en: "Personal note",
+      descEs: "Dudas o reflexiones",
+      descEn: "Questions or thoughts",
+      icon: ClipboardList,
+      accent: "#5C8D67",
+      pastelBg: "#EAF4EC",
+    },
+  ];
 
 function BitacoraTypeDropdown({
   value,
@@ -240,11 +253,10 @@ function BitacoraTypeDropdown({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex w-full items-center justify-between gap-2.5 rounded-2xl border bg-[#FAF7F2] px-3.5 py-2.5 text-left transition ${
-          open
-            ? "border-[#E8809A] bg-white ring-2 ring-[#E8809A]/25"
-            : "border-espresso/10 hover:border-[#E8809A]/45 hover:bg-white"
-        }`}
+        className={`flex w-full items-center justify-between gap-2.5 rounded-2xl border bg-[#FAF7F2] px-3.5 py-2.5 text-left transition ${open
+          ? "border-[#E8809A] bg-white ring-2 ring-[#E8809A]/25"
+          : "border-espresso/10 hover:border-[#E8809A]/45 hover:bg-white"
+          }`}
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <span
@@ -263,9 +275,8 @@ function BitacoraTypeDropdown({
           </div>
         </div>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-espresso/45 transition-transform duration-200 ${
-            open ? "rotate-180 text-[#E8809A]" : ""
-          }`}
+          className={`h-4 w-4 shrink-0 text-espresso/45 transition-transform duration-200 ${open ? "rotate-180 text-[#E8809A]" : ""
+            }`}
         />
       </button>
 
@@ -282,11 +293,10 @@ function BitacoraTypeDropdown({
                   onChange(opt.id);
                   setOpen(false);
                 }}
-                className={`group flex items-center gap-2.5 rounded-xl p-2 text-left transition ${
-                  isSelected
-                    ? "bg-[#FFF5F7] ring-1 ring-[#E8809A]/45"
-                    : "hover:bg-[#FAF7F2]"
-                }`}
+                className={`group flex items-center gap-2.5 rounded-xl p-2 text-left transition ${isSelected
+                  ? "bg-[#FFF5F7] ring-1 ring-[#E8809A]/45"
+                  : "hover:bg-[#FAF7F2]"
+                  }`}
               >
                 <span
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition group-hover:scale-105"
@@ -612,11 +622,10 @@ export function PracticePlayer({
             href={item.media_url}
             target="_blank"
             rel="noreferrer"
-            className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition ${
-              item.tipo_contenido === "spotify"
-                ? "bg-[#239BA2] text-white shadow-sm hover:brightness-105"
-                : "border border-[#E8809A]/35 bg-[#FDF3EF] text-[#C94A6A] hover:bg-[#E8809A] hover:text-white"
-            }`}
+            className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition ${item.tipo_contenido === "spotify"
+              ? "bg-[#239BA2] text-white shadow-sm hover:brightness-105"
+              : "border border-[#E8809A]/35 bg-[#FDF3EF] text-[#C94A6A] hover:bg-[#E8809A] hover:text-white"
+              }`}
           >
             <ExternalLink className="h-3.5 w-3.5" />
             {item.tipo_contenido === "spotify"
@@ -782,11 +791,32 @@ function PacienteDashboardInner() {
   const [diary, setDiary] = useState<Record<string, any>>({});
 
   const [sheet, setSheet] = useState<string | null>(null);
+  const [submittingAction, setSubmittingAction] = useState(false);
+  const [apptConflict, setApptConflict] = useState<string | null>(null);
+  const [showWelcome, setShowWelcome] = useState(false);
+
+  useEffect(() => {
+    const uid = data?.user?.id;
+    if (!uid || typeof window === "undefined") return;
+    const key = `lhe_welcome_seen_paciente_${uid}`;
+    if (!localStorage.getItem(key)) {
+      setShowWelcome(true);
+    }
+  }, [data?.user?.id]);
+
+  const dismissWelcome = () => {
+    const uid = data?.user?.id;
+    if (uid && typeof window !== "undefined") {
+      localStorage.setItem(`lhe_welcome_seen_paciente_${uid}`, "1");
+    }
+    setShowWelcome(false);
+  };
   const [form, setForm] = useState<Record<string, string>>({});
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docUploading, setDocUploading] = useState(false);
   const [docError, setDocError] = useState("");
   const [playerItem, setPlayerItem] = useState<any>(null);
+  const [miniAudio, setMiniAudio] = useState<{ item: any; seconds: number } | null>(null);
   const [lockedItem, setLockedItem] = useState<any>(null);
 
   const [resourceFilter, setResourceFilter] = useState("todos");
@@ -821,13 +851,17 @@ function PacienteDashboardInner() {
   const showToast = (msg: string) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(msg);
-    toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+    toastTimerRef.current = setTimeout(() => setToast(null), 1900);
   };
 
   const fetchDashboard = async () => {
     try {
       const res = await fetch("/api/paciente/dashboard");
       const json = await res.json();
+      if (res.status === 401 || json.unauthorized) {
+        router.replace("/auth/login?rol=paciente");
+        return;
+      }
       if (json.ok) {
         setData(json);
         setDiary(json.ficha.bienestar_diario || {});
@@ -869,6 +903,7 @@ function PacienteDashboardInner() {
 
   useEffect(() => {
     fetchDashboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -894,6 +929,7 @@ function PacienteDashboardInner() {
       if (message) showToast(message);
     }
 
+    if (!isStageUpdate) setSubmittingAction(true);
     try {
       const res = await fetch("/api/paciente/dashboard", {
         method: "PATCH",
@@ -902,7 +938,9 @@ function PacienteDashboardInner() {
       });
       const json = await res.json();
       if (json.ok) {
-        if (!isStageUpdate && message) showToast(message);
+        if (json.inviteLink) {
+          setForm((prev) => ({ ...prev, _inviteLink: json.inviteLink }));
+        }
         if (isStageUpdate) {
           // No hacemos fetchDashboard() aquí para evitar que una respuesta anterior devuelva la etapa visualmente
         } else if (
@@ -914,11 +952,47 @@ function PacienteDashboardInner() {
               ? { ...prev, ficha: { ...prev.ficha, documentos_oncologo: json.items } }
               : prev
           );
+        } else if (
+          (action === "add_medication" ||
+            action === "update_medication" ||
+            action === "delete_medication") &&
+          Array.isArray(json.items)
+        ) {
+          setData((prev: any) =>
+            prev
+              ? { ...prev, ficha: { ...prev.ficha, medicamentos_y_horarios: json.items } }
+              : prev
+          );
+        } else if (
+          (action === "add_supplement" ||
+            action === "update_supplement" ||
+            action === "delete_supplement") &&
+          Array.isArray(json.items)
+        ) {
+          setData((prev: any) =>
+            prev
+              ? { ...prev, ficha: { ...prev.ficha, suplementos: json.items } }
+              : prev
+          );
+        } else if (
+          (action === "add_medical_appointment" ||
+            action === "update_medical_appointment" ||
+            action === "delete_medical_appointment") &&
+          Array.isArray(json.items)
+        ) {
+          setData((prev: any) =>
+            prev
+              ? { ...prev, ficha: { ...prev.ficha, citas_medicas: json.items } }
+              : prev
+          );
         } else if (options.refetch !== false) {
-          await fetchDashboard();
+          void fetchDashboard();
         }
         if (REFRESH_BRIEFING_ON.has(action) && (!isStageUpdate || stageSeq === stageSeqRef.current)) {
           void fetchBriefing();
+        }
+        if (!isStageUpdate && message) {
+          setTimeout(() => showToast(message), 60);
         }
         return true;
       }
@@ -935,6 +1009,8 @@ function PacienteDashboardInner() {
         );
       }
       console.error("Error ejecutando acción:", err);
+    } finally {
+      if (!isStageUpdate) setSubmittingAction(false);
     }
     return false;
   };
@@ -1046,32 +1122,260 @@ function PacienteDashboardInner() {
       return;
     }
     setPlayerItem(item);
+    setMiniAudio(null);
     setSheet("player");
   };
 
-  /* ----------------------- Derivados ----------------------- */
+  const resourcesState: ResourcesUserState = useMemo(() => {
+    const raw = diary?._recursos_estado;
+    if (raw && typeof raw === "object") {
+      return {
+        favorites: Array.isArray(raw.favorites) ? raw.favorites : [],
+        progress: raw.progress && typeof raw.progress === "object" ? raw.progress : {},
+      };
+    }
+    return { favorites: [], progress: {} };
+  }, [diary]);
+
+  const toggleFavoriteResource = async (resourceId: string) => {
+    const isFav = resourcesState.favorites.includes(resourceId);
+    const nextFavs = isFav
+      ? resourcesState.favorites.filter((id) => id !== resourceId)
+      : [resourceId, ...resourcesState.favorites];
+    setData((prev: any) =>
+      prev?.ficha
+        ? {
+          ...prev,
+          ficha: {
+            ...prev.ficha,
+            bienestar_diario: {
+              ...(prev.ficha.bienestar_diario || {}),
+              _recursos_estado: { ...resourcesState, favorites: nextFavs },
+            },
+          },
+        }
+        : prev
+    );
+    showToast(isFav ? t("Quitado de favoritos", "Removed from favorites") : t("Guardado en favoritos ❤️", "Saved to favorites ❤️"));
+    await fetch("/api/paciente/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "toggle_favorite_resource", payload: { resourceId } }),
+    }).catch(() => undefined);
+  };
+
+  const saveResourceProgress = async (resourceId: string, entry: ResourceProgressEntry) => {
+    const nextProgress = {
+      ...resourcesState.progress,
+      [resourceId]: { ...(resourcesState.progress[resourceId] || {}), ...entry },
+    };
+    setData((prev: any) =>
+      prev?.ficha
+        ? {
+          ...prev,
+          ficha: {
+            ...prev.ficha,
+            bienestar_diario: {
+              ...(prev.ficha.bienestar_diario || {}),
+              _recursos_estado: { ...resourcesState, progress: nextProgress },
+            },
+          },
+        }
+        : prev
+    );
+    await fetch("/api/paciente/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "save_resource_progress",
+        payload: { resourceId, ...entry },
+      }),
+    }).catch(() => undefined);
+  };
+
+  /* ----------------------- Derivados y Reinicio Diario (00:00) ----------------------- */
+
+  const [currentDateKey, setCurrentDateKey] = useState(todayKey);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const next = todayKey();
+      setCurrentDateKey((prev) => (prev !== next ? next : prev));
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   const ficha = data?.ficha;
   const user = data?.user;
   const caregiver = data?.caregiver;
   const isPremium = user?.nivel_suscripcion === "pagada";
 
-  const todayLog = diary[todayKey()] || {};
+  const todayLog = diary[currentDateKey] || {};
   const todayHabits: Record<string, boolean> = todayLog.habits || {};
   const water: number = todayLog.water || 0;
   const currentMood = MOODS.find((m) => m.id === todayLog.mood) || null;
+  const avatarUrl: string =
+    diary._profile_avatar ?? ficha?.bienestar_diario?._profile_avatar ?? "";
+
+  const PRESET_AVATARS = useMemo(
+    () => [
+      {
+        id: "hibisco",
+        labelEs: "Hibisco",
+        labelEn: "Hibiscus",
+        url: `data:image/svg+xml;utf8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFD6E5"/><stop offset="100%" stop-color="#F48EA6"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌺</text></svg>`
+        )}`,
+      },
+      {
+        id: "loto",
+        labelEs: "Flor de Loto",
+        labelEn: "Lotus",
+        url: `data:image/svg+xml;utf8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE3E8"/><stop offset="100%" stop-color="#E4E0FA"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌸</text></svg>`
+        )}`,
+      },
+      {
+        id: "naturaleza",
+        labelEs: "Calma Verde",
+        labelEn: "Green Calm",
+        url: `data:image/svg+xml;utf8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#D7F3EA"/><stop offset="100%" stop-color="#76C7BD"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌿</text></svg>`
+        )}`,
+      },
+      {
+        id: "mariposa",
+        labelEs: "Renacer",
+        labelEn: "Rebirth",
+        url: `data:image/svg+xml;utf8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E7E3FF"/><stop offset="100%" stop-color="#B8A9F5"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🦋</text></svg>`
+        )}`,
+      },
+      {
+        id: "sol",
+        labelEs: "Luz Aloha",
+        labelEn: "Aloha Sun",
+        url: `data:image/svg+xml;utf8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF1B8"/><stop offset="100%" stop-color="#F7C97E"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">✨</text></svg>`
+        )}`,
+      },
+    ],
+    []
+  );
+
+  const resizeImageToAvatar = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 256;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return reject(new Error("Canvas no disponible"));
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL("image/jpeg", 0.84));
+        };
+        img.onerror = () => reject(new Error("Imagen inválida"));
+        img.src = String(reader.result);
+      };
+      reader.onerror = () => reject(new Error("No se pudo leer la imagen"));
+      reader.readAsDataURL(file);
+    });
 
   const medReminders = useMemo(() => {
     if (!ficha) return [];
-    return (ficha.medicamentos_y_horarios || []).map((m: any, i: number) => ({
-      key: `med-${m.id ?? i}`,
-      label: m.nombre,
-      sub: `${m.dosis || ""}${m.horario ? ` · ${m.horario}` : ""}`,
-    }));
+    const dayMap = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"];
+    const todayDow = dayMap[new Date().getDay()];
+    const todayStr = todayKey();
+    const list: Array<{
+      key: string;
+      mainKey: string;
+      kind: "med" | "supp";
+      label: string;
+      dosis: string;
+      indicaciones: string;
+      sub: string;
+      horarios: string[];
+      doses: Array<{ key: string; time: string; idx: number }>;
+    }> = [];
+
+    const pushItems = (items: any[], prefix: "med" | "supp") => {
+      items.forEach((m: any, i: number) => {
+        if (
+          m.repeticion === "dias_semana" &&
+          Array.isArray(m.dias_semana) &&
+          m.dias_semana.length > 0 &&
+          !m.dias_semana.includes(todayDow)
+        ) {
+          return;
+        }
+        if (m.repeticion === "por_dias" && m.fecha_inicio && m.duracion_dias) {
+          const start = new Date(`${String(m.fecha_inicio).slice(0, 10)}T12:00:00`);
+          const now = new Date(`${todayStr}T12:00:00`);
+          const diffDays = Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+          if (diffDays < 0 || diffDays >= Number(m.duracion_dias)) return;
+        }
+        const id = m.id ?? i;
+        const horarios: string[] =
+          Array.isArray(m.horarios) && m.horarios.length > 0
+            ? m.horarios
+            : [m.horario || "08:00 AM"];
+        const doses = horarios.map((h, dIdx) => ({
+          key: `${prefix}-${id}-${dIdx}`,
+          time: h,
+          idx: dIdx,
+        }));
+        list.push({
+          key: `${prefix}-${id}`,
+          mainKey: `${prefix}-${id}`,
+          kind: prefix,
+          label: m.nombre,
+          dosis: m.dosis || "",
+          indicaciones: m.indicaciones || "",
+          sub: `${m.dosis || ""}${horarios.length ? ` · ${horarios.join(" · ")}` : ""}`,
+          horarios,
+          doses,
+        });
+      });
+    };
+
+    pushItems(ficha.medicamentos_y_horarios || [], "med");
+    pushItems(ficha.suplementos || [], "supp");
+    return list;
   }, [ficha]);
 
-  const medsDone = medReminders.filter((m: any) => todayHabits[m.key]).length;
-  const medsPct = medReminders.length ? Math.round((medsDone / medReminders.length) * 100) : 0;
+  const { medsDone, medsPct } = useMemo(() => {
+    if (!medReminders.length) return { medsDone: 0, medsPct: 0 };
+    let completedMeds = 0;
+    let totalDoses = 0;
+    let takenDoses = 0;
+    medReminders.forEach((m) => {
+      const doses = m.doses || [];
+      totalDoses += doses.length;
+      let medTakenCount = 0;
+      doses.forEach((d) => {
+        const isTaken = Boolean(
+          todayHabits[d.key] ?? (doses.length === 1 ? todayHabits[m.mainKey] : false)
+        );
+        if (isTaken) {
+          takenDoses++;
+          medTakenCount++;
+        }
+      });
+      if (doses.length > 0 && medTakenCount === doses.length) {
+        completedMeds++;
+      }
+    });
+    return {
+      medsDone: completedMeds,
+      medsPct: totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0,
+    };
+  }, [medReminders, todayHabits]);
 
   const dayHasActivity = (key: string) => {
     const l = diary[key];
@@ -1177,20 +1481,42 @@ function PacienteDashboardInner() {
       .filter((s: any) => s.estado_cita !== "cancelada")
       .forEach((s: any) => {
         const rawTime = String(s.fecha_sesion || "");
-        const timePart = rawTime.includes("T") ? rawTime.slice(11, 16) : "";
+        const parsedDate = rawTime ? new Date(rawTime) : null;
+        const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+        const localDay = hasValidDate
+          ? parsedDate.toLocaleDateString("en-CA")
+          : rawTime.slice(0, 10);
+        const timePart = hasValidDate
+          ? parsedDate.toLocaleTimeString(isEs ? "es-ES" : "en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+          })
+          : rawTime.includes("T")
+            ? rawTime.slice(11, 16)
+            : "";
+        const rawLoc = String(s.enlace_o_lugar || "");
+        const circleMatch = rawLoc.match(/^\[CIRCLE:(\d+)\]\s*/);
+        const isCircle = Boolean(circleMatch);
+        const circleId = circleMatch ? Number(circleMatch[1]) : undefined;
+        const cleanLoc = rawLoc.replace(/^\[CIRCLE:\d+\]\s*/, "");
+        const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
         push(
-          rawTime.slice(0, 10),
+          localDay,
           {
             kind: "ses",
             sessionId: s.id,
+            isCircle,
+            circleId,
             sample: Boolean(s.sample),
-            title: s.enlace_o_lugar,
-            sub: `${s.modalidad === "presencial" ? (isEs ? "Presencial Honolulu" : "In-person Honolulu") : "Zoom en vivo"}${timePart ? ` · ${timePart}` : ""}`,
+            title: cleanTitle || s.enlace_o_lugar,
+            hora: timePart,
+            sub: `${s.modalidad === "presencial" ? (isEs ? "Presencial Honolulu" : "In-person Honolulu") : isCircle ? (isEs ? "Encuentro en vivo" : "Live gathering") : "Meet / Zoom en vivo"}`,
             modalidad: s.modalidad || "online",
             estado: s.estado_cita || "programada",
             gratis: Boolean(s.es_sesion_gratuita_mensual),
-            zoomUrl: s.zoom_url || "https://zoom.us/j/lovehealseffect-circle",
-            date: rawTime.slice(0, 10),
+            zoomUrl: (extractedLink || "").trim() || s.zoom_url || "",
+            date: localDay,
           },
           "ses"
         );
@@ -1209,6 +1535,240 @@ function PacienteDashboardInner() {
       day: "numeric",
       month: "short",
     });
+
+  /* ----------------------- Centro de Notificaciones y Menú de Perfil ----------------------- */
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [readNotifs, setReadNotifs] = useState<Record<string, boolean>>({});
+  const notifRef = useRef<HTMLDivElement | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const uid = data?.user?.id;
+    if (!uid || typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem(`lhe_notifs_read_paciente_${uid}_${todayKey()}`);
+      if (saved) setReadNotifs(JSON.parse(saved));
+    } catch {
+      /* ignore */
+    }
+  }, [data?.user?.id]);
+
+  useEffect(() => {
+    if (!notifOpen && !profileMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (notifOpen && notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+      if (
+        profileMenuOpen &&
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [notifOpen, profileMenuOpen]);
+
+  const to24hMinutes = (time12: string): number => {
+    const clean = (time12 || "").trim().toUpperCase();
+    const m = clean.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+    if (!m) return 8 * 60;
+    let h = Number(m[1]) % 12;
+    const min = Number(m[2]);
+    if (m[3] === "PM") h += 12;
+    return h * 60 + min;
+  };
+
+  const notifications = useMemo(() => {
+    const items: Array<{
+      id: string;
+      kind: "dose" | "appt" | "mood" | "water";
+      title: string;
+      subtitle: string;
+      badge: string;
+      urgent?: boolean;
+      doseKey?: string;
+      mainKey?: string;
+      allDoseKeys?: string[];
+      actionUrl?: string;
+      actionLabel?: string;
+      tabTarget: string;
+    }> = [];
+
+    const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const ORDINALS_ES = ["1ª toma", "2ª toma", "3ª toma", "4ª toma", "5ª toma", "6ª toma"];
+    const ORDINALS_EN = ["1st dose", "2nd dose", "3rd dose", "4th dose", "5th dose", "6th dose"];
+
+    // 1. Tomas de medicinas y suplementos pendientes hoy
+    medReminders.forEach((m) => {
+      const doses = m.doses || [];
+      const allDoseKeys = doses.map((d) => d.key);
+      doses.forEach((d, idx) => {
+        const isTaken = Boolean(
+          todayHabits[d.key] ?? (doses.length === 1 ? todayHabits[m.mainKey] : false)
+        );
+        if (isTaken) return;
+        const doseMins = to24hMinutes(d.time);
+        const isDueNow = nowMins >= doseMins;
+        const ord =
+          doses.length === 1
+            ? isEs ? "Toma del día" : "Daily dose"
+            : isEs
+              ? ORDINALS_ES[idx] || `Toma ${idx + 1}`
+              : ORDINALS_EN[idx] || `Dose ${idx + 1}`;
+        items.push({
+          id: `notif-dose-${d.key}`,
+          kind: "dose",
+          title: `${m.label}${m.dosis ? ` · ${m.dosis}` : ""}`,
+          subtitle: `${ord} · ${d.time}${m.indicaciones ? ` (${m.indicaciones})` : ""}`,
+          badge: isDueNow
+            ? isEs ? `⏰ Es hora · ${d.time}` : `⏰ Due now · ${d.time}`
+            : d.time,
+          urgent: isDueNow,
+          doseKey: d.key,
+          mainKey: m.mainKey,
+          allDoseKeys,
+          tabTarget: "alertas&sub=medicinas",
+        });
+      });
+    });
+
+    // 2. Próximas citas médicas y sesiones con sanadores / Healing Circles
+    const today = todayKey();
+    const tomorrow = dayKeyOffset(1);
+    const nowMs = Date.now();
+    upcoming.slice(0, 6).forEach((ev: any, idx: number) => {
+      const isToday = ev.date === today;
+      const isTomorrow = ev.date === tomorrow;
+      let dateBadge = isToday
+        ? isEs ? "Hoy" : "Today"
+        : isTomorrow
+          ? isEs ? "Mañana" : "Tomorrow"
+          : fmtDate(ev.date);
+      let isUrgent = isToday;
+      let actionUrl: string | undefined;
+      let actionLabel: string | undefined;
+
+      if (ev.isCircle) {
+        const rawSession = (data?.healerSessions || []).find((s: any) => s.id === ev.sessionId);
+        const eventMs = rawSession?.fecha_sesion ? new Date(rawSession.fecha_sesion).getTime() : NaN;
+        if (!Number.isNaN(eventMs)) {
+          const minsLeft = Math.round((eventMs - nowMs) / 60000);
+          if (minsLeft <= 15 && minsLeft >= -30) {
+            isUrgent = true;
+            dateBadge =
+              minsLeft <= 0
+                ? isEs ? "🔴 En vivo" : "🔴 Live"
+                : isEs ? `⏰ En ${minsLeft} min` : `⏰ In ${minsLeft}m`;
+            actionUrl = ev.zoomUrl;
+            actionLabel = isEs ? "Entrar a la sala" : "Join live room";
+          }
+        }
+      }
+
+      items.push({
+        id: `notif-ev-${ev.date}-${ev.title}-${idx}`,
+        kind: "appt",
+        title: ev.title,
+        subtitle: ev.sub || (ev.kind === "med" ? (isEs ? "Cita médica" : "Medical visit") : "Healing Circle / Sanador"),
+        badge: dateBadge,
+        urgent: isUrgent,
+        actionUrl,
+        actionLabel,
+        tabTarget: "alertas",
+      });
+    });
+
+    // 3. Bienestar diario (ánimo e hidratación)
+    if (!currentMood) {
+      items.push({
+        id: `notif-mood-${today}`,
+        kind: "mood",
+        title: isEs ? "¿Cómo te sientes hoy?" : "How are you feeling today?",
+        subtitle: isEs
+          ? "Cuéntale a PONO tu ánimo del día para recibir acompañamiento."
+          : "Share your mood with PONO for personalized support.",
+        badge: isEs ? "Hoy" : "Today",
+        tabTarget: "inicio",
+      });
+    }
+    if (water < 4) {
+      items.push({
+        id: `notif-water-${today}`,
+        kind: "water",
+        title: isEs ? "Recuerda hidratarte 💧" : "Remember to hydrate 💧",
+        subtitle: isEs
+          ? `Llevas ${water} de 8 vasos hoy. Un vaso de agua o infusión te hará bien.`
+          : `You've had ${water} of 8 glasses today.`,
+        badge: `${water}/8`,
+        tabTarget: "inicio",
+      });
+    }
+
+    return items;
+  }, [medReminders, todayHabits, upcoming, currentMood, water, isEs]);
+
+  // Alerta automática en vivo cuando llega la hora de una toma pendiente
+  useEffect(() => {
+    const uid = data?.user?.id;
+    if (!uid || typeof window === "undefined" || !medReminders.length) return;
+    const checkDueDoses = () => {
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const today = todayKey();
+      for (const m of medReminders) {
+        for (const d of m.doses || []) {
+          const isTaken = Boolean(
+            todayHabits[d.key] ?? (m.doses.length === 1 ? todayHabits[m.mainKey] : false)
+          );
+          if (isTaken) continue;
+          const doseMins = to24hMinutes(d.time);
+          // Si estamos dentro de la ventana de la hora programada
+          if (nowMins >= doseMins && nowMins - doseMins <= 90) {
+            const alertKey = `lhe_dose_alert_${uid}_${today}_${d.key}`;
+            if (!localStorage.getItem(alertKey)) {
+              localStorage.setItem(alertKey, "1");
+              showToast(
+                isEs
+                  ? `⏰ Hora de tu toma: ${m.label} (${d.time})`
+                  : `⏰ Time for your dose: ${m.label} (${d.time})`
+              );
+              break;
+            }
+          }
+        }
+      }
+    };
+    const timer = setInterval(checkDueDoses, 25000);
+    return () => clearInterval(timer);
+  }, [data?.user?.id, medReminders, todayHabits, isEs]);
+
+  const unreadNotifCount = notifications.filter((n) => !readNotifs[n.id]).length;
+
+  const markAllNotifsRead = () => {
+    const uid = data?.user?.id;
+    const next: Record<string, boolean> = { ...readNotifs };
+    notifications.forEach((n) => {
+      next[n.id] = true;
+    });
+    setReadNotifs(next);
+    if (uid && typeof window !== "undefined") {
+      localStorage.setItem(`lhe_notifs_read_paciente_${uid}_${todayKey()}`, JSON.stringify(next));
+    }
+  };
+
+  const markSingleNotifRead = (id: string) => {
+    const uid = data?.user?.id;
+    const next = { ...readNotifs, [id]: true };
+    setReadNotifs(next);
+    if (uid && typeof window !== "undefined") {
+      localStorage.setItem(`lhe_notifs_read_paciente_${uid}_${todayKey()}`, JSON.stringify(next));
+    }
+  };
 
   if (loading || !data || !ficha) {
     return (
@@ -1271,11 +1831,27 @@ function PacienteDashboardInner() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => goToTab("perfil")}
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-lg font-bold text-white shadow-md"
-              aria-label={t("Mi perfil", "My profile")}
+              onClick={() =>
+                openSheet("profile", {
+                  nombre: user.nombre || "",
+                  correo: user.correo || "",
+                  telefono: user.telefono || "",
+                  idioma: user.idioma_preferido || locale,
+                  avatar_url: avatarUrl,
+                })
+              }
+              className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-lg font-bold text-white shadow-md ring-2 ring-white"
+              aria-label={t("Mi foto de perfil", "My profile photo")}
+              title={t("Cambiar foto de perfil", "Change profile photo")}
             >
-              {firstName.charAt(0)}
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={user.nombre} className="h-full w-full object-cover" />
+              ) : (
+                firstName.charAt(0)
+              )}
+              <span className="absolute inset-0 flex items-center justify-center bg-[#261C14]/40 opacity-0 transition group-hover:opacity-100">
+                <Camera className="h-4 w-4 text-white" />
+              </span>
             </button>
             <div>
               <p className="text-xs font-medium text-espresso/55">{greeting}</p>
@@ -1297,17 +1873,294 @@ function PacienteDashboardInner() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => goToTab("alertas")}
-              className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white text-espresso/70 shadow-sm"
-              aria-label={t("Recordatorios", "Reminders")}
-            >
-              <Bell className="h-4 w-4" />
-              {upcoming.length > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#D85678] ring-2 ring-white" />}
-            </button>
+
+            {/* Botón de Notificaciones con Popover */}
+            <div ref={notifRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setNotifOpen((prev) => !prev);
+                }}
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition active:scale-95 ${notifOpen
+                  ? "bg-[#261C14] text-white"
+                  : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                  }`}
+                aria-label={t("Notificaciones", "Notifications")}
+              >
+                <Bell className="h-4 w-4" />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#D85678] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
+                    {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <CentroNotificaciones
+                  items={notifications}
+                  readMap={readNotifs}
+                  isEs={isEs}
+                  variant="paciente"
+                  doseActionLabel={t("Tomada", "Taken")}
+                  onMarkAll={markAllNotifsRead}
+                  onOpen={(n) => {
+                    markSingleNotifRead(n.id);
+                    setNotifOpen(false);
+                    goToTab(n.tabTarget);
+                  }}
+                  onDose={(n) => {
+                    markSingleNotifRead(n.id);
+                    const patchHabits: Record<string, boolean> = { [n.doseKey!]: true };
+                    if (n.mainKey && Array.isArray(n.allDoseKeys)) {
+                      patchHabits[n.mainKey] = n.allDoseKeys.every((k) =>
+                        k === n.doseKey ? true : Boolean(todayHabits[k])
+                      );
+                    }
+                    updateDaily({ habits: patchHabits });
+                    showToast(t("¡Toma registrada con éxito! 💊", "Dose logged! 💊"));
+                  }}
+                  onWater={(n) => {
+                    markSingleNotifRead(n.id);
+                    updateDaily({ water: Math.min(8, water + 1) });
+                  }}
+                  onGoKit={() => {
+                    setNotifOpen(false);
+                    goToTab("alertas&sub=medicinas");
+                  }}
+                  onGoAgenda={() => {
+                    setNotifOpen(false);
+                    goToTab("alertas");
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Ícono de Perfil con Ventana Emergente tipo App */}
+            <div ref={profileMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(false);
+                  setProfileMenuOpen((prev) => !prev);
+                }}
+                className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition active:scale-95 ${profileMenuOpen || activeTab === "perfil"
+                  ? "bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-white ring-2 ring-[#E8809A]"
+                  : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                  }`}
+                aria-label={t("Menú de perfil", "Profile menu")}
+                title={t("Mi cuenta y ajustes", "My account & settings")}
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={user.nombre} className="h-full w-full object-cover" />
+                ) : (
+                  <User className="h-4 w-4" />
+                )}
+              </button>
+
+              {profileMenuOpen && (
+                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#261C14]/8 bg-white shadow-[0_22px_50px_rgba(38,28,20,0.18)]">
+                  {/* Cabecera con datos del usuario y cambio rápido de foto */}
+                  <div className="border-b border-[#261C14]/8 bg-gradient-to-br from-[#FFF5F7] via-[#FAF7F2] to-[#EAF6F4] p-4">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          openSheet("profile", {
+                            nombre: user.nombre || "",
+                            correo: user.correo || "",
+                            telefono: user.telefono || "",
+                            idioma: user.idioma_preferido || locale,
+                            avatar_url: avatarUrl,
+                          });
+                        }}
+                        className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-base font-extrabold text-white shadow-sm ring-2 ring-white"
+                        title={t("Cambiar foto de perfil", "Change profile photo")}
+                      >
+                        {avatarUrl ? (
+                          <img src={avatarUrl} alt={user.nombre} className="h-full w-full object-cover" />
+                        ) : (
+                          firstName.charAt(0)
+                        )}
+                        <span className="absolute bottom-0 right-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#261C14] text-white ring-1 ring-white">
+                          <Camera className="h-2.5 w-2.5" />
+                        </span>
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-extrabold text-[#261C14]">
+                          {user.nombre}
+                        </p>
+                        <p className="truncate text-[11px] text-[#261C14]/60">
+                          {user.correo}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#261C14]/80 shadow-2xs">
+                            <span>{stage.emoji}</span>
+                            {isEs ? stage.es : stage.en}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${isPremium
+                              ? "bg-[#FFF1B8] text-[#8A6A00]"
+                              : "bg-white/90 text-[#239BA2]"
+                              }`}
+                          >
+                            {isPremium ? "✨ Premium" : t("Plan Gratuito", "Free Plan")}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Selector rápido de Idioma adentro de la ventana emergente */}
+                  <div className="border-b border-[#261C14]/6 px-4 py-3">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-xs font-bold text-[#261C14]/75">
+                        <Globe className="h-3.5 w-3.5 text-[#239BA2]" />
+                        {t("Idioma de la app", "App language")}
+                      </span>
+                      <div className="inline-flex rounded-full bg-[#FAF7F2] p-0.5 ring-1 ring-[#261C14]/8">
+                        {(
+                          [
+                            { id: "es", label: "Español" },
+                            { id: "en", label: "English" },
+                          ] as const
+                        ).map((lang) => (
+                          <button
+                            key={lang.id}
+                            type="button"
+                            onClick={() => setLocale(lang.id)}
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${locale === lang.id
+                              ? "bg-[#261C14] text-white shadow-2xs"
+                              : "text-[#261C14]/60 hover:text-[#261C14]"
+                              }`}
+                          >
+                            {lang.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Opciones rápidas de la cuenta */}
+                  <div className="p-2 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        goToTab("perfil");
+                      }}
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+                          <User className="h-3.5 w-3.5" />
+                        </span>
+                        {t("Ver mi perfil completo", "View full profile")}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        openSheet("profile", {
+                          nombre: user.nombre || "",
+                          correo: user.correo || "",
+                          telefono: user.telefono || "",
+                          idioma: user.idioma_preferido || locale,
+                          avatar_url: avatarUrl,
+                        });
+                      }}
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EAF6F4] text-[#239BA2]">
+                          <Camera className="h-3.5 w-3.5" />
+                        </span>
+                        {t("Foto de perfil y mis datos", "Profile photo & details")}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        openSheet("password");
+                      }}
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF1B8] text-[#8A6A00]">
+                          <KeyRound className="h-3.5 w-3.5" />
+                        </span>
+                        {t("Cambiar contraseña", "Change password")}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setSheet("membership");
+                      }}
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF1B8] text-[#B98A00]">
+                          <Crown className="h-3.5 w-3.5" />
+                        </span>
+                        {t("Mi membresía familiar", "Family membership")}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setShowWelcome(true);
+                      }}
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#E7E3FF] text-[#5648B8]">
+                          <HelpCircle className="h-3.5 w-3.5" />
+                        </span>
+                        {t("Guía rápida de la app", "Quick app guide")}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                    </button>
+                  </div>
+
+                  {/* Botón de Cerrar Sesión */}
+                  <div className="border-t border-[#261C14]/8 bg-[#FAF7F2] p-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleLogout();
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FCECEE] py-2.5 text-xs font-extrabold text-[#C94A6A] transition hover:bg-[#D85678] hover:text-white active:scale-98"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      {t("Cerrar sesión", "Sign out")}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
+
+        <AlertaCirculoEnVivo
+          userId={user?.id}
+          healerSessions={data?.healerSessions || []}
+          isEs={isEs}
+        />
 
         {/* ===================== RESUMEN (INICIO) ===================== */}
         {activeTab === "inicio" && (
@@ -1328,6 +2181,9 @@ function PacienteDashboardInner() {
             recoItems={recoItems}
             canOpenItem={canOpenItem}
             openResource={openResource}
+            resources={resources}
+            healerSessions={data?.healerSessions || []}
+            runAction={runAction}
             fv={fv}
             fs={fs}
             setForm={setForm}
@@ -1336,6 +2192,7 @@ function PacienteDashboardInner() {
             upcoming={upcoming}
             caregiver={caregiver}
             water={water}
+            diary={diary}
             streak={streak}
             ficha={ficha}
             openSheet={openSheet}
@@ -1351,7 +2208,9 @@ function PacienteDashboardInner() {
         {(activeTab === "recursos" || activeTab === "practicas") && (
           <RecursosSection
             resources={resources}
+            resourceCategories={data?.resourceCategories || []}
             healers={healers}
+            healerSessions={data?.healerSessions || []}
             resourceFilter={resourceFilter}
             setResourceFilter={setResourceFilter}
             isPremium={isPremium}
@@ -1359,6 +2218,7 @@ function PacienteDashboardInner() {
             canOpenItem={canOpenItem}
             openResource={openResource}
             runAction={runAction}
+            resourcesState={resourcesState}
             fmtDate={fmtDate}
             t={t}
             isEs={isEs}
@@ -1410,6 +2270,8 @@ function PacienteDashboardInner() {
             eventsByDay={eventsByDay}
             upcoming={upcoming}
             healerSessions={data.healerSessions || []}
+            resources={resources}
+            audienceVariant="paciente"
             fmtDate={fmtDate}
             runAction={runAction}
             openSheet={openSheet}
@@ -1427,6 +2289,7 @@ function PacienteDashboardInner() {
             setLocale={setLocale}
             user={user}
             firstName={firstName}
+            avatarUrl={avatarUrl}
             stage={stage}
             ficha={ficha}
             isPremium={isPremium}
@@ -1451,25 +2314,60 @@ function PacienteDashboardInner() {
         }}
         maxWidth="max-w-4xl lg:overflow-visible"
       >
-        {playerItem && (
-          <PracticePlayer
-            key={playerItem.id}
-            item={playerItem}
-            isEs={isEs}
-            healers={healers}
-            onViewHealer={(name) => {
-              setSheet(null);
-              setPlayerItem(null);
-              setResourceFilter(`healer:${name}`);
-              goToTab("recursos");
-            }}
-            onBookHealer={(healerId) => {
-              setPlayerItem(null);
-              openSheet("book", healerId ? { healer: String(healerId) } : {});
-            }}
-          />
-        )}
+        {playerItem && (() => {
+          const sameType = (resources || []).filter(
+            (r: any) =>
+              r.tipo_contenido === playerItem.tipo_contenido &&
+              String(r.id) !== String(playerItem.id)
+          );
+          const nextItem = sameType[0] || null;
+          const pid = String(playerItem.id || playerItem.titulo_es);
+          return (
+            <ReproductorPropio
+              key={pid}
+              item={playerItem}
+              isEs={isEs}
+              healers={healers}
+              isFavorite={resourcesState.favorites.includes(pid)}
+              savedProgress={resourcesState.progress[pid]}
+              nextItem={nextItem}
+              onToggleFavorite={toggleFavoriteResource}
+              onSaveProgress={saveResourceProgress}
+              onPlayNext={(next) => openResource(next, canOpenItem(next))}
+              onMinimizeAudio={(item, currentSec) => {
+                setSheet(null);
+                setPlayerItem(null);
+                setMiniAudio({ item, seconds: currentSec });
+              }}
+              onViewHealer={(name) => {
+                setSheet(null);
+                setPlayerItem(null);
+                setResourceFilter(`healer:${name}`);
+                goToTab("recursos");
+              }}
+              onBookHealer={(healerId) => {
+                setPlayerItem(null);
+                openSheet("book", healerId ? { healer: String(healerId) } : {});
+              }}
+            />
+          );
+        })()}
       </Sheet>
+
+      {miniAudio && (
+        <MiniReproductorAudio
+          item={miniAudio.item}
+          initialSeconds={miniAudio.seconds}
+          isEs={isEs}
+          onExpand={() => {
+            const it = miniAudio.item;
+            setMiniAudio(null);
+            openResource(it, true);
+          }}
+          onClose={() => setMiniAudio(null)}
+          onSaveProgress={saveResourceProgress}
+        />
+      )}
 
       {/* Contenido premium bloqueado */}
       <Sheet open={sheet === "premium" && !!lockedItem} onClose={() => setSheet(null)} title={t("Contenido Premium", "Premium content")}>
@@ -1780,6 +2678,8 @@ function PacienteDashboardInner() {
         patientName={data?.user?.nombre || t("Paciente", "Patient")}
         ficha={ficha}
         timeline={timeline}
+        healerSessions={data?.healerSessions || []}
+        resources={resources}
         onToast={showToast}
         t={t}
         isEs={isEs}
@@ -1881,11 +2781,10 @@ function PacienteDashboardInner() {
               <button
                 type="button"
                 onClick={toggleVoice}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  recording
-                    ? "animate-pulse bg-[#C94A6A] text-white"
-                    : "bg-[#E5F2F1] text-[#239BA2] hover:bg-[#d2eae8]"
-                }`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${recording
+                  ? "animate-pulse bg-[#C94A6A] text-white"
+                  : "bg-[#E5F2F1] text-[#239BA2] hover:bg-[#d2eae8]"
+                  }`}
               >
                 {recording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
                 <span>{recording ? t("Detener dictado", "Stop dictation") : t("Dictar por voz", "Voice dictate")}</span>
@@ -2002,6 +2901,8 @@ function PacienteDashboardInner() {
                   archivoRuta: upData.archivoRuta,
                   mimeType: upData.mimeType,
                   sizeBytes: upData.sizeBytes,
+                  resumenExtraido: upData.resumenExtraido || "",
+                  hallazgosClave: upData.hallazgosClave || [],
                 },
                 t("Documento guardado", "Document saved")
               );
@@ -2062,22 +2963,167 @@ function PacienteDashboardInner() {
         </form>
       </Sheet>
 
-      <Sheet open={sheet === "add-cita"} onClose={() => setSheet(null)} title={t("Nueva cita médica", "New medical visit")}>
+      <Sheet
+        open={sheet === "add-cita"}
+        onClose={() => {
+          setApptConflict(null);
+          setSheet(null);
+        }}
+        title={t("Nueva cita médica", "New medical visit")}
+      >
         <form
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const ok = await runAction("add_medical_appointment", { titulo: fv("titulo"), fecha: fv("fecha"), hora: fv("hora"), lugar: fv("lugar") || "Centro Oncológico" }, t("Cita agregada al calendario", "Visit added to calendar"));
-            if (ok) setSheet(null);
+            if (submittingAction) return;
+
+            const normTime = (s: string) => String(s || "").trim().toUpperCase().replace(/\s+/g, " ");
+            const targetDate = fv("fecha");
+            const targetTime = normTime(fv("hora") || "09:00 AM");
+            const targetTitle = fv("titulo").trim().toLowerCase();
+
+            const existingSameSlot = (ficha.citas_medicas || []).find(
+              (c: any) =>
+                String(c.fecha || "") === targetDate &&
+                normTime(c.hora || "") === targetTime
+            );
+
+            if (existingSameSlot) {
+              const isExactSame =
+                String(existingSameSlot.titulo || "").trim().toLowerCase() === targetTitle;
+              if (isExactSame) {
+                setApptConflict(
+                  t(
+                    `Ya tienes registrada esta misma cita «${existingSameSlot.titulo}» el ${fmtDate(targetDate)} a las ${existingSameSlot.hora}.`,
+                    `You already have «${existingSameSlot.titulo}» on ${fmtDate(targetDate)} at ${existingSameSlot.hora}.`
+                  )
+                );
+                return;
+              }
+              if (fv("_forceOverlap") !== "1") {
+                setApptConflict(
+                  t(
+                    `Ya tienes la cita «${existingSameSlot.titulo}» el ${fmtDate(targetDate)} a las ${existingSameSlot.hora}. ¿Deseas asignar esta cita en esa misma fecha y hora?`,
+                    `You already have «${existingSameSlot.titulo}» on ${fmtDate(targetDate)} at ${existingSameSlot.hora}. Schedule at the same date and time?`
+                  )
+                );
+                return;
+              }
+            }
+
+            setApptConflict(null);
+            const ok = await runAction(
+              "add_medical_appointment",
+              {
+                titulo: fv("titulo").trim(),
+                fecha: targetDate,
+                hora: fv("hora") || "09:00 AM",
+                lugar: fv("lugar") || "Centro Oncológico",
+              },
+              t("Cita agregada al calendario", "Visit added to calendar")
+            );
+            if (ok) {
+              setSelectedDay(targetDate);
+              setSheet(null);
+            }
           }}
         >
-          <Field label={t("Motivo", "Reason")}><input required className={inputCls} value={fv("titulo")} onChange={fs("titulo")} placeholder={t("Control con oncología", "Oncology check-up")} /></Field>
+          <Field label={t("Motivo", "Reason")}>
+            <input
+              required
+              className={inputCls}
+              value={fv("titulo")}
+              onChange={(e) => {
+                setApptConflict(null);
+                setForm((p) => ({ ...p, titulo: e.target.value, _forceOverlap: "0" }));
+              }}
+              placeholder={t("Control con oncología", "Oncology check-up")}
+            />
+          </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={t("Fecha", "Date")}><input required type="date" className={inputCls} value={fv("fecha")} onChange={fs("fecha")} /></Field>
-            <Field label={t("Hora", "Time")}><input className={inputCls} value={fv("hora")} onChange={fs("hora")} /></Field>
+            <Field label={t("Fecha", "Date")}>
+              <input
+                required
+                type="date"
+                className={inputCls}
+                value={fv("fecha")}
+                onChange={(e) => {
+                  setApptConflict(null);
+                  setForm((p) => ({ ...p, fecha: e.target.value, _forceOverlap: "0" }));
+                }}
+              />
+            </Field>
+            <Field label={t("Hora", "Time")}>
+              <input
+                className={inputCls}
+                value={fv("hora")}
+                onChange={(e) => {
+                  setApptConflict(null);
+                  setForm((p) => ({ ...p, hora: e.target.value, _forceOverlap: "0" }));
+                }}
+              />
+            </Field>
           </div>
-          <Field label={t("Lugar", "Place")}><input className={inputCls} value={fv("lugar")} onChange={fs("lugar")} placeholder="Queen's Medical Center" /></Field>
-          <PrimaryButton type="submit" color="from-[#4DB6B0] to-[#239BA2]">{t("Agregar cita", "Add visit")}</PrimaryButton>
+          <Field label={t("Lugar", "Place")}>
+            <input
+              className={inputCls}
+              value={fv("lugar")}
+              onChange={fs("lugar")}
+              placeholder="Queen's Medical Center"
+            />
+          </Field>
+
+          {apptConflict && (
+            <div className="rounded-2xl border border-[#C98A2C]/35 bg-[#FFF4E2] p-3.5 space-y-2.5">
+              <p className="text-xs font-bold leading-relaxed text-[#8A6A00]">
+                {apptConflict}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setApptConflict(null)}
+                  className="rounded-full bg-white py-2 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/10"
+                >
+                  {t("Cambiar fecha/hora", "Change date/time")}
+                </button>
+                <button
+                  type="button"
+                  disabled={submittingAction}
+                  onClick={async () => {
+                    setApptConflict(null);
+                    const targetDate = fv("fecha");
+                    const ok = await runAction(
+                      "add_medical_appointment",
+                      {
+                        titulo: fv("titulo").trim(),
+                        fecha: targetDate,
+                        hora: fv("hora") || "09:00 AM",
+                        lugar: fv("lugar") || "Centro Oncológico",
+                      },
+                      t("Cita agregada al calendario", "Visit added to calendar")
+                    );
+                    if (ok) {
+                      setSelectedDay(targetDate);
+                      setSheet(null);
+                    }
+                  }}
+                  className="rounded-full bg-[#C98A2C] py-2 text-xs font-bold text-white shadow-xs disabled:opacity-60"
+                >
+                  {t("Sí, asignar igual", "Yes, schedule anyway")}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <PrimaryButton
+            type="submit"
+            disabled={submittingAction}
+            color="from-[#4DB6B0] to-[#239BA2]"
+          >
+            {submittingAction
+              ? t("Guardando cita...", "Saving visit...")
+              : t("Agregar cita", "Add visit")}
+          </PrimaryButton>
         </form>
       </Sheet>
 
@@ -2133,19 +3179,104 @@ function PacienteDashboardInner() {
         </form>
       </Sheet>
 
-      {/* Mis datos */}
-      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title={t("Mis datos", "My details")}>
+      {/* Mis datos y foto de perfil */}
+      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title={t("Mi foto y datos personales", "My photo & personal details")}>
         <form
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const ok = await runAction("update_profile", { nombre: fv("nombre"), telefono: fv("telefono"), idioma: fv("idioma") }, t("Datos actualizados", "Details updated"));
+            const chosenAvatar = fv("avatar_url");
+            setDiary((prev) => ({ ...prev, _profile_avatar: chosenAvatar }));
+            const ok = await runAction(
+              "update_profile",
+              {
+                nombre: fv("nombre"),
+                telefono: fv("telefono"),
+                idioma: fv("idioma") || locale,
+                avatar_url: chosenAvatar,
+              },
+              t("Perfil actualizado con éxito", "Profile updated")
+            );
             if (ok) {
               if (fv("idioma") === "es" || fv("idioma") === "en") setLocale(fv("idioma") as "es" | "en");
               setSheet(null);
             }
           }}
         >
+          {/* Selector visual de foto de perfil */}
+          <div className="rounded-3xl bg-[#FAF7F2] p-4 text-center space-y-3 ring-1 ring-espresso/6">
+            <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-3xl font-extrabold text-white shadow-md ring-4 ring-white">
+              {fv("avatar_url") ? (
+                <img
+                  src={fv("avatar_url")}
+                  alt="Avatar"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                (fv("nombre") || firstName || "A").charAt(0)
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#261C14] px-4 py-2 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[#3d2d20] active:scale-95">
+                <Camera className="h-3.5 w-3.5" />
+                <span>{t("Subir mi foto", "Upload my photo")}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      const dataUrl = await resizeImageToAvatar(file);
+                      setForm((p) => ({ ...p, avatar_url: dataUrl }));
+                    } catch {
+                      showToast(t("No se pudo procesar la imagen", "Could not process image"));
+                    }
+                  }}
+                />
+              </label>
+
+              {fv("avatar_url") && (
+                <button
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, avatar_url: "" }))}
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/30 transition hover:bg-[#FCECEE]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {t("Usar inicial", "Use initial")}
+                </button>
+              )}
+            </div>
+
+            {/* Galería rápida de avatares ilustrados de Aloha */}
+            <div className="pt-1">
+              <p className="text-[11px] font-bold text-espresso/55">
+                {t("O elige un avatar de nuestra colección:", "Or pick an avatar from our collection:")}
+              </p>
+              <div className="mt-2 flex items-center justify-center gap-2.5">
+                {PRESET_AVATARS.map((av) => {
+                  const selected = fv("avatar_url") === av.url;
+                  return (
+                    <button
+                      key={av.id}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, avatar_url: av.url }))}
+                      className={`h-11 w-11 overflow-hidden rounded-full transition active:scale-95 ${selected
+                        ? "ring-3 ring-[#239BA2] scale-105 shadow-sm"
+                        : "opacity-85 ring-2 ring-white hover:opacity-100"
+                        }`}
+                      title={isEs ? av.labelEs : av.labelEn}
+                    >
+                      <img src={av.url} alt={av.id} className="h-full w-full object-cover" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
           <Field label={t("Nombre", "Name")}><input required className={inputCls} value={fv("nombre")} onChange={fs("nombre")} /></Field>
           <Field label={t("Teléfono", "Phone")}><input className={inputCls} value={fv("telefono")} onChange={fs("telefono")} /></Field>
           <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
@@ -2154,7 +3285,7 @@ function PacienteDashboardInner() {
             ))}
           </div>
           <p className="text-xs text-espresso/55">{t("Correo", "Email")}: {user.correo}</p>
-          <PrimaryButton type="submit">{t("Guardar", "Save")}</PrimaryButton>
+          <PrimaryButton type="submit">{t("Guardar cambios", "Save changes")}</PrimaryButton>
         </form>
       </Sheet>
 
@@ -2185,7 +3316,7 @@ function PacienteDashboardInner() {
         {caregiver.linked ? (
           <div className="space-y-4">
             <div className="rounded-3xl bg-[#E7F2F1] p-5 text-sm text-espresso">
-              <p className="font-bold">✓ {t("Vinculados 1 a 1 con", "Linked 1-to-1 with")} {caregiver.nombre}</p>
+              <p className="font-bold">✓ {t("Vinculada con", "Linked with")} {caregiver.nombre}</p>
               <p className="mt-1 text-xs text-espresso/65">{caregiver.correo} · {caregiver.relacion}</p>
               <p className="mt-3 text-xs text-espresso/65">{t("Comparten tu calendario, medicinas y documentos.", "You share calendar, medications and documents.")}</p>
             </div>
@@ -2207,14 +3338,45 @@ function PacienteDashboardInner() {
             className="space-y-4"
             onSubmit={async (e) => {
               e.preventDefault();
-              const ok = await runAction("invite_caregiver", { correo: fv("correo"), nombre: fv("nombre") }, t("Invitación enviada", "Invitation sent"));
-              if (ok) setSheet(null);
+              await runAction("invite_caregiver", { correo: fv("correo"), nombre: fv("nombre") }, t("Invitación lista para enviar", "Invitation ready"));
             }}
           >
             <p className="text-sm text-espresso/70">{t("Tu cuidador tendrá su propio acceso y verá lo mismo que tú.", "Your caregiver gets their own login and sees what you see.")}</p>
             <Field label={t("Nombre", "Name")}><input className={inputCls} value={fv("nombre")} onChange={fs("nombre")} /></Field>
             <Field label={t("Correo", "Email")}><input required type="email" className={inputCls} value={fv("correo")} onChange={fs("correo")} /></Field>
-            <PrimaryButton type="submit"><Send className="h-4 w-4" />{t("Enviar invitación", "Send invitation")}</PrimaryButton>
+            <PrimaryButton type="submit"><Send className="h-4 w-4" />{t("Enviar invitación por correo", "Send email invitation")}</PrimaryButton>
+
+            {fv("_inviteLink") && (
+              <div className="rounded-2xl border border-[#25D366]/30 bg-[#F2FBF5] p-3.5 space-y-2.5">
+                <p className="text-xs font-bold text-[#1B6B38]">
+                  {t("✓ Invitación generada. También puedes enviarla por WhatsApp:", "✓ Invitation ready. You can also send it via WhatsApp:")}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      isEs
+                        ? `Hola ${fv("nombre") || "familia"} 🤍 Te invito a unirte a mi espacio familiar en Love Heals Effect. Regístrate aquí: ${fv("_inviteLink")}`
+                        : `Hi ${fv("nombre") || "there"} 🤍 Join my family space on Love Heals Effect. Register here: ${fv("_inviteLink")}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:brightness-95"
+                  >
+                    <span>{t("Enviar por WhatsApp", "Send via WhatsApp")}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(fv("_inviteLink"));
+                      showToast(t("Enlace copiado", "Link copied"));
+                    }}
+                    className="inline-flex items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-bold text-espresso ring-1 ring-espresso/15"
+                  >
+                    {t("Copiar enlace", "Copy link")}
+                  </button>
+                </div>
+              </div>
+            )}
           </form>
         )}
       </Sheet>
@@ -2279,6 +3441,14 @@ function PacienteDashboardInner() {
           </div>
         )}
       </Sheet>
+
+      <WelcomeGuideModal
+        open={showWelcome}
+        onClose={dismissWelcome}
+        role="paciente"
+        userName={user?.nombre || ""}
+        isEs={isEs}
+      />
     </div>
   );
 }

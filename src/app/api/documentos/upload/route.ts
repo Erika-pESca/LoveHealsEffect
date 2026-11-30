@@ -4,6 +4,7 @@ import {
   resolveUserFichaId,
   saveLocalDocument,
 } from "@/lib/local-documents";
+import { analyzeUploadedDocument } from "@/lib/lector-documentos";
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,8 +34,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const saved = await saveLocalDocument(fichaId, file);
-    return NextResponse.json({ ok: true, ...saved });
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const [saved, analyzed] = await Promise.all([
+      saveLocalDocument(fichaId, file),
+      analyzeUploadedDocument(buffer, file.name),
+    ]);
+    return NextResponse.json({
+      ok: true,
+      ...saved,
+      resumenExtraido: analyzed.resumenExtraido,
+      hallazgosClave: analyzed.hallazgosClave,
+    });
   } catch (error: any) {
     return NextResponse.json(
       { ok: false, error: error?.message || "No se pudo guardar el archivo." },

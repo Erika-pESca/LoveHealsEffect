@@ -33,7 +33,7 @@ export function Sheet({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
+    <div className="!mt-0 fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Cerrar"
@@ -154,15 +154,23 @@ export function SectionTitle({
   );
 }
 
-/** Mensaje flotante de confirmación. */
+/** Tarjeta centrada de confirmación con fondo suave e ícono grande de check. */
 export function Toast({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="fixed left-1/2 top-5 z-[70] flex -translate-x-1/2 animate-fade-in items-center gap-2 rounded-full border border-[#5C8D67]/25 bg-white px-5 py-3 text-xs font-bold text-[#2A5C35] shadow-[0_12px_30px_rgba(38,35,34,0.16)]">
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5C8D67] text-[10px] text-white">
-        ✓
-      </span>
-      <span>{message}</span>
+    <div className="pointer-events-none !mt-0 fixed inset-0 z-[90] flex items-center justify-center bg-[#261C14]/15 p-4 backdrop-blur-[1.5px] animate-fade-in">
+      <div className="flex w-full max-w-[250px] flex-col items-center rounded-[28px] bg-white px-6 py-5 text-center shadow-[0_20px_50px_rgba(38,28,20,0.18)] ring-1 ring-[#E8809A]/20 animate-sheet-up">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#FCECEE] to-[#FFD6E5] text-[#C94A6A] ring-4 ring-[#FCECEE]/60">
+          <svg viewBox="0 0 20 20" fill="currentColor" className="h-6 w-6">
+            <path
+              fillRule="evenodd"
+              d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </span>
+        <p className="mt-3 text-sm font-bold leading-snug text-[#261C14]">{message}</p>
+      </div>
     </div>
   );
 }

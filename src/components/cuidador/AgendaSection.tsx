@@ -25,7 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { inputCls, PrimaryButton } from "@/components/panel/ui";
-import { todayKey } from "@/components/paciente/PacienteDashboard";
+import { todayKey } from "@/components/paciente/types";
 
 interface AgendaSectionProps {
   t: (es: string, en: string) => string;

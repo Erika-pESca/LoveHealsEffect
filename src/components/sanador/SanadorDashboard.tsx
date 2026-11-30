@@ -1,10 +1,16 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { CentroNotificaciones, type NotificacionItem } from "@/components/compartido/CentroNotificaciones";
+import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
+import { ReproductorPropio } from "@/components/compartido/ReproductorRecursos";
+import { EstudioPublicacionSanador } from "./EstudioPublicacionSanador";
 import {
+  Bell,
   BookOpen,
   CalendarHeart,
+  Camera,
   Check,
   ChevronRight,
   Globe,
@@ -19,6 +25,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  User,
   UserCog,
   Users,
   Video,
@@ -57,6 +64,7 @@ function SanadorDashboardInner() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [data, setData] = useState<any>(null);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<any>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [patientId, setPatientId] = useState<number | null>(null);
   const [regenerating, setRegenerating] = useState(false);
@@ -66,8 +74,8 @@ function SanadorDashboardInner() {
   const fv = (k: string, d = "") => form[k] ?? d;
   const fs =
     (k: string) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-      setForm((p) => ({ ...p, [k]: e.target.value }));
+      (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+        setForm((p) => ({ ...p, [k]: e.target.value }));
   const openSheet = (name: string, initial: Record<string, string> = {}) => {
     setForm(initial);
     setErrorMsg(null);
@@ -93,9 +101,14 @@ function SanadorDashboardInner() {
 
   useEffect(() => {
     fetchDashboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const submittingRef = useRef(false);
+
   const runAction = async (action: string, payload: Record<string, any>, message: string) => {
+    if (submittingRef.current) return false;
+    submittingRef.current = true;
     try {
       setErrorMsg(null);
       const res = await fetch("/api/sanador/dashboard", {
@@ -109,11 +122,13 @@ function SanadorDashboardInner() {
         return false;
       }
       if (message) showToast(message);
-      await fetchDashboard();
+      void fetchDashboard();
       return true;
     } catch (err) {
       console.error("Error en acción sanador:", err);
       return false;
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -195,6 +210,133 @@ function SanadorDashboardInner() {
       month: "short",
     });
 
+  /* ----------------------- Centro de Notificaciones y Menú de Perfil ----------------------- */
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [readNotifs, setReadNotifs] = useState<Record<string, boolean>>({});
+  const notifRef = useRef<HTMLDivElement | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const uid = data?.user?.id;
+    if (!uid || typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem(`lhe_notifs_read_sanador_${uid}_${todayKey()}`);
+      if (saved) setReadNotifs(JSON.parse(saved));
+    } catch {
+      /* ignore */
+    }
+  }, [data?.user?.id]);
+
+  useEffect(() => {
+    if (!notifOpen && !profileMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (notifOpen && notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+      if (
+        profileMenuOpen &&
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [notifOpen, profileMenuOpen]);
+
+  const notifications: NotificacionItem[] = useMemo(() => {
+    const items: NotificacionItem[] = [];
+    const today = todayKey();
+
+    programmed.slice(0, 4).forEach((s: any, idx: number) => {
+      const dateStr = String(s.fecha_sesion || "").slice(0, 10);
+      const timeStr = String(s.fecha_sesion || "").slice(11, 16) || "09:00";
+      const isToday = dateStr === today;
+      const p = patientOf(s.ficha_paciente_id);
+      items.push({
+        id: `san-ses-${s.id ?? idx}`,
+        kind: "appt",
+        title: p?.nombre_paciente || (isEs ? "Sesión agendada" : "Scheduled session"),
+        subtitle: `${timeStr} · ${s.modalidad === "presencial" ? (isEs ? "Presencial" : "In person") : "Online"}`,
+        badge: isToday ? (isEs ? "Hoy" : "Today") : fmtDate(dateStr),
+        urgent: isToday,
+        tabTarget: "alertas",
+      });
+    });
+
+    if (published.length === 0) {
+      items.push({
+        id: "san-first-resource",
+        kind: "mood",
+        title: isEs ? "Comparte tu primer recurso" : "Share your first resource",
+        subtitle: isEs
+          ? "Sube un video, meditación o guía en Mis recursos para acompañar a la comunidad."
+          : "Upload a video, meditation, or guide in My resources to support the community.",
+        badge: isEs ? "Hoy" : "Today",
+        tabTarget: "contenidos",
+      });
+    }
+
+    const myProf = profiles[0];
+    if (myProf && !myProf.imagen_url) {
+      items.push({
+        id: "san-add-avatar",
+        kind: "mood",
+        title: isEs ? "Personaliza tu foto de perfil" : "Add your profile photo",
+        subtitle: isEs
+          ? "Tu foto y especialidad aparecerán junto a cada recurso que publiques."
+          : "Your photo and specialty will appear next to every resource you publish.",
+        badge: isEs ? "Perfil" : "Profile",
+        tabTarget: "perfil",
+      });
+    }
+
+    return items;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [programmed, published.length, profiles, isEs]);
+
+  const unreadNotifCount = notifications.filter((n) => !readNotifs[n.id]).length;
+
+  const markSingleNotifRead = (id: string) => {
+    const uid = data?.user?.id;
+    const next = { ...readNotifs, [id]: true };
+    setReadNotifs(next);
+    if (uid && typeof window !== "undefined") {
+      localStorage.setItem(`lhe_notifs_read_sanador_${uid}_${todayKey()}`, JSON.stringify(next));
+    }
+  };
+
+  const markAllNotifsRead = () => {
+    const uid = data?.user?.id;
+    const next: Record<string, boolean> = { ...readNotifs };
+    notifications.forEach((n) => {
+      next[n.id] = true;
+    });
+    setReadNotifs(next);
+    if (uid && typeof window !== "undefined") {
+      localStorage.setItem(`lhe_notifs_read_sanador_${uid}_${todayKey()}`, JSON.stringify(next));
+    }
+  };
+
+  const myProfile = profiles[0] || null;
+  const avatarUrl: string = myProfile?.imagen_url || "";
+  const userName: string = data?.user?.nombre || "Sanador";
+  const firstName: string = String(userName).split(" ")[0] || "Sanador";
+
+  const openEditProfile = () => {
+    openSheet("profile", {
+      id: myProfile?.id ? String(myProfile.id) : "",
+      nombre: userName,
+      especialidad: myProfile?.especialidad || `${userName} · Especialista Love Heals`,
+      tarifa: String(myProfile?.tarifa_hora_usd ?? 85),
+      bio: (!isEs && myProfile?.short_bio_en ? myProfile.short_bio_en : myProfile?.short_bio_es) || "",
+      modalidades: myProfile?.modalidades || "ambas",
+      imagenUrl: avatarUrl,
+    });
+  };
+
   if (loading || !data) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FFF5F0] px-4">
@@ -234,28 +376,251 @@ function SanadorDashboardInner() {
       )}
 
       <div className="mx-auto w-full max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 transition-all">
-        {/* ENCABEZADO */}
+        {/* ENCABEZADO CON NOTIFICACIONES Y VENTANA DE PERFIL */}
         <header className="flex items-center justify-between pt-7">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => goToTab("perfil")}
-              className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${CORAL} text-white shadow-md`}
+              className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${CORAL} text-lg font-bold text-white shadow-md ring-2 ring-white`}
               aria-label={t("Mi perfil", "My profile")}
             >
-              <Sparkles className="h-5 w-5" />
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+              ) : (
+                firstName.charAt(0).toUpperCase()
+              )}
             </button>
             <div>
               <p className="text-xs font-medium text-espresso/55">{greeting}</p>
-              <h1 className="text-2xl font-semibold tracking-[-0.025em] leading-tight text-espresso">Aloha, Omar &amp; Kelsie ✨</h1>
+              <h1 className="text-2xl font-semibold tracking-[-0.025em] leading-tight text-espresso">
+                Aloha, {firstName} ✨
+              </h1>
             </div>
           </div>
-          <div className="inline-flex items-center rounded-full bg-white p-0.5 text-[10px] font-bold shadow-sm">
-            {(["en", "es"] as const).map((l) => (
-              <button key={l} type="button" onClick={() => setLocale(l)} className={`rounded-full px-2.5 py-1.5 transition ${locale === l ? "bg-espresso text-white" : "text-espresso/55"}`}>
-                {l.toUpperCase()}
+
+          <div className="flex items-center gap-2">
+            <div className="inline-flex items-center rounded-full bg-white p-0.5 text-[10px] font-bold shadow-sm">
+              {(["en", "es"] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLocale(l)}
+                  className={`rounded-full px-2.5 py-1.5 transition ${
+                    locale === l ? "bg-espresso text-white" : "text-espresso/55"
+                  }`}
+                >
+                  {l.toUpperCase()}
+                </button>
+              ))}
+            </div>
+
+            {/* Botón de Notificaciones */}
+            <div ref={notifRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setNotifOpen((prev) => !prev);
+                }}
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition active:scale-95 ${
+                  notifOpen
+                    ? "bg-[#261C14] text-white"
+                    : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                }`}
+                aria-label={t("Notificaciones", "Notifications")}
+              >
+                <Bell className="h-4 w-4" />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#D85678] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
+                    {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
+                  </span>
+                )}
               </button>
-            ))}
+
+              {notifOpen && (
+                <CentroNotificaciones
+                  items={notifications}
+                  readMap={readNotifs}
+                  isEs={isEs}
+                  variant="paciente"
+                  heading={t("Notificaciones", "Notifications")}
+                  doseActionLabel={t("Listo", "Done")}
+                  onMarkAll={markAllNotifsRead}
+                  onOpen={(n) => {
+                    markSingleNotifRead(n.id);
+                    setNotifOpen(false);
+                    goToTab(n.tabTarget);
+                  }}
+                  onDose={() => {}}
+                  onWater={() => {}}
+                  onGoKit={() => {
+                    setNotifOpen(false);
+                    goToTab("contenidos");
+                  }}
+                  onGoAgenda={() => {
+                    setNotifOpen(false);
+                    goToTab("alertas");
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Ícono de Perfil con Ventana Emergente tipo App */}
+            <div ref={profileMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(false);
+                  setProfileMenuOpen((prev) => !prev);
+                }}
+                className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition active:scale-95 ${
+                  profileMenuOpen || activeTab === "perfil"
+                    ? `bg-gradient-to-br ${CORAL} text-white ring-2 ring-[#E8809A]`
+                    : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                }`}
+                aria-label={t("Menú de perfil", "Profile menu")}
+                title={t("Mi cuenta y ajustes", "My account & settings")}
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                ) : (
+                  <User className="h-4 w-4" />
+                )}
+              </button>
+
+              {profileMenuOpen && (
+                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#261C14]/8 bg-white shadow-[0_22px_50px_rgba(38,28,20,0.18)]">
+                  <div className="border-b border-[#261C14]/8 bg-gradient-to-br from-[#FFF5F0] via-[#FAF7F2] to-[#EAF6F4] p-4">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          openEditProfile();
+                        }}
+                        className={`group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${CORAL} text-base font-extrabold text-white shadow-sm ring-2 ring-white`}
+                        title={t("Cambiar foto de perfil", "Change profile photo")}
+                      >
+                        {avatarUrl ? (
+                          <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                        ) : (
+                          firstName.charAt(0).toUpperCase()
+                        )}
+                        <span className="absolute bottom-0 right-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#261C14] text-white ring-1 ring-white">
+                          <Camera className="h-2.5 w-2.5" />
+                        </span>
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-extrabold text-[#261C14]">
+                          {userName}
+                        </p>
+                        <p className="truncate text-[11px] text-[#261C14]/60">
+                          {data?.user?.correo}
+                        </p>
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#C94A6A] shadow-2xs">
+                          ✨ {t("Sanador especialista", "Specialist healer")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Selector rápido de Idioma */}
+                  <div className="border-b border-[#261C14]/6 px-4 py-3">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-xs font-bold text-[#261C14]/75">
+                        <Globe className="h-3.5 w-3.5 text-[#239BA2]" />
+                        {t("Idioma de la app", "App language")}
+                      </span>
+                      <div className="inline-flex rounded-full bg-[#FAF7F2] p-0.5 ring-1 ring-[#261C14]/8">
+                        {(
+                          [
+                            { id: "es", label: "Español" },
+                            { id: "en", label: "English" },
+                          ] as const
+                        ).map((lang) => (
+                          <button
+                            key={lang.id}
+                            type="button"
+                            onClick={() => setLocale(lang.id)}
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${
+                              locale === lang.id
+                                ? "bg-[#261C14] text-white shadow-2xs"
+                                : "text-[#261C14]/60 hover:text-[#261C14]"
+                            }`}
+                          >
+                            {lang.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Opciones rápidas */}
+                  <div className="p-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        openEditProfile();
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                    >
+                      <Camera className="h-4 w-4 text-[#C94A6A]" />
+                      <span className="flex-1">
+                        {t("Cambiar foto y ficha pública", "Change photo & public profile")}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/30" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        goToTab("contenidos");
+                        openSheet("publish", { tipo: "video_bam", publico: "ambos", duracion: "15 min" });
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                    >
+                      <Plus className="h-4 w-4 text-[#239BA2]" />
+                      <span className="flex-1">
+                        {t("Subir nuevo recurso", "Upload new resource")}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/30" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        goToTab("perfil");
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                    >
+                      <UserCog className="h-4 w-4 text-[#F2711C]" />
+                      <span className="flex-1">
+                        {t("Ver mi perfil completo", "View full profile")}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/30" />
+                    </button>
+                  </div>
+
+                  <div className="border-t border-[#261C14]/8 bg-[#FCFAF7] p-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleLogout();
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-extrabold text-[#C94A6A] transition hover:bg-[#FCECEE]"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      {t("Cerrar sesión", "Log out")}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -296,6 +661,10 @@ function SanadorDashboardInner() {
             openSheet={openSheet}
             published={published}
             runAction={runAction}
+            onPreview={(item) => {
+              setPreviewItem(item);
+              setSheet("preview");
+            }}
           />
         )}
 
@@ -324,6 +693,10 @@ function SanadorDashboardInner() {
             isEs={isEs}
             data={data}
             profiles={profiles}
+            avatarUrl={avatarUrl}
+            publishedCount={published.length}
+            sessionsCount={programmed.length}
+            openEditProfile={openEditProfile}
             openSheet={openSheet}
             setLocale={setLocale}
             handleLogout={handleLogout}
@@ -510,130 +883,168 @@ function SanadorDashboardInner() {
         </form>
       </Sheet>
 
-      {/* Publicar recurso / evento */}
-      <Sheet open={sheet === "publish"} onClose={() => setSheet(null)} title={t("Publicar", "Publish")}>
-        <form
-          className="space-y-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const ok = await runAction(
-              "create_content",
-              {
-                tipo_contenido: fv("tipo", "video_bam"),
-                publico_objetivo: fv("publico", "ambos"),
-                titulo_es: fv("tituloEs"),
-                titulo_en: fv("tituloEn") || fv("tituloEs"),
-                descripcion_es: fv("desc"),
-                descripcion_en: fv("descEn") || fv("desc"),
-                media_url: fv("url") || "https://www.youtube.com",
-                fecha_evento: fv("fecha") || null,
-                es_gratuito: true,
-              },
-              t("¡Publicado en la comunidad!", "Published to the community!")
-            );
-            if (ok) setSheet(null);
-          }}
-        >
-          <Field label={t("Tipo", "Type")}>
-            <select className={inputCls} value={fv("tipo", "video_bam")} onChange={fs("tipo")}>
-              <option value="spotify">{t("Playlist de Spotify", "Spotify playlist")}</option>
-              <option value="podcast">Podcast</option>
-              <option value="libro">{t("Libro recomendado", "Recommended book")}</option>
-              <option value="guia_pdf">{t("Guía descargable (PDF)", "Downloadable guide (PDF)")}</option>
-              <option value="video_bam">Video BAM</option>
-              <option value="meditacion_audio">{t("Meditación guiada", "Guided meditation")}</option>
-              <option value="musicoterapia">{t("Musicoterapia / cuencos", "Music therapy / bowls")}</option>
-              <option value="tapping_eft">{t("Tapping y respiración", "Tapping & breathwork")}</option>
-              <option value="guia_autocuidado">{t("Cocina saludable / nutrición", "Healthy cooking / nutrition")}</option>
-              <option value="love_circle">Love Circle</option>
-              <option value="workshop">Workshop</option>
-            </select>
-          </Field>
-          <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
-            {([["ambos", t("Todos", "Everyone")], ["paciente", t("Pacientes", "Patients")], ["cuidador", t("Cuidadores", "Caregivers")]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, publico: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("publico", "ambos") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <Field label={t("Título (español)", "Title (Spanish)")}>
-            <input required className={inputCls} value={fv("tituloEs")} onChange={fs("tituloEs")} />
-          </Field>
-          <Field label={t("Título (inglés)", "Title (English)")}>
-            <input className={inputCls} value={fv("tituloEn")} onChange={fs("tituloEn")} />
-          </Field>
-          <Field label={t("Enlace (YouTube, Spotify, Zoom, PDF)", "Link (YouTube, Spotify, Zoom, PDF)")}>
-            <input className={inputCls} value={fv("url")} onChange={fs("url")} placeholder="https://" />
-          </Field>
-          {["workshop", "love_circle"].includes(fv("tipo", "video_bam")) && (
-            <Field label={t("Fecha y hora del evento", "Event date & time")}>
-              <input type="datetime-local" className={inputCls} value={fv("fecha")} onChange={fs("fecha")} />
-            </Field>
-          )}
-          <Field label={t("¿En qué le ayuda este recurso y qué podrá manejar? (ES)", "How does this help the patient & what can they manage? (ES)")}>
-            <textarea
-              required
-              rows={3}
-              className={inputCls}
-              value={fv("desc")}
-              onChange={fs("desc")}
-              placeholder={t(
-                "Ej: Te ayuda a bajar la ansiedad durante la quimioterapia, soltar tensión en hombros y descansar mejor…",
-                "E.g.: Helps you calm anxiety during chemotherapy, release shoulder tension, and sleep deeper…"
-              )}
-            />
-          </Field>
-          <Field label={t("¿En qué le ayuda? (Inglés · opcional)", "How does it help? (English · optional)")}>
-            <textarea
-              rows={2}
-              className={inputCls}
-              value={fv("descEn")}
-              onChange={fs("descEn")}
-              placeholder="Optional English explanation shown to English-speaking patients…"
-            />
-          </Field>
-          <p className="rounded-2xl bg-[#FAF7F2] p-3 text-[11px] leading-relaxed text-espresso/65">
-            ✨ {t(
-              "Tu nombre, tu especialidad y tu biografía corta (de tu Ficha pública) aparecerán automáticamente junto a este recurso.",
-              "Your name, specialty, and short bio (from your Public profile) will automatically appear next to this resource."
-            )}
-          </p>
-          <PrimaryButton type="submit" color={CORAL}>{t("Publicar", "Publish")}</PrimaryButton>
-        </form>
+      {/* Estudio de publicación / edición de recurso con vista previa en vivo */}
+      <Sheet
+        open={sheet === "publish"}
+        onClose={() => setSheet(null)}
+        maxWidth="max-w-5xl"
+        title={fv("editId") ? t("Editar recurso", "Edit resource") : t("Estudio de creación de recurso", "Resource creator studio")}
+      >
+        <EstudioPublicacionSanador
+          key={fv("editId") || "new"}
+          isEs={isEs}
+          t={t}
+          healerName={data?.user?.nombre || "Sanador"}
+          healerSpecialty={profiles[0]?.especialidad || ""}
+          initialValues={form}
+          onCancel={() => setSheet(null)}
+          onSave={async (isEdit, payload) =>
+            runAction(
+              isEdit ? "update_content" : "create_content",
+              payload,
+              isEdit
+                ? t("Recurso actualizado", "Resource updated")
+                : t("¡Publicado en la biblioteca!", "Published to the library!")
+            )
+          }
+        />
       </Sheet>
 
-      {/* Ficha pública */}
-      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title={t("Ficha pública", "Public profile")}>
+      {/* Vista previa del reproductor propio */}
+      <Sheet
+        open={sheet === "preview" && !!previewItem}
+        onClose={() => {
+          setSheet(null);
+          setPreviewItem(null);
+        }}
+        maxWidth="max-w-4xl lg:overflow-visible"
+        title={t("Vista previa en plataforma", "In-app preview")}
+      >
+        {previewItem && <ReproductorPropio item={previewItem} isEs={isEs} />}
+      </Sheet>
+
+      {/* Ficha pública y Foto de Perfil */}
+      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title={t("Foto y ficha pública", "Photo & public profile")}>
         <form
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
             const ok = await runAction(
               "update_healer_profile",
-              { id: Number(fv("id")), especialidad: fv("especialidad"), short_bio_es: fv("bioEs"), short_bio_en: fv("bioEn"), tarifa_hora_usd: fv("tarifa"), modalidades: fv("modalidades", "ambas") },
-              t("Ficha actualizada", "Profile updated")
+              {
+                id: Number(fv("id") || 0),
+                nombre: fv("nombre", userName),
+                especialidad: fv("especialidad"),
+                bio: fv("bio"),
+                tarifa_hora_usd: fv("tarifa", "85"),
+                modalidades: fv("modalidades", "ambas"),
+                imagen_url: fv("imagenUrl", avatarUrl),
+              },
+              t("Perfil actualizado", "Profile updated")
             );
             if (ok) setSheet(null);
           }}
         >
-          <Field label={t("Tu nombre y en qué te especializas (se ve en cada recurso)", "Your name & specialty (shown on each resource)")}>
+          {/* Selector y subida de Foto de Perfil */}
+          <div className="space-y-3 rounded-3xl bg-[#FAF7F2] p-4">
+            <div className="flex items-center gap-3.5">
+              <div
+                className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${CORAL} text-xl font-bold text-white shadow-sm ring-2 ring-white`}
+              >
+                {fv("imagenUrl", avatarUrl) ? (
+                  <img
+                    src={fv("imagenUrl", avatarUrl)}
+                    alt={userName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  firstName.charAt(0).toUpperCase()
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold text-espresso">
+                  {t("Tu foto de perfil", "Your profile photo")}
+                </p>
+                <p className="text-[11px] text-espresso/60">
+                  {t(
+                    "Sube tu retrato o elige un ícono botánico. Aparecerá junto a tus recursos.",
+                    "Upload your portrait or pick a botanical avatar. Shown next to your resources."
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <SubirArchivoCloudinary
+              isEs={isEs}
+              accept="image/*"
+              folder="love-heals-effect/perfiles-sanadores"
+              label={t("Subir mi foto desde mi dispositivo", "Upload photo from device")}
+              currentUrl={fv("imagenUrl", avatarUrl)}
+              onUploaded={({ url }) => setForm((p) => ({ ...p, imagenUrl: url }))}
+            />
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#FCECEE"/><text x="60" y="74" font-size="52" text-anchor="middle">🌺</text></svg>')}`,
+                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#D7F3EA"/><text x="60" y="74" font-size="52" text-anchor="middle">🌿</text></svg>')}`,
+                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#E4E0FA"/><text x="60" y="74" font-size="52" text-anchor="middle">🧘‍♀️</text></svg>')}`,
+                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#FFF1B8"/><text x="60" y="74" font-size="52" text-anchor="middle">✨</text></svg>')}`,
+                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#D9E8FB"/><text x="60" y="74" font-size="52" text-anchor="middle">🌊</text></svg>')}`,
+              ].map((svgUri, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, imagenUrl: svgUri }))}
+                  className={`h-11 w-11 overflow-hidden rounded-full ring-2 transition ${
+                    fv("imagenUrl", avatarUrl) === svgUri
+                      ? "ring-[#C94A6A] scale-105"
+                      : "ring-white hover:scale-105"
+                  }`}
+                >
+                  <img src={svgUri} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Field label={t("Tu nombre completo", "Your full name")}>
+            <input
+              required
+              className={inputCls}
+              value={fv("nombre", userName)}
+              onChange={fs("nombre")}
+            />
+          </Field>
+
+          <Field label={t("Tu especialidad (se muestra junto a tus recursos)", "Your specialty (shown next to your resources)")}>
             <input
               className={inputCls}
               value={fv("especialidad")}
               onChange={fs("especialidad")}
-              placeholder={t("Ej: Dra. Maya Lin · Acupuntura oncológica y nutrición", "E.g.: Dr. Maya Lin · Oncology Acupuncture & Nutrition")}
+              placeholder={t("Ej: Sound Healing & Meditación", "E.g. Sound Healing & Breathwork")}
             />
           </Field>
+
           <Field label={t("Tarifa por hora (USD)", "Hourly rate (USD)")}>
-            <input type="number" className={inputCls} value={fv("tarifa")} onChange={fs("tarifa")} />
+            <input type="number" className={inputCls} value={fv("tarifa", "85")} onChange={fs("tarifa")} />
           </Field>
-          <Field label={t("Cómo acompañas a la paciente · Bio corta (ES)", "How you support patients · Short bio (ES)")}>
-            <textarea rows={3} className={inputCls} value={fv("bioEs")} onChange={fs("bioEs")} />
+
+          <Field label={t("Biografía corta (traducción automática EN ↔ ES)", "Short bio (auto-translated EN ↔ ES)")}>
+            <textarea
+              rows={3}
+              className={inputCls}
+              value={fv("bio")}
+              onChange={fs("bio")}
+              placeholder={t(
+                "Cuenta brevemente tu enfoque y cómo acompañas a los pacientes y cuidadores…",
+                "Briefly share your background and how you support patients and caregivers…"
+              )}
+            />
           </Field>
-          <Field label={t("Cómo acompañas a la paciente · Bio corta (EN)", "How you support patients · Short bio (EN)")}>
-            <textarea rows={3} className={inputCls} value={fv("bioEn")} onChange={fs("bioEn")} />
-          </Field>
-          <PrimaryButton type="submit" color={CORAL}>{t("Guardar", "Save")}</PrimaryButton>
+
+          <PrimaryButton type="submit" color={CORAL}>
+            {t("Guardar cambios", "Save changes")}
+          </PrimaryButton>
         </form>
       </Sheet>
 

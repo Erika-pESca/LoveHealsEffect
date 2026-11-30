@@ -4,6 +4,8 @@
  * Sintetiza la ficha médica, medicamentos, documentos del oncólogo y bitácoras previas
  * para que la paciente y su cuidador no tengan que repetir su historia en cada sesión.
  */
+import { buildPono15DayReport } from "@/lib/pono-resumen-15d";
+
 export const geminiConfig = {
   apiKey: (process.env.GEMINI_API_KEY ?? "").trim(),
   model: "gemini-2.5-flash",
@@ -100,13 +102,27 @@ ${logsText || "Primera sesión con sanadores"}`;
     }
   }
 
-  // 2. Motor estructurado PONO IA (funciona de inmediato sin requerir llave externa)
+  // 2. Motor estructurado PONO 15 días (funciona 100% en local sin requerir llave externa)
+  const report15 = buildPono15DayReport({
+    ficha,
+    timeline: Array.isArray(ficha.bitacora_clinica) ? ficha.bitacora_clinica : [],
+    healerSessions: bitacoras,
+    isEs: true,
+  });
+
   const latestLog = bitacoras.find(
     (b) =>
       b.estado_observado_paciente ||
       b.patrones_detectados ||
+      b.recomendaciones_dadas ||
       b.transcripcion_o_notas
   );
+
+  const docSummaryText = report15.documentInsights
+    .filter((d) => d.resumen)
+    .slice(0, 2)
+    .map((d) => `${d.titulo}: ${d.resumen}`)
+    .join(" | ");
 
   const summaryParts = [
     `• CONTEXTO Y ETAPA: ${ficha.nombre_paciente} (${
@@ -116,8 +132,19 @@ ${logsText || "Primera sesión con sanadores"}`;
       " "
     )}'. ${
       caregiverName
-        ? `Célula sincronizada 1 a 1 con su cuidador ${caregiverName}.`
+        ? `Acompañada por su cuidador ${caregiverName}.`
         : "Aún sin cuidador activo vinculado."
+    }`,
+    `• BIENESTAR ÚLTIMOS 15 DÍAS: ${
+      report15.topMoods.length > 0
+        ? `Ánimo predominante: ${report15.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")}.`
+        : "Sin check-ins emocionales recientes."
+    }${report15.avgWater !== null ? ` Hidratación promedio: ${report15.avgWater}/8 vasos/día.` : ""}${
+      report15.medAdherencePct !== null ? ` Cumplimiento medicinas: ${report15.medAdherencePct}%.` : ""
+    }${
+      report15.topSymptoms.length > 0
+        ? ` Síntomas reportados: ${report15.topSymptoms.map((s) => `${s.name} (${s.count})`).join(", ")}.`
+        : ""
     }`,
     `• HISTORIA Y ALERGIAS: ${
       ficha.historia_medica || "En seguimiento integrativo inicial."
@@ -125,18 +152,25 @@ ${logsText || "Primera sesión con sanadores"}`;
     `• MEDICACIÓN Y SUPLEMENTOS ACTIVOS: Medicinas: ${
       meds || "Sin medicación registrada"
     }. Suplementos: ${sups || "Sin suplementos registrados"}.`,
-    docs ? `• NOTAS DEL ONCÓLOGO: ${docs}.` : null,
+    docSummaryText
+      ? `• HALLAZGOS EN DOCUMENTOS SUBIDOS: ${docSummaryText}.`
+      : docs
+        ? `• DOCUMENTOS DEL ONCÓLOGO: ${docs}.`
+        : null,
+    report15.circlesJoined.length > 0
+      ? `• COMUNIDAD (15 DÍAS): Inscrita en ${report15.circlesJoined.map((c) => c.title).join(", ")}.`
+      : null,
     latestLog
-      ? `• ÚLTIMA BITÁCORA / TRANSCRIPCIÓN DE SANADOR: Estado observado: "${
+      ? `• ÚLTIMA EVOLUCIÓN DEL SANADOR: Estado observado: "${
           latestLog.estado_observado_paciente || "Estable"
-        }". Patrones detectados: "${
+        }". Patrones: "${
           latestLog.patrones_detectados || "En observación"
-        }". Recomendación previa: "${
+        }". Recomendó: "${
           latestLog.recomendaciones_dadas ||
           latestLog.transcripcion_o_notas ||
           "Continuar prácticas suaves"
         }".`
-      : `• FOCO SUGERIDO PARA LA SESIÓN DE HOY: Validar niveles de energía física, revisar descanso nocturno y guiar práctica suave de regulación nerviosa / BAM acorde a su etapa.`,
+      : `• FOCO SUGERIDO PARA LA SESIÓN DE HOY: Validar niveles de energía física, revisar descanso nocturno y guiar práctica suave acorde a su etapa.`,
   ].filter(Boolean);
 
   return {

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { verifyRoleSessionFromCookies } from "@/lib/auth";
 import { generatePonoExecutiveSummary } from "@/lib/gemini";
+import { traducirBilingue } from "@/lib/traductor";
 
 async function resolveHealerUser(req: NextRequest) {
-  const cookie = req.cookies.get(SESSION_COOKIE_NAME);
-  const session = cookie?.value ? verifySessionToken(cookie.value) : null;
+  const session = verifyRoleSessionFromCookies(req.cookies, "sanador");
 
   let user: any = null;
   if (session?.userId) {
@@ -16,30 +16,9 @@ async function resolveHealerUser(req: NextRequest) {
       )
       .eq("id", session.userId)
       .maybeSingle();
-    if (data && (data.rol === "sanador" || data.rol === "admin")) {
+    if (data && data.rol === "sanador") {
       user = data;
     }
-  }
-
-  if (!user) {
-    const { data: firstHealer } = await supabaseAdmin
-      .from("usuarios")
-      .select(
-        "id, nombre, correo, telefono, rol, nivel_suscripcion, idioma_preferido, estado"
-      )
-      .eq("rol", "sanador")
-      .maybeSingle();
-
-    user = firstHealer || {
-      id: 3,
-      nombre: "Omar Melero & Kelsie Reynolds",
-      correo: "sanador@loveheals.com",
-      telefono: "8085550103",
-      rol: "sanador",
-      nivel_suscripcion: "pagada",
-      idioma_preferido: "es",
-      estado: "activo",
-    };
   }
 
   return user;
@@ -48,6 +27,12 @@ async function resolveHealerUser(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     const user = await resolveHealerUser(req);
+    if (!user) {
+      return NextResponse.json(
+        { ok: false, unauthorized: true, error: "Debes iniciar sesión como sanador" },
+        { status: 401 }
+      );
+    }
 
     const { data: allUsersData } = await supabaseAdmin
       .from("usuarios")
@@ -114,19 +99,46 @@ export async function GET(req: NextRequest) {
       })
     );
 
-    const healerProfiles = allContents.filter(
-      (c) => c.tipo_registro === "perfil_sanador"
+    let myProfiles = allContents.filter(
+      (c) =>
+        c.tipo_registro === "perfil_sanador" &&
+        Number(c.sanador_usuario_id) === Number(user.id)
     );
-    const publishedItems = allContents.filter(
-      (c) => c.tipo_registro === "contenido" || c.tipo_registro === "workshop"
-    );
+
+    if (myProfiles.length === 0) {
+      const { data: createdProfile } = await supabaseAdmin
+        .from("sanadores_y_contenidos")
+        .insert({
+          sanador_usuario_id: user.id,
+          tipo_registro: "perfil_sanador",
+          especialidad: `${user.nombre} · Especialista Love Heals`,
+          short_bio_es: "",
+          short_bio_en: "",
+          publico_objetivo: "ambos",
+          es_gratuito: true,
+        })
+        .select("*")
+        .single();
+      if (createdProfile) myProfiles = [createdProfile];
+    }
+
+    const publishedItems = allContents
+      .filter(
+        (c) =>
+          (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
+          c.nivel !== "__CAT_RECURSO__" &&
+          Number(c.sanador_usuario_id) === Number(user.id)
+      )
+      .sort((a: any, b: any) => Number(b.id || 0) - Number(a.id || 0));
 
     return NextResponse.json({
       ok: true,
       user,
       fichas,
-      sessions: allSessions,
-      healerProfiles,
+      sessions: allSessions.filter(
+        (s) => !s.sanador_usuario_id || Number(s.sanador_usuario_id) === Number(user.id)
+      ),
+      healerProfiles: myProfiles,
       publishedItems,
       tickets,
     });
@@ -144,6 +156,12 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const { action, payload } = body;
     const user = await resolveHealerUser(req);
+    if (!user) {
+      return NextResponse.json(
+        { ok: false, unauthorized: true, error: "Debes iniciar sesión como sanador" },
+        { status: 401 }
+      );
+    }
 
     // 1. Guardar Bitácora Post-Sesión + Transcripción y actualizar PONO IA
     if (action === "save_post_session_log") {
@@ -173,7 +191,7 @@ export async function PATCH(req: NextRequest) {
           es_sesion_gratuita_mensual: false,
           enlace_o_lugar:
             payload.enlace_o_lugar ||
-            "Bitácora de Sesión · Omar & Kelsie",
+            `Evolución y acompañamiento · ${user.nombre}`,
           estado_cita: "completada",
           estado_observado_paciente: payload.estado_observado_paciente || "",
           patrones_detectados: payload.patrones_detectados || "",
@@ -285,21 +303,82 @@ export async function PATCH(req: NextRequest) {
         }
       }
 
-      await supabaseAdmin.from("sanadores_y_contenidos").insert({
+      const rawTitle = String(payload.titulo || payload.titulo_es || payload.titulo_en || "").trim();
+      const rawDesc = String(payload.descripcion || payload.descripcion_es || payload.descripcion_en || "").trim();
+      const [trTitle, trDesc] = await Promise.all([
+        traducirBilingue(rawTitle),
+        traducirBilingue(rawDesc),
+      ]);
+
+      const { error: insertErr } = await supabaseAdmin.from("sanadores_y_contenidos").insert({
         sanador_usuario_id: user.id,
         tipo_registro: isWorkshop ? "workshop" : "contenido",
         tipo_contenido: payload.tipo_contenido || "video_bam",
-        titulo_es: payload.titulo_es,
-        titulo_en: payload.titulo_en || payload.titulo_es,
-        descripcion_es: payload.descripcion_es || "",
-        descripcion_en: payload.descripcion_en || payload.descripcion_es || "",
+        titulo_es: trTitle.es,
+        titulo_en: trTitle.en,
+        descripcion_es: trDesc.es,
+        descripcion_en: trDesc.en,
         media_url: payload.media_url || "",
+        imagen_url: payload.imagen_url || "",
+        duracion: payload.duracion || "15 min",
+        nivel: payload.nivel || "",
         fecha_evento: payload.fecha_evento || null,
         publico_objetivo: payload.publico_objetivo || "ambos",
-        es_gratuito: payload.es_gratuito !== false,
+        es_gratuito: true,
+        costo_usd: 0,
         estado: "activo",
       });
 
+      if (insertErr) {
+        return NextResponse.json(
+          { ok: false, error: insertErr.message || "No se pudo publicar el recurso" },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "update_content") {
+      const contentId = Number(payload.id);
+      if (!contentId) {
+        return NextResponse.json({ ok: false, error: "ID inválido" }, { status: 400 });
+      }
+      const isWorkshop =
+        payload.tipo_contenido === "workshop" ||
+        payload.tipo_contenido === "love_circle";
+      const rawTitle = String(payload.titulo || payload.titulo_es || payload.titulo_en || "").trim();
+      const rawDesc = String(payload.descripcion || payload.descripcion_es || payload.descripcion_en || "").trim();
+      const [trTitle, trDesc] = await Promise.all([
+        traducirBilingue(rawTitle),
+        traducirBilingue(rawDesc),
+      ]);
+      const { error: updErr } = await supabaseAdmin
+        .from("sanadores_y_contenidos")
+        .update({
+          tipo_registro: isWorkshop ? "workshop" : "contenido",
+          tipo_contenido: payload.tipo_contenido || "video_bam",
+          titulo_es: trTitle.es,
+          titulo_en: trTitle.en,
+          descripcion_es: trDesc.es,
+          descripcion_en: trDesc.en,
+          media_url: payload.media_url || "",
+          imagen_url: payload.imagen_url || "",
+          duracion: payload.duracion || "15 min",
+          nivel: payload.nivel || "",
+          fecha_evento: payload.fecha_evento || null,
+          publico_objetivo: payload.publico_objetivo || "ambos",
+          es_gratuito: true,
+        })
+        .eq("id", contentId)
+        .eq("sanador_usuario_id", user.id);
+
+      if (updErr) {
+        return NextResponse.json(
+          { ok: false, error: updErr.message || "No se pudo actualizar el recurso" },
+          { status: 400 }
+        );
+      }
       return NextResponse.json({ ok: true });
     }
 
@@ -322,23 +401,49 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    // 5. Actualizar Ficha Profesional del Sanador (Short Bio, Tarifa, Modalidades)
+    // 5. Actualizar Ficha Profesional y Foto de Perfil del Sanador (traducción automática EN ↔ ES)
     if (action === "update_healer_profile") {
-      const profileId = Number(payload.id || 1);
-      await supabaseAdmin
-        .from("sanadores_y_contenidos")
-        .update({
-          especialidad: payload.especialidad,
-          short_bio_es: payload.short_bio_es,
-          short_bio_en: payload.short_bio_en,
-          tarifa_hora_usd: Number(payload.tarifa_hora_usd || 85),
-          modalidades: payload.modalidades || "ambas",
-          disponibilidad_horaria: payload.disponibilidad_horaria || {
-            dias: "Lunes a Viernes",
-            horas: "9:00 AM - 5:00 PM HST",
-          },
-        })
-        .eq("id", profileId);
+      if (typeof payload.nombre === "string" && payload.nombre.trim()) {
+        await supabaseAdmin
+          .from("usuarios")
+          .update({ nombre: payload.nombre.trim() })
+          .eq("id", user.id);
+      }
+
+      const rawBio = String(payload.bio || payload.short_bio_es || payload.short_bio_en || "").trim();
+      const trBio = await traducirBilingue(rawBio);
+
+      const updates: Record<string, any> = {
+        especialidad: payload.especialidad || `${payload.nombre || user.nombre} · Especialista Love Heals`,
+        short_bio_es: trBio.es,
+        short_bio_en: trBio.en,
+        tarifa_hora_usd: Number(payload.tarifa_hora_usd || 85),
+        modalidades: payload.modalidades || "ambas",
+        disponibilidad_horaria: payload.disponibilidad_horaria || {
+          dias: "Lunes a Viernes",
+          horas: "9:00 AM - 5:00 PM HST",
+        },
+      };
+      if (payload.imagen_url !== undefined) {
+        updates.imagen_url = String(payload.imagen_url || "");
+      }
+
+      const profileId = Number(payload.id || 0);
+      if (profileId) {
+        await supabaseAdmin
+          .from("sanadores_y_contenidos")
+          .update(updates)
+          .eq("id", profileId)
+          .eq("sanador_usuario_id", user.id);
+      } else {
+        await supabaseAdmin.from("sanadores_y_contenidos").insert({
+          sanador_usuario_id: user.id,
+          tipo_registro: "perfil_sanador",
+          ...updates,
+          publico_objetivo: "ambos",
+          es_gratuito: true,
+        });
+      }
 
       return NextResponse.json({ ok: true });
     }

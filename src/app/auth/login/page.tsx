@@ -1,6 +1,10 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 export default function LoginPage() {
-  return <LoginForm />;
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#FAF7F2]" />}>
+      <LoginForm />
+    </Suspense>
+  );
 }

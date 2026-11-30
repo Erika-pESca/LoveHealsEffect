@@ -1,16 +1,19 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Crown,
   FileText,
   Headphones,
+  Heart,
   HeartHandshake,
   Image as ImageIcon,
   Lock,
@@ -20,16 +23,37 @@ import {
   Play,
   Search,
   Sparkles,
+  Sun,
   Users,
   Utensils,
   Video,
   Wind,
   X,
 } from "lucide-react";
+import {
+  mergeResourceCategories,
+  type CategoryIconKey,
+  type ResourceCategoryDef,
+} from "@/lib/categorias-recursos";
+
+const CATEGORY_ICON_MAP: Record<CategoryIconKey, React.ComponentType<{ className?: string }>> = {
+  headphones: Headphones,
+  wind: Wind,
+  video: Video,
+  book: BookOpen,
+  mic: Mic,
+  music: Music,
+  sparkles: Sparkles,
+  utensils: Utensils,
+  heart: Heart,
+  sun: Sun,
+};
 
 export interface RecursosSectionProps {
   resources: any[];
+  resourceCategories?: any[];
   healers?: any[];
+  healerSessions?: any[];
   /** Guarda la vista actual: "todos" (inicio), "col:<id>|<sanador>" o "healer:<nombre>" */
   resourceFilter: string;
   setResourceFilter: (filter: string) => void;
@@ -41,6 +65,11 @@ export interface RecursosSectionProps {
   fmtDate: (d: string) => string;
   t: (es: string, en: string) => string;
   isEs: boolean;
+  resourcesState?: {
+    favorites: string[];
+    progress: Record<string, { seconds?: number; duration?: number; completed?: boolean }>;
+  };
+  audienceVariant?: "paciente" | "cuidador";
 }
 
 /* ------------------------------------------------------------------ */
@@ -70,10 +99,10 @@ const COLLECTIONS: Collection[] = [
   {
     id: "spotify",
     types: ["spotify"],
-    es: "Música en Spotify",
-    en: "Music on Spotify",
-    descEs: "Playlists curadas por nuestros sanadores",
-    descEn: "Playlists curated by our healers",
+    es: "Música y frecuencias",
+    en: "Music & frequencies",
+    descEs: "Pistas y paisajes sonoros propios de nuestros sanadores",
+    descEn: "Soundscapes & tracks curated by our healers",
     helpsEs:
       "Acompañarte durante tus sesiones de quimioterapia o salas de espera, bajar la ansiedad del cuerpo y ayudarte a conciliar un sueño profundo en casa.",
     helpsEn:
@@ -82,7 +111,7 @@ const COLLECTIONS: Collection[] = [
     tagsEn: ["Chemo calm", "Lower anxiety", "Better sleep", "Gentle mood"],
     img: "/img/meditation-calm.jpg",
     icon: Headphones,
-    accent: "#1DB954",
+    accent: "#239BA2",
     layout: "tracks",
   },
   {
@@ -377,7 +406,7 @@ const UPCOMING_CIRCLES: CircleEventInfo[] = [
     fullDateEs: "Sábado 6 de Diciembre · 6:00 PM HST",
     fullDateEn: "Saturday, December 6 · 6:00 PM HST",
     time: "6:00 PM HST · 60 min",
-    badgeEs: "Círculo Familiar 1 a 1",
+    badgeEs: "Círculo Familiar",
     badgeEn: "1-on-1 Family Circle",
     topicEs: "Pacientes y cuidadores juntos",
     topicEn: "Patients and caregivers together",
@@ -498,9 +527,10 @@ function healersOf(item: any): string[] {
     .map((s) => (/kelsie/i.test(s) ? "Kelsie Reynolds" : /omar/i.test(s) ? "Omar Melero" : s));
 }
 
-function resolveItemPhoto(item: any): string {
-  if (item.imagen_url) return item.imagen_url;
-  const col = COLLECTIONS.find((c) => c.types.includes(item.tipo_contenido));
+function resolveItemPhoto(item: any, activeCollections: Array<{ types: string[]; img: string }> = COLLECTIONS): string {
+  const rawImg = String(item?.imagen_url || "").trim();
+  if (rawImg && !rawImg.startsWith("color:")) return rawImg;
+  const col = activeCollections.find((c) => c.types.includes(item.tipo_contenido));
   return col?.img || "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=800&q=80";
 }
 
@@ -533,21 +563,80 @@ function HealerAvatar({
 
 export function RecursosSection({
   resources,
+  resourceCategories = [],
   healers: healerRows = [],
+  healerSessions = [],
   resourceFilter,
   setResourceFilter,
   isPremium,
   openSheet,
   canOpenItem,
   openResource,
+  runAction,
   t,
   isEs,
+  resourcesState,
+  audienceVariant = "paciente",
 }: RecursosSectionProps) {
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [selectedCircleIdx, setSelectedCircleIdx] = useState(0);
-  const [previewCircleIdx, setPreviewCircleIdx] = useState<number | null>(null);
-  const activeCircle = UPCOMING_CIRCLES[selectedCircleIdx] || UPCOMING_CIRCLES[0];
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [previewCircle, setPreviewCircle] = useState<any | null>(null);
+  const [rsvpCircle, setRsvpCircle] = useState<any | null>(null);
+  const [rsvpRol, setRsvpRol] = useState<"solo" | "ambos">("solo");
+  const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
+
+  const liveCircles = useMemo(() => {
+    return resources
+      .filter(
+        (r) =>
+          r.tipo_registro === "workshop" ||
+          r.tipo_contenido === "love_circle" ||
+          r.tipo_contenido === "workshop"
+      )
+      .sort((a, b) =>
+        String(a.fecha_evento || "9999").localeCompare(String(b.fecha_evento || "9999"))
+      );
+  }, [resources]);
+
+  useEffect(() => {
+    if (liveCircles.length <= 1 || heroPaused || previewCircle || rsvpCircle) return;
+    const timer = setInterval(() => {
+      setSelectedCircleIdx((prev) => (prev + 1) % liveCircles.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [liveCircles.length, heroPaused, previewCircle, rsvpCircle]);
+
+  const activeCircle = liveCircles[selectedCircleIdx] || liveCircles[0] || null;
+
+  const isRegisteredInCircle = (circleId?: number | string) => {
+    if (!circleId) return false;
+    const tag = `[CIRCLE:${circleId}]`;
+    return (healerSessions || []).some(
+      (s: any) => s.estado_cita !== "cancelada" && String(s.enlace_o_lugar || "").includes(tag)
+    );
+  };
+
+  const formatCircleShortDate = (iso?: string) => {
+    if (!iso) return { dayLabel: "PRONTO", num: "✨", time: "" };
+    try {
+      const d = new Date(iso);
+      const dayLabel = d
+        .toLocaleDateString(isEs ? "es-ES" : "en-US", { weekday: "short" })
+        .replace(".", "")
+        .toUpperCase();
+      const num = String(d.getDate());
+      const month = d.toLocaleDateString(isEs ? "es-ES" : "en-US", { month: "short" }).replace(".", "");
+      const time = d.toLocaleTimeString(isEs ? "es-ES" : "en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      return { dayLabel, num, shortFull: `${dayLabel} ${num} ${month}`, time };
+    } catch {
+      return { dayLabel: "EVENTO", num: "•", shortFull: String(iso).slice(0, 10), time: "" };
+    }
+  };
 
   /* ---------------- Mapa vivo de fichas de sanadores (desde lo que rellena cada sanador en BD) ---------------- */
   const healerDirectory = useMemo(() => {
@@ -556,15 +645,15 @@ export function RecursosSection({
 
     healerRows.forEach((h: any) => {
       const raw = String(h.especialidad || "").trim();
-      if (!raw) return;
       const parts = raw.split("·").map((s) => s.trim());
-      const rawName = parts[0] || raw;
+      const rawName = String(h.healerName || parts[0] || raw).trim();
+      if (!rawName) return;
       const canonicalName = /kelsie/i.test(rawName)
         ? "Kelsie Reynolds"
         : /omar/i.test(rawName)
           ? "Omar Melero"
           : rawName;
-      const specFromRow = parts.slice(1).join(" · ").trim();
+      const specFromRow = h.healerName && !raw.includes("·") ? raw : parts.slice(1).join(" · ").trim();
       const existing = map.get(canonicalName);
 
       map.set(canonicalName, {
@@ -627,9 +716,27 @@ export function RecursosSection({
   const itemsOf = (col: Collection) =>
     col.id === "academia" ? paidItems : freeLibrary.filter((r) => col.types.includes(r.tipo_contenido));
 
-  const collectionsWithItems = COLLECTIONS.map((c) => ({ col: c, items: itemsOf(c) })).filter(
-    (c) => c.items.length > 0
-  );
+  const dynamicCollections: Collection[] = useMemo(() => {
+    const merged: ResourceCategoryDef[] = mergeResourceCategories(resourceCategories);
+    return merged.map((c) => ({
+      id: c.id,
+      types: c.types,
+      es: c.es,
+      en: c.en,
+      descEs: c.descEs,
+      descEn: c.descEn,
+      helpsEs: c.helpsEs,
+      helpsEn: c.helpsEn,
+      tagsEs: c.tagsEs,
+      tagsEn: c.tagsEn,
+      img: c.img,
+      icon: CATEGORY_ICON_MAP[c.iconKey] || Sparkles,
+      accent: c.accent,
+      layout: c.layout === "guides" ? "docs" : c.layout,
+    }));
+  }, [resourceCategories]);
+
+  const collectionsWithItems = dynamicCollections.map((c) => ({ col: c, items: itemsOf(c) }));
 
   const healers = useMemo(() => {
     const map = new Map<string, number>();
@@ -648,7 +755,7 @@ export function RecursosSection({
   /*  VISTA: COLECCIÓN (ej. todo Spotify, todos los libros)              */
   /* ================================================================== */
   if (view.kind === "collection") {
-    const col = view.id === "academia" ? ACADEMY : COLLECTIONS.find((c) => c.id === view.id);
+    const col = view.id === "academia" ? ACADEMY : dynamicCollections.find((c) => c.id === view.id);
     if (!col) {
       go("todos");
       return null;
@@ -822,7 +929,25 @@ export function RecursosSection({
         )}
 
         {/* Contenido según el tipo de colección */}
-        {shown.length === 0 ? (
+        {all.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 rounded-3xl bg-white px-6 py-12 text-center shadow-sm">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/45">
+              <Icon className="h-5 w-5" />
+            </span>
+            <p className="text-sm font-bold text-espresso">
+              {t(
+                "Todavía no hay recursos para mostrar",
+                "No resources to display yet"
+              )}
+            </p>
+            <p className="max-w-sm text-xs leading-relaxed text-espresso/60">
+              {t(
+                "Cuando nuestros sanadores publiquen contenidos en esta sección, aparecerán aquí automáticamente.",
+                "As soon as our healers publish content in this section, it will appear here automatically."
+              )}
+            </p>
+          </div>
+        ) : shown.length === 0 ? (
           <p className="rounded-3xl bg-white p-8 text-center text-sm text-espresso/60 shadow-sm">
             {t("No encontramos recursos con ese filtro. 🌿", "No resources match that filter. 🌿")}
           </p>
@@ -914,7 +1039,7 @@ export function RecursosSection({
   if (view.kind === "healer") {
     const info = getHealerInfo(view.name);
     const mine = freeLibrary.filter((r) => healersOf(r).includes(view.name));
-    const groups = COLLECTIONS.map((c) => ({ col: c, items: mine.filter((r) => c.types.includes(r.tipo_contenido)) })).filter(
+    const groups = dynamicCollections.map((c) => ({ col: c, items: mine.filter((r) => c.types.includes(r.tipo_contenido)) })).filter(
       (g) => g.items.length > 0
     );
 
@@ -1018,200 +1143,706 @@ export function RecursosSection({
           </p>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-5">
-          {/* Tarjeta principal sincronizada con la fecha seleccionada */}
-          <div className="group relative overflow-hidden rounded-[30px] shadow-[0_18px_40px_rgba(28,46,43,0.28)] lg:col-span-3">
-            <img
-              key={activeCircle.img}
-              src={activeCircle.img}
-              alt={isEs ? activeCircle.topicEs : activeCircle.topicEn}
-              className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105 animate-fade-in"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#172725] via-[#172725]/75 to-[#172725]/15" />
-
-            {/* Botón flotante superior para abrir video / vista previa interactiva */}
+        {liveCircles.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-[30px] bg-white px-6 py-12 text-center shadow-sm">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF6F4] text-[#239BA2]">
+              <Calendar className="h-6 w-6" />
+            </span>
+            <h3 className="mt-3 text-lg font-bold text-espresso">
+              {t(
+                "Próximamente anunciaremos nuevas fechas de Healing Circles",
+                "New Healing Circle dates will be announced soon"
+              )}
+            </h3>
+            <p className="mt-1 max-w-md text-xs leading-relaxed text-espresso/60">
+              {t(
+                "Cuando Kelsie y Omar programen el próximo encuentro en vivo por Meet o Zoom, aparecerá aquí para que te inscribas gratis en un clic.",
+                "As soon as Kelsie and Omar schedule the next live Meet or Zoom gathering, it will appear here so you can sign up free."
+              )}
+            </p>
             <button
               type="button"
-              onClick={() => setPreviewCircleIdx(selectedCircleIdx)}
-              className="absolute right-4 top-4 z-10 inline-flex items-center gap-2 rounded-full bg-black/45 py-2 pl-3 pr-4 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/65 active:scale-95"
+              onClick={() => openSheet("meet_founders")}
+              className="mt-4 rounded-full bg-[#FAF7F2] px-5 py-2.5 text-xs font-bold text-espresso transition hover:bg-espresso/10"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8809A] text-white">
-                <Play className="ml-0.5 h-3 w-3 fill-white" />
-              </span>
-              {t("Ver video y de qué trata", "Watch video & details")}
+              {t("Conocer a Kelsie y Omar", "Meet Kelsie & Omar")}
             </button>
+          </div>
+        ) : (
+          <div
+            className="grid gap-4 lg:grid-cols-5"
+            onMouseEnter={() => setHeroPaused(true)}
+            onMouseLeave={() => setHeroPaused(false)}
+          >
+            {/* Tarjeta principal con rotación y transición suave entre encuentros */}
+            {activeCircle && (() => {
+              const dt = formatCircleShortDate(activeCircle.fecha_evento);
+              const registered = isRegisteredInCircle(activeCircle.id);
+              const title = isEs ? activeCircle.titulo_es : activeCircle.titulo_en || activeCircle.titulo_es;
+              const desc = isEs ? activeCircle.descripcion_es : activeCircle.descripcion_en || activeCircle.descripcion_es;
+              const host = activeCircle.disponibilidad_horaria?.anfitrion || "Kelsie & Omar";
+              const promoVid = activeCircle.disponibilidad_horaria?.video_promo_url || "";
+              const safeIdx = selectedCircleIdx % liveCircles.length;
 
-            <div className="relative flex min-h-[340px] flex-col justify-end p-6 md:p-8">
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                  {isEs ? activeCircle.badgeEs : activeCircle.badgeEn}
-                </span>
-                <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
-                  📅 {isEs ? activeCircle.es : activeCircle.en} · 6:00 PM HST
-                </span>
-                <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
-                  ✓ {t("100% gratis", "100% free")}
-                </span>
-              </div>
-              <h3 className="mt-3 text-2xl font-semibold leading-tight tracking-[-0.025em] text-white md:text-3xl">
-                {isEs ? activeCircle.topicEs : activeCircle.topicEn}
-              </h3>
-              <p className="mt-1.5 max-w-xl line-clamp-2 text-sm leading-relaxed text-white/85">
-                {isEs ? activeCircle.summaryEs : activeCircle.summaryEn}
-              </p>
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#CFEDE8]">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  {t("Zoom en vivo o presencial en Honolulu · Con ", "Live Zoom or in-person Honolulu · With ")}
-                  <strong className="text-white">{activeCircle.host}</strong>
-                </span>
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setPreviewCircleIdx(selectedCircleIdx)}
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#172725] shadow-lg transition hover:brightness-95 active:scale-95"
-                >
-                  <Play className="h-3.5 w-3.5 fill-[#172725]" />
-                  {t("Ver resumen, video y dinámica", "See summary, video & agenda")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openSheet("circle_rsvp", { fecha_circle: activeCircle.iso })}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#E8809A] px-5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:brightness-105 active:scale-95"
-                >
-                  <Calendar className="h-4 w-4" />
-                  {t("Inscribirme gratis", "Sign up for free")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openSheet("meet_founders")}
-                  className="rounded-full bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25 active:scale-95"
-                >
-                  {t("Conocer a Kelsie y Omar", "Meet Kelsie & Omar")}
-                </button>
+              return (
+                <div className="group relative overflow-hidden rounded-[30px] shadow-[0_18px_40px_rgba(28,46,43,0.28)] lg:col-span-3">
+                  {/* Capas de imagen con crossfade suave */}
+                  {liveCircles.map((circleItem, idx) => {
+                    const imgUrl = circleItem.imagen_url || "/img/love-circle.jpg";
+                    const isCurrent = idx === safeIdx;
+                    return (
+                      <img
+                        key={circleItem.id || idx}
+                        src={imgUrl}
+                        alt=""
+                        aria-hidden={!isCurrent}
+                        className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
+                          isCurrent
+                            ? "opacity-100 scale-100 group-hover:scale-105"
+                            : "pointer-events-none opacity-0 scale-105"
+                        }`}
+                      />
+                    );
+                  })}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#172725] via-[#172725]/75 to-[#172725]/15" />
+
+                  <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-2">
+                    {liveCircles.length > 1 ? (
+                      <div className="flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1.5 backdrop-blur-md">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedCircleIdx((prev) => (prev - 1 + liveCircles.length) % liveCircles.length)
+                          }
+                          aria-label={t("Anterior", "Previous")}
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-white/85 transition hover:bg-white/20 hover:text-white"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                        </button>
+                        <div className="flex items-center gap-1">
+                          {liveCircles.map((c, idx) => (
+                            <button
+                              key={c.id || idx}
+                              type="button"
+                              onClick={() => setSelectedCircleIdx(idx)}
+                              aria-label={`${idx + 1}`}
+                              className={`h-1.5 rounded-full transition-all duration-300 ${
+                                idx === safeIdx
+                                  ? "w-5 bg-white"
+                                  : "w-1.5 bg-white/45 hover:bg-white/75"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedCircleIdx((prev) => (prev + 1) % liveCircles.length)
+                          }
+                          aria-label={t("Siguiente", "Next")}
+                          className="flex h-5 w-5 items-center justify-center rounded-full text-white/85 transition hover:bg-white/20 hover:text-white"
+                        >
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span />
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setPreviewCircle(activeCircle)}
+                      className="inline-flex items-center gap-2 rounded-full bg-black/45 py-2 pl-3 pr-4 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/65 active:scale-95"
+                    >
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8809A] text-white">
+                        <Play className="ml-0.5 h-3 w-3 fill-white" />
+                      </span>
+                      {promoVid
+                        ? t("Ver video y de qué trata", "Watch video & details")
+                        : t("Ver de qué trata", "See full details")}
+                    </button>
+                  </div>
+
+                  <div key={activeCircle.id} className="animate-fade-in relative flex min-h-[340px] flex-col justify-end p-6 md:p-8">
+                    <div className="flex flex-wrap gap-2">
+                      {activeCircle.nivel && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                          {activeCircle.nivel}
+                        </span>
+                      )}
+                      <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
+                        📅 {dt.shortFull} {dt.time ? `· ${dt.time}` : ""}
+                      </span>
+                      <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
+                        ✓ {t("100% gratis", "100% free")}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 text-2xl font-semibold capitalize leading-tight tracking-[-0.025em] text-white md:text-3xl">
+                      {title}
+                    </h3>
+                    {desc && (
+                      <p className="mt-1.5 max-w-xl line-clamp-2 text-sm leading-relaxed text-white/85">
+                        {desc}
+                      </p>
+                    )}
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#CFEDE8]">
+                      <Video className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {t("En vivo por Meet / Zoom · Con ", "Live on Meet / Zoom · With ")}
+                        <strong className="text-white">{host}</strong>
+                      </span>
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewCircle(activeCircle)}
+                        className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#172725] shadow-lg transition hover:brightness-95 active:scale-95"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-[#172725]" />
+                        {t("Ver detalles del encuentro", "See circle details")}
+                      </button>
+
+                      {registered ? (
+                        <button
+                          type="button"
+                          onClick={() => setRsvpCircle(activeCircle)}
+                          className="inline-flex items-center gap-2 rounded-full bg-[#239BA2] px-5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:brightness-105 active:scale-95"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          {t("Inscrito/a · Ver enlace Meet/Zoom", "Registered · View Meet/Zoom link")}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRsvpRol("solo");
+                            setRsvpCircle(activeCircle);
+                          }}
+                          className="inline-flex items-center gap-2 rounded-full bg-[#E8809A] px-5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:brightness-105 active:scale-95"
+                        >
+                          <Calendar className="h-4 w-4" />
+                          {t("Inscribirme gratis", "Sign up for free")}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => openSheet("meet_founders")}
+                        className="rounded-full bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25 active:scale-95"
+                      >
+                        {t("Conocer a Kelsie y Omar", "Meet Kelsie & Omar")}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Próximas fechas reales + scroll suave si hay muchos encuentros */}
+            <div className="flex flex-col gap-3 lg:col-span-2">
+              <div className="rounded-[26px] bg-white p-4 shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-espresso/50">
+                    {t("Próximas fechas", "Upcoming dates")} ({liveCircles.length})
+                  </p>
+                  <span className="text-[11px] font-semibold text-[#239BA2]">
+                    {t("Toca una fecha para explorar", "Tap a date to explore")}
+                  </span>
+                </div>
+                <div className="mt-2.5 max-h-[285px] space-y-1.5 overflow-y-auto pr-1">
+                  {liveCircles.map((c, idx) => {
+                    const isSelected = idx === selectedCircleIdx;
+                    const dt = formatCircleShortDate(c.fecha_evento);
+                    const registered = isRegisteredInCircle(c.id);
+                    const cTitle = isEs ? c.titulo_es : c.titulo_en || c.titulo_es;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onMouseEnter={() => setSelectedCircleIdx(idx)}
+                        onClick={() => {
+                          setSelectedCircleIdx(idx);
+                          setPreviewCircle(c);
+                        }}
+                        className={`group flex w-full items-center gap-3 rounded-2xl p-2 text-left transition active:scale-[0.99] ${isSelected ? "bg-[#EAF6F4] ring-1 ring-[#239BA2]/35" : "hover:bg-[#FAF7F2]"
+                          }`}
+                      >
+                        <span
+                          className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl transition ${isSelected
+                              ? "bg-[#239BA2] text-white shadow-sm"
+                              : "bg-[#CFEDE8] text-[#1E747A]"
+                            }`}
+                        >
+                          <span className="text-[9px] font-bold uppercase leading-none">{dt.dayLabel}</span>
+                          <span className="text-sm font-extrabold leading-tight">{dt.num}</span>
+                        </span>
+                        <span className="relative hidden h-11 w-11 shrink-0 overflow-hidden rounded-xl sm:block">
+                          <img
+                            src={c.imagen_url || "/img/love-circle.jpg"}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-espresso">
+                            {cTitle}
+                          </span>
+                          <span className="block truncate text-[11px] text-espresso/55">
+                            {dt.time ? `${dt.time} · ` : ""}
+                            {c.nivel || "Healing Circle"}
+                          </span>
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${registered
+                              ? "bg-[#5C8D67]/15 text-[#2A5C35]"
+                              : isSelected
+                                ? "bg-[#239BA2] text-white"
+                                : "bg-[#239BA2]/10 text-[#239BA2] group-hover:bg-[#239BA2] group-hover:text-white"
+                            }`}
+                        >
+                          {registered ? `✓ ${t("Inscrito", "Joined")}` : t("Ver detalles", "Details")}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
+        )}
 
-          {/* Próximas fechas interactivas + sesión gratuita */}
-          <div className="flex flex-col gap-3 lg:col-span-2">
-            <div className="rounded-[26px] bg-white p-4 shadow-sm">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-espresso/50">
-                  {t("Próximas fechas", "Upcoming dates")}
-                </p>
-                <span className="text-[11px] font-semibold text-[#239BA2]">
-                  {t("Toca una fecha para explorar", "Tap a date to explore")}
-                </span>
+        {/* Modal de Detalles + Video de Invitación Propio (Portal a pantalla completa) */}
+        {previewCircle && typeof document !== "undefined" && createPortal((() => {
+          const pTitle = isEs ? previewCircle.titulo_es : previewCircle.titulo_en || previewCircle.titulo_es;
+          const pDesc = isEs ? previewCircle.descripcion_es : previewCircle.descripcion_en || previewCircle.descripcion_es;
+          const promoVid = previewCircle.disponibilidad_horaria?.video_promo_url || "";
+          const host = previewCircle.disponibilidad_horaria?.anfitrion || "Kelsie & Omar";
+          const dt = formatCircleShortDate(previewCircle.fecha_evento);
+          const registered = isRegisteredInCircle(previewCircle.id);
+          return (
+            <div className="fixed inset-0 z-[85] flex items-end justify-center p-0 sm:items-center sm:p-4">
+              <button
+                type="button"
+                aria-label={t("Cerrar", "Close")}
+                onClick={() => setPreviewCircle(null)}
+                className="fixed inset-0 bg-[#1D1612]/60 backdrop-blur-md transition-opacity"
+              />
+              <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[32px] bg-white shadow-[0_28px_80px_-16px_rgba(29,22,18,0.45)] ring-1 ring-white/20 sm:rounded-[32px]">
+                <div className="flex items-center justify-between border-b border-espresso/8 bg-[#FAF7F2] px-6 py-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {previewCircle.nivel && (
+                      <span className="rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white">
+                        {previewCircle.nivel}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-espresso/80 ring-1 ring-espresso/10">
+                      <Calendar className="h-3.5 w-3.5 text-[#239BA2]" />
+                      {dt.shortFull} {dt.time ? `· ${dt.time}` : ""}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewCircle(null)}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-espresso/70 shadow-sm ring-1 ring-espresso/10 transition hover:text-[#C94A6A]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
+                  {promoVid ? (
+                    <div className="overflow-hidden rounded-[24px] bg-black shadow-md">
+                      <video
+                        src={promoVid}
+                        poster={previewCircle.imagen_url || "/img/love-circle.jpg"}
+                        controls
+                        autoPlay
+                        playsInline
+                        controlsList="nodownload"
+                        className="aspect-video w-full object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="relative aspect-video w-full overflow-hidden rounded-[24px] shadow-sm">
+                      <img
+                        src={previewCircle.imagen_url || "/img/love-circle.jpg"}
+                        alt={pTitle}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="text-xs font-bold text-[#239BA2]">
+                      {previewCircle.duracion || "60 min"} · {t("Con", "With")} {host}
+                    </p>
+                    <h3 className="mt-1 text-2xl font-bold capitalize tracking-tight text-espresso">{pTitle}</h3>
+                  </div>
+
+                  {pDesc && (
+                    <div className="rounded-2xl bg-[#FAF7F2] p-4 ring-1 ring-espresso/5">
+                      <p className="text-sm leading-relaxed text-espresso/85">{pDesc}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-espresso/8 bg-white px-6 py-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewCircle(null);
+                      openSheet("meet_founders");
+                    }}
+                    className="text-xs font-bold text-espresso/60 transition hover:text-espresso hover:underline"
+                  >
+                    {t("Conocer a Kelsie y Omar", "Meet Kelsie & Omar")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = previewCircle;
+                      setPreviewCircle(null);
+                      setRsvpCircle(target);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#1D8389] px-6 py-3 text-xs font-bold text-white shadow-md transition hover:brightness-105"
+                  >
+                    <Calendar className="h-4 w-4" />
+                    {registered
+                      ? t("Ver mi inscripción y enlace", "View my RSVP & link")
+                      : t("Inscribirme gratis", "Sign up free")}
+                  </button>
+                </div>
               </div>
-              <div className="mt-2.5 space-y-1.5">
-                {UPCOMING_CIRCLES.map((c, idx) => {
-                  const isSelected = idx === selectedCircleIdx;
-                  const parts = (isEs ? c.es : c.en).split(" ");
-                  return (
-                    <button
-                      key={c.iso}
-                      type="button"
-                      onMouseEnter={() => setSelectedCircleIdx(idx)}
-                      onClick={() => {
-                        setSelectedCircleIdx(idx);
-                        setPreviewCircleIdx(idx);
-                      }}
-                      className={`group flex w-full items-center gap-3 rounded-2xl p-2 text-left transition active:scale-[0.99] ${
-                        isSelected
-                          ? "bg-[#EAF6F4] ring-1 ring-[#239BA2]/35"
-                          : "hover:bg-[#FAF7F2]"
+            </div>
+          );
+        })(), document.body)}
+
+        {/* Modal de Inscripción Real + Enlace de Meet / Zoom (Portal a pantalla completa) */}
+        {rsvpCircle && typeof document !== "undefined" && createPortal((() => {
+          const rTitle = isEs ? rsvpCircle.titulo_es : rsvpCircle.titulo_en || rsvpCircle.titulo_es;
+          const dt = formatCircleShortDate(rsvpCircle.fecha_evento);
+          const registered = isRegisteredInCircle(rsvpCircle.id);
+          const meetLink = rsvpCircle.media_url || "";
+          const host = rsvpCircle.disponibilidad_horaria?.anfitrion || "Kelsie & Omar";
+          const coverImg = rsvpCircle.imagen_url || "/img/love-circle.jpg";
+
+          return (
+            <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
+              <button
+                type="button"
+                aria-label={t("Cerrar", "Close")}
+                onClick={() => setRsvpCircle(null)}
+                className="fixed inset-0 bg-[#1D1612]/60 backdrop-blur-md transition-opacity"
+              />
+              <div className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-t-[32px] bg-white shadow-[0_28px_80px_-16px_rgba(29,22,18,0.45)] ring-1 ring-white/25 sm:rounded-[32px]">
+                {/* Portada superior inmersiva */}
+                <div className="relative h-44 w-full overflow-hidden">
+                  <img
+                    src={coverImg}
+                    alt={rTitle}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#18120E]/90 via-[#18120E]/45 to-black/20" />
+
+                  <div className="absolute inset-x-5 top-4 flex items-center justify-between">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${
+                        registered
+                          ? "bg-[#239BA2] text-white shadow-sm"
+                          : "bg-white/90 text-[#155E63] shadow-sm"
                       }`}
                     >
-                      <span
-                        className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl transition ${
-                          isSelected ? "bg-[#239BA2] text-white shadow-sm" : "bg-[#CFEDE8] text-[#1E747A]"
-                        }`}
-                      >
-                        <span className="text-[9px] font-bold uppercase leading-none">{parts[0]}</span>
-                        <span className="text-sm font-extrabold leading-tight">{parts[1]}</span>
-                      </span>
-                      <span className="relative hidden h-11 w-11 shrink-0 overflow-hidden rounded-xl sm:block">
-                        <img src={c.img} alt="" className="h-full w-full object-cover" />
-                        <span className="absolute inset-0 flex items-center justify-center bg-black/30">
-                          <Play className="h-3 w-3 fill-white text-white" />
-                        </span>
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-espresso">
-                          {isEs ? c.topicEs : c.topicEn}
-                        </span>
-                        <span className="block truncate text-[11px] text-espresso/55">
-                          6:00 PM HST · {isEs ? c.badgeEs : c.badgeEn}
-                        </span>
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                          isSelected
-                            ? "bg-[#239BA2] text-white"
-                            : "bg-[#239BA2]/10 text-[#239BA2] group-hover:bg-[#239BA2] group-hover:text-white"
-                        }`}
-                      >
-                        {t("Ver detalles", "Details")}
-                      </span>
+                      {registered ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {t("Lugar confirmado", "Spot confirmed")}
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-3 w-3 text-[#239BA2]" />
+                          {t("Encuentro gratuito en vivo", "Free live gathering")}
+                        </>
+                      )}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => setRsvpCircle(null)}
+                      aria-label={t("Cerrar", "Close")}
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55"
+                    >
+                      <X className="h-4 w-4" />
                     </button>
-                  );
-                })}
-              </div>
-              {nextCircle?.fecha_evento && (
-                <p className="mt-2 text-[11px] text-espresso/45">
-                  {t(
-                    "Explora de qué trata cada fecha, mira el video de muestra e inscríbete gratis.",
-                    "Explore what each date is about, watch the preview video, and sign up free."
+                  </div>
+
+                  <div className="absolute inset-x-5 bottom-4">
+                    <h3 className="line-clamp-2 text-2xl font-bold capitalize leading-snug tracking-tight text-white drop-shadow-xs">
+                      {rTitle}
+                    </h3>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-white/90">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 backdrop-blur-xs">
+                        <Calendar className="h-3 w-3 text-[#7CE0E6]" />
+                        {dt.shortFull} {dt.time ? `· ${dt.time}` : ""}
+                      </span>
+                      <span className="text-white/80">
+                        {t("Con", "With")} <strong className="font-semibold text-white">{host}</strong>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cuerpo del modal */}
+                <div className="p-6">
+                  {registered ? (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-[#239BA2]/20 bg-[#F3FAF9] p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#239BA2]/15 text-[#239BA2]">
+                            <CheckCircle2 className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-[#145357]">
+                              {t("¡Tu lugar ya está reservado!", "Your spot is reserved!")}
+                            </p>
+                            <p className="mt-0.5 text-xs leading-relaxed text-[#145357]/80">
+                              {t(
+                                "Lo guardamos en tu calendario de Recordatorios y enviamos los datos a tu correo.",
+                                "Saved to your Reminders calendar and sent to your email."
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        {meetLink && meetLink.startsWith("http") && (
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            <a
+                              href={meetLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#239BA2] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1b7f85]"
+                            >
+                              <Video className="h-4 w-4" />
+                              {t("Entrar a la sala en vivo", "Join live room")}
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => navigator.clipboard?.writeText(meetLink)}
+                              className="rounded-full bg-white px-4 py-3 text-xs font-bold text-espresso ring-1 ring-espresso/15 transition hover:bg-espresso/5"
+                            >
+                              {t("Copiar enlace", "Copy link")}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await runAction(
+                            "cancel_circle_rsvp",
+                            { circleId: rsvpCircle.id },
+                            t("Inscripción cancelada", "Registration cancelled")
+                          );
+                          setRsvpCircle(null);
+                        }}
+                        className="w-full rounded-full py-2 text-xs font-bold text-espresso/45 transition hover:text-[#C94A6A]"
+                      >
+                        {t("No podré asistir · Cancelar inscripción", "Can't make it · Cancel registration")}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-5">
+                      <div>
+                        <p className="mb-2.5 text-xs font-bold text-espresso/75">
+                          {t("¿Cómo deseas participar?", "How would you like to join?")}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setRsvpRol("solo")}
+                            className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${
+                              rsvpRol === "solo"
+                                ? "border-[#239BA2] bg-[#EFF9F8] shadow-xs ring-1 ring-[#239BA2]"
+                                : "border-espresso/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                            }`}
+                          >
+                            <div
+                              className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                                rsvpRol === "solo"
+                                  ? "bg-[#239BA2] text-white"
+                                  : "bg-white text-espresso/60 ring-1 ring-espresso/10"
+                              }`}
+                            >
+                              <Heart className="h-4 w-4" />
+                            </div>
+                            <div>
+                              <p className="text-xs font-extrabold text-espresso">
+                                {t("Asistiré yo", "Just me")}
+                              </p>
+                              <p className="text-[11px] text-espresso/55">
+                                {t("Espacio personal", "Personal space")}
+                              </p>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setRsvpRol("ambos")}
+                            className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${
+                              rsvpRol === "ambos"
+                                ? "border-[#239BA2] bg-[#EFF9F8] shadow-xs ring-1 ring-[#239BA2]"
+                                : "border-espresso/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                            }`}
+                          >
+                            <div
+                              className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                                rsvpRol === "ambos"
+                                  ? "bg-[#239BA2] text-white"
+                                  : "bg-white text-espresso/60 ring-1 ring-espresso/10"
+                              }`}
+                            >
+                              <HeartHandshake className="h-4 w-4" />
+                            </div>
+                            <div>
+                              <p className="text-xs font-extrabold text-espresso">
+                                {t("En familia", "Together")}
+                              </p>
+                              <p className="text-[11px] text-espresso/55">
+                                {t("Paciente y Cuidador", "Patient & Caregiver")}
+                              </p>
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3 rounded-2xl bg-[#FAF7F2] px-4 py-3 ring-1 ring-espresso/5">
+                        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#239BA2] shadow-2xs">
+                          <Video className="h-3.5 w-3.5" />
+                        </div>
+                        <p className="text-xs leading-relaxed text-espresso/70">
+                          {rsvpRol === "ambos"
+                            ? t(
+                                "Enviaremos el enlace de Google Meet / Zoom a tu correo y también al de tu acompañante para que puedan reunirse o conectarse juntos.",
+                                "We'll email the Google Meet / Zoom link to both you and your companion so you can join together."
+                              )
+                            : t(
+                                "Te enviaremos el enlace de Google Meet / Zoom por correo y quedará agendado en tus Recordatorios.",
+                                "We'll email your Google Meet / Zoom link and save this date to your Reminders."
+                              )}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={rsvpSubmitting}
+                        onClick={async () => {
+                          setRsvpSubmitting(true);
+                          try {
+                            await runAction(
+                              "rsvp_healing_circle",
+                              {
+                                circleId: rsvpCircle.id,
+                                asistente_rol:
+                                  rsvpRol === "ambos" ? "ambos" : audienceVariant,
+                              },
+                              t(
+                                "¡Inscripción confirmada! Revisa tu correo y tus Recordatorios 🌺",
+                                "Registration confirmed! Check your email and Reminders 🌺"
+                              )
+                            );
+                          } finally {
+                            setRsvpSubmitting(false);
+                          }
+                        }}
+                        className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#1A7F86] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(35,155,162,0.5)] transition hover:brightness-105 disabled:opacity-60"
+                      >
+                        <Calendar className="h-4 w-4" />
+                        {rsvpSubmitting
+                          ? t("Confirmando tu lugar…", "Confirming your spot…")
+                          : t("Reservar mi lugar gratis", "Reserve my free spot")}
+                      </button>
+                    </div>
                   )}
-                </p>
-              )}
+                </div>
+              </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => openSheet("book", { gratis: "1", modalidad: "online" })}
-              className="flex items-center gap-3 rounded-[26px] bg-gradient-to-r from-[#FFF5DA] to-[#FDE3E8] p-4 text-left shadow-sm transition hover:shadow-md active:scale-[0.98]"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#C94A6A] shadow-sm">
-                <Sparkles className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-espresso">
-                  {t("Tu sesión de coaching gratis del mes", "Your free coaching session this month")}
-                </span>
-                <span className="block text-xs text-espresso/60">{t("1 a 1 con Kelsie u Omar", "1-on-1 with Kelsie or Omar")}</span>
-              </span>
-              <ChevronRight className="h-5 w-5 text-espresso/40" />
-            </button>
-          </div>
-        </div>
-
-        {/* Modal interactivo al tocar cualquier fecha: Imagen + Video + Resumen + En qué y dónde participar */}
-        {previewCircleIdx !== null && (
-          <CircleEventPreviewModal
-            circles={UPCOMING_CIRCLES}
-            activeIndex={previewCircleIdx}
-            onSelectIndex={(idx) => {
-              setPreviewCircleIdx(idx);
-              setSelectedCircleIdx(idx);
-            }}
-            onClose={() => setPreviewCircleIdx(null)}
-            onRsvp={(iso) => {
-              setPreviewCircleIdx(null);
-              openSheet("circle_rsvp", { fecha_circle: iso });
-            }}
-            onMeetFounders={() => {
-              setPreviewCircleIdx(null);
-              openSheet("meet_founders");
-            }}
-            isEs={isEs}
-            t={t}
-          />
-        )}
+          );
+        })(), document.body)}
       </section>
+
+      {/* ---------- MIS FAVORITOS Y CONTINUAR VIENDO (estilo Netflix) ---------- */}
+      {resourcesState && (resourcesState.favorites.length > 0 || Object.keys(resourcesState.progress).length > 0) && (() => {
+        const favItems = resources.filter((r) => resourcesState.favorites.includes(String(r.id || r.titulo_es)));
+        const inProgress = resources.filter((r) => {
+          const id = String(r.id || r.titulo_es);
+          const p = resourcesState.progress[id];
+          return p && ((p.seconds && p.seconds > 0) || p.completed);
+        });
+        const quickList = Array.from(new Map([...favItems, ...inProgress].map((r) => [String(r.id || r.titulo_es), r])).values()).slice(0, 6);
+        if (quickList.length === 0) return null;
+        return (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold tracking-tight text-espresso">
+                {t("Tu espacio guardado · Continuar y Favoritos", "Your saved space · Continue & Favorites")}
+              </h3>
+              <span className="text-xs font-semibold text-espresso/50">
+                {quickList.length} {t("activos", "active")}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {quickList.map((r) => {
+                const rid = String(r.id || r.titulo_es);
+                const prog = resourcesState.progress[rid];
+                const isFav = resourcesState.favorites.includes(rid);
+                const pct = prog?.completed
+                  ? 100
+                  : prog?.duration && prog?.seconds
+                    ? Math.min(99, Math.round((prog.seconds / prog.duration) * 100))
+                    : 0;
+                return (
+                  <button
+                    key={rid}
+                    type="button"
+                    onClick={() => open(r)}
+                    className="group flex items-center gap-3 rounded-[22px] bg-white p-3 text-left shadow-sm ring-1 ring-espresso/5 transition hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    <img
+                      src={resolveItemPhoto(r)}
+                      alt={r.titulo_es}
+                      className="h-14 w-14 shrink-0 rounded-2xl object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-xs font-bold text-espresso">
+                          {isEs ? r.titulo_es : r.titulo_en || r.titulo_es}
+                        </p>
+                        {isFav && <Heart className="h-3 w-3 shrink-0 fill-[#C94A6A] text-[#C94A6A]" />}
+                      </div>
+                      <p className="mt-0.5 text-[10.5px] font-semibold text-espresso/55">
+                        {prog?.completed
+                          ? t("✓ Completado", "✓ Completed")
+                          : pct > 0
+                            ? `${t("Continuar", "Continue")} · ${pct}%`
+                            : r.duracion || "15 min"}
+                      </p>
+                      {pct > 0 && (
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-espresso/10">
+                          <div
+                            className={`h-full rounded-full ${prog?.completed ? "bg-[#239BA2]" : "bg-[#E8809A]"}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* ---------- 2. RECURSOS INSPIRADORES POR COLECCIÓN ---------- */}
       <section className="space-y-3">
@@ -1222,10 +1853,21 @@ export function RecursosSection({
               {t("Support · Recursos de Sanación y Bienestar", "Support · Healing & Wellness Resources")}
             </span>
             <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.03em] text-[#2D2B2A] sm:text-3xl">
-              {isEs ? "Recursos que abrazan " : "Resources that embrace "}
-              <span className="font-light italic text-[#E8809A]">
-                {isEs ? "tu sanación cada día." : "your healing every day."}
-              </span>
+              {audienceVariant === "cuidador" ? (
+                <>
+                  {isEs ? "Recursos que abrazan " : "Resources that embrace "}
+                  <span className="font-light italic text-[#239BA2]">
+                    {isEs ? "tu bienestar como cuidador/a." : "your wellbeing as a caregiver."}
+                  </span>
+                </>
+              ) : (
+                <>
+                  {isEs ? "Recursos que abrazan " : "Resources that embrace "}
+                  <span className="font-light italic text-[#E8809A]">
+                    {isEs ? "tu sanación cada día." : "your healing every day."}
+                  </span>
+                </>
+              )}
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-espresso/65 sm:text-sm">
               {t(
@@ -1574,25 +2216,40 @@ function BookCover({
   isEs: boolean;
   t: (es: string, en: string) => string;
 }) {
-  const color = item.color || "#DC5678";
+  const rawImg = String(item.imagen_url || "").trim();
+  const color =
+    item.color ||
+    (rawImg.startsWith("color:") ? rawImg.slice(6) : "#DC5678");
+  const realCoverImg = rawImg && !rawImg.startsWith("color:") ? rawImg : "";
+  const bookAuthor = item.autor || item.nivel || "";
   const desc = isEs ? item.descripcion_es : item.descripcion_en || item.descripcion_es;
   const spec = isEs ? healer.specialtyEs : healer.specialtyEn;
 
   return (
     <div className="group flex gap-4 rounded-[26px] bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md">
-      {/* Portada tipo libro 3D */}
+      {/* Portada tipo libro 3D (usa color elegido o imagen personalizada si el sanador la subió) */}
       <button type="button" onClick={onOpen} className="w-24 shrink-0 text-left sm:w-28">
         <span
           className="relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-r-xl rounded-l-sm p-2.5 shadow-[5px_7px_16px_rgba(38,35,34,0.22)] transition duration-300 group-hover:rotate-[-1deg]"
           style={{ background: `linear-gradient(135deg, ${color}, ${color}CC 60%, #262322)` }}
         >
-          <span className="absolute inset-y-0 left-0 w-1.5 bg-black/20" />
-          <span className="pl-1 text-[8px] font-bold uppercase tracking-widest text-white/70">Love Heals</span>
-          <span className="pl-1">
-            <span className="line-clamp-3 block font-serif text-xs font-bold leading-tight text-white">
+          {realCoverImg && (
+            <img
+              src={realCoverImg}
+              alt={item.titulo_es}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
+          {realCoverImg && (
+            <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/25" />
+          )}
+          <span className="absolute inset-y-0 left-0 z-10 w-1.5 bg-black/25" />
+          <span className="relative z-10 pl-1 text-[8px] font-bold uppercase tracking-widest text-white/85">Love Heals</span>
+          <span className="relative z-10 pl-1">
+            <span className="line-clamp-3 block font-serif text-xs font-bold leading-tight text-white drop-shadow-xs">
               {isEs ? item.titulo_es : item.titulo_en}
             </span>
-            <span className="mt-1 block truncate text-[9px] text-white/80">{item.autor}</span>
+            <span className="mt-1 block truncate text-[9px] text-white/85">{bookAuthor}</span>
           </span>
         </span>
       </button>
@@ -1607,7 +2264,7 @@ function BookCover({
           >
             {isEs ? item.titulo_es : item.titulo_en}
           </button>
-          {item.autor && <p className="text-xs font-semibold text-espresso/55">{item.autor}</p>}
+          {bookAuthor && <p className="text-xs font-semibold text-espresso/55">{bookAuthor}</p>}
           {desc && (
             <p className="mt-1.5 text-xs leading-relaxed text-espresso/75">
               <strong className="font-bold text-[#239BA2]">✨ {t("Te ayuda a:", "Helps you:")} </strong>
@@ -1710,11 +2367,10 @@ function CircleEventPreviewModal({
                   key={c.iso}
                   type="button"
                   onClick={() => switchDate(idx)}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                    active
-                      ? "bg-[#239BA2] text-white shadow-sm"
-                      : "bg-white text-espresso/65 hover:bg-espresso/5"
-                  }`}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${active
+                    ? "bg-[#239BA2] text-white shadow-sm"
+                    : "bg-white text-espresso/65 hover:bg-espresso/5"
+                    }`}
                 >
                   {isEs ? c.es : c.en}
                 </button>
@@ -1785,9 +2441,8 @@ function CircleEventPreviewModal({
               <button
                 type="button"
                 onClick={() => setMediaMode("image")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  mediaMode === "image" ? "bg-white text-espresso" : "text-white/80 hover:text-white"
-                }`}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${mediaMode === "image" ? "bg-white text-espresso" : "text-white/80 hover:text-white"
+                  }`}
               >
                 <ImageIcon className="h-3 w-3" />
                 {t("Imagen", "Image")}
@@ -1795,9 +2450,8 @@ function CircleEventPreviewModal({
               <button
                 type="button"
                 onClick={() => setMediaMode("video")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  mediaMode === "video" ? "bg-[#E8809A] text-white" : "text-white/80 hover:text-white"
-                }`}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${mediaMode === "video" ? "bg-[#E8809A] text-white" : "text-white/80 hover:text-white"
+                  }`}
               >
                 <Video className="h-3 w-3" />
                 {t("Video", "Video")}
@@ -1836,11 +2490,10 @@ function CircleEventPreviewModal({
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`rounded-xl py-2.5 text-xs font-bold transition ${
-                  tab === id
-                    ? "bg-white text-espresso shadow-sm"
-                    : "text-espresso/60 hover:text-espresso"
-                }`}
+                className={`rounded-xl py-2.5 text-xs font-bold transition ${tab === id
+                  ? "bg-white text-espresso shadow-sm"
+                  : "text-espresso/60 hover:text-espresso"
+                  }`}
               >
                 {label}
               </button>
