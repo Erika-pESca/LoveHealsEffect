@@ -53,7 +53,8 @@ function signCloudinaryParams(
 
 async function tryUploadPatientDocToCloudinary(
   fichaId: number,
-  file: File
+  file: File,
+  buffer: Buffer
 ): Promise<{
   archivoNombre: string;
   archivoStorageName: string;
@@ -73,9 +74,10 @@ async function tryUploadPatientDocToCloudinary(
     const ext = path.extname(file.name).toLowerCase();
     const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(ext);
     const resourceType = isImage ? "image" : "raw";
+    const mimeType = file.type || getMimeTypeFromFilename(file.name);
 
     const cloudForm = new FormData();
-    cloudForm.append("file", file);
+    cloudForm.append("file", new Blob([new Uint8Array(buffer)], { type: mimeType }), file.name);
     cloudForm.append("api_key", cfg.apiKey);
     cloudForm.append("timestamp", String(timestamp));
     cloudForm.append("folder", folder);
@@ -94,7 +96,7 @@ async function tryUploadPatientDocToCloudinary(
       archivoNombre: file.name,
       archivoStorageName: String(json.public_id || ""),
       archivoRuta: String(json.secure_url),
-      mimeType: file.type || getMimeTypeFromFilename(file.name),
+      mimeType,
       sizeBytes: file.size,
       storageProvider: "cloudinary",
     };
@@ -154,11 +156,16 @@ export async function POST(req: NextRequest) {
     // Ejecutar en paralelo: lectura por script local + guardado en Cloudinary (con fallback a disco local)
     const [analyzed, cloudSaved] = await Promise.all([
       analyzeUploadedDocument(buffer, file.name),
-      tryUploadPatientDocToCloudinary(fichaId, file),
+      tryUploadPatientDocToCloudinary(fichaId, file, buffer),
     ]);
 
     const saved = cloudSaved || {
-      ...(await saveLocalDocument(fichaId, file)),
+      ...(await saveLocalDocument(
+        fichaId,
+        new File([new Uint8Array(buffer)], file.name, {
+          type: file.type || getMimeTypeFromFilename(file.name),
+        })
+      )),
       storageProvider: "local" as const,
     };
 

@@ -2879,8 +2879,9 @@ function PacienteDashboardInner() {
             />
           </Field>
           <Field label={t("Alergias y cuidados", "Allergies & cautions")}>
-            <input
-              className={inputCls}
+            <textarea
+              rows={3}
+              className={`${inputCls} resize-y`}
               value={fv("alergias")}
               onChange={fs("alergias")}
               placeholder={t(
@@ -2890,8 +2891,9 @@ function PacienteDashboardInner() {
             />
           </Field>
           <Field label={t("Alimentación e hidratación", "Nutrition & hydration")}>
-            <input
-              className={inputCls}
+            <textarea
+              rows={3}
+              className={`${inputCls} resize-y`}
               value={fv("nutricion")}
               onChange={fs("nutricion")}
               placeholder={t(
@@ -2924,11 +2926,15 @@ function PacienteDashboardInner() {
                 setDocError(upData.error || t("No se pudo subir el archivo.", "Could not upload file."));
                 return;
               }
+              const finalTipo =
+                fv("tipo") === "Otro"
+                  ? fv("tipoOtro").trim() || t("Otro documento", "Other document")
+                  : fv("tipo");
               const ok = await runAction(
                 "add_document",
                 {
                   titulo: fv("titulo"),
-                  tipo: fv("tipo"),
+                  tipo: finalTipo,
                   notas: fv("notas"),
                   archivoNombre: upData.archivoNombre,
                   archivoStorageName: upData.archivoStorageName,
@@ -2957,20 +2963,63 @@ function PacienteDashboardInner() {
               <option value="Receta / Indicaciones del Oncólogo">{t("Receta / indicaciones", "Prescription / notes")}</option>
               <option value="Resultado de Laboratorio">{t("Laboratorio", "Lab result")}</option>
               <option value="Estudio de Imagen / Patología">{t("Imagen / patología", "Imaging / pathology")}</option>
+              <option value="Otro">{t("Otro (especificar)", "Other (specify)")}</option>
             </select>
           </Field>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-5 text-center text-xs font-semibold text-stone-700 transition hover:border-stone-400 hover:bg-stone-100">
-            <Upload className="h-5 w-5 text-stone-500" />
-            <span className="max-w-full truncate">
-              {docFile ? docFile.name : t("Seleccionar archivo PDF, Word o imagen (máx. 10 MB)", "Select PDF, Word or image file (max 10 MB)")}
-            </span>
-            <span className="text-[11px] font-normal text-stone-500">
-              {docFile
-                ? docFile.size >= 1024 * 1024
-                  ? `${(docFile.size / (1024 * 1024)).toFixed(1)} MB`
-                  : `${Math.max(1, Math.round(docFile.size / 1024))} KB`
-                : t("El sistema lee automáticamente el contenido para tus informes de 15 días.", "Text and key lab values are automatically extracted for your 15-day reports.")}
-            </span>
+          {fv("tipo") === "Otro" && (
+            <Field label={t("Especifica el tipo de documento", "Specify document type")}>
+              <input
+                required
+                className={inputCls}
+                value={fv("tipoOtro")}
+                onChange={fs("tipoOtro")}
+                placeholder={t("Ej. Epicrisis, Historia clínica, Autorización…", "E.g. Discharge summary, Medical record…")}
+              />
+            </Field>
+          )}
+          <label
+            className={`flex cursor-pointer items-center gap-3.5 rounded-2xl px-4 py-4 transition ${
+              docFile
+                ? "border-2 border-[#239BA2] bg-[#EAF6F4] shadow-2xs"
+                : "flex-col justify-center gap-1.5 border-2 border-dashed border-[#239BA2]/35 bg-[#F4FAF9] py-5 text-center hover:border-[#239BA2]/65 hover:bg-[#EAF6F4]/70"
+            }`}
+          >
+            {docFile ? (
+              <>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#239BA2] text-white shadow-xs">
+                  <Check className="h-5 w-5 stroke-[3]" />
+                </span>
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#166064]">
+                    {t("Archivo adjunto correctamente", "File attached successfully")}
+                  </p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-[#261C14]">
+                    {docFile.name}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-[#166064]/80">
+                    {docFile.size >= 1024 * 1024
+                      ? `${(docFile.size / (1024 * 1024)).toFixed(1)} MB`
+                      : `${Math.max(1, Math.round(docFile.size / 1024))} KB`}{" "}
+                    · {t("Toca aquí si deseas cambiarlo", "Tap here to replace")}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#239BA2] shadow-2xs">
+                  <Upload className="h-5 w-5" />
+                </span>
+                <span className="text-xs font-bold text-[#166064]">
+                  {t("Seleccionar archivo PDF, Word o imagen (máx. 10 MB)", "Select PDF, Word or image file (max 10 MB)")}
+                </span>
+                <span className="text-[11px] font-normal text-[#261C14]/60">
+                  {t(
+                    "El sistema lee automáticamente el contenido para tus informes de 15 días.",
+                    "Text and key lab values are automatically extracted for your 15-day reports."
+                  )}
+                </span>
+              </>
+            )}
             <input
               type="file"
               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,image/*"

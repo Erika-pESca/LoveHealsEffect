@@ -1029,16 +1029,27 @@ function SanadorDashboardInner() {
               ))}
             </select>
           </Field>
-          <Field label={t("Sesión vinculada (opcional)", "Linked session (optional)")}>
-            <select className={inputCls} value={fv("sesion")} onChange={fs("sesion")}>
-              <option value="">{t("— Informe de seguimiento directo —", "— Direct follow-up report —")}</option>
-              {sessions
-                .filter((s) => String(s.ficha_paciente_id) === fv("ficha"))
-                .map((s) => (
-                  <option key={s.id} value={s.id}>{String(s.fecha_sesion).slice(0, 10)} · {s.enlace_o_lugar}</option>
-                ))}
-            </select>
-          </Field>
+          {(() => {
+            const patientSessions = sessions.filter(
+              (s) =>
+                String(s.ficha_paciente_id) === fv("ficha") &&
+                s.estado_cita !== "completada" &&
+                s.estado_cita !== "cancelada"
+            );
+            if (patientSessions.length === 0) return null;
+            return (
+              <Field label={t("Cita agendada a cerrar (opcional)", "Booked session to complete (optional)")}>
+                <select className={inputCls} value={fv("sesion")} onChange={fs("sesion")}>
+                  <option value="">{t("— Registrar sin cita previa —", "— Log without prior booking —")}</option>
+                  {patientSessions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {String(s.fecha_sesion).slice(0, 10)} · {String(s.enlace_o_lugar || "").replace(/^\[CIRCLE:\d+\]\s*/, "").split(" | ")[0]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            );
+          })()}
           <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
             {([["online", "Online"], ["presencial", t("Presencial", "In person")]] as const).map(([id, label]) => (
               <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, modalidad: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("modalidad", "online") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
@@ -1047,13 +1058,33 @@ function SanadorDashboardInner() {
             ))}
           </div>
           <Field label={t("Estado actual y avance observado", "Current state & observed progress")}>
-            <input required className={inputCls} value={fv("estado")} onChange={fs("estado")} placeholder={t("Ej. Mayor regulación del sueño, menor ansiedad pre-consulta…", "E.g. Improved sleep regulation, lower pre-visit anxiety…")} />
+            <textarea
+              required
+              rows={3}
+              className={`${inputCls} resize-y`}
+              value={fv("estado")}
+              onChange={fs("estado")}
+              placeholder={t("Ej. Mayor regulación del sueño, menor ansiedad pre-consulta…", "E.g. Improved sleep regulation, lower pre-visit anxiety…")}
+            />
           </Field>
           <Field label={t("Aspectos o patrones relevantes", "Relevant aspects or patterns")}>
-            <input className={inputCls} value={fv("patrones")} onChange={fs("patrones")} placeholder={t("Ej. Tensión cervical vespertina, baja hidratación matutina", "E.g. Evening neck tension, low morning hydration")} />
+            <textarea
+              rows={2}
+              className={`${inputCls} resize-y`}
+              value={fv("patrones")}
+              onChange={fs("patrones")}
+              placeholder={t("Ej. Tensión cervical vespertina, baja hidratación matutina", "E.g. Evening neck tension, low morning hydration")}
+            />
           </Field>
           <Field label={t("Plan y recomendaciones para los próximos 15 días", "Plan & recommendations for next 15 days")}>
-            <input required className={inputCls} value={fv("recomendaciones")} onChange={fs("recomendaciones")} placeholder={t("Ej. Respiración 4-7-8 nocturna y mantener 6 vasos de agua/día", "E.g. Nightly 4-7-8 breathwork and 6 glasses of water/day")} />
+            <textarea
+              required
+              rows={3}
+              className={`${inputCls} resize-y`}
+              value={fv("recomendaciones")}
+              onChange={fs("recomendaciones")}
+              placeholder={t("Ej. Respiración 4-7-8 nocturna y mantener 6 vasos de agua/día", "E.g. Nightly 4-7-8 breathwork and 6 glasses of water/day")}
+            />
           </Field>
 
           <div>

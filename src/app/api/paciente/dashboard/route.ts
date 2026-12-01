@@ -1236,10 +1236,16 @@ export async function PATCH(req: NextRequest) {
           medico: payload.medico || "",
         },
       ];
-      await supabaseAdmin
+      const { error: medErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ medicamentos_y_horarios: updated })
         .eq("id", ficha.id);
+      if (medErr) {
+        return NextResponse.json(
+          { ok: false, error: medErr.message || "No se pudo guardar la medicina" },
+          { status: 500 }
+        );
+      }
       return NextResponse.json({ ok: true, items: updated });
     }
 
@@ -1284,10 +1290,16 @@ export async function PATCH(req: NextRequest) {
       const updated = current.filter(
         (_: any, idx: number) => idx !== payload.index
       );
-      await supabaseAdmin
+      const { error: medErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ medicamentos_y_horarios: updated })
         .eq("id", ficha.id);
+      if (medErr) {
+        return NextResponse.json(
+          { ok: false, error: medErr.message || "No se pudo guardar la medicina" },
+          { status: 500 }
+        );
+      }
       return NextResponse.json({ ok: true, items: updated });
     }
 
@@ -1314,10 +1326,16 @@ export async function PATCH(req: NextRequest) {
           indicaciones: payload.indicaciones || "",
         },
       ];
-      await supabaseAdmin
+      const { error: suppErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ suplementos: updated })
         .eq("id", ficha.id);
+      if (suppErr) {
+        return NextResponse.json(
+          { ok: false, error: suppErr.message || "No se pudo guardar el suplemento" },
+          { status: 500 }
+        );
+      }
       return NextResponse.json({ ok: true, items: updated });
     }
 
@@ -1359,10 +1377,16 @@ export async function PATCH(req: NextRequest) {
       const updated = current.filter(
         (_: any, idx: number) => idx !== payload.index
       );
-      await supabaseAdmin
+      const { error: suppErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ suplementos: updated })
         .eq("id", ficha.id);
+      if (suppErr) {
+        return NextResponse.json(
+          { ok: false, error: suppErr.message || "No se pudo guardar el suplemento" },
+          { status: 500 }
+        );
+      }
       return NextResponse.json({ ok: true, items: updated });
     }
 
@@ -1388,10 +1412,16 @@ export async function PATCH(req: NextRequest) {
         },
         ...current,
       ];
-      await supabaseAdmin
+      const { error: docErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ documentos_oncologo: updated })
         .eq("id", ficha.id);
+      if (docErr) {
+        return NextResponse.json(
+          { ok: false, error: docErr.message || "No se pudo guardar el documento" },
+          { status: 500 }
+        );
+      }
       return NextResponse.json({ ok: true, items: updated });
     }
 
@@ -1406,10 +1436,16 @@ export async function PATCH(req: NextRequest) {
       const updated = current.filter(
         (_: any, idx: number) => idx !== payload.index
       );
-      await supabaseAdmin
+      const { error: docErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ documentos_oncologo: updated })
         .eq("id", ficha.id);
+      if (docErr) {
+        return NextResponse.json(
+          { ok: false, error: docErr.message || "No se pudo guardar el documento" },
+          { status: 500 }
+        );
+      }
       return NextResponse.json({ ok: true, items: updated });
     }
 
