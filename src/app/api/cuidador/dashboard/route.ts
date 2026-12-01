@@ -242,13 +242,11 @@ async function resolveCaregiverAndFichas(req: NextRequest) {
       .insert({
         cuidador_usuario_id: user.id,
         ficha_paciente_id: fichaPaciente.id,
-        relacion_familiar: "Esposo / Acompañante Principal",
-        nivel_experiencia: "Intermedio",
-        habitos_autocuidado:
-          "Caminata matutina de 20 min, hidratación y respiración consciente.",
-        horarios_disponibles: "Mañanas (7:00 AM - 12:00 PM) y Tardes",
-        areas_de_interes:
-          "Cocina antiinflamatoria, manejo del sueño y grupos con Omar",
+        relacion_familiar: "Familiar / Acompañante",
+        nivel_experiencia: "Inicial",
+        habitos_autocuidado: "",
+        horarios_disponibles: "",
+        areas_de_interes: "",
         estado_vinculo: fichaPaciente.paciente_usuario_id
           ? "vinculado"
           : "pendiente",
@@ -260,11 +258,11 @@ async function resolveCaregiverAndFichas(req: NextRequest) {
       id: 1,
       cuidador_usuario_id: user.id,
       ficha_paciente_id: fichaPaciente.id,
-      relacion_familiar: "Esposo / Acompañante Principal",
-      nivel_experiencia: "Intermedio",
-      habitos_autocuidado: "Caminata matutina de 20 min y respiración guiada",
-      horarios_disponibles: "Mañanas y tardes",
-      areas_de_interes: "Nutrición, manejo del sueño y grupos con Omar",
+      relacion_familiar: "Familiar / Acompañante",
+      nivel_experiencia: "Inicial",
+      habitos_autocuidado: "",
+      horarios_disponibles: "",
+      areas_de_interes: "",
       estado_vinculo: "vinculado",
     };
   }

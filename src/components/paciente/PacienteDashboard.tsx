@@ -2866,9 +2866,40 @@ function PacienteDashboardInner() {
             if (ok) setSheet(null);
           }}
         >
-          <Field label={t("Mi historia y cómo me he sentido", "My story and how I've felt")}><textarea rows={4} className={inputCls} value={fv("historia")} onChange={fs("historia")} /></Field>
-          <Field label={t("Alergias", "Allergies")}><input className={inputCls} value={fv("alergias")} onChange={fs("alergias")} /></Field>
-          <Field label={t("Alimentación e hidratación", "Nutrition & hydration")}><input className={inputCls} value={fv("nutricion")} onChange={fs("nutricion")} /></Field>
+          <Field label={t("Mi diagnóstico e historia de cómo me he sentido", "My diagnosis, story & how I've felt")}>
+            <textarea
+              rows={4}
+              className={inputCls}
+              value={fv("historia")}
+              onChange={fs("historia")}
+              placeholder={t(
+                "Ej: Diagnosticada en septiembre de 2025 con carcinoma ductal infiltrante en mama izquierda, Estadio IIA. Actualmente en tratamiento con hormonoterapia...",
+                "E.g. Diagnosed in September 2025 with invasive ductal carcinoma in left breast, Stage IIA. Currently on hormone therapy..."
+              )}
+            />
+          </Field>
+          <Field label={t("Alergias y cuidados", "Allergies & cautions")}>
+            <input
+              className={inputCls}
+              value={fv("alergias")}
+              onChange={fs("alergias")}
+              placeholder={t(
+                "Ej: Alergia a penicilina y sensibilidad al contraste yodado",
+                "E.g. Penicillin allergy and sensitivity to iodinated contrast"
+              )}
+            />
+          </Field>
+          <Field label={t("Alimentación e hidratación", "Nutrition & hydration")}>
+            <input
+              className={inputCls}
+              value={fv("nutricion")}
+              onChange={fs("nutricion")}
+              placeholder={t(
+                "Ej: Dieta antiinflamatoria, caldos e infusión de jengibre · 8 vasos de agua/día",
+                "E.g. Anti-inflammatory diet, broths & ginger tea · 8 glasses of water/day"
+              )}
+            />
+          </Field>
           <PrimaryButton type="submit">{t("Guardar cambios", "Save changes")}</PrimaryButton>
         </form>
       </Sheet>

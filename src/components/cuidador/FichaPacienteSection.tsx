@@ -136,7 +136,7 @@ export function FichaPacienteSection({
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF6F4] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#1E747A]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#239BA2]" />
-            {t(`Cuidado 1 a 1 · ${patientFirst}`, `1-on-1 Care · ${patientFirst}`)}
+            {t(`Cuidado compartido · ${patientFirst}`, `Shared care · ${patientFirst}`)}
           </span>
           <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#261C14] sm:text-4xl">
             {isEs ? `Ficha de ${patientFirst} y ` : `${patientFirst}'s chart & `}
@@ -275,37 +275,86 @@ export function FichaPacienteSection({
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-2xl bg-[#FFF6F8] p-4 ring-1 ring-[#E8809A]/15">
+          <button
+            type="button"
+            onClick={openEditFicha}
+            className="rounded-2xl bg-[#FFF6F8] p-4 text-left ring-1 ring-[#E8809A]/15 transition hover:ring-[#E8809A]/35"
+          >
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#9E2A47]">
               {t("Historia y diagnóstico", "History & diagnosis")}
             </span>
-            <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
-              {fp.historia_medica ||
-                t(
-                  "Aún sin completar. Agrega año de diagnóstico, tipo y etapa.",
-                  "Not filled in yet. Add diagnosis year, type, and stage."
-                )}
-            </p>
-          </div>
+            {fp.historia_medica ? (
+              <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
+                {fp.historia_medica}
+              </p>
+            ) : (
+              <div className="mt-2 space-y-1">
+                <p className="text-xs font-semibold text-[#261C14]/45">
+                  {t("Vacío · Toca para completar", "Empty · Tap to fill in")}
+                </p>
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: Diagnosticada en 2025 con carcinoma ductal infiltrante en mama izquierda, Estadio IIA, en tratamiento activo.",
+                    "E.g. Diagnosed in 2025 with invasive ductal carcinoma in left breast, Stage IIA, in active treatment."
+                  )}
+                </p>
+              </div>
+            )}
+          </button>
 
-          <div className="rounded-2xl bg-[#FFFBEB] p-4 ring-1 ring-[#8A6A00]/15">
+          <button
+            type="button"
+            onClick={openEditFicha}
+            className="rounded-2xl bg-[#FFFBEB] p-4 text-left ring-1 ring-[#8A6A00]/15 transition hover:ring-[#8A6A00]/35"
+          >
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A6A00]">
               {t("Alergias", "Allergies")}
             </span>
-            <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
-              {fp.alergias || t("Sin alergias registradas.", "No allergies recorded.")}
-            </p>
-          </div>
+            {fp.alergias ? (
+              <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
+                {fp.alergias}
+              </p>
+            ) : (
+              <div className="mt-2 space-y-1">
+                <p className="text-xs font-semibold text-[#261C14]/45">
+                  {t("Vacío · Toca para agregar", "Empty · Tap to add")}
+                </p>
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: Alergia a penicilina y sensibilidad al contraste yodado.",
+                    "E.g. Penicillin allergy and sensitivity to iodinated contrast."
+                  )}
+                </p>
+              </div>
+            )}
+          </button>
 
-          <div className="rounded-2xl bg-[#F2FAF8] p-4 ring-1 ring-[#239BA2]/15">
+          <button
+            type="button"
+            onClick={openEditFicha}
+            className="rounded-2xl bg-[#F2FAF8] p-4 text-left ring-1 ring-[#239BA2]/15 transition hover:ring-[#239BA2]/35"
+          >
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#166064]">
               {t("Alimentación", "Nutrition")}
             </span>
-            <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
-              {fp.datos_nutricionales ||
-                t("Agrega preferencias, dieta o hidratación.", "Add food preferences or diet.")}
-            </p>
-          </div>
+            {fp.datos_nutricionales ? (
+              <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
+                {fp.datos_nutricionales}
+              </p>
+            ) : (
+              <div className="mt-2 space-y-1">
+                <p className="text-xs font-semibold text-[#261C14]/45">
+                  {t("Vacío · Toca para agregar", "Empty · Tap to add")}
+                </p>
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: Dieta antiinflamatoria, caldos nutritivos y 8 vasos de agua al día.",
+                    "E.g. Anti-inflammatory diet, nourishing broths, and 8 glasses of water/day."
+                  )}
+                </p>
+              </div>
+            )}
+          </button>
         </div>
       </section>
 
@@ -388,10 +437,20 @@ export function FichaPacienteSection({
           </div>
 
           {searchedTimeline.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#239BA2]/30 bg-[#FAF7F2]/60 p-6 text-center text-xs text-[#261C14]/60">
-              {journalSearch
-                ? t("No se encontraron registros con esa búsqueda.", "No entries match your search.")
-                : t("Aún no hay registros aquí. Toca «Registrar nota» para empezar.", "No entries yet. Tap «Log note» to begin.")}
+            <div className="rounded-2xl border border-dashed border-[#239BA2]/30 bg-[#FAF7F2]/60 p-5 text-left space-y-1">
+              <p className="text-xs font-medium text-[#261C14]/55">
+                {journalSearch
+                  ? t("No se encontraron registros con esa búsqueda.", "No entries match your search.")
+                  : t("Sin registros aún · Toca «Registrar nota» para empezar.", "No entries yet · Tap «Log note» to begin.")}
+              </p>
+              {!journalSearch && (
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: «Hoy asistimos a control con oncología; por la tarde tuvo cansancio leve que mejoró tras descansar.»",
+                    "E.g. «Attended oncology checkup today; mild afternoon fatigue improved after resting.»"
+                  )}
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -502,9 +561,17 @@ export function FichaPacienteSection({
             </div>
 
             {meds.length === 0 ? (
-              <p className="rounded-2xl bg-[#FAF7F2] p-4 text-center text-xs text-[#261C14]/55">
-                {t("Aún no hay medicinas registradas.", "No medications yet.")}
-              </p>
+              <div className="rounded-2xl bg-[#FAF7F2] p-4 space-y-1">
+                <p className="text-xs font-medium text-[#261C14]/50">
+                  {t("Sin medicinas registradas.", "No medications yet.")}
+                </p>
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: Tamoxifeno · 20 mg · 08:00 AM (Tomar con el desayuno)",
+                    "E.g. Tamoxifen · 20 mg · 08:00 AM (Take with breakfast)"
+                  )}
+                </p>
+              </div>
             ) : (
               meds.map((m: any, idx: number) => {
                 const id = m.id ?? idx;
@@ -608,9 +675,17 @@ export function FichaPacienteSection({
             </div>
 
             {supplements.length === 0 ? (
-              <p className="rounded-2xl bg-[#FAF7F2] p-4 text-center text-xs text-[#261C14]/55">
-                {t("Sin suplementos registrados.", "No supplements yet.")}
-              </p>
+              <div className="rounded-2xl bg-[#FAF7F2] p-4 space-y-1">
+                <p className="text-xs font-medium text-[#261C14]/50">
+                  {t("Sin suplementos registrados.", "No supplements yet.")}
+                </p>
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: Magnesio glicinato · 400 mg · 09:00 PM (Antes de dormir)",
+                    "E.g. Magnesium glycinate · 400 mg · 09:00 PM (Before sleep)"
+                  )}
+                </p>
+              </div>
             ) : (
               supplements.map((s: any, idx: number) => {
                 const id = s.id ?? idx;

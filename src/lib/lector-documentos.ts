@@ -168,6 +168,18 @@ const MEDICAL_KEYWORDS = [
   "trastuzumab",
   "ondansetrón",
   "ondansetron",
+  "cáncer de mama",
+  "cancer de mama",
+  "adherencia",
+  "suplementos",
+  "hidratación",
+  "hidratacion",
+  "meditación",
+  "meditacion",
+  "ansiedad",
+  "cansancio",
+  "sofocos",
+  "sueño",
   "alergia",
   "control",
   "resultado",
@@ -176,6 +188,7 @@ const MEDICAL_KEYWORDS = [
   "impresión",
   "impresion",
   "hallazgos",
+  "recomendaciones",
   "normal",
   "estable",
   "hemoglobin",
@@ -224,26 +237,137 @@ const LAB_VALUE_PATTERNS: Array<{ label: string; regex: RegExp }> = [
     label: "Ki-67",
     regex: /\b(?:ki-?67)\b[\s:=.-]*(\d{1,3}\s*%)/i,
   },
+  {
+    label: "Adherencia",
+    regex: /\b(?:adherencia(?:\s+a\s+la\s+\w+)?)[\s:=.-]*(\d{1,2}\s*de\s*\d{1,2}\s*d[ií]as|\d{1,3}\s*%)/i,
+  },
+  {
+    label: "Hidratación",
+    regex: /\b(?:hidrataci[oó]n(?:\s+sobre|\s+promedio)?)[\s:=.-]*(\d+(?:[.,]\d+)?\s*(?:l\/d[ií]a|litros|vasos))/i,
+  },
 ];
 
 function cleanExtractedText(raw: string): string {
   return raw
     .replace(/\r\n/g, "\n")
     .replace(/\u0000/g, "")
-    .replace(/[^\x20-\x7E\xA0-\xFF\u0100-\u017F\n]/g, " ")
+    .replace(/\x7f/g, "• ")
+    .replace(/[^\x20-\x7E\xA0-\xFF\u0100-\u017F•\n]/g, " ")
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
-function decodeHexPdfString(hex: string): string {
-  const clean = hex.replace(/\s+/g, "");
+function decodeAscii85(input: string): Buffer {
+  let str = input.replace(/\s+/g, "");
+  if (str.startsWith("<~")) str = str.slice(2);
+  const endIdx = str.indexOf("~>");
+  if (endIdx !== -1) str = str.slice(0, endIdx);
+  const out: number[] = [];
+  let i = 0;
+  while (i < str.length) {
+    if (str[i] === "z") {
+      out.push(0, 0, 0, 0);
+      i++;
+      continue;
+    }
+    const chunk: number[] = [];
+    while (chunk.length < 5 && i < str.length) {
+      const code = str.charCodeAt(i++);
+      if (code >= 33 && code <= 117) chunk.push(code - 33);
+    }
+    if (chunk.length === 0) break;
+    const pad = 5 - chunk.length;
+    while (chunk.length < 5) chunk.push(84);
+    let val = 0;
+    for (let j = 0; j < 5; j++) val = val * 85 + chunk[j];
+    const bytes = [
+      (val >>> 24) & 0xff,
+      (val >>> 16) & 0xff,
+      (val >>> 8) & 0xff,
+      val & 0xff,
+    ];
+    for (let j = 0; j < 4 - pad; j++) out.push(bytes[j]);
+  }
+  return Buffer.from(out);
+}
+
+function decodeAsciiHex(input: string): Buffer {
+  const gtIdx = input.indexOf(">");
+  const clean = (gtIdx !== -1 ? input.slice(0, gtIdx) : input).replace(/[^0-9A-Fa-f]/g, "");
+  if (!clean) return Buffer.alloc(0);
+  return Buffer.from(clean.length % 2 === 0 ? clean : `${clean}0`, "hex");
+}
+
+function parseToUnicodeCMap(src: string, cmap: Map<string, string>) {
+  const hexToUnicode = (hexStr: string): string => {
+    const clean = hexStr.replace(/\s+/g, "");
+    if (!clean) return "";
+    const bytes = Buffer.from(clean.length % 2 === 0 ? clean : `0${clean}`, "hex");
+    let out = "";
+    for (let i = 0; i + 1 < bytes.length; i += 2) {
+      out += String.fromCharCode((bytes[i] << 8) | bytes[i + 1]);
+    }
+    return out || bytes.toString("latin1");
+  };
+
+  const bfCharRegex = /beginbfchar([\s\S]*?)endbfchar/g;
+  let m: RegExpExecArray | null;
+  while ((m = bfCharRegex.exec(src)) !== null) {
+    const pairRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let pm: RegExpExecArray | null;
+    while ((pm = pairRegex.exec(m[1])) !== null) {
+      cmap.set(pm[1].toUpperCase(), hexToUnicode(pm[2]));
+    }
+  }
+
+  const bfRangeRegex = /beginbfrange([\s\S]*?)endbfrange/g;
+  while ((m = bfRangeRegex.exec(src)) !== null) {
+    const rangeLineRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let rm: RegExpExecArray | null;
+    while ((rm = rangeLineRegex.exec(m[1])) !== null) {
+      const start = parseInt(rm[1], 16);
+      const end = parseInt(rm[2], 16);
+      const dstStart = parseInt(rm[3], 16);
+      const keyLen = rm[1].length;
+      if (!Number.isNaN(start) && !Number.isNaN(end) && end - start <= 512) {
+        for (let c = start; c <= end; c++) {
+          const keyHex = c.toString(16).toUpperCase().padStart(keyLen, "0");
+          const uniCode = dstStart + (c - start);
+          cmap.set(keyHex, String.fromCodePoint(uniCode));
+        }
+      }
+    }
+  }
+}
+
+function decodeHexPdfString(hex: string, cmap?: Map<string, string>): string {
+  const clean = hex.replace(/\s+/g, "").toUpperCase();
   if (clean.length < 2) return "";
+
+  if (cmap && cmap.size > 0) {
+    // Probar mapeo de 4 dígitos hex (CID 2 bytes) o 2 dígitos hex (1 byte)
+    const sampleKey = cmap.keys().next().value || "";
+    const step = sampleKey.length === 4 && clean.length % 4 === 0 ? 4 : 2;
+    let mapped = "";
+    let hits = 0;
+    for (let i = 0; i + step <= clean.length; i += step) {
+      const token = clean.slice(i, i + step);
+      const found = cmap.get(token);
+      if (found !== undefined) {
+        mapped += found;
+        hits++;
+      } else if (step === 2) {
+        mapped += String.fromCharCode(parseInt(token, 16));
+      }
+    }
+    if (hits > 0) return mapped;
+  }
+
   const bytes = Buffer.from(
     clean.length % 2 === 0 ? clean : `${clean}0`,
     "hex"
   );
-  // UTF-16BE BOM
   if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
     let out = "";
     for (let i = 2; i + 1 < bytes.length; i += 2) {
@@ -256,78 +380,124 @@ function decodeHexPdfString(hex: string): string {
 
 function unescapePdfLiteral(str: string): string {
   return str
+    .replace(/\\\r?\n/g, "")
     .replace(/\\n/g, "\n")
     .replace(/\\r/g, " ")
     .replace(/\\t/g, " ")
     .replace(/\\\(/g, "(")
     .replace(/\\\)/g, ")")
     .replace(/\\\\/g, "\\")
-    .replace(/\\([0-7]{1,3})/g, (_, oct) =>
-      String.fromCharCode(parseInt(oct, 8))
-    );
+    .replace(/\\([0-7]{1,3})/g, (_, oct) => {
+      const code = parseInt(oct, 8);
+      return code === 0x7f ? "•" : String.fromCharCode(code);
+    });
+}
+
+function inflatePdfBuffer(data: Buffer): string | null {
+  try {
+    return zlib.inflateSync(data).toString("latin1");
+  } catch {
+    try {
+      return zlib.inflateRawSync(data).toString("latin1");
+    } catch {
+      return null;
+    }
+  }
 }
 
 /**
  * Extrae texto legible de un PDF 100% en Node.js sin APIs externas:
- * descomprime streams FlateDecode con zlib y lee operadores PDF literales y hexadecimales (Tj / TJ).
+ * soporta ASCII85Decode, ASCIIHexDecode, FlateDecode, CMap ToUnicode y operadores Tj / TJ / '.
  */
 function extractTextFromPdfBuffer(buffer: Buffer): string {
   const latin = buffer.toString("latin1");
-  const chunks: string[] = [];
+  const decodedStreams: string[] = [];
+  const cmap = new Map<string, string>();
 
-  const extractOperators = (src: string) => {
-    const tjRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj/g;
-    let m: RegExpExecArray | null;
-    while ((m = tjRegex.exec(src)) !== null) {
-      const text = unescapePdfLiteral(m[1]).trim();
-      if (text) chunks.push(text);
-    }
-
-    const hexTjRegex = /<([0-9A-Fa-f\s]+)>\s*Tj/g;
-    while ((m = hexTjRegex.exec(src)) !== null) {
-      const text = decodeHexPdfString(m[1]).trim();
-      if (text) chunks.push(text);
-    }
-
-    const tjArrRegex = /\[([^\]]+)\]\s*TJ/g;
-    while ((m = tjArrRegex.exec(src)) !== null) {
-      const inner = m[1];
-      const tokenRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)|<([0-9A-Fa-f\s]+)>/g;
-      let tm: RegExpExecArray | null;
-      const lineParts: string[] = [];
-      while ((tm = tokenRegex.exec(inner)) !== null) {
-        if (tm[1] !== undefined) {
-          lineParts.push(unescapePdfLiteral(tm[1]));
-        } else if (tm[2] !== undefined) {
-          lineParts.push(decodeHexPdfString(tm[2]));
-        }
-      }
-      const joined = lineParts.join("").trim();
-      if (joined) chunks.push(joined);
-    }
-  };
-
-  extractOperators(latin);
-
-  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  const objStreamRegex = /(<<[\s\S]*?>>)?\s*stream(?:\r\n|\n|\r)([\s\S]*?)(?:\r\n|\n|\r)?endstream/g;
   let sm: RegExpExecArray | null;
   let streamsChecked = 0;
-  while ((sm = streamRegex.exec(latin)) !== null && streamsChecked < 120) {
+
+  while ((sm = objStreamRegex.exec(latin)) !== null && streamsChecked < 200) {
     streamsChecked++;
-    const rawStream = Buffer.from(sm[1], "latin1");
-    try {
-      const inflated = zlib.inflateSync(rawStream).toString("latin1");
-      extractOperators(inflated);
-    } catch {
-      try {
-        const rawInflated = zlib.inflateRawSync(rawStream).toString("latin1");
-        extractOperators(rawInflated);
-      } catch {
-        // Stream de imagen u otro filtro binario
+    const dict = sm[1] || "";
+    const rawBody = sm[2];
+    if (/\/Subtype\s*\/Image/i.test(dict)) continue;
+
+    let candidateBuf: Buffer = Buffer.from(rawBody, "latin1");
+    if (/ASCII85Decode|\/A85\b/i.test(dict)) {
+      candidateBuf = decodeAscii85(rawBody);
+    } else if (/ASCIIHexDecode|\/AHx\b/i.test(dict)) {
+      candidateBuf = decodeAsciiHex(rawBody);
+    }
+
+    let textStream: string | null = null;
+    if (/FlateDecode|\/Fl\b/i.test(dict)) {
+      textStream = inflatePdfBuffer(candidateBuf);
+    } else {
+      const triedInflate = inflatePdfBuffer(candidateBuf);
+      textStream = triedInflate ?? candidateBuf.toString("latin1");
+    }
+
+    if (textStream) {
+      if (textStream.includes("beginbfchar") || textStream.includes("beginbfrange")) {
+        parseToUnicodeCMap(textStream, cmap);
+      } else {
+        decodedStreams.push(textStream);
       }
     }
   }
 
+  const chunks: string[] = [];
+
+  const extractOperatorsFromBlock = (block: string) => {
+    const tokenRegex =
+      /\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*(?:Tj|')|<([0-9A-Fa-f\s]+)>\s*Tj|\[([^\]]+)\]\s*TJ/g;
+    let m: RegExpExecArray | null;
+    while ((m = tokenRegex.exec(block)) !== null) {
+      if (m[1] !== undefined) {
+        const text = unescapePdfLiteral(m[1]).trim();
+        if (text) chunks.push(text);
+      } else if (m[2] !== undefined) {
+        const text = decodeHexPdfString(m[2], cmap).trim();
+        if (text) chunks.push(text);
+      } else if (m[3] !== undefined) {
+        const inner = m[3];
+        const partRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)|<([0-9A-Fa-f\s]+)>/g;
+        let pm: RegExpExecArray | null;
+        const parts: string[] = [];
+        while ((pm = partRegex.exec(inner)) !== null) {
+          if (pm[1] !== undefined) parts.push(unescapePdfLiteral(pm[1]));
+          else if (pm[2] !== undefined) parts.push(decodeHexPdfString(pm[2], cmap));
+        }
+        const joined = parts.join("").trim();
+        if (joined) chunks.push(joined);
+      }
+    }
+  };
+
+  const processContentSource = (src: string) => {
+    const btRegex = /\bBT\b([\s\S]*?)\bET\b/g;
+    let bm: RegExpExecArray | null;
+    let foundBt = false;
+    while ((bm = btRegex.exec(src)) !== null) {
+      foundBt = true;
+      extractOperatorsFromBlock(bm[1]);
+    }
+    if (!foundBt) {
+      extractOperatorsFromBlock(src);
+    }
+  };
+
+  for (const ds of decodedStreams) {
+    processContentSource(ds);
+  }
+
+  if (chunks.length === 0) {
+    processContentSource(latin);
+  }
+
+  // Filtrar líneas internas de prueba genérica si son disclaimers puros de plantilla
   return cleanExtractedText(chunks.join(" "));
 }
 
@@ -390,7 +560,12 @@ export async function analyzeUploadedDocument(
   const sentences = rawText
     .split(/(?<=[.!?;\n])\s+/)
     .map((s) => s.trim())
-    .filter((s) => s.length >= 16 && s.length <= 280);
+    .filter(
+      (s) =>
+        s.length >= 16 &&
+        s.length <= 280 &&
+        !/DOCUMENTO DE PRUEBA|No sustituye criterio/i.test(s)
+    );
 
   const scored = sentences
     .map((s) => {

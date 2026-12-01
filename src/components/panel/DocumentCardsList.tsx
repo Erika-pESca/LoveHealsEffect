@@ -440,9 +440,15 @@ export function DocumentCardsList({
 
   if (documents.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 py-8 text-center">
+      <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 px-4 py-8 text-center">
         <FolderOpen className="mx-auto h-8 w-8 text-stone-400" />
         <p className="mt-2 text-xs font-medium text-stone-600">{emptyText}</p>
+        <p className="mt-1.5 text-[11px] italic text-stone-400">
+          {t(
+            "Ej: Hemograma_control.pdf, Informe_patologia.docx o foto de tu receta médica.",
+            "E.g. Blood_count.pdf, Pathology_report.docx, or photo of your prescription."
+          )}
+        </p>
       </div>
     );
   }

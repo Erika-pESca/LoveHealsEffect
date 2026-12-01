@@ -331,18 +331,32 @@ export function MiCaminoSection({
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="rounded-[24px] bg-[#FAF7F2] p-5 lg:col-span-7">
+          <button
+            type="button"
+            onClick={openEditFicha}
+            className="rounded-[24px] bg-[#FAF7F2] p-5 text-left ring-1 ring-[#261C14]/6 transition hover:ring-[#239BA2]/35 lg:col-span-7"
+          >
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
-              {t("Historia de mi caso", "My case story")}
+              {t("Mi diagnóstico e historia del caso", "My diagnosis & case story")}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-[#261C14]/85">
-              {ficha.historia_medica ||
-                t(
-                  "Toca «Editar ficha» para anotar tu edad, año de diagnóstico, tratamientos y lo más importante de tu proceso.",
-                  "Tap «Edit chart» to note your age, diagnosis year, treatments and key details."
-                )}
-            </p>
-          </div>
+            {ficha.historia_medica ? (
+              <p className="mt-2 text-sm leading-relaxed text-[#261C14]/85">
+                {ficha.historia_medica}
+              </p>
+            ) : (
+              <div className="mt-2 space-y-1.5">
+                <p className="text-xs font-semibold text-[#261C14]/45">
+                  {t("Vacío · Toca para escribir tu diagnóstico y proceso", "Empty · Tap to enter your diagnosis and journey")}
+                </p>
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: Diagnosticada en septiembre de 2025 con carcinoma ductal infiltrante en mama izquierda, Estadio IIA (ER+, PR+, HER2-). Actualmente en tratamiento con hormonoterapia y acompañamiento integrativo.",
+                    "E.g. Diagnosed in September 2025 with invasive ductal carcinoma in left breast, Stage IIA (ER+, PR+, HER2-). Currently in active treatment with hormone therapy and integrative support."
+                  )}
+                </p>
+              </div>
+            )}
+          </button>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
             <button
               type="button"
@@ -353,9 +367,23 @@ export function MiCaminoSection({
                 <AlertCircle className="h-3.5 w-3.5" />
                 {t("Alergias y cuidados", "Allergies & cautions")}
               </p>
-              <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#261C14]">
-                {ficha.alergias || t("Sin alergias registradas", "None recorded")}
-              </p>
+              {ficha.alergias ? (
+                <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#261C14]">
+                  {ficha.alergias}
+                </p>
+              ) : (
+                <div className="mt-1.5 space-y-1">
+                  <p className="text-xs font-semibold text-[#261C14]/45">
+                    {t("Vacío · Toca para agregar", "Empty · Tap to add")}
+                  </p>
+                  <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                    {t(
+                      "Ej: Alergia a penicilina y sensibilidad leve al contraste yodado. Sin alergias alimentarias.",
+                      "E.g. Penicillin allergy and mild sensitivity to iodinated contrast. No food allergies."
+                    )}
+                  </p>
+                </div>
+              )}
             </button>
             <button
               type="button"
@@ -366,9 +394,23 @@ export function MiCaminoSection({
                 <Leaf className="h-3.5 w-3.5" />
                 {t("Alimentación e hidratación", "Nutrition & hydration")}
               </p>
-              <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#261C14]">
-                {ficha.datos_nutricionales || t("Sin indicaciones registradas", "No notes recorded")}
-              </p>
+              {ficha.datos_nutricionales ? (
+                <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#261C14]">
+                  {ficha.datos_nutricionales}
+                </p>
+              ) : (
+                <div className="mt-1.5 space-y-1">
+                  <p className="text-xs font-semibold text-[#261C14]/45">
+                    {t("Vacío · Toca para agregar", "Empty · Tap to add")}
+                  </p>
+                  <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                    {t(
+                      "Ej: Dieta antiinflamatoria con verduras, caldos e infusión de jengibre. Meta: 8 vasos de agua al día.",
+                      "E.g. Anti-inflammatory diet with greens, broths and ginger tea. Goal: 8 glasses of water/day."
+                    )}
+                  </p>
+                </div>
+              )}
             </button>
           </div>
         </div>
@@ -417,12 +459,20 @@ export function MiCaminoSection({
                 {t("Resumen y avance de tus sanadores", "Healers' progress & summary")}
               </p>
               {report.healerNotes.length === 0 ? (
-                <p className="rounded-[18px] bg-[#FAF7F2] p-3.5 text-xs text-[#261C14]/55">
-                  {t(
-                    "Cuando tu sanador registre un avance tras una sesión, aparecerá aquí automáticamente.",
-                    "When your healer records a progress note after a session, it will appear here automatically."
-                  )}
-                </p>
+                <div className="rounded-[18px] bg-[#FAF7F2] p-3.5 space-y-1">
+                  <p className="text-xs font-medium text-[#261C14]/50">
+                    {t(
+                      "Sin reportes de sanadores aún.",
+                      "No healer progress notes yet."
+                    )}
+                  </p>
+                  <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                    {t(
+                      "Ej: «Llegó más tranquila a la sesión; recomendamos continuar con meditación nocturna de 10 min.»",
+                      "E.g. «Arrived calmer today; recommended continuing 10-min evening meditation.»"
+                    )}
+                  </p>
+                </div>
               ) : (
                 <div className="space-y-2">
                   {report.healerNotes.slice(0, 2).map((h, i) => (
@@ -452,12 +502,20 @@ export function MiCaminoSection({
                 {t("Resumen leído de tus archivos médicos", "Auto-summary of your medical files")}
               </p>
               {report.documentInsights.filter((d) => d.resumen || d.keywords.length > 0).length === 0 ? (
-                <p className="rounded-[18px] bg-[#FAF7F2] p-3.5 text-xs text-[#261C14]/55">
-                  {t(
-                    "Sube tus estudios en PDF o Word abajo y aquí verás el resumen de los valores y hallazgos detectados.",
-                    "Upload your PDF or Word studies below and the extracted summary will appear here."
-                  )}
-                </p>
+                <div className="rounded-[18px] bg-[#FAF7F2] p-3.5 space-y-1">
+                  <p className="text-xs font-medium text-[#261C14]/50">
+                    {t(
+                      "Sin archivos leídos aún.",
+                      "No analyzed files yet."
+                    )}
+                  </p>
+                  <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                    {t(
+                      "Ej: Al subir tu estudio en PDF o Word abajo, verás aquí su síntesis («Hemoglobina 12.8 g/dL, neutrófilos estables»).",
+                      "E.g. Upload a PDF or Word study below to see its extracted summary here («Hemoglobin 12.8 g/dL, neutrophils stable»)."
+                    )}
+                  </p>
+                </div>
               ) : (
                 <div className="space-y-2">
                   {report.documentInsights
@@ -493,23 +551,35 @@ export function MiCaminoSection({
             </div>
 
             {/* Bloque C: Últimas notas o síntomas registrados */}
-            {visibleTimeline.length > 0 && (
-              <div className="space-y-2 border-t border-[#261C14]/6 pt-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
-                    {t("Historial cronológico reciente", "Recent chronological log")}
+            <div className="space-y-2 border-t border-[#261C14]/6 pt-3">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                  {t("Historial cronológico reciente", "Recent chronological log")}
+                </p>
+                {visibleTimeline.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFullHistory(true)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#239BA2] hover:underline"
+                  >
+                    {t(`Ver todos (${visibleTimeline.length})`, `See all (${visibleTimeline.length})`)}
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              {visibleTimeline.length === 0 ? (
+                <div className="rounded-[18px] bg-[#FAF7F2] p-3.5 space-y-1">
+                  <p className="text-xs font-medium text-[#261C14]/50">
+                    {t("Sin notas personales registradas.", "No personal notes recorded yet.")}
                   </p>
-                  {visibleTimeline.length > 3 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowFullHistory(true)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#239BA2] hover:underline"
-                    >
-                      {t(`Ver todos (${visibleTimeline.length})`, `See all (${visibleTimeline.length})`)}
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  )}
+                  <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                    {t(
+                      "Ej: «Control con oncología el martes; por la tarde sentí cansancio leve que mejoró tras descansar.»",
+                      "E.g. «Oncology visit on Tuesday; mild afternoon fatigue improved after resting.»"
+                    )}
+                  </p>
                 </div>
+              ) : (
                 <div className="relative space-y-1">
                   {visibleTimeline.slice(0, 3).map((e: any) => {
                     const st = ENTRY_STYLE[e.tipo] || ENTRY_STYLE.nota;
@@ -532,8 +602,8 @@ export function MiCaminoSection({
                     );
                   })}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
 
@@ -560,9 +630,17 @@ export function MiCaminoSection({
               </button>
             </div>
             {doctors.length === 0 ? (
-              <p className="mt-4 rounded-[20px] bg-[#FAF7F2] p-4 text-center text-xs text-[#261C14]/55">
-                {t("Agrega a tu oncólogo y médicos principales.", "Add your oncologist and main doctors.")}
-              </p>
+              <div className="mt-4 rounded-[20px] bg-[#FAF7F2] p-4 space-y-1">
+                <p className="text-xs font-medium text-[#261C14]/50">
+                  {t("Sin médicos registrados.", "No doctors recorded yet.")}
+                </p>
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: Dra. Laura Gómez · Oncóloga clínica · Tel. 310 555 0192",
+                    "E.g. Dr. Laura Gómez · Clinical Oncologist · Tel. (555) 234-5678"
+                  )}
+                </p>
+              </div>
             ) : (
               <div className="mt-4 space-y-2">
                 {doctors.map((d) => (
@@ -606,9 +684,17 @@ export function MiCaminoSection({
               </button>
             </div>
             {meds.length === 0 ? (
-              <p className="mt-4 rounded-[20px] bg-[#FAF7F2] p-4 text-center text-xs text-[#261C14]/55">
-                {t("Sin medicinas registradas.", "No medications recorded.")}
-              </p>
+              <div className="mt-4 rounded-[20px] bg-[#FAF7F2] p-4 space-y-1">
+                <p className="text-xs font-medium text-[#261C14]/50">
+                  {t("Sin medicinas registradas.", "No medications recorded yet.")}
+                </p>
+                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+                  {t(
+                    "Ej: Tamoxifeno · 20 mg · 08:00 AM (Tomar con el desayuno)",
+                    "E.g. Tamoxifen · 20 mg · 08:00 AM (Take with breakfast)"
+                  )}
+                </p>
+              </div>
             ) : (
               <div className="mt-4 space-y-2">
                 {meds.map((m: any, idx: number) => {

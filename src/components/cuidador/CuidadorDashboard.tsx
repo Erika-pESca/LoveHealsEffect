@@ -63,6 +63,7 @@ import {
 } from "@/components/paciente/types";
 import { RecordatoriosSection } from "@/components/paciente/RecordatoriosSection";
 import { RecursosSection } from "@/components/paciente/RecursosSection";
+import { ConsultSummarySheet } from "@/components/panel/ConsultSummarySheet";
 
 import { TEAL, CMOODS } from "./types";
 import { InicioSection } from "./InicioSection";
@@ -140,20 +141,9 @@ function CuidadorDashboardInner() {
     return null;
   };
 
-  const openConsult = async (audience: "medico" | "sanador") => {
-    setConsult({ loading: true, audience, summary: "", questions: [] });
+  const openConsult = (audience: "medico" | "sanador") => {
+    setConsult({ loading: false, audience, summary: "", questions: [] });
     setSheet("consult");
-    const res = await callAI("ai_consult_summary", { audience });
-    setConsult(
-      res
-        ? {
-          loading: false,
-          audience,
-          summary: res.summary,
-          questions: res.questions,
-        }
-        : { loading: false, audience, summary: "", questions: [] }
-    );
   };
 
   const organizeWithAI = async () => {
@@ -1541,14 +1531,39 @@ function CuidadorDashboardInner() {
             if (ok) setSheet(null);
           }}
         >
-          <Field label={t("Historia y síntomas observados en casa", "History and symptoms observed at home")}>
-            <textarea rows={4} className={inputCls} value={fv("historia")} onChange={fs("historia")} />
+          <Field label={t("Diagnóstico, historia y síntomas observados", "Diagnosis, history & observed symptoms")}>
+            <textarea
+              rows={4}
+              className={inputCls}
+              value={fv("historia")}
+              onChange={fs("historia")}
+              placeholder={t(
+                "Ej: Diagnosticada en septiembre de 2025 con carcinoma ductal infiltrante en mama izquierda, Estadio IIA...",
+                "E.g. Diagnosed in September 2025 with invasive ductal carcinoma in left breast, Stage IIA..."
+              )}
+            />
           </Field>
           <Field label={t("Alergias", "Allergies")}>
-            <input className={inputCls} value={fv("alergias")} onChange={fs("alergias")} />
+            <input
+              className={inputCls}
+              value={fv("alergias")}
+              onChange={fs("alergias")}
+              placeholder={t(
+                "Ej: Alergia a penicilina y sensibilidad al contraste yodado",
+                "E.g. Penicillin allergy and sensitivity to iodinated contrast"
+              )}
+            />
           </Field>
           <Field label={t("Alimentación e hidratación", "Nutrition & hydration")}>
-            <input className={inputCls} value={fv("nutricion")} onChange={fs("nutricion")} />
+            <input
+              className={inputCls}
+              value={fv("nutricion")}
+              onChange={fs("nutricion")}
+              placeholder={t(
+                "Ej: Dieta antiinflamatoria, caldos e infusión de jengibre · 8 vasos de agua/día",
+                "E.g. Anti-inflammatory diet, broths & ginger tea · 8 glasses of water/day"
+              )}
+            />
           </Field>
           <PrimaryButton type="submit" color={TEAL}>{t("Guardar cambios", "Save changes")}</PrimaryButton>
         </form>
@@ -2111,68 +2126,20 @@ function CuidadorDashboardInner() {
         </form>
       </Sheet>
 
-      <Sheet open={sheet === "consult"} onClose={() => setSheet(null)} title={t("Resumen para la cita", "Summary for the visit")}>
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
-            {([["medico", `🩺 ${t("Médico", "Doctor")}`], ["sanador", `✨ ${t("Sanador", "Healer")}`]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => openConsult(id)} className={`rounded-full py-2 text-xs font-bold ${consult?.audience === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {consult?.loading ? (
-            <div className="py-8 text-center text-sm font-semibold text-espresso/70">
-              {t("PONO IA está preparando el resumen…", "PONO AI is preparing the summary…")}
-            </div>
-          ) : (
-            <>
-              <pre className="whitespace-pre-wrap rounded-3xl bg-[#F2FAF8] p-4 font-sans text-xs leading-relaxed text-espresso">
-                {consult?.summary}
-              </pre>
-              {consult?.questions?.length > 0 && (
-                <div className="rounded-3xl bg-[#FFF6D6] p-4">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#8A6A00]">
-                    {t("Preguntas sugeridas para el médico / sanador", "Suggested questions")}
-                  </p>
-                  <ul className="mt-2 space-y-1.5 text-xs text-espresso/85">
-                    {consult.questions.map((q: string, i: number) => (
-                      <li key={i}>• {q}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(consult?.summary || "");
-                    showToast(t("Resumen copiado", "Summary copied"));
-                  }}
-                  className="flex items-center justify-center gap-2 rounded-full border border-espresso/15 py-3 text-sm font-bold text-espresso/75"
-                >
-                  <Copy className="h-4 w-4" />
-                  {t("Copiar", "Copy")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (navigator.share)
-                      navigator.share({ title: "Love Heals Effect", text: consult?.summary || "" }).catch(() => { });
-                    else {
-                      navigator.clipboard?.writeText(consult?.summary || "");
-                      showToast(t("Resumen copiado", "Summary copied"));
-                    }
-                  }}
-                  className="flex items-center justify-center gap-2 rounded-full bg-[#239BA2] py-3 text-sm font-bold text-white"
-                >
-                  <Share2 className="h-4 w-4" />
-                  {t("Compartir", "Share")}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </Sheet>
+      <ConsultSummarySheet
+        open={sheet === "consult"}
+        onClose={() => setSheet(null)}
+        audience={consult?.audience === "sanador" ? "sanador" : "medico"}
+        onChangeAudience={(aud) => setConsult((prev: any) => ({ ...(prev || {}), audience: aud }))}
+        patientName={patientInfo?.nombre || fp?.nombre_paciente || t("Paciente", "Patient")}
+        ficha={fp}
+        timeline={fp?.bitacora_clinica || []}
+        healerSessions={data?.healerSessions || []}
+        resources={data?.resources || []}
+        onToast={showToast}
+        t={t}
+        isEs={isEs}
+      />
 
       <Sheet open={sheet === "bitacora"} onClose={() => setSheet(null)} title={t("Agregar a la bitácora", "Add to journal")}>
         <form

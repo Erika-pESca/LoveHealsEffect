@@ -628,22 +628,23 @@ async function resolvePatientAndFicha(req: NextRequest) {
       .from("ficha_paciente")
       .insert({
         _seeded: true,
+        _sessions_seeded: true,
         nombre_familia: `Familia de ${user.nombre.split(" ")[0]}`,
         paciente_usuario_id: user.id,
         nombre_paciente: user.nombre,
         correo_invitacion_paciente: user.correo,
-        etapa_actual: "tratamiento_activo",
-        historia_medica: SAMPLE_HISTORIA,
-        alergias: SAMPLE_ALERGIAS,
-        datos_nutricionales: SAMPLE_NUTRICION,
+        etapa_actual: "diagnostico",
+        historia_medica: "",
+        alergias: "",
+        datos_nutricionales: "",
         bienestar_diario: {},
-        bitacora_clinica: SAMPLE_BITACORA,
-        suplementos: SAMPLE_SUPLEMENTOS,
-        resultados_laboratorio: SAMPLE_BITACORA,
-        medicamentos_y_horarios: SAMPLE_MEDICAMENTOS,
-        citas_medicas: SAMPLE_CITAS,
-        documentos_oncologo: SAMPLE_DOCUMENTOS,
-        contactos_personales: SAMPLE_CONTACTOS,
+        bitacora_clinica: [],
+        suplementos: [],
+        resultados_laboratorio: [],
+        medicamentos_y_horarios: [],
+        citas_medicas: [],
+        documentos_oncologo: [],
+        contactos_personales: [],
         registrado_por: "paciente",
       })
       .select("*")
@@ -652,93 +653,26 @@ async function resolvePatientAndFicha(req: NextRequest) {
     ficha = createdFicha || {
       id: 1,
       _seeded: true,
+      _sessions_seeded: true,
       nombre_familia: `Familia de ${user.nombre.split(" ")[0]}`,
       paciente_usuario_id: user.id,
       cuidador_usuario_id: null,
       nombre_paciente: user.nombre,
       correo_invitacion_paciente: user.correo,
       correo_invitacion_cuidador: "",
-      etapa_actual: "tratamiento_activo",
-      historia_medica: SAMPLE_HISTORIA,
-      alergias: SAMPLE_ALERGIAS,
-      datos_nutricionales: SAMPLE_NUTRICION,
+      etapa_actual: "diagnostico",
+      historia_medica: "",
+      alergias: "",
+      datos_nutricionales: "",
       bienestar_diario: {},
-      bitacora_clinica: SAMPLE_BITACORA,
-      suplementos: SAMPLE_SUPLEMENTOS,
-      resultados_laboratorio: SAMPLE_BITACORA,
-      medicamentos_y_horarios: SAMPLE_MEDICAMENTOS,
-      citas_medicas: SAMPLE_CITAS,
-      documentos_oncologo: SAMPLE_DOCUMENTOS,
-      contactos_personales: SAMPLE_CONTACTOS,
+      bitacora_clinica: [],
+      suplementos: [],
+      resultados_laboratorio: [],
+      medicamentos_y_horarios: [],
+      citas_medicas: [],
+      documentos_oncologo: [],
+      contactos_personales: [],
     };
-  } else if (!ficha._seeded) {
-    const seededPatch = {
-      _seeded: true,
-      historia_medica: ficha.historia_medica || SAMPLE_HISTORIA,
-      alergias: ficha.alergias || SAMPLE_ALERGIAS,
-      datos_nutricionales: ficha.datos_nutricionales || SAMPLE_NUTRICION,
-      bienestar_diario:
-        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
-          ? ficha.bienestar_diario
-          : {},
-      bitacora_clinica:
-        Array.isArray(ficha.bitacora_clinica) && ficha.bitacora_clinica.length > 0
-          ? ficha.bitacora_clinica
-          : Array.isArray(ficha.resultados_laboratorio) && ficha.resultados_laboratorio.length > 0
-            ? ficha.resultados_laboratorio
-            : SAMPLE_BITACORA,
-      suplementos:
-        Array.isArray(ficha.suplementos) && ficha.suplementos.length > 0
-          ? ficha.suplementos
-          : SAMPLE_SUPLEMENTOS,
-      medicamentos_y_horarios:
-        Array.isArray(ficha.medicamentos_y_horarios) && ficha.medicamentos_y_horarios.length > 0
-          ? ficha.medicamentos_y_horarios
-          : SAMPLE_MEDICAMENTOS,
-      citas_medicas:
-        Array.isArray(ficha.citas_medicas) && ficha.citas_medicas.length > 0
-          ? ficha.citas_medicas
-          : SAMPLE_CITAS,
-      documentos_oncologo:
-        Array.isArray(ficha.documentos_oncologo) && ficha.documentos_oncologo.length > 0
-          ? ficha.documentos_oncologo
-          : SAMPLE_DOCUMENTOS,
-      contactos_personales:
-        Array.isArray(ficha.contactos_personales) && ficha.contactos_personales.length > 0
-          ? ficha.contactos_personales
-          : SAMPLE_CONTACTOS,
-    };
-    await supabaseAdmin.from("ficha_paciente").update(seededPatch).eq("id", ficha.id);
-    ficha = { ...ficha, ...seededPatch };
-  }
-
-  // Sembrar sesiones de sanador iniciales una sola vez por ficha para que se puedan editar y eliminar en la BD
-  if (!ficha._sessions_seeded) {
-    const { data: existingSessions } = await supabaseAdmin
-      .from("citas_y_bitacora_sanador")
-      .select("*")
-      .eq("ficha_paciente_id", ficha.id);
-    if (!Array.isArray(existingSessions) || existingSessions.length === 0) {
-      for (const s of SAMPLE_HEALER_SESSIONS) {
-        await supabaseAdmin.from("citas_y_bitacora_sanador").insert({
-          ficha_paciente_id: ficha.id,
-          sanador_usuario_id: s.sanador_usuario_id || 3,
-          reservado_por_usuario_id: user.id,
-          asistente_rol: s.asistente_rol || "paciente",
-          modalidad: s.modalidad || "online",
-          fecha_sesion: s.fecha_sesion,
-          es_sesion_gratuita_mensual: Boolean(s.es_sesion_gratuita_mensual),
-          enlace_o_lugar: s.enlace_o_lugar,
-          zoom_url: s.zoom_url || "https://zoom.us/j/lovehealseffect-circle",
-          estado_cita: "programada",
-        });
-      }
-    }
-    await supabaseAdmin
-      .from("ficha_paciente")
-      .update({ _sessions_seeded: true })
-      .eq("id", ficha.id);
-    ficha = { ...ficha, _sessions_seeded: true };
   }
 
   return { user, ficha };
@@ -765,17 +699,17 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       ficha.cuidador_usuario_id
         ? supabaseAdmin
-            .from("usuarios")
-            .select("id, nombre, correo, telefono")
-            .eq("id", ficha.cuidador_usuario_id)
-            .maybeSingle()
+          .from("usuarios")
+          .select("id, nombre, correo, telefono")
+          .eq("id", ficha.cuidador_usuario_id)
+          .maybeSingle()
         : Promise.resolve({ data: null }),
       ficha.cuidador_usuario_id
         ? supabaseAdmin
-            .from("ficha_cuidador")
-            .select("relacion_familiar, horarios_disponibles, estado_vinculo")
-            .eq("ficha_paciente_id", ficha.id)
-            .maybeSingle()
+          .from("ficha_cuidador")
+          .select("relacion_familiar, horarios_disponibles, estado_vinculo")
+          .eq("ficha_paciente_id", ficha.id)
+          .maybeSingle()
         : Promise.resolve({ data: null }),
       supabaseAdmin.from("sanadores_y_contenidos").select("*"),
       supabaseAdmin
@@ -859,18 +793,8 @@ export async function GET(req: NextRequest) {
     );
 
     // Citas con sanadores (citas_y_bitacora_sanador)
-    const hasSession = Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value);
-
     const sessionsData = sessionsDataRes?.data;
-    const healerSessions = Array.isArray(sessionsData)
-      ? sessionsData.length > 0
-        ? sessionsData
-        : hasSession
-          ? []
-          : SAMPLE_HEALER_SESSIONS
-      : hasSession
-        ? []
-        : SAMPLE_HEALER_SESSIONS;
+    const healerSessions = Array.isArray(sessionsData) ? sessionsData : [];
 
     // Tickets de soporte / feedback enviados por la paciente
     const ticketsData = ticketsDataRes?.data;
@@ -880,9 +804,7 @@ export async function GET(req: NextRequest) {
       ? ficha.bitacora_clinica
       : Array.isArray(ficha.resultados_laboratorio)
         ? ficha.resultados_laboratorio
-        : hasSession
-          ? []
-          : SAMPLE_BITACORA;
+        : [];
 
     return NextResponse.json({
       ok: true,
@@ -890,48 +812,28 @@ export async function GET(req: NextRequest) {
       ficha: {
         ...ficha,
         etapa_actual: ficha.etapa_actual || "diagnostico",
-        historia_medica: ficha.historia_medica || (hasSession ? "" : SAMPLE_HISTORIA),
-        alergias: ficha.alergias || (hasSession ? "" : SAMPLE_ALERGIAS),
-        datos_nutricionales: ficha.datos_nutricionales || (hasSession ? "" : SAMPLE_NUTRICION),
+        historia_medica: ficha.historia_medica || "",
+        alergias: ficha.alergias || "",
+        datos_nutricionales: ficha.datos_nutricionales || "",
         bienestar_diario:
           ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
             ? ficha.bienestar_diario
             : {},
         bitacora_clinica: rawBitacora,
-        suplementos:
-          Array.isArray(ficha.suplementos) && ficha.suplementos.length > 0
-            ? ficha.suplementos
-            : hasSession
-              ? []
-              : SAMPLE_SUPLEMENTOS,
+        suplementos: Array.isArray(ficha.suplementos) ? ficha.suplementos : [],
         resultados_laboratorio: rawBitacora,
-        medicamentos_y_horarios:
-          Array.isArray(ficha.medicamentos_y_horarios) &&
-          ficha.medicamentos_y_horarios.length > 0
-            ? ficha.medicamentos_y_horarios
-            : hasSession
-              ? []
-              : SAMPLE_MEDICAMENTOS,
-        citas_medicas:
-          Array.isArray(ficha.citas_medicas) && ficha.citas_medicas.length > 0
-            ? ficha.citas_medicas
-            : hasSession
-              ? []
-              : SAMPLE_CITAS,
-        documentos_oncologo:
-          Array.isArray(ficha.documentos_oncologo) &&
-          ficha.documentos_oncologo.length > 0
-            ? ficha.documentos_oncologo
-            : hasSession
-              ? []
-              : SAMPLE_DOCUMENTOS,
-        contactos_personales:
-          Array.isArray(ficha.contactos_personales) &&
-          ficha.contactos_personales.length > 0
-            ? ficha.contactos_personales
-            : hasSession
-              ? []
-              : SAMPLE_CONTACTOS,
+        medicamentos_y_horarios: Array.isArray(ficha.medicamentos_y_horarios)
+          ? ficha.medicamentos_y_horarios
+          : [],
+        citas_medicas: Array.isArray(ficha.citas_medicas)
+          ? ficha.citas_medicas
+          : [],
+        documentos_oncologo: Array.isArray(ficha.documentos_oncologo)
+          ? ficha.documentos_oncologo
+          : [],
+        contactos_personales: Array.isArray(ficha.contactos_personales)
+          ? ficha.contactos_personales
+          : [],
       },
       caregiver,
       healers,
@@ -1003,9 +905,8 @@ export async function PATCH(req: NextRequest) {
       await pushTimeline({
         tipo: "etapa",
         titulo: `Etapa: ${STAGE_LABEL[payload.etapa_actual] || payload.etapa_actual}`,
-        detalle: `Pasó de ${STAGE_LABEL[ficha.etapa_actual] || ficha.etapa_actual} a ${
-          STAGE_LABEL[payload.etapa_actual] || payload.etapa_actual
-        }`,
+        detalle: `Pasó de ${STAGE_LABEL[ficha.etapa_actual] || ficha.etapa_actual} a ${STAGE_LABEL[payload.etapa_actual] || payload.etapa_actual
+          }`,
       });
     }
     if (action === "add_medication") {
@@ -1080,17 +981,17 @@ export async function PATCH(req: NextRequest) {
       const updated = timeline.map((e) =>
         e.id === payload.id
           ? {
-              ...e,
-              fecha: String(payload.fecha || e.fecha || today).slice(0, 10),
-              tipo: payload.tipo || e.tipo || "nota",
-              titulo: String(payload.titulo || e.titulo || "Nota").slice(0, 120),
-              detalle: payload.detalle ?? e.detalle ?? "",
-              medico: payload.medico ?? e.medico ?? "",
-              lugar: payload.lugar ?? e.lugar ?? "",
-              etiquetas: Array.isArray(payload.etiquetas)
-                ? payload.etiquetas
-                : e.etiquetas || [],
-            }
+            ...e,
+            fecha: String(payload.fecha || e.fecha || today).slice(0, 10),
+            tipo: payload.tipo || e.tipo || "nota",
+            titulo: String(payload.titulo || e.titulo || "Nota").slice(0, 120),
+            detalle: payload.detalle ?? e.detalle ?? "",
+            medico: payload.medico ?? e.medico ?? "",
+            lugar: payload.lugar ?? e.lugar ?? "",
+            etiquetas: Array.isArray(payload.etiquetas)
+              ? payload.etiquetas
+              : e.etiquetas || [],
+          }
           : e
       );
       const { error: err } = await supabaseAdmin

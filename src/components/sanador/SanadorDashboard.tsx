@@ -893,16 +893,47 @@ function SanadorDashboardInner() {
                     </p>
                   ) : (
                     <div className="mt-2 space-y-2">
-                      {activePatient.documentos_oncologo.slice(0, 3).map((d: any, i: number) => (
-                        <div key={i} className="rounded-[14px] bg-[#FAF7F2] px-3 py-2 text-xs">
-                          <p className="font-semibold text-[#261C14]">{d.titulo}</p>
-                          {(d.resumenExtraido || d.notas) && (
-                            <p className="mt-0.5 line-clamp-2 text-[11px] text-[#261C14]/65">
-                              {d.resumenExtraido || d.notas}
-                            </p>
-                          )}
-                        </div>
-                      ))}
+                      {activePatient.documentos_oncologo.slice(0, 3).map((d: any, i: number) => {
+                        const docUrl = d.archivoRuta
+                          ? String(d.archivoRuta).startsWith("https://res.cloudinary.com/")
+                            ? `/api/documentos/cloud?url=${encodeURIComponent(d.archivoRuta)}&name=${encodeURIComponent(d.archivoNombre || d.titulo || "documento.pdf")}`
+                            : d.archivoRuta
+                          : "";
+                        return (
+                          <div key={i} className="rounded-[14px] bg-[#FAF7F2] px-3 py-2 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate font-semibold text-[#261C14]">{d.titulo}</p>
+                              {docUrl && (
+                                <a
+                                  href={docUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#166064] ring-1 ring-[#239BA2]/25 hover:bg-[#EAF6F4]"
+                                >
+                                  {t("Ver estudio", "Open file")}
+                                </a>
+                              )}
+                            </div>
+                            {(d.resumenExtraido || d.notas) && (
+                              <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[#261C14]/70">
+                                {d.resumenExtraido || d.notas}
+                              </p>
+                            )}
+                            {Array.isArray(d.hallazgosClave) && d.hallazgosClave.length > 0 && (
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {d.hallazgosClave.slice(0, 4).map((kw: string, kIdx: number) => (
+                                  <span
+                                    key={kIdx}
+                                    className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#261C14]/65 ring-1 ring-[#261C14]/8"
+                                  >
+                                    {kw}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
