@@ -43,6 +43,14 @@ import {
 } from "@/components/panel/ui";
 import { STAGES, todayKey, TYPE_META } from "@/components/paciente/PacienteDashboard";
 import { buildPono15DayReport } from "@/lib/pono-resumen-15d";
+import { WelcomeGuideModal } from "@/components/panel/BienvenidaModal";
+import {
+  ALL_HALF_HOUR_SLOTS,
+  parseHealerAvailability,
+  sortHourSlots,
+  STANDARD_HOUR_SLOTS,
+  WEEKDAYS_META,
+} from "@/lib/horarios-sanador";
 
 import { CORAL } from "./types";
 import { InicioSection } from "./InicioSection";
@@ -71,6 +79,12 @@ function SanadorDashboardInner() {
   const [regenerating, setRegenerating] = useState(false);
   const [recording, setRecording] = useState(false);
   const [bookingFilter, setBookingFilter] = useState<"programada" | "completada" | "todas">("programada");
+  const [showWelcome, setShowWelcome] = useState(false);
+  const [availDays, setAvailDays] = useState<string[]>(["lun", "mar", "mie", "jue", "vie"]);
+  const [availSlots, setAvailSlots] = useState<string[]>([
+    "09:00 AM", "10:00 AM", "11:00 AM", "03:00 PM", "04:00 PM", "05:00 PM",
+  ]);
+  const [customSlotToAdd, setCustomSlotToAdd] = useState("09:30 AM");
 
   const fv = (k: string, d = "") => form[k] ?? d;
   const fs =
@@ -326,12 +340,32 @@ function SanadorDashboardInner() {
   const userName: string = data?.user?.nombre || "Sanador";
   const firstName: string = String(userName).split(" ")[0] || "Sanador";
 
+  useEffect(() => {
+    const uid = data?.user?.id;
+    if (!uid || typeof window === "undefined") return;
+    const key = `lhe_welcome_sanador_${uid}`;
+    if (!localStorage.getItem(key)) {
+      setShowWelcome(true);
+    }
+  }, [data?.user?.id]);
+
+  const dismissWelcome = () => {
+    const uid = data?.user?.id;
+    if (uid && typeof window !== "undefined") {
+      localStorage.setItem(`lhe_welcome_sanador_${uid}`, "1");
+    }
+    setShowWelcome(false);
+  };
+
   const openEditProfile = () => {
+    const parsedAvail = parseHealerAvailability(myProfile?.disponibilidad_horaria);
+    setAvailDays(parsedAvail.dias);
+    setAvailSlots(parsedAvail.franjas);
     openSheet("profile", {
       id: myProfile?.id ? String(myProfile.id) : "",
       nombre: userName,
       especialidad: myProfile?.especialidad || `${userName} · Especialista Love Heals`,
-      tarifa: String(myProfile?.tarifa_hora_usd ?? 85),
+      tarifa: String(myProfile?.tarifa_hora_usd ?? 0),
       bio: (!isEs && myProfile?.short_bio_en ? myProfile.short_bio_en : myProfile?.short_bio_es) || "",
       modalidades: myProfile?.modalidades || "ambas",
       imagenUrl: avatarUrl,
@@ -675,15 +709,18 @@ function SanadorDashboardInner() {
             t={t}
             isEs={isEs}
             sessions={sessions}
-            gross={gross}
-            fee={fee}
             bookingFilter={bookingFilter}
             setBookingFilter={setBookingFilter}
             visibleSessions={visibleSessions}
             patientOf={patientOf}
             fmtDate={fmtDate}
+            openPatient={(pid) => {
+              setPatientId(pid);
+              openSheet("patient");
+            }}
             openLog={openLog}
             runAction={runAction}
+            onRefresh={fetchDashboard}
           />
         )}
 
@@ -731,15 +768,25 @@ function SanadorDashboardInner() {
             { key: "alimentacion", label: t("Alimentación", "Nutrition"), count: pReport.resourcesSummary.alimentacion },
           ];
           const totalPractice = pAreas.reduce((acc, a) => acc + a.count, 0);
+          const patientAvatar =
+            activePatient.avatarUrl || activePatient.bienestar_diario?._profile_avatar || "";
 
           return (
             <div className="space-y-4 text-[#261C14]">
-              {/* Identificación */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#FAF7F2] ring-1 ring-[#261C14]/5 p-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 text-base font-bold text-[#261C14]/85">
-                    {(activePatient.nombre_paciente || "P").charAt(0)}
-                  </span>
+              {/* Identificación con foto de la paciente */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-4 ring-1 ring-[#261C14]/5">
+                <div className="flex items-center gap-3.5">
+                  {patientAvatar ? (
+                    <img
+                      src={patientAvatar}
+                      alt={activePatient.nombre_paciente}
+                      className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-2xs"
+                    />
+                  ) : (
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-lg font-bold text-white">
+                      {(activePatient.nombre_paciente || "P").charAt(0).toUpperCase()}
+                    </span>
+                  )}
                   <div>
                     <h3 className="text-lg font-bold tracking-tight text-[#261C14]">
                       {activePatient.nombre_paciente}
@@ -752,7 +799,7 @@ function SanadorDashboardInner() {
                     </p>
                   </div>
                 </div>
-                <span className="rounded-full bg-white shadow-2xs px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/65">
+                <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#261C14]/65 shadow-2xs">
                   {pReport.windowStart} → {pReport.windowEnd}
                 </span>
               </div>
@@ -806,34 +853,44 @@ function SanadorDashboardInner() {
                 </div>
               </div>
 
-              {/* Resumen ejecutivo por script local */}
-              <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white ring-1 ring-[#239BA2]/20 p-4">
-                <div className="flex items-center justify-between gap-2 border-b border-stone-200 pb-2.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/75">
-                    {t("Síntesis Consolidada de 15 Días (Script PONO)", "15-Day Consolidated Synthesis (PONO Script)")}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={regenerating}
-                    onClick={async () => {
-                      setRegenerating(true);
-                      await runAction(
-                        "regenerate_pono_summary",
-                        { ficha_paciente_id: activePatient.id },
-                        t("Informe actualizado", "Report updated")
-                      );
-                      setRegenerating(false);
-                    }}
-                    className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/75 hover:bg-stone-100 disabled:opacity-60"
-                  >
-                    <RefreshCw className={`h-3 w-3 ${regenerating ? "animate-spin" : ""}`} />
-                    {t("Actualizar", "Refresh")}
-                  </button>
+              {/* Contexto e historia de la paciente */}
+              {(activePatient.historia_medica || activePatient.datos_nutricionales) && (
+                <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white p-4 ring-1 ring-[#239BA2]/20 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#166064]">
+                      {t("Historia y pautas de la paciente", "Patient background & guidelines")}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={regenerating}
+                      onClick={async () => {
+                        setRegenerating(true);
+                        await runAction(
+                          "regenerate_pono_summary",
+                          { ficha_paciente_id: activePatient.id },
+                          t("Informe actualizado", "Report updated")
+                        );
+                        setRegenerating(false);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#166064] ring-1 ring-[#239BA2]/20 hover:bg-[#EAF6F4] disabled:opacity-60"
+                    >
+                      <RefreshCw className={`h-3 w-3 ${regenerating ? "animate-spin" : ""}`} />
+                      {t("Actualizar", "Refresh")}
+                    </button>
+                  </div>
+                  {activePatient.historia_medica && (
+                    <p className="text-xs leading-relaxed text-[#261C14]/85">
+                      {activePatient.historia_medica}
+                    </p>
+                  )}
+                  {activePatient.datos_nutricionales && (
+                    <p className="rounded-xl bg-white/85 px-3 py-2 text-xs text-[#261C14]/75 ring-1 ring-[#239BA2]/10">
+                      <strong className="text-[#166064]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
+                      {activePatient.datos_nutricionales}
+                    </p>
+                  )}
                 </div>
-                <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#261C14]/85">
-                  {activePatient.resumen_ia_pono}
-                </pre>
-              </div>
+              )}
 
               {/* Participación destacada de la paciente en estos 15 días (siempre visible y resaltada) */}
               <div className="rounded-[22px] border border-[#E8809A]/30 bg-gradient-to-br from-[#FFF6F8] to-[#FFFCFA] p-4">
@@ -1023,135 +1080,266 @@ function SanadorDashboardInner() {
         })()}
       </Sheet>
 
-      {/* Informe de Avance / Evolución del Sanador */}
+      {/* Bitácora del Sanador */}
       <Sheet
         open={sheet === "log"}
         onClose={() => setSheet(null)}
-        title={t("Informe de Avance y Evolución de Paciente", "Patient Progress & Evolution Report")}
+        maxWidth="max-w-xl"
+        title={t("Bitácora de acompañamiento", "Session progress log")}
       >
-        <form
-          className="space-y-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const ok = await runAction(
-              "save_post_session_log",
-              {
-                ficha_paciente_id: Number(fv("ficha")),
-                session_id: fv("sesion") || null,
-                modalidad: fv("modalidad", "online"),
-                estado_observado_paciente: fv("estado"),
-                patrones_detectados: fv("patrones"),
-                recomendaciones_dadas: fv("recomendaciones"),
-                transcripcion_o_notas: fv("transcripcion"),
-                archivo_adjunto_url: fv("archivo"),
-              },
-              t(
-                "Evolución guardada e integrada al informe de 15 días de la paciente",
-                "Progress saved and integrated into the patient's 15-day report"
-              )
-            );
-            if (ok) setSheet(null);
-          }}
-        >
-          <p className="rounded-[14px] bg-[#FAF7F2] px-3.5 py-2.5 text-xs leading-relaxed text-[#261C14]/65">
-            {t(
-              "Este resumen alimenta directamente el expediente «Mi Camino» de la paciente y sus informes consolidados de 15 días.",
-              "This summary directly feeds the patient's «My Journey» chart and her 15-day consolidated reports."
-            )}
-          </p>
-          <Field label={t("Paciente", "Patient")}>
-            <select className={inputCls} value={fv("ficha")} onChange={(e) => setForm((p) => ({ ...p, ficha: e.target.value, sesion: "" }))}>
-              {fichas.map((f) => (
-                <option key={f.id} value={f.id}>{f.nombre_paciente}</option>
-              ))}
-            </select>
-          </Field>
-          {(() => {
-            const patientSessions = sessions.filter(
-              (s) =>
-                String(s.ficha_paciente_id) === fv("ficha") &&
-                s.estado_cita !== "completada" &&
-                s.estado_cita !== "cancelada"
-            );
-            if (patientSessions.length === 0) return null;
-            return (
-              <Field label={t("Cita agendada a cerrar (opcional)", "Booked session to complete (optional)")}>
-                <select className={inputCls} value={fv("sesion")} onChange={fs("sesion")}>
-                  <option value="">{t("— Registrar sin cita previa —", "— Log without prior booking —")}</option>
-                  {patientSessions.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {String(s.fecha_sesion).slice(0, 10)} · {String(s.enlace_o_lugar || "").replace(/^\[CIRCLE:\d+\]\s*/, "").split(" | ")[0]}
-                    </option>
+        {(() => {
+          const selectedFicha =
+            fichas.find((f) => String(f.id) === String(fv("ficha"))) || fichas[0];
+          const selectedAvatar =
+            selectedFicha?.avatarUrl ||
+            selectedFicha?.bienestar_diario?._profile_avatar ||
+            "";
+          const selectedStage = selectedFicha
+            ? (STAGES.find((s) => s.id === selectedFicha.etapa_actual) || STAGES[0])[
+                isEs ? "es" : "en"
+              ]
+            : "";
+          const quickMoodTags = isEs
+            ? [
+                "Más tranquila",
+                "Buena energía",
+                "Con fatiga",
+                "Ansiedad pre-consulta",
+                "Malestar físico",
+                "Buen descanso",
+              ]
+            : [
+                "Calmer",
+                "Good energy",
+                "Fatigued",
+                "Pre-visit anxiety",
+                "Physical discomfort",
+                "Rested well",
+              ];
+
+          const appendTag = (tag: string) => {
+            const cur = fv("estado").trim();
+            if (cur.toLowerCase().includes(tag.toLowerCase())) return;
+            setForm((p) => ({
+              ...p,
+              estado: cur ? `${cur}. ${tag}` : tag,
+            }));
+          };
+
+          return (
+            <form
+              className="space-y-4"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ok = await runAction(
+                  "save_post_session_log",
+                  {
+                    ficha_paciente_id: Number(fv("ficha") || selectedFicha?.id),
+                    session_id: fv("sesion") || null,
+                    modalidad: fv("modalidad", "online"),
+                    estado_observado_paciente: fv("estado"),
+                    patrones_detectados: "",
+                    recomendaciones_dadas: fv("recomendaciones"),
+                    transcripcion_o_notas: fv("transcripcion"),
+                    archivo_adjunto_url: fv("archivo"),
+                  },
+                  t(
+                    "Bitácora guardada en el expediente de la paciente",
+                    "Log saved to the patient's chart"
+                  )
+                );
+                if (ok) setSheet(null);
+              }}
+            >
+              {/* Tarjeta de paciente con foto */}
+              {selectedFicha && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3.5 ring-1 ring-[#261C14]/5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {selectedAvatar ? (
+                      <img
+                        src={selectedAvatar}
+                        alt={selectedFicha.nombre_paciente}
+                        className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-white"
+                      />
+                    ) : (
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-sm font-bold text-white">
+                        {(selectedFicha.nombre_paciente || "P").charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#261C14]">
+                        {selectedFicha.nombre_paciente}
+                      </p>
+                      <p className="text-[11px] font-medium text-[#166064]">
+                        {selectedStage}
+                      </p>
+                    </div>
+                  </div>
+                  {fichas.length > 1 && (
+                    <select
+                      aria-label={t("Cambiar paciente", "Switch patient")}
+                      className="rounded-full border border-[#261C14]/10 bg-white px-3 py-1.5 text-xs font-semibold text-[#261C14]"
+                      value={fv("ficha")}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, ficha: e.target.value, sesion: "" }))
+                      }
+                    >
+                      {fichas.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.nombre_paciente}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
+
+              {(() => {
+                const patientSessions = sessions.filter(
+                  (s) =>
+                    String(s.ficha_paciente_id) === String(fv("ficha") || selectedFicha?.id) &&
+                    s.estado_cita !== "completada" &&
+                    s.estado_cita !== "cancelada"
+                );
+                if (patientSessions.length === 0) return null;
+                return (
+                  <Field label={t("Cita agendada a cerrar (opcional)", "Booked session to complete (optional)")}>
+                    <select className={inputCls} value={fv("sesion")} onChange={fs("sesion")}>
+                      <option value="">{t("— Registrar sin cita previa —", "— Log without prior booking —")}</option>
+                      {patientSessions.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {String(s.fecha_sesion).slice(0, 10)} ·{" "}
+                          {String(s.enlace_o_lugar || "")
+                            .replace(/^\[CIRCLE:\d+\]\s*/, "")
+                            .split(" | ")[0]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                );
+              })()}
+
+              <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1">
+                {([["online", "Online"], ["presencial", t("Presencial", "In person")]] as const).map(
+                  ([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, modalidad: id }))}
+                      className={`rounded-full py-2 text-xs font-bold transition ${
+                        fv("modalidad", "online") === id
+                          ? "bg-[#261C14] text-white"
+                          : "text-[#261C14]/60 hover:text-[#261C14]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#261C14]/80">
+                    {t("¿Cómo la viste hoy?", "How did she seem today?")}
+                  </span>
+                </div>
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {quickMoodTags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => appendTag(tag)}
+                      className="rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/75 ring-1 ring-[#261C14]/8 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                    >
+                      + {tag}
+                    </button>
                   ))}
-                </select>
+                </div>
+                <textarea
+                  required
+                  rows={2}
+                  className={`${inputCls} resize-y`}
+                  value={fv("estado")}
+                  onChange={fs("estado")}
+                  placeholder={t(
+                    "Describe brevemente cómo llegó y qué cambio notaste…",
+                    "Briefly describe how she arrived and any changes you noticed…"
+                  )}
+                />
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#261C14]/80">
+                    {t("Argumento y desarrollo de la sesión", "Session summary & notes")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleVoice}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                      recording
+                        ? "bg-[#C94A6A] text-white"
+                        : "bg-[#EAF6F4] text-[#166064] hover:bg-[#239BA2] hover:text-white"
+                    }`}
+                  >
+                    {recording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                    {recording ? t("Detener", "Stop") : t("Dictar", "Dictate")}
+                  </button>
+                </div>
+                <textarea
+                  rows={4}
+                  className={`${inputCls} resize-y`}
+                  value={fv("transcripcion")}
+                  onChange={fs("transcripcion")}
+                  placeholder={t(
+                    "Lo que trabajaron, qué patrones identificaste y cómo respondió la paciente…",
+                    "What you worked on, patterns observed, and how the patient responded…"
+                  )}
+                />
+              </div>
+
+              <Field label={t("Recomendaciones para sus próximos 15 días", "Recommendations for her next 15 days")}>
+                <textarea
+                  required
+                  rows={3}
+                  className={`${inputCls} resize-y`}
+                  value={fv("recomendaciones")}
+                  onChange={fs("recomendaciones")}
+                  placeholder={t(
+                    "Ej. Respiración 4-7-8 nocturna, mantener 6 vasos de agua/día y caminata suave…",
+                    "E.g. Nightly 4-7-8 breathwork, 6 glasses of water/day and gentle walks…"
+                  )}
+                />
               </Field>
-            );
-          })()}
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
-            {([["online", "Online"], ["presencial", t("Presencial", "In person")]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, modalidad: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("modalidad", "online") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <Field label={t("Estado actual y avance observado", "Current state & observed progress")}>
-            <textarea
-              required
-              rows={3}
-              className={`${inputCls} resize-y`}
-              value={fv("estado")}
-              onChange={fs("estado")}
-              placeholder={t("Ej. Mayor regulación del sueño, menor ansiedad pre-consulta…", "E.g. Improved sleep regulation, lower pre-visit anxiety…")}
-            />
-          </Field>
-          <Field label={t("Aspectos o patrones relevantes", "Relevant aspects or patterns")}>
-            <textarea
-              rows={2}
-              className={`${inputCls} resize-y`}
-              value={fv("patrones")}
-              onChange={fs("patrones")}
-              placeholder={t("Ej. Tensión cervical vespertina, baja hidratación matutina", "E.g. Evening neck tension, low morning hydration")}
-            />
-          </Field>
-          <Field label={t("Plan y recomendaciones para los próximos 15 días", "Plan & recommendations for next 15 days")}>
-            <textarea
-              required
-              rows={3}
-              className={`${inputCls} resize-y`}
-              value={fv("recomendaciones")}
-              onChange={fs("recomendaciones")}
-              placeholder={t("Ej. Respiración 4-7-8 nocturna y mantener 6 vasos de agua/día", "E.g. Nightly 4-7-8 breathwork and 6 glasses of water/day")}
-            />
-          </Field>
 
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-bold text-[#261C14]/75">{t("Resumen ampliado o notas de la sesión", "Detailed session summary or notes")}</span>
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#261C14]/20 bg-[#FAF7F2] px-4 py-3 text-xs font-semibold text-[#261C14]/70 transition hover:bg-[#FCECEE]/40">
+                <Upload className="h-4 w-4 text-[#261C14]/50" />
+                <span className="truncate">
+                  {fv("archivo") ||
+                    t("Adjuntar guía o audio de apoyo (opcional)", "Attach supporting guide or audio (optional)")}
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,.doc,.docx,.mp3,.wav,.m4a"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setForm((p) => ({ ...p, archivo: file.name }));
+                  }}
+                />
+              </label>
+
               <button
-                type="button"
-                onClick={toggleVoice}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition ${recording ? "border-red-600 bg-red-600 text-white" : "border-stone-300 bg-white text-[#261C14]/75 hover:bg-stone-50"}`}
+                type="submit"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#C94A6A] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#B03052]"
               >
-                {recording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                {recording ? t("Detener dictado", "Stop dictation") : t("Dictar por voz", "Voice dictate")}
+                <Check className="h-4 w-4" />
+                {t("Guardar bitácora", "Save session log")}
               </button>
-            </div>
-            <textarea rows={3} className={inputCls} value={fv("transcripcion")} onChange={fs("transcripcion")} placeholder={t("Observaciones complementarias para el expediente…", "Additional notes for the patient chart…")} />
-          </div>
-
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#D85678]/35 bg-[#FCECEE]/50 px-4 py-3.5 text-xs font-semibold text-[#261C14]/75 hover:bg-stone-100">
-            <Upload className="h-4 w-4 text-[#261C14]/50" />
-            <span className="truncate">{fv("archivo") || t("Adjuntar documento o guía complementaria (PDF, Word o audio)", "Attach supporting PDF, Word or audio")}</span>
-            <input type="file" accept=".pdf,.doc,.docx,.mp3,.wav,.m4a" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) setForm((p) => ({ ...p, archivo: file.name })); }} />
-          </label>
-          <button
-            type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F48EA6] via-[#DC5678] to-[#B03052] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(216,86,120,0.3)] transition hover:brightness-105"
-          >
-            <Check className="h-4 w-4" />
-            {t("Guardar informe de avance", "Save progress report")}
-          </button>
-        </form>
+            </form>
+          );
+        })()}
       </Sheet>
 
       {/* Estudio de publicación / edición de recurso con vista previa en vivo */}
@@ -1188,18 +1376,24 @@ function SanadorDashboardInner() {
           setSheet(null);
           setPreviewItem(null);
         }}
-        maxWidth="max-w-4xl lg:overflow-visible"
+        maxWidth="max-w-4xl"
         title={t("Vista previa en plataforma", "In-app preview")}
       >
         {previewItem && <ReproductorPropio item={previewItem} isEs={isEs} />}
       </Sheet>
 
-      {/* Ficha pública y Foto de Perfil */}
-      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title={t("Foto y ficha pública", "Photo & public profile")}>
+      {/* Ficha pública, Foto de Perfil y Horarios */}
+      <Sheet
+        open={sheet === "profile"}
+        onClose={() => setSheet(null)}
+        maxWidth="max-w-xl"
+        title={t("Mi perfil, especialidad y horarios", "My profile, specialty & schedule")}
+      >
         <form
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
+            const finalSlots = sortHourSlots(availSlots);
             const ok = await runAction(
               "update_healer_profile",
               {
@@ -1207,11 +1401,15 @@ function SanadorDashboardInner() {
                 nombre: fv("nombre", userName),
                 especialidad: fv("especialidad"),
                 bio: fv("bio"),
-                tarifa_hora_usd: fv("tarifa", "85"),
+                tarifa_hora_usd: 0,
                 modalidades: fv("modalidades", "ambas"),
                 imagen_url: fv("imagenUrl", avatarUrl),
+                disponibilidad_horaria: {
+                  dias: availDays.length > 0 ? availDays : ["lun", "mar", "mie", "jue", "vie"],
+                  franjas: finalSlots.length > 0 ? finalSlots : ["09:00 AM", "10:00 AM", "03:00 PM"],
+                },
               },
-              t("Perfil actualizado", "Profile updated")
+              t("Perfil y horarios actualizados", "Profile & schedule updated")
             );
             if (ok) setSheet(null);
           }}
@@ -1296,9 +1494,133 @@ function SanadorDashboardInner() {
             />
           </Field>
 
-          <Field label={t("Tarifa por hora (USD)", "Hourly rate (USD)")}>
-            <input type="number" className={inputCls} value={fv("tarifa", "85")} onChange={fs("tarifa")} />
+          <Field label={t("Modalidad de atención", "Session modality")}>
+            <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FAF7F2] p-1">
+              {(
+                [
+                  ["ambas", t("Online y Presencial", "Both")],
+                  ["online", "Online"],
+                  ["presencial", t("Presencial", "In person")],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setForm((p) => ({ ...p, modalidades: id }))}
+                  className={`rounded-full py-2 text-xs font-bold transition ${
+                    fv("modalidades", "ambas") === id
+                      ? "bg-[#261C14] text-white"
+                      : "text-[#261C14]/60 hover:text-[#261C14]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </Field>
+
+          {/* Configuración de días y horarios disponibles para las pacientes */}
+          <div className="space-y-3 rounded-3xl bg-[#F4FAF9] p-4 ring-1 ring-[#239BA2]/15">
+            <div>
+              <p className="text-xs font-extrabold text-[#166064]">
+                {t("Tus días y horarios de atención", "Your available days & hours")}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#261C14]/60">
+                {t(
+                  "Estos horarios se mostrarán directamente a las pacientes cuando reserven contigo.",
+                  "These slots are shown directly to patients when they book with you."
+                )}
+              </p>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold text-[#261C14]/70">
+                {t("Días disponibles", "Available days")}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {WEEKDAYS_META.map((d) => {
+                  const active = availDays.includes(d.id);
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() =>
+                        setAvailDays((prev) =>
+                          prev.includes(d.id)
+                            ? prev.filter((x) => x !== d.id)
+                            : [...prev, d.id]
+                        )
+                      }
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                        active
+                          ? "bg-[#239BA2] text-white shadow-2xs"
+                          : "bg-white text-[#261C14]/65 ring-1 ring-[#261C14]/10 hover:text-[#261C14]"
+                      }`}
+                    >
+                      {isEs ? d.shortEs : d.shortEn}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold text-[#261C14]/70">
+                {t("Horas disponibles (toca para activar o quitar)", "Available hours (tap to toggle)")}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {sortHourSlots([...STANDARD_HOUR_SLOTS, ...availSlots]).map((slot) => {
+                  const active = availSlots.includes(slot);
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() =>
+                        setAvailSlots((prev) =>
+                          prev.includes(slot)
+                            ? prev.filter((x) => x !== slot)
+                            : sortHourSlots([...prev, slot])
+                        )
+                      }
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                        active
+                          ? "bg-[#C94A6A] text-white shadow-2xs"
+                          : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10 hover:text-[#261C14]"
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-2.5 flex items-center gap-2">
+                <select
+                  className="flex-1 rounded-full border border-[#261C14]/10 bg-white px-3 py-1.5 text-xs font-semibold text-[#261C14]"
+                  value={customSlotToAdd}
+                  onChange={(e) => setCustomSlotToAdd(e.target.value)}
+                >
+                  {ALL_HALF_HOUR_SLOTS.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!availSlots.includes(customSlotToAdd)) {
+                      setAvailSlots((prev) => sortHourSlots([...prev, customSlotToAdd]));
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#261C14] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#239BA2]"
+                >
+                  <Plus className="h-3 w-3" />
+                  {t("Añadir hora", "Add hour")}
+                </button>
+              </div>
+            </div>
+          </div>
 
           <Field label={t("Biografía corta (traducción automática EN ↔ ES)", "Short bio (auto-translated EN ↔ ES)")}>
             <textarea
@@ -1343,6 +1665,111 @@ function SanadorDashboardInner() {
           </PrimaryButton>
         </form>
       </Sheet>
+
+      {/* Bienvenida al Sanador tras iniciar sesión / cambiar clave -> abre configuración */}
+      <WelcomeGuideModal
+        open={showWelcome && !sheet}
+        onClose={dismissWelcome}
+        role="sanador"
+        userName={userName}
+        isEs={isEs}
+        onPrimaryAction={() => openEditProfile()}
+      />
+
+      {/* Ventana emergente obligatoria en Inicio para el sanador 30 min después de la hora acordada */}
+      {(() => {
+        if (activeTab !== "inicio" || sheet) return null;
+        const nowMs = Date.now();
+        const graceMs = 30 * 60 * 1000;
+        const pastSession = sessions.find((s) => {
+          if (s.estado_cita !== "programada" && s.estado_cita !== "reprogramada") return false;
+          const rawLoc = String(s.enlace_o_lugar || "");
+          const isAccepted = /\[CONFIRMADA\]/i.test(rawLoc) || /\[CIRCLE:\d+\]/i.test(rawLoc);
+          if (!isAccepted) return false;
+          const ms = new Date(s.fecha_sesion).getTime();
+          return !Number.isNaN(ms) && ms + graceMs <= nowMs;
+        });
+        if (!pastSession) return null;
+
+        const p = patientOf(pastSession.ficha_paciente_id);
+        const pAvatar = p?.avatarUrl || p?.bienestar_diario?._profile_avatar || "";
+        const cleanTitle = String(pastSession.enlace_o_lugar || "")
+          .replace(/^\[CIRCLE:\d+\]\s*/i, "")
+          .replace(/^\[CONFIRMADA\]\s*/i, "")
+          .split(" | ")[0];
+        const timeStr = new Date(pastSession.fecha_sesion).toLocaleTimeString(
+          isEs ? "es-ES" : "en-US",
+          { hour: "numeric", minute: "2-digit", hour12: true }
+        );
+
+        return (
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#261C14]/55 p-4 backdrop-blur-[2px]">
+            <div className="w-full max-w-md rounded-[30px] bg-white p-6 shadow-2xl space-y-4">
+              <div className="flex items-center gap-3">
+                {pAvatar ? (
+                  <img
+                    src={pAvatar}
+                    alt={p?.nombre_paciente || "Paciente"}
+                    className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FCECEE]"
+                  />
+                ) : (
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-base font-bold text-white">
+                    {(p?.nombre_paciente || "P").charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <span className="inline-block rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9E2A47]">
+                    {t("Cierre de sesión", "Session follow-up")}
+                  </span>
+                  <h3 className="mt-1 text-base font-bold text-[#261C14]">
+                    {t("¿Pudieron realizar esta sesión?", "Did this session take place?")}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-[#FAF7F2] p-4 space-y-1">
+                <p className="text-sm font-bold text-[#261C14]">{cleanTitle}</p>
+                <p className="text-xs font-semibold text-[#166064]">
+                  {p?.nombre_paciente || t("Paciente", "Patient")}
+                </p>
+                <p className="text-xs text-[#261C14]/60">
+                  {fmtDate(pastSession.fecha_sesion)} · {timeStr}
+                </p>
+              </div>
+
+              <p className="text-xs leading-relaxed text-[#261C14]/65">
+                {t(
+                  "Si ya se reunieron, confirma para registrar de una vez la bitácora en su expediente.",
+                  "If you already met, confirm to immediately record the progress log in her chart."
+                )}
+              </p>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void runAction(
+                      "update_session_status",
+                      { session_id: pastSession.id, estado_cita: "cancelada" },
+                      t("Sesión marcada como no realizada", "Session marked as not held")
+                    )
+                  }
+                  className="rounded-full border border-[#261C14]/15 bg-white py-3 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#FAF7F2]"
+                >
+                  {t("No se realizó", "Did not take place")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openLog(pastSession.ficha_paciente_id, pastSession.id)}
+                  className="rounded-full bg-[#C94A6A] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#B03052]"
+                >
+                  {t("Sí, ir a bitácora", "Yes, write log")}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -392,15 +392,21 @@ export function ReproductorPropio({
           const isPdfBook = Boolean(mediaUrl && /\.pdf(\?|$)/i.test(mediaUrl));
           const pdfViewerUrl = isPdfBook
             ? mediaUrl.includes("res.cloudinary.com")
-              ? `/api/media/pdf?url=${encodeURIComponent(mediaUrl)}#toolbar=0&navpanes=0`
-              : `${mediaUrl}#toolbar=0&navpanes=0`
+              ? `/api/media/pdf?url=${encodeURIComponent(mediaUrl)}#toolbar=0&navpanes=0&view=FitH`
+              : `${mediaUrl}#toolbar=0&navpanes=0&view=FitH`
             : "";
           return (
-            <div className="space-y-4">
-              <div className="flex flex-col items-center gap-5 rounded-[26px] bg-[#FAF7F2] p-5 sm:flex-row sm:items-start">
-                <div className="w-28 shrink-0 sm:w-32">
+            <div className="space-y-3.5">
+              <div
+                className={`flex flex-col items-center gap-4 rounded-[22px] bg-[#FAF7F2] sm:flex-row sm:items-center ${
+                  isPdfBook ? "p-3.5" : "p-5"
+                }`}
+              >
+                <div className={isPdfBook ? "w-16 shrink-0" : "w-28 shrink-0 sm:w-32"}>
                   <div
-                    className="relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-r-2xl rounded-l-sm p-3 shadow-[6px_10px_22px_rgba(38,35,34,0.25)]"
+                    className={`relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-r-xl rounded-l-sm shadow-[4px_8px_18px_rgba(38,35,34,0.22)] ${
+                      isPdfBook ? "p-2" : "p-3"
+                    }`}
                     style={{
                       background: `linear-gradient(135deg, ${bColor}, ${bColor}CC 60%, #262322)`,
                     }}
@@ -415,29 +421,58 @@ export function ReproductorPropio({
                         <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/25" />
                       </>
                     )}
-                    <span className="absolute inset-y-0 left-0 z-10 w-2 bg-black/25" />
-                    <span className="relative z-10 pl-1 text-[9px] font-bold uppercase tracking-widest text-white/85">
+                    <span className="absolute inset-y-0 left-0 z-10 w-1.5 bg-black/25" />
+                    <span
+                      className={`relative z-10 pl-1 font-bold uppercase tracking-widest text-white/85 ${
+                        isPdfBook ? "text-[6px]" : "text-[9px]"
+                      }`}
+                    >
                       Love Heals
                     </span>
                     <span className="relative z-10 pl-1">
-                      <span className="line-clamp-3 block font-serif text-sm font-bold leading-tight text-white">
+                      <span
+                        className={`block font-serif font-bold leading-tight text-white ${
+                          isPdfBook ? "line-clamp-2 text-[9px]" : "line-clamp-3 text-sm"
+                        }`}
+                      >
                         {title}
                       </span>
-                      <span className="mt-1 block truncate text-[10px] text-white/85">
-                        {bAuthor}
-                      </span>
+                      {!isPdfBook && (
+                        <span className="mt-1 block truncate text-[10px] text-white/85">
+                          {bAuthor}
+                        </span>
+                      )}
                     </span>
                   </div>
                 </div>
-                <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#B98A00]">
-                    <BookOpen className="h-3.5 w-3.5" />
-                    {isEs ? "Libro" : "Book"}
-                    {item.duracion ? ` · ${item.duracion}` : ""}
-                  </span>
-                  <h4 className="text-lg font-bold text-espresso sm:text-xl">{title}</h4>
+                <div className="min-w-0 flex-1 space-y-1.5 text-center sm:text-left">
+                  <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#B98A00]">
+                      <BookOpen className="h-3 w-3" />
+                      {isEs ? "Libro" : "Book"}
+                      {item.duracion ? ` · ${item.duracion}` : ""}
+                    </span>
+                    {isPdfBook && pdfViewerUrl && (
+                      <a
+                        href={pdfViewerUrl.split("#")[0]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-bold text-[#239BA2] hover:underline"
+                      >
+                        {isEs ? "Abrir en pestaña ↗" : "Open in new tab ↗"}
+                      </a>
+                    )}
+                  </div>
+                  <h4 className={`font-bold text-espresso ${isPdfBook ? "text-base" : "text-lg sm:text-xl"}`}>
+                    {title}
+                  </h4>
                   {bAuthor && (
                     <p className="text-xs font-semibold text-espresso/60">{bAuthor}</p>
+                  )}
+                  {desc && (
+                    <p className="line-clamp-2 text-xs leading-relaxed text-espresso/70">
+                      {desc}
+                    </p>
                   )}
                   {mediaUrl && !isPdfBook && (
                     <a
@@ -453,11 +488,11 @@ export function ReproductorPropio({
               </div>
 
               {isPdfBook && pdfViewerUrl && (
-                <div className="overflow-hidden rounded-[24px] border border-espresso/10 bg-white">
+                <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
                   <iframe
                     src={pdfViewerUrl}
                     title={title}
-                    className={`w-full bg-white ${compact ? "h-[300px]" : "h-[420px]"}`}
+                    className={`w-full bg-white ${compact ? "h-[300px]" : "h-[460px]"}`}
                   />
                 </div>
               )}
@@ -483,11 +518,11 @@ export function ReproductorPropio({
           <iframe
             src={
               mediaUrl.includes("res.cloudinary.com")
-                ? `/api/media/pdf?url=${encodeURIComponent(mediaUrl)}#toolbar=0&navpanes=0`
-                : `${mediaUrl}#toolbar=0&navpanes=0`
+                ? `/api/media/pdf?url=${encodeURIComponent(mediaUrl)}#toolbar=0&navpanes=0&view=FitH`
+                : `${mediaUrl}#toolbar=0&navpanes=0&view=FitH`
             }
             title={title}
-            className={`w-full bg-white ${compact ? "h-[300px]" : "h-[420px]"}`}
+            className={`w-full bg-white ${compact ? "h-[300px]" : "h-[460px]"}`}
           />
         </div>
       ) : compact && !mediaUrl ? (

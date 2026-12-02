@@ -4,12 +4,17 @@ import React from "react";
 import {
   Camera,
   ChevronRight,
+  Clock,
   Globe,
   HelpCircle,
   LogOut,
   UserCog,
 } from "lucide-react";
 import { CORAL } from "./types";
+import {
+  formatAvailabilitySummary,
+  parseHealerAvailability,
+} from "@/lib/horarios-sanador";
 
 interface PerfilSectionProps {
   t: (es: string, en: string) => string;
@@ -46,6 +51,8 @@ export function PerfilSection({
       ? String(myProfile.especialidad).split("·").slice(1).join("·").trim()
       : myProfile.especialidad
     : t("Especialista Love Heals", "Love Heals Specialist");
+  const avail = parseHealerAvailability(myProfile?.disponibilidad_horaria);
+  const availSummary = formatAvailabilitySummary(avail, isEs);
 
   return (
     <main className="mt-6 space-y-6">
@@ -84,13 +91,13 @@ export function PerfilSection({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-3">
         {[
           { v: publishedCount, l: t("Recursos publicados", "Published resources") },
           { v: sessionsCount, l: t("Sesiones agendadas", "Scheduled sessions") },
           {
-            v: myProfile?.tarifa_hora_usd ? `$${myProfile.tarifa_hora_usd}/h` : "—",
-            l: t("Tarifa de sesión", "Session rate"),
+            v: avail.franjas.length,
+            l: t("Horarios activos", "Active time slots"),
           },
         ].map((k) => (
           <div
@@ -114,14 +121,31 @@ export function PerfilSection({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-espresso">
-              {t("Editar foto y ficha pública", "Edit photo & public profile")}
+              {t("Editar perfil, especialidad y horarios", "Edit profile, specialty & schedule")}
             </p>
             <p className="truncate text-xs text-espresso/50">
               {t(
-                "Así te verán los pacientes y cuidadores junto a tus recursos",
-                "How patients and caregivers see you next to your resources"
+                "Foto, bio y horarios disponibles visibles para las pacientes",
+                "Photo, bio and available hours shown to patients"
               )}
             </p>
+          </div>
+          <ChevronRight className="h-4 w-4 text-espresso/30" />
+        </button>
+
+        <button
+          type="button"
+          onClick={openEditProfile}
+          className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left transition hover:bg-[#F1FAF8]"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EAF6F4] text-[#166064]">
+            <Clock className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-espresso">
+              {t("Horarios de atención", "Availability schedule")}
+            </p>
+            <p className="truncate text-xs text-[#166064]">{availSummary}</p>
           </div>
           <ChevronRight className="h-4 w-4 text-espresso/30" />
         </button>

@@ -1511,6 +1511,7 @@ export async function PATCH(req: NextRequest) {
         const current = Array.isArray(ficha.citas_medicas)
           ? [...ficha.citas_medicas]
           : [];
+        let matchedAppt: any = null;
         const updated = current.map((c: any, idx: number) => {
           const matchById =
             payload.id !== undefined &&
@@ -1520,6 +1521,7 @@ export async function PATCH(req: NextRequest) {
           const matchByIdx =
             payload.index !== undefined && idx === Number(payload.index);
           if (matchById || matchByIdx) {
+            matchedAppt = c;
             return { ...c, asistencia: status };
           }
           return c;
@@ -1528,20 +1530,65 @@ export async function PATCH(req: NextRequest) {
           .from("ficha_paciente")
           .update({ citas_medicas: updated })
           .eq("id", ficha.id);
+        if (matchedAppt && (status === "asistida" || status === "no_asistida")) {
+          await pushTimeline({
+            tipo: "cita",
+            fecha: String(matchedAppt.fecha || today).slice(0, 10),
+            titulo:
+              status === "asistida"
+                ? `Asistió a: ${matchedAppt.titulo || "Cita médica"}`
+                : `No pudo asistir a: ${matchedAppt.titulo || "Cita médica"}`,
+            detalle: [matchedAppt.hora, matchedAppt.lugar, matchedAppt.medico]
+              .filter(Boolean)
+              .join(" · "),
+            medico: matchedAppt.medico || "",
+            lugar: matchedAppt.lugar || "",
+          });
+        }
         return NextResponse.json({ ok: true, items: updated });
       }
       if (kind === "ses" && payload.sessionId) {
+        const { data: sesRow } = await supabaseAdmin
+          .from("citas_y_bitacora_sanador")
+          .select("id, enlace_o_lugar, fecha_sesion, modalidad")
+          .eq("id", Number(payload.sessionId))
+          .eq("ficha_paciente_id", ficha.id)
+          .maybeSingle();
+
         const nextEstado =
           status === "asistida"
             ? "completada"
             : status === "no_asistida"
-              ? "no_asistio"
+              ? "cancelada"
               : "programada";
-        await supabaseAdmin
+        const { error: updErr } = await supabaseAdmin
           .from("citas_y_bitacora_sanador")
           .update({ estado_cita: nextEstado })
           .eq("id", Number(payload.sessionId))
           .eq("ficha_paciente_id", ficha.id);
+
+        if (updErr) {
+          return NextResponse.json(
+            { ok: false, error: updErr.message || "No se pudo actualizar asistencia" },
+            { status: 500 }
+          );
+        }
+
+        if (sesRow && (status === "asistida" || status === "no_asistida")) {
+          const cleanTitle = String(sesRow.enlace_o_lugar || "Sesión con sanador")
+            .replace(/^\[CIRCLE:\d+\]\s*/i, "")
+            .replace(/^\[CONFIRMADA\]\s*/i, "")
+            .split(" | ")[0];
+          await pushTimeline({
+            tipo: "sanador",
+            fecha: String(sesRow.fecha_sesion || today).slice(0, 10),
+            titulo:
+              status === "asistida"
+                ? `Asistió a: ${cleanTitle}`
+                : `No pudo asistir a: ${cleanTitle}`,
+            detalle: sesRow.modalidad === "presencial" ? "Modalidad presencial" : "Modalidad online",
+          });
+        }
         return NextResponse.json({ ok: true });
       }
       return NextResponse.json({ ok: false, error: "Evento inválido" }, { status: 400 });
@@ -1565,27 +1612,70 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "book_healer_session") {
-      const { data: inserted } = await supabaseAdmin
+      let healerUserId = Number(payload.sanador_usuario_id || 0);
+      if (!healerUserId) {
+        const { data: firstHealer } = await supabaseAdmin
+          .from("usuarios")
+          .select("id")
+          .eq("rol", "sanador")
+          .limit(1)
+          .maybeSingle();
+        healerUserId = firstHealer?.id || 1;
+      }
+
+      const rawHora = String(payload.hora || "").trim();
+      const baseLugar =
+        String(payload.enlace_o_lugar || "").trim() ||
+        "Sesión con Sanador · Love Heals Effect";
+      const enlaceFinal =
+        rawHora && !baseLugar.includes(rawHora)
+          ? `${baseLugar} · ${rawHora}`
+          : baseLugar;
+
+      const { data: existingDup } = await supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .select("*")
+        .eq("ficha_paciente_id", ficha.id)
+        .eq("sanador_usuario_id", healerUserId)
+        .eq("fecha_sesion", payload.fecha_sesion)
+        .eq("estado_cita", "programada")
+        .limit(1)
+        .maybeSingle();
+
+      if (existingDup) {
+        const createdMs = existingDup.creado_en ? new Date(existingDup.creado_en).getTime() : 0;
+        if (createdMs && Date.now() - createdMs < 20_000) {
+          return NextResponse.json({ ok: true, session: existingDup, deduplicated: true });
+        }
+        return NextResponse.json(
+          { ok: false, error: "Ya tienes una cita reservada en esa misma fecha y hora." },
+          { status: 409 }
+        );
+      }
+
+      const { data: inserted, error: insErr } = await supabaseAdmin
         .from("citas_y_bitacora_sanador")
         .insert({
           ficha_paciente_id: ficha.id,
-          sanador_usuario_id: payload.sanador_usuario_id || 3,
+          sanador_usuario_id: healerUserId,
           reservado_por_usuario_id: user.id,
           asistente_rol: payload.rol_asistente || "paciente",
           modalidad: payload.modalidad || "online",
           fecha_sesion: payload.fecha_sesion,
-          hora: payload.hora || "",
-          es_sesion_gratuita_mensual: Boolean(
-            payload.es_sesion_gratuita_mensual
-          ),
-          enlace_o_lugar:
-            payload.enlace_o_lugar ||
-            "Sesión con Kelsie & Omar · Love Heals Effect",
+          es_sesion_gratuita_mensual: true,
+          enlace_o_lugar: enlaceFinal,
           transcripcion_o_notas: payload.notas || payload.mensaje || "",
           estado_cita: "programada",
         })
         .select("*")
         .single();
+
+      if (insErr) {
+        return NextResponse.json(
+          { ok: false, error: insErr.message || "No se pudo guardar la reserva" },
+          { status: 400 }
+        );
+      }
 
       return NextResponse.json({ ok: true, session: inserted });
     }

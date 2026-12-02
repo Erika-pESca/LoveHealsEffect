@@ -18,6 +18,7 @@ import {
   HeartHandshake,
   Leaf,
   MapPin,
+  MessageCircle,
   Moon,
   Pill,
   Plus,
@@ -33,6 +34,8 @@ import {
 } from "lucide-react";
 import { inputCls, PrimaryButton } from "@/components/panel/ui";
 import { todayKey } from "@/components/paciente/types";
+import { SessionChatModal } from "@/components/compartido/SessionChatModal";
+import { parseSessionChat } from "@/lib/session-chat";
 import {
   esRecursoVigenteParaUsuario,
   etiquetaEstadoTiempoEvento,
@@ -163,6 +166,7 @@ export function RecordatoriosSection({
   });
 
   const [detailEvent, setDetailEvent] = useState<any | null>(null);
+  const [chatEvent, setChatEvent] = useState<any | null>(null);
   const [listModal, setListModal] = useState<"med" | "ses" | null>(null);
   const [selectedCircle, setSelectedCircle] = useState<any | null>(null);
   const [circleRsvpRol, setCircleRsvpRol] = useState<"solo" | "ambos">("solo");
@@ -331,16 +335,38 @@ export function RecordatoriosSection({
             ? raw.slice(11, 16)
             : "18:00";
         const rawLoc = String(s.enlace_o_lugar || "");
+        const confirmedByHealer = /\[CONFIRMADA\]/i.test(rawLoc);
         const circleMatch = rawLoc.match(/^\[CIRCLE:(\d+)\]\s*/);
         const isCircle = Boolean(circleMatch) || /circle|círculo/i.test(rawLoc);
         const circleId = circleMatch ? Number(circleMatch[1]) : undefined;
-        const cleanLoc = rawLoc.replace(/^\[CIRCLE:\d+\]\s*/, "");
+        const cleanLoc = rawLoc
+          .replace(/^\[CIRCLE:\d+\]\s*/i, "")
+          .replace(/^\[CONFIRMADA\]\s*/i, "");
         const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
+        const healerMessage =
+          s.estado_cita !== "completada" ? String(s.recomendaciones_dadas || "").trim() : "";
+        const chatCount = parseSessionChat(s).length;
+        const hProf = (healers || []).find(
+          (h: any) => Number(h.sanador_usuario_id) === Number(s.sanador_usuario_id)
+        );
+        const rawSpec = String(hProf?.especialidad || "");
+        const healerName =
+          hProf?.healerName || rawSpec.split("·")[0].trim() || (isEs ? "Sanador" : "Healer");
+        const healerSpecialty = rawSpec.includes("·")
+          ? rawSpec.split("·").slice(1).join("·").trim()
+          : rawSpec;
+        const healerAvatar = String(hProf?.imagen_url || "");
         return {
           kind: "ses" as const,
           sessionId: s.id,
           isCircle,
           circleId,
+          confirmedByHealer,
+          healerMessage,
+          chatCount,
+          healerName,
+          healerSpecialty,
+          healerAvatar,
           startMs: hasValidDate && parsedDate ? parsedDate.getTime() : null,
           title: cleanTitle || (isEs ? "Sesión Love Heals" : "Love Heals Session"),
           date,
@@ -1099,23 +1125,59 @@ export function RecordatoriosSection({
                             </div>
                           </div>
 
-                          {ev.notas && (
-                            <p className="mt-3 rounded-2xl bg-white/60 px-3.5 py-2 text-xs leading-relaxed text-[#261C14]/80">
-                              {ev.notas}
+                          {(ev.notas || ev.healerMessage) && (
+                            <p className="mt-3 rounded-2xl bg-white/75 px-3.5 py-2.5 text-xs leading-relaxed text-[#261C14]/85">
+                              {ev.healerMessage ? (
+                                <>
+                                  <strong className="text-[#166064]">
+                                    {t("Mensaje del sanador:", "Message from healer:")}
+                                  </strong>{" "}
+                                  {ev.healerMessage}
+                                </>
+                              ) : (
+                                ev.notas
+                              )}
                             </p>
                           )}
 
-                          <div className="mt-3 flex items-center justify-between">
-                            <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${style.tag}`}>
-                              {fmtDate(ev.date)}
-                            </span>
-                            <span className="text-[11px] font-bold text-[#261C14]/65">
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${style.tag}`}>
+                                {fmtDate(ev.date)}
+                              </span>
+                              {ev.confirmedByHealer && (
+                                <span className="rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[10px] font-bold text-[#166064]">
+                                  {t("Confirmada", "Confirmed")}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {!isMed && !ev.isCircle && ev.sessionId && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setChatEvent(ev);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white shadow-2xs transition hover:bg-[#166064]"
+                                >
+                                  <MessageCircle className="h-3 w-3" />
+                                  <span>{t("Chat", "Chat")}</span>
+                                  {(ev.chatCount || 0) > 0 && (
+                                    <span className="rounded-full bg-white/25 px-1.5 text-[10px]">
+                                      {ev.chatCount}
+                                    </span>
+                                  )}
+                                </button>
+                              )}
+                              <span className="text-[11px] font-bold text-[#261C14]/65">
                               {isMed
                                 ? t("Cita médica", "Medical visit")
                                 : ev.isCircle
                                   ? "Healing Circle"
                                   : t("Sesión Love Heals", "Love Heals")}
-                            </span>
+                              </span>
+                            </div>
                           </div>
                         </div>
                       );
@@ -2080,6 +2142,38 @@ export function RecordatoriosSection({
                 </div>
               );
             })()}
+
+            {detailEvent.kind === "ses" && (detailEvent.confirmedByHealer || detailEvent.healerMessage) && (
+              <div className="mt-3 rounded-2xl bg-[#EAF6F4] p-3.5 text-xs text-[#166064] space-y-1.5">
+                {detailEvent.confirmedByHealer && (
+                  <p className="inline-flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[10px]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {t("Sesión confirmada por tu sanador", "Session confirmed by your healer")}
+                  </p>
+                )}
+                {detailEvent.healerMessage && (
+                  <p className="leading-relaxed text-[#261C14]/85">
+                    <strong>{t("Mensaje del sanador:", "Message from healer:")}</strong>{" "}
+                    {detailEvent.healerMessage}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {detailEvent.kind === "ses" && !detailEvent.isCircle && detailEvent.sessionId && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailEvent;
+                  setDetailEvent(null);
+                  setChatEvent(target);
+                }}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#239BA2] py-2.5 px-4 text-xs font-bold text-white shadow-2xs transition hover:bg-[#166064]"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>{t("Abrir chat con tu sanador", "Open chat with your healer")}</span>
+              </button>
+            )}
 
             {detailEvent.kind === "ses" && detailEvent.modalidad !== "presencial" && detailEvent.zoomUrl && (
               <div className="mt-3 flex flex-wrap gap-2 rounded-2xl bg-[#CFEDE8]/60 p-3.5">
@@ -3182,6 +3276,22 @@ export function RecordatoriosSection({
             </div>
           </div>
         </div>
+      )}
+      {chatEvent && (
+        <SessionChatModal
+          open={!!chatEvent}
+          onClose={() => setChatEvent(null)}
+          sessionId={chatEvent.sessionId}
+          viewerRole="paciente"
+          title={chatEvent.healerSpecialty || chatEvent.title || t("Especialista Love Heals", "Love Heals Specialist")}
+          subtitle={`${fmtDate(chatEvent.date)}${chatEvent.hora ? ` · ${chatEvent.hora}` : ""}`}
+          counterpartName={chatEvent.healerName || t("Sanador", "Healer")}
+          counterpartAvatar={chatEvent.healerAvatar || ""}
+          initialLink={chatEvent.zoomUrl || ""}
+          isConfirmed={Boolean(chatEvent.confirmedByHealer)}
+          t={t}
+          isEs={isEs}
+        />
       )}
     </main>
   );

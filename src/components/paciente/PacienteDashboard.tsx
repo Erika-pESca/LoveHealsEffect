@@ -73,6 +73,14 @@ import { InicioSection } from "./InicioSection";
 import { RecursosSection } from "./RecursosSection";
 import { MiCaminoSection } from "./MiCaminoSection";
 import { ConsultSummarySheet } from "@/components/panel/ConsultSummarySheet";
+import { parseSessionChat } from "@/lib/session-chat";
+import {
+  ALL_HALF_HOUR_SLOTS,
+  formatAvailabilityDays,
+  getNextAvailableDateForHealer,
+  isDateAvailableForHealer,
+  parseHealerAvailability,
+} from "@/lib/horarios-sanador";
 import {
   evaluarRitmoHidratacion,
   formatearLitros,
@@ -1504,11 +1512,27 @@ function PacienteDashboardInner() {
             ? rawTime.slice(11, 16)
             : "";
         const rawLoc = String(s.enlace_o_lugar || "");
+        const confirmedByHealer = /\[CONFIRMADA\]/i.test(rawLoc);
         const circleMatch = rawLoc.match(/^\[CIRCLE:(\d+)\]\s*/);
         const isCircle = Boolean(circleMatch);
         const circleId = circleMatch ? Number(circleMatch[1]) : undefined;
-        const cleanLoc = rawLoc.replace(/^\[CIRCLE:\d+\]\s*/, "");
+        const cleanLoc = rawLoc
+          .replace(/^\[CIRCLE:\d+\]\s*/i, "")
+          .replace(/^\[CONFIRMADA\]\s*/i, "");
         const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
+        const healerMessage =
+          s.estado_cita !== "completada" ? String(s.recomendaciones_dadas || "").trim() : "";
+        const chatCount = parseSessionChat(s).length;
+        const hProf = (data?.healers || []).find(
+          (h: any) => Number(h.sanador_usuario_id) === Number(s.sanador_usuario_id)
+        );
+        const rawSpec = String(hProf?.especialidad || "");
+        const healerName =
+          hProf?.healerName || rawSpec.split("·")[0].trim() || (isEs ? "Sanador" : "Healer");
+        const healerSpecialty = rawSpec.includes("·")
+          ? rawSpec.split("·").slice(1).join("·").trim()
+          : rawSpec;
+        const healerAvatar = String(hProf?.imagen_url || "");
         push(
           localDay,
           {
@@ -1516,6 +1540,12 @@ function PacienteDashboardInner() {
             sessionId: s.id,
             isCircle,
             circleId,
+            confirmedByHealer,
+            healerMessage,
+            chatCount,
+            healerName,
+            healerSpecialty,
+            healerAvatar,
             sample: Boolean(s.sample),
             title: cleanTitle || s.enlace_o_lugar,
             hora: timePart,
@@ -1645,11 +1675,39 @@ function PacienteDashboardInner() {
       });
     });
 
-    // 2. Próximas citas médicas y sesiones con sanadores / Healing Circles
+    // 2. Confirmaciones y mensajes de sanadores + próximas citas
     const today = todayKey();
     const tomorrow = dayKeyOffset(1);
     const nowMs = Date.now();
+
+    upcoming
+      .filter((ev: any) => ev.kind === "ses" && (ev.confirmedByHealer || ev.healerMessage))
+      .forEach((ev: any) => {
+        const isToday = ev.date === today;
+        const isTomorrow = ev.date === tomorrow;
+        const dateBadge = isToday
+          ? isEs ? "Hoy" : "Today"
+          : isTomorrow
+            ? isEs ? "Mañana" : "Tomorrow"
+            : fmtDate(ev.date);
+        const hasHttpLink = Boolean(ev.zoomUrl && /^https?:\/\//i.test(ev.zoomUrl));
+        items.push({
+          id: `notif-healer-${ev.sessionId}-${(ev.healerMessage || "").length}-${(ev.zoomUrl || "").length}`,
+          kind: "appt",
+          title: `${isEs ? "Sesión confirmada" : "Confirmed session"} · ${ev.title}`,
+          subtitle: ev.healerMessage
+            ? `${ev.healerMessage}${ev.hora ? ` · ${ev.hora}` : ""}`
+            : `${isEs ? "Tu sanador confirmó la cita" : "Your healer confirmed the session"}${ev.hora ? ` · ${ev.hora}` : ""}`,
+          badge: `${isEs ? "Confirmada" : "Confirmed"} · ${dateBadge}`,
+          urgent: true,
+          actionUrl: hasHttpLink ? ev.zoomUrl : undefined,
+          actionLabel: hasHttpLink ? (isEs ? "Entrar a la sesión" : "Join session") : undefined,
+          tabTarget: "alertas",
+        });
+      });
+
     upcoming.slice(0, 6).forEach((ev: any, idx: number) => {
+      if (ev.kind === "ses" && (ev.confirmedByHealer || ev.healerMessage)) return;
       const isToday = ev.date === today;
       const isTomorrow = ev.date === tomorrow;
       let dateBadge = isToday
@@ -3187,14 +3245,26 @@ function PacienteDashboardInner() {
               />
             </Field>
             <Field label={t("Hora", "Time")}>
-              <input
+              <select
                 className={inputCls}
-                value={fv("hora")}
+                value={fv("hora") || "09:00 AM"}
                 onChange={(e) => {
                   setApptConflict(null);
                   setForm((p) => ({ ...p, hora: e.target.value, _forceOverlap: "0" }));
                 }}
-              />
+              >
+                {[
+                  "07:00 AM", "07:30 AM", "08:00 AM", "08:30 AM",
+                  "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM",
+                  "11:00 AM", "11:30 AM", "12:00 PM", "12:30 PM",
+                  "01:00 PM", "01:30 PM", "02:00 PM", "02:30 PM",
+                  "03:00 PM", "03:30 PM", "04:00 PM", "04:30 PM",
+                  "05:00 PM", "05:30 PM", "06:00 PM", "06:30 PM",
+                  "07:00 PM", "07:30 PM", "08:00 PM",
+                ].map((slot) => (
+                  <option key={slot} value={slot}>{slot}</option>
+                ))}
+              </select>
             </Field>
           </div>
           <Field label={t("Lugar", "Place")}>
@@ -3261,75 +3331,314 @@ function PacienteDashboardInner() {
       </Sheet>
 
       <Sheet open={sheet === "book"} onClose={() => setSheet(null)} title={t("Reservar con un sanador", "Book with a healer")}>
-        <form
-          className="space-y-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const h = healers.find((x) => String(x.id) === fv("healer")) || healers[0];
-            const name = String(h?.especialidad || "Kelsie & Omar").split("·")[0].trim();
-            const modal = fv("modalidad", "online");
-            const datePicked = fv("fecha", todayKey());
-            const horaPicked = fv("hora", "10:00 AM");
-            const customTitle = fv("titulo").trim();
-            const ok = await runAction(
-              "book_healer_session",
-              {
-                sanador_usuario_id: h?.sanador_usuario_id || 3,
-                modalidad: modal,
-                fecha_sesion: `${datePicked}T10:00:00-10:00`,
-                hora: horaPicked,
-                es_sesion_gratuita_mensual: fv("gratis") === "1",
-                enlace_o_lugar:
-                  customTitle ||
-                  `${t("Sesión con", "Session with")} ${name} (${modal === "online" ? t("Zoom en vivo", "Live Zoom") : t("Presencial", "In person")})`,
-                notas: fv("notas"),
-              },
-              t("¡Sesión reservada en tu calendario!", "Session booked in your calendar!")
-            );
-            if (ok) {
-              setSelectedDay(datePicked);
-              setSheet(null);
-            }
-          }}
-        >
-          <div className="space-y-2.5">
-            {healers.map((h) => {
-              const active = String(h.id) === fv("healer");
-              const name = String(h.especialidad).split("·")[0].trim();
-              return (
-                <button key={h.id} type="button" onClick={() => setForm((p) => ({ ...p, healer: String(h.id) }))} className={`flex w-full items-center gap-3 rounded-3xl border-2 p-3.5 text-left transition ${active ? "border-[#D85678] bg-[#FCECEE]/60" : "border-transparent bg-[#FAF7F2]"}`}>
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F49678] to-[#D85678] text-lg font-bold text-white">{name.charAt(0)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-espresso">{name}</span>
-                    <span className="block truncate text-xs text-espresso/60">{isEs ? h.short_bio_es : h.short_bio_en || h.short_bio_es}</span>
-                  </span>
-                  <span className="text-xs font-bold text-[#C94A6A]">${h.tarifa_hora_usd}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
-            {([["online", "Online (Zoom)"], ["presencial", t("En persona", "In person")]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, modalidad: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("modalidad", "online") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>{label}</button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("Fecha", "Date")}>
-              <input required type="date" className={inputCls} value={fv("fecha", todayKey())} onChange={fs("fecha")} />
-            </Field>
-            <Field label={t("Hora", "Time")}>
-              <input className={inputCls} value={fv("hora", "10:00 AM")} onChange={fs("hora")} placeholder="10:00 AM" />
-            </Field>
-          </div>
-          <Field label={t("Motivo o nota para tu sanador (opcional)", "Note for your healer (optional)")}>
-            <input className={inputCls} value={fv("notas")} onChange={fs("notas")} placeholder={t("Ej. Respiración, manejo de ansiedad, BAM...", "E.g. Breathwork, anxiety relief, BAM...")} />
-          </Field>
-          <label className="flex items-center gap-3 rounded-2xl bg-[#E7F2F1] px-4 py-3 text-sm font-semibold text-espresso">
-            <input type="checkbox" checked={fv("gratis") === "1"} onChange={(e) => setForm((p) => ({ ...p, gratis: e.target.checked ? "1" : "0" }))} className="h-5 w-5 accent-[#D85678]" />
-            {t("Usar mi sesión gratuita del mes", "Use my free session this month")}
-          </label>
-          <PrimaryButton type="submit">{t("Confirmar reserva", "Confirm booking")}</PrimaryButton>
-        </form>
+        {(() => {
+          const selectedHealer =
+            healers.find((x) => String(x.id) === fv("healer")) || healers[0];
+          const healerAvail = parseHealerAvailability(
+            selectedHealer?.disponibilidad_horaria
+          );
+          const healerSlots =
+            healerAvail.franjas.length > 0
+              ? healerAvail.franjas
+              : ALL_HALF_HOUR_SLOTS;
+          const datePicked = fv("fecha", todayKey());
+          const dayIsAvailable = isDateAvailableForHealer(datePicked, healerAvail);
+          const nextAvailableDate = getNextAvailableDateForHealer(
+            healerAvail,
+            datePicked
+          );
+          const currentHourVal = healerSlots.includes(fv("hora"))
+            ? fv("hora")
+            : healerSlots[0];
+          const healerMod = String(
+            selectedHealer?.modalidades || "ambas"
+          ).toLowerCase();
+          const allowsOnline = healerMod !== "presencial";
+          const allowsPresencial = healerMod !== "online";
+          const currentMod =
+            fv("modalidad", allowsOnline ? "online" : "presencial") === "presencial" &&
+            allowsPresencial
+              ? "presencial"
+              : allowsOnline
+                ? "online"
+                : "presencial";
+
+          return (
+            <form
+              className="space-y-4"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (submittingAction) return;
+                if (!dayIsAvailable) {
+                  setToast(
+                    t(
+                      `Este sanador atiende: ${formatAvailabilityDays(healerAvail, true)}. Elige un día disponible.`,
+                      `This healer is available: ${formatAvailabilityDays(healerAvail, false)}. Please pick an available day.`
+                    )
+                  );
+                  return;
+                }
+                const h = selectedHealer;
+                const name =
+                  h?.healerName ||
+                  String(h?.especialidad || "Love Heals").split("·")[0].trim();
+                const horaPicked = currentHourVal;
+                const customTitle = fv("titulo").trim();
+
+                const timeMatch = horaPicked
+                  .trim()
+                  .toUpperCase()
+                  .match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/);
+                let hh = 10;
+                let mm = 0;
+                if (timeMatch) {
+                  hh = Number(timeMatch[1]);
+                  mm = Number(timeMatch[2]);
+                  if (timeMatch[3] === "PM" && hh < 12) hh += 12;
+                  if (timeMatch[3] === "AM" && hh === 12) hh = 0;
+                }
+                const isoTime = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:00`;
+                const localDateObj = new Date(`${datePicked}T${isoTime}`);
+                const fechaSesionIso = !Number.isNaN(localDateObj.getTime())
+                  ? localDateObj.toISOString()
+                  : `${datePicked}T${isoTime}`;
+
+                const ok = await runAction(
+                  "book_healer_session",
+                  {
+                    sanador_usuario_id: h?.sanador_usuario_id || 3,
+                    modalidad: currentMod,
+                    rol_asistente: fv("rol_asistente", "paciente"),
+                    fecha_sesion: fechaSesionIso,
+                    hora: horaPicked,
+                    es_sesion_gratuita_mensual: true,
+                    enlace_o_lugar:
+                      customTitle ||
+                      `${t("Sesión con", "Session with")} ${name} (${currentMod === "online" ? t("Online", "Online") : t("Presencial", "In person")})`,
+                    notas: fv("notas"),
+                  },
+                  t(
+                    "¡Cita reservada! El sanador ya puede verla en su agenda.",
+                    "Session booked! The healer can now see it in their schedule."
+                  )
+                );
+                if (ok) {
+                  setSelectedDay(datePicked);
+                  setSheet(null);
+                }
+              }}
+            >
+              <div className="space-y-2.5">
+                {healers.map((h) => {
+                  const active = String(h.id) === String(selectedHealer?.id);
+                  const rawSpec = String(h.especialidad || "");
+                  const name =
+                    h.healerName ||
+                    rawSpec.split("·")[0].trim() ||
+                    t("Sanador", "Healer");
+                  const specialty = rawSpec.includes("·")
+                    ? rawSpec.split("·").slice(1).join("·").trim()
+                    : h.healerName
+                      ? rawSpec
+                      : "";
+                  const cardAvail = parseHealerAvailability(h.disponibilidad_horaria);
+                  return (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => {
+                        const nextMod =
+                          String(h.modalidades || "ambas").toLowerCase() ===
+                          "presencial"
+                            ? "presencial"
+                            : "online";
+                        const curFecha = fv("fecha", todayKey());
+                        const nextFecha = isDateAvailableForHealer(
+                          curFecha,
+                          cardAvail
+                        )
+                          ? curFecha
+                          : getNextAvailableDateForHealer(cardAvail, curFecha);
+                        setForm((p) => ({
+                          ...p,
+                          healer: String(h.id),
+                          fecha: nextFecha,
+                          hora: cardAvail.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
+                          modalidad: nextMod,
+                        }));
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-3xl border-2 p-3.5 text-left transition ${
+                        active
+                          ? "border-[#D85678] bg-[#FCECEE]/60"
+                          : "border-transparent bg-[#FAF7F2]"
+                      }`}
+                    >
+                      {h.imagen_url ? (
+                        <img
+                          src={h.imagen_url}
+                          alt={name}
+                          className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white"
+                        />
+                      ) : (
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F49678] to-[#D85678] text-lg font-bold text-white">
+                          {name.charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-baseline gap-1.5">
+                          <span className="text-sm font-bold text-espresso">
+                            {name}
+                          </span>
+                          {specialty && (
+                            <span className="text-[11px] font-semibold text-[#166064]">
+                              · {specialty}
+                            </span>
+                          )}
+                        </span>
+                        <span className="block truncate text-xs text-espresso/60">
+                          {isEs ? h.short_bio_es : h.short_bio_en || h.short_bio_es}
+                        </span>
+                        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-espresso/70">
+                          <Clock className="h-3 w-3 text-[#D85678]" />
+                          {formatAvailabilityDays(cardAvail, isEs)} ·{" "}
+                          {cardAvail.franjas.length}{" "}
+                          {t("horarios", "slots")}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[11px] font-bold text-[#166064]">
+                        {t("Gratuita", "Free")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+                {([
+                  ["online", "Online", allowsOnline],
+                  ["presencial", t("En persona", "In person"), allowsPresencial],
+                ] as const).map(([id, label, enabled]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={!enabled}
+                    onClick={() => setForm((p) => ({ ...p, modalidad: id }))}
+                    className={`rounded-full py-2 text-xs font-bold transition ${
+                      currentMod === id
+                        ? "bg-espresso text-white"
+                        : enabled
+                          ? "text-espresso/60 hover:text-espresso"
+                          : "cursor-not-allowed text-espresso/30 line-through"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <Field
+                label={t(
+                  `Fecha (atiende: ${formatAvailabilityDays(healerAvail, true)})`,
+                  `Date (available: ${formatAvailabilityDays(healerAvail, false)})`
+                )}
+              >
+                <input
+                  required
+                  type="date"
+                  min={todayKey()}
+                  className={inputCls}
+                  value={datePicked}
+                  onChange={fs("fecha")}
+                />
+                {!dayIsAvailable && (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3 py-2 text-xs text-espresso/80">
+                    <span>
+                      {t(
+                        "Este sanador no atiende el día seleccionado.",
+                        "This healer is not available on the selected day."
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((p) => ({ ...p, fecha: nextAvailableDate }))
+                      }
+                      className="rounded-full bg-[#D85678] px-3 py-1 text-[11px] font-bold text-white transition hover:brightness-105"
+                    >
+                      {t("Ir al próximo día disponible", "Next available day")}
+                    </button>
+                  </div>
+                )}
+              </Field>
+
+              <Field
+                label={t(
+                  "Horarios disponibles de este sanador",
+                  "Available times for this healer"
+                )}
+              >
+                <div className="flex flex-wrap gap-2">
+                  {healerSlots.map((slot) => {
+                    const active = currentHourVal === slot;
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, hora: slot }))}
+                        className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                          active
+                            ? "bg-gradient-to-r from-[#D85678] to-[#C84A6B] text-white shadow-sm"
+                            : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#F3ECE2]"
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+
+              <Field label={t("¿Quién asiste?", "Who is attending?")}>
+                <select
+                  className={inputCls}
+                  value={fv("rol_asistente", "paciente")}
+                  onChange={fs("rol_asistente")}
+                >
+                  <option value="paciente">
+                    {t("Solo yo (paciente)", "Just me (patient)")}
+                  </option>
+                  <option value="ambos">
+                    {t("Yo y mi cuidador juntos", "Me and my caregiver together")}
+                  </option>
+                </select>
+              </Field>
+
+              <Field
+                label={t(
+                  "Motivo o nota para tu sanador (opcional)",
+                  "Note for your healer (optional)"
+                )}
+              >
+                <textarea
+                  rows={2}
+                  className={`${inputCls} resize-y`}
+                  value={fv("notas")}
+                  onChange={fs("notas")}
+                  placeholder={t(
+                    "Ej. Respiración, manejo de ansiedad, acompañamiento BAM...",
+                    "E.g. Breathwork, anxiety relief, BAM support..."
+                  )}
+                />
+              </Field>
+
+              <PrimaryButton type="submit" disabled={submittingAction || !dayIsAvailable}>
+                {submittingAction
+                  ? t("Reservando cita...", "Booking session...")
+                  : t("Confirmar reserva gratuita", "Confirm free booking")}
+              </PrimaryButton>
+            </form>
+          );
+        })()}
       </Sheet>
 
       {/* Mis datos y foto de perfil */}
@@ -3602,6 +3911,138 @@ function PacienteDashboardInner() {
         userName={user?.nombre || ""}
         isEs={isEs}
       />
+
+      {/* Ventana emergente obligatoria en Inicio tras pasar 30 min desde la hora acordada */}
+      {(() => {
+        if (activeTab !== "inicio" || sheet || showWelcome) return null;
+        const nowMs = Date.now();
+        const graceMs = 30 * 60 * 1000;
+
+        const pastHealerSes = (data?.healerSessions || []).find((s: any) => {
+          if (s.sample) return false;
+          if (s.estado_cita !== "programada" && s.estado_cita !== "reprogramada") return false;
+          const rawLoc = String(s.enlace_o_lugar || "");
+          const isAccepted = /\[CONFIRMADA\]/i.test(rawLoc) || /\[CIRCLE:\d+\]/i.test(rawLoc);
+          if (!isAccepted) return false;
+          const ms = new Date(s.fecha_sesion).getTime();
+          return !Number.isNaN(ms) && ms + graceMs <= nowMs;
+        });
+
+        let pastMedAppt: any = null;
+        if (!pastHealerSes) {
+          (ficha?.citas_medicas || []).forEach((c: any, idx: number) => {
+            if (pastMedAppt) return;
+            if (c.asistencia && c.asistencia !== "pendiente") return;
+            const dateStr = String(c.fecha || "").slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+            const [yy, mm, dd] = dateStr.split("-").map(Number);
+            let hh = 23;
+            let min = 59;
+            const hMatch = String(c.hora || "").trim().toUpperCase().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/);
+            if (hMatch) {
+              hh = Number(hMatch[1]);
+              min = Number(hMatch[2]);
+              if (hMatch[3] === "PM" && hh < 12) hh += 12;
+              if (hMatch[3] === "AM" && hh === 12) hh = 0;
+            }
+            const ms = new Date(yy, mm - 1, dd, hh, min).getTime();
+            if (!Number.isNaN(ms) && ms + graceMs <= nowMs) {
+              pastMedAppt = { ...c, _idx: idx };
+            }
+          });
+        }
+
+        if (!pastHealerSes && !pastMedAppt) return null;
+
+        const isSes = Boolean(pastHealerSes);
+        const hProf = isSes
+          ? (healers || []).find((h: any) => Number(h.sanador_usuario_id) === Number(pastHealerSes.sanador_usuario_id))
+          : null;
+        const counterpartName = isSes
+          ? hProf?.healerName || String(hProf?.especialidad || "").split("·")[0].trim() || t("Tu sanador", "Your healer")
+          : pastMedAppt.medico || pastMedAppt.lugar || t("Consulta médica", "Medical visit");
+        const cleanTitle = isSes
+          ? String(pastHealerSes.enlace_o_lugar || "")
+              .replace(/^\[CIRCLE:\d+\]\s*/i, "")
+              .replace(/^\[CONFIRMADA\]\s*/i, "")
+              .split(" | ")[0]
+          : pastMedAppt.titulo;
+        const dateLabel = isSes
+          ? `${fmtDate(String(pastHealerSes.fecha_sesion).slice(0, 10))} · ${new Date(pastHealerSes.fecha_sesion).toLocaleTimeString(isEs ? "es-ES" : "en-US", { hour: "numeric", minute: "2-digit", hour12: true })}`
+          : `${fmtDate(String(pastMedAppt.fecha).slice(0, 10))}${pastMedAppt.hora ? ` · ${pastMedAppt.hora}` : ""}`;
+
+        const submitAttendance = async (status: "asistida" | "no_asistida") => {
+          await runAction(
+            "mark_calendar_attendance",
+            isSes
+              ? { kind: "ses", sessionId: pastHealerSes.id, status }
+              : { kind: "med", id: pastMedAppt.id, index: pastMedAppt._idx, status },
+            status === "asistida"
+              ? t("Asistencia registrada en tu bitácora", "Attendance logged in your journal")
+              : t("Registrado en tu bitácora", "Logged in your journal")
+          );
+        };
+
+        return (
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#261C14]/55 p-4 backdrop-blur-[2px]">
+            <div className="w-full max-w-md rounded-[30px] bg-white p-6 shadow-2xl space-y-4">
+              <div className="flex items-center gap-3">
+                {hProf?.imagen_url ? (
+                  <img
+                    src={hProf.imagen_url}
+                    alt={counterpartName}
+                    className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FCECEE]"
+                  />
+                ) : (
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-base font-bold text-white">
+                    {counterpartName.charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <span className="inline-block rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#166064]">
+                    {t("Confirmación de asistencia", "Attendance check-in")}
+                  </span>
+                  <h3 className="mt-1 text-base font-bold text-[#261C14]">
+                    {t("¿Pudiste asistir a esta reunión?", "Were you able to attend this meeting?")}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-[#FAF7F2] p-4 space-y-1">
+                <p className="text-sm font-bold text-[#261C14]">{cleanTitle}</p>
+                <p className="text-xs font-semibold text-[#C94A6A]">{counterpartName}</p>
+                <p className="text-xs text-[#261C14]/60">{dateLabel}</p>
+              </div>
+
+              <p className="text-xs leading-relaxed text-[#261C14]/65">
+                {t(
+                  "Tu respuesta se guarda automáticamente en tu bitácora para mantener tus informes al día.",
+                  "Your answer is automatically saved to your journal to keep your reports up to date."
+                )}
+              </p>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={submittingAction}
+                  onClick={() => void submitAttendance("no_asistida")}
+                  className="rounded-full border border-[#261C14]/15 bg-white py-3 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#FCECEE] hover:text-[#C94A6A] disabled:opacity-50"
+                >
+                  {t("No pude asistir", "Could not attend")}
+                </button>
+                <button
+                  type="button"
+                  disabled={submittingAction}
+                  onClick={() => void submitAttendance("asistida")}
+                  className="rounded-full bg-[#239BA2] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166064] disabled:opacity-50"
+                >
+                  {t("Sí, asistí", "Yes, I attended")}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

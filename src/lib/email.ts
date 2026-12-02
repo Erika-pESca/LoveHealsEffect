@@ -592,3 +592,76 @@ export async function sendHealingCircleStartingSoonEmail(params: {
     inviteLink: meetingLink,
   });
 }
+
+/**
+ * 7. Confirmación y mensaje personalizado del sanador sobre una sesión reservada.
+ */
+export async function sendHealerSessionMessageEmail(params: {
+  to: string;
+  patientName: string;
+  healerName: string;
+  dateLabel: string;
+  modality: string;
+  meetingLinkOrPlace?: string;
+  message: string;
+}): Promise<SendMailResult> {
+  const {
+    to,
+    patientName,
+    healerName,
+    dateLabel,
+    modality,
+    meetingLinkOrPlace,
+    message,
+  } = params;
+  const firstName = patientName ? patientName.split(" ")[0] : "Hola";
+  const subject = `Sesión confirmada con ${healerName} · Love Heals Effect`;
+  const isUrl = Boolean(meetingLinkOrPlace && /^https?:\/\//i.test(meetingLinkOrPlace));
+
+  const contentHtml = `
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">Hola ${firstName}, tu sesión está confirmada</h2>
+    <p style="margin: 0 0 14px 0;">
+      <strong style="color: #1E747A;">${healerName}</strong> confirmó tu reserva y te dejó un mensaje para coordinar el encuentro:
+    </p>
+
+    <div style="background-color: #FAF7F2; border-radius: 16px; padding: 16px 20px; margin: 16px 0;">
+      <p style="margin: 0 0 6px 0; font-size: 13px;"><strong>Fecha y hora:</strong> ${dateLabel}</p>
+      <p style="margin: 0 0 6px 0; font-size: 13px;"><strong>Modalidad:</strong> ${modality === "presencial" ? "Presencial" : "Online"}</p>
+      ${
+        meetingLinkOrPlace && !isUrl
+          ? `<p style="margin: 0; font-size: 13px;"><strong>Lugar / indicación:</strong> ${meetingLinkOrPlace}</p>`
+          : ""
+      }
+    </div>
+
+    ${
+      message
+        ? `<div style="background-color: #FFF6F7; border-left: 4px solid #E8809A; padding: 14px 18px; border-radius: 12px; margin: 16px 0; font-size: 13.5px; color: #2D2B2A; line-height: 1.6;">
+             <strong style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #C94A6A; margin-bottom: 4px;">Mensaje de ${healerName}</strong>
+             ${message.replace(/\n/g, "<br/>")}
+           </div>`
+        : ""
+    }
+
+    ${
+      isUrl
+        ? `<div style="text-align: center; margin: 24px 0;">
+             <a href="${meetingLinkOrPlace}" style="display: inline-block; background-color: #239BA2; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 30px; border-radius: 50px;">
+               Entrar a la sesión en vivo →
+             </a>
+           </div>`
+        : ""
+    }
+
+    <p style="margin: 16px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      También puedes ver esta confirmación y el enlace directamente en tu calendario de Love Heals Effect.
+    </p>
+  `;
+
+  return sendDirectEmail({
+    to,
+    subject,
+    html: wrapEmailTemplate(subject, contentHtml),
+    inviteLink: isUrl ? meetingLinkOrPlace : undefined,
+  });
+}

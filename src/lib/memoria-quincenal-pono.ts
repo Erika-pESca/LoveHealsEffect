@@ -895,15 +895,3 @@ export async function generateAndPersistQuincenalSynthesis(params: {
     diaryChanged: true,
   };
 }
-          },
-        };
-
-diary._pono_quincenas = mergedSnapshots;
-diary._pono_cache_informes = nextCache;
-
-return {
-  synthesis,
-  updatedDiary: diary,
-  diaryChanged: true,
-};
-}

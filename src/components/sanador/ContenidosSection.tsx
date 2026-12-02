@@ -1,11 +1,9 @@
 "use client";
 
-import React from "react";
-import { Pencil, Play, Plus, Trash2 } from "lucide-react";
-import { PrimaryButton } from "@/components/panel/ui";
+import React, { useMemo, useState } from "react";
+import { BookOpen, Headphones, Pencil, Play, Plus, Sparkles, Trash2, Video } from "lucide-react";
 import { TYPE_META } from "@/components/paciente/types";
 import { getResourcePhotoUrl } from "@/components/compartido/ReproductorRecursos";
-import { CORAL } from "./types";
 
 interface ContenidosSectionProps {
   t: (es: string, en: string) => string;
@@ -16,6 +14,25 @@ interface ContenidosSectionProps {
   onPreview?: (item: any) => void;
 }
 
+type FilterKey = "todos" | "audio" | "lectura" | "video" | "encuentros";
+
+function matchesFilter(tipo: string, filter: FilterKey): boolean {
+  if (filter === "todos") return true;
+  if (filter === "audio") {
+    return ["meditacion_audio", "musicoterapia", "spotify", "podcast"].includes(tipo);
+  }
+  if (filter === "lectura") {
+    return ["libro", "libro_pdf", "guia_pdf", "guia_autocuidado"].includes(tipo);
+  }
+  if (filter === "video") {
+    return ["video_bam", "tapping_eft"].includes(tipo);
+  }
+  if (filter === "encuentros") {
+    return ["workshop", "love_circle"].includes(tipo);
+  }
+  return true;
+}
+
 export function ContenidosSection({
   t,
   isEs,
@@ -24,152 +41,278 @@ export function ContenidosSection({
   runAction,
   onPreview,
 }: ContenidosSectionProps) {
+  const [filter, setFilter] = useState<FilterKey>("todos");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+
   const audienceLabel = (pub?: string) => {
     if (pub === "paciente") return t("Solo Paciente", "Patient only");
     if (pub === "cuidador") return t("Solo Cuidador", "Caregiver only");
     return t("Paciente y Cuidador", "Patient & Caregiver");
   };
 
-  return (
-    <main className="mt-6 space-y-5">
-      <div className="animate-fade-in">
-        <h2 className="text-3xl font-semibold tracking-[-0.025em] leading-tight text-espresso">
-          {t("Mis recursos publicados", "My published resources")}
-        </h2>
-        <p className="mt-1 text-sm text-espresso/60">
-          {t(
-            "Sube videos, audios, libros o guías. Tú eliges la categoría y si va para Paciente, Cuidador o ambos (todos gratuitos por ahora).",
-            "Upload videos, audio, books or guides. Choose the category and target audience (all free for now)."
-          )}
-        </p>
-      </div>
-      <PrimaryButton
-        color={CORAL}
-        onClick={() => openSheet("publish", { tipo: "video_bam", publico: "ambos", duracion: "15 min" })}
-      >
-        <Plus className="h-5 w-5" />
-        {t("Subir y publicar recurso", "Upload & publish resource")}
-      </PrimaryButton>
+  const filtered = useMemo(
+    () => published.filter((item) => matchesFilter(item.tipo_contenido || "", filter)),
+    [published, filter]
+  );
 
-      <div className="space-y-3">
-        {published.length === 0 ? (
-          <div className="rounded-[26px] bg-white p-6 text-center shadow-sm">
-            <p className="text-sm font-bold text-espresso">
-              {t("Aún no has publicado recursos", "You haven't published resources yet")}
-            </p>
-            <p className="mt-1 text-xs text-espresso/60">
-              {t(
-                "Usa el botón de arriba para subir un video o audio de prueba a Cloudinary y verlo al instante en Paciente o Cuidador.",
-                "Use the button above to upload a test video or audio to Cloudinary."
-              )}
-            </p>
+  const filters: Array<{ id: FilterKey; label: string }> = [
+    { id: "todos", label: t("Todos", "All") },
+    { id: "audio", label: t("Meditación y audio", "Meditation & audio") },
+    { id: "lectura", label: t("Libros y guías", "Books & guides") },
+    { id: "video", label: t("Movimiento BAM", "BAM movement") },
+    { id: "encuentros", label: t("Círculos / talleres", "Circles / workshops") },
+  ];
+
+  const openNew = () =>
+    openSheet("publish", { tipo: "video_bam", publico: "ambos", duracion: "15 min" });
+
+  return (
+    <main className="mt-6 space-y-6 pb-20 text-[#261C14]">
+      {/* Cabecera limpia con botón proporcionado */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#261C14]">
+            {isEs ? "Mis " : "My "}
+            <span className="font-serif font-normal italic text-[#E8809A]">
+              {isEs ? "recursos publicados" : "published resources"}
+            </span>
+          </h2>
+          <p className="mt-1 text-sm text-[#261C14]/60">
+            {t(
+              "Organiza tus meditaciones, lecturas, videos y guías disponibles para pacientes y cuidadores.",
+              "Manage your meditations, readings, videos and guides for patients and caregivers."
+            )}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openNew}
+          className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#C94A6A] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#B03052] active:scale-[0.98] sm:self-auto"
+        >
+          <Plus className="h-4 w-4" />
+          <span>{t("Publicar recurso", "Publish resource")}</span>
+        </button>
+      </div>
+
+      {/* Barra de filtros sutil */}
+      {published.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#261C14]/8 pb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {filters.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  filter === f.id
+                    ? "bg-[#261C14] text-white"
+                    : "bg-white text-[#261C14]/65 ring-1 ring-[#261C14]/8 hover:text-[#261C14]"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
-        ) : (
-          published.map((item) => {
+          <span className="text-xs font-medium text-[#261C14]/50">
+            {filtered.length} {filtered.length === 1 ? t("recurso", "resource") : t("recursos", "resources")}
+          </span>
+        </div>
+      )}
+
+      {/* Grilla editorial de recursos */}
+      {published.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-[#261C14]/15 bg-white/80 p-10 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCECEE] text-[#C94A6A]">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <p className="mt-3 text-base font-bold text-[#261C14]">
+            {t("Tu biblioteca aún está vacía", "Your library is empty")}
+          </p>
+          <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#261C14]/60">
+            {t(
+              "Publica tu primera meditación, libro recomendado, guía o clase BAM para que aparezca en el panel de tus pacientes.",
+              "Publish your first meditation, book, guide or BAM class so it appears in your patients' panel."
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={openNew}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#C94A6A]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t("Crear primer recurso", "Create first resource")}
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl bg-white p-8 text-center ring-1 ring-[#261C14]/6">
+          <p className="text-sm font-semibold text-[#261C14]/70">
+            {t("No hay recursos en esta categoría todavía.", "No resources in this category yet.")}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((item) => {
             const meta = TYPE_META[item.tipo_contenido] || TYPE_META.guia_autocuidado;
             const rawImg = String(item.imagen_url || "");
             const isColorBook = item.tipo_contenido === "libro" && rawImg.startsWith("color:");
             const bookColor = isColorBook ? rawImg.slice(6) : "#DC5678";
             const photo = getResourcePhotoUrl(item);
+            const title = isEs ? item.titulo_es : item.titulo_en || item.titulo_es;
+            const desc = isEs ? item.descripcion_es : item.descripcion_en || item.descripcion_es;
+            const isConfirming = confirmDeleteId === item.id;
+
+            const TypeIcon = matchesFilter(item.tipo_contenido || "", "audio")
+              ? Headphones
+              : matchesFilter(item.tipo_contenido || "", "video")
+                ? Video
+                : BookOpen;
+
             return (
-              <div
+              <article
                 key={item.id}
-                className="flex flex-col gap-3 rounded-[26px] bg-white p-3.5 shadow-[0_8px_22px_rgba(80,60,90,0.07)] sm:flex-row sm:items-center"
+                className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_4px_20px_rgba(38,28,20,0.05)] ring-1 ring-[#261C14]/6 transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(38,28,20,0.09)]"
               >
-                {isColorBook ? (
-                  <div
-                    className="relative flex h-20 w-14 shrink-0 flex-col justify-between overflow-hidden rounded-r-xl rounded-l-xs p-2 text-white shadow-sm"
-                    style={{ background: `linear-gradient(135deg, ${bookColor}, ${bookColor}CC 65%, #262322)` }}
-                  >
-                    <span className="absolute inset-y-0 left-0 w-1 bg-black/25" />
-                    <span className="pl-1 text-[7px] font-bold uppercase opacity-80">Libro</span>
-                    <span className="line-clamp-2 pl-1 font-serif text-[9px] font-bold leading-tight">
-                      {item.titulo_es}
+                {/* Portada */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#FAF7F2]">
+                  {isColorBook ? (
+                    <div
+                      className="flex h-full w-full items-center justify-center p-5"
+                      style={{ background: `linear-gradient(135deg, ${bookColor}22, ${bookColor}10)` }}
+                    >
+                      <div
+                        className="relative flex h-32 w-24 flex-col justify-between overflow-hidden rounded-r-xl rounded-l-xs p-3 text-white shadow-md"
+                        style={{ background: `linear-gradient(145deg, ${bookColor}, #261C14)` }}
+                      >
+                        <span className="absolute inset-y-0 left-0 w-1.5 bg-black/25" />
+                        <span className="pl-1 text-[8px] font-bold uppercase tracking-wider opacity-80">
+                          {isEs ? "Libro" : "Book"}
+                        </span>
+                        <span className="line-clamp-3 pl-1 font-serif text-[11px] font-bold leading-snug">
+                          {title}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <img
+                      src={photo}
+                      alt={title}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                    />
+                  )}
+
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#261C14] shadow-xs backdrop-blur-xs">
+                    <TypeIcon className="h-3 w-3 text-[#C94A6A]" />
+                    {isEs ? meta.es : meta.en}
+                  </span>
+
+                  {item.duracion && (
+                    <span className="absolute bottom-3 right-3 rounded-full bg-[#261C14]/75 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                      {item.duracion}
                     </span>
-                  </div>
-                ) : (
-                  <img
-                    src={photo}
-                    alt={item.titulo_es}
-                    className="h-20 w-full shrink-0 rounded-2xl object-cover sm:h-16 sm:w-20"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#C94A6A]">
-                      {isEs ? meta.es : meta.en}
-                    </span>
-                    <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-bold text-[#239BA2]">
-                      {audienceLabel(item.publico_objetivo)}
-                    </span>
-                    <span className="rounded-full bg-[#FAF7F2] px-2 py-0.5 text-[10px] font-semibold text-espresso/60">
-                      {t("Gratuito", "Free")}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm font-bold leading-snug text-espresso line-clamp-1">
-                    {item.titulo_es}
-                  </p>
-                  {item.descripcion_es && (
-                    <p className="mt-0.5 line-clamp-1 text-xs text-espresso/65">
-                      {item.descripcion_es}
-                    </p>
                   )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
-                  {onPreview && (
-                    <button
-                      type="button"
-                      onClick={() => onPreview(item)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#261C14] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#239BA2]"
-                    >
-                      <Play className="h-3 w-3 fill-white" />
-                      {t("Probar", "Preview")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openSheet("publish", {
-                        editId: String(item.id),
-                        tipo: item.tipo_contenido || "video_bam",
-                        publico: item.publico_objetivo || "ambos",
-                        tituloEs: item.titulo_es || "",
-                        tituloEn: item.titulo_en || "",
-                        url: item.media_url || "",
-                        imagenUrl: item.imagen_url || "",
-                        duracion: item.duracion || "15 min",
-                        nivel: item.nivel || "",
-                        desc: item.descripcion_es || "",
-                        descEn: item.descripcion_en || "",
-                        fecha: item.fecha_evento ? String(item.fecha_evento).slice(0, 16) : "",
-                      })
-                    }
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/70 transition hover:bg-espresso/10"
-                    aria-label={t("Editar", "Edit")}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      runAction(
-                        "delete_content",
-                        { id: item.id },
-                        t("Recurso eliminado", "Removed")
-                      )
-                    }
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FCECEE] text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white"
-                    aria-label={t("Eliminar", "Delete")}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                {/* Contenido */}
+                <div className="flex flex-1 flex-col p-4">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#239BA2]">
+                    <span>{audienceLabel(item.publico_objetivo)}</span>
+                    <span className="text-[#261C14]/45">
+                      {item.es_gratuito === false ? "Premium" : t("Gratuito", "Free")}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-1.5 line-clamp-1 text-base font-bold text-[#261C14]">
+                    {title}
+                  </h3>
+
+                  <p className="mt-1 line-clamp-2 flex-1 text-xs leading-relaxed text-[#261C14]/65">
+                    {desc || t("Sin descripción adicional.", "No additional description.")}
+                  </p>
+
+                  {/* Pie de acciones */}
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#261C14]/6 pt-3">
+                    {onPreview ? (
+                      <button
+                        type="button"
+                        onClick={() => onPreview(item)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#261C14] transition hover:bg-[#261C14] hover:text-white"
+                      >
+                        <Play className="h-3 w-3 fill-current" />
+                        <span>{t("Vista previa", "Preview")}</span>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+
+                    {isConfirming ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await runAction(
+                              "delete_content",
+                              { id: item.id },
+                              t("Recurso eliminado", "Removed")
+                            );
+                            setConfirmDeleteId(null);
+                          }}
+                          className="rounded-full bg-[#C94A6A] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#B03052]"
+                        >
+                          {t("Confirmar", "Confirm")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/70"
+                        >
+                          {t("Cancelar", "Cancel")}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openSheet("publish", {
+                              editId: String(item.id),
+                              tipo: item.tipo_contenido || "video_bam",
+                              publico: item.publico_objetivo || "ambos",
+                              tituloEs: item.titulo_es || "",
+                              tituloEn: item.titulo_en || "",
+                              url: item.media_url || "",
+                              imagenUrl: item.imagen_url || "",
+                              duracion: item.duracion || "15 min",
+                              nivel: item.nivel || "",
+                              desc: item.descripcion_es || "",
+                              descEn: item.descripcion_en || "",
+                              fecha: item.fecha_evento ? String(item.fecha_evento).slice(0, 16) : "",
+                            })
+                          }
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/55 transition hover:bg-[#FAF7F2] hover:text-[#261C14]"
+                          aria-label={t("Editar", "Edit")}
+                          title={t("Editar", "Edit")}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(item.id)}
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/45 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                          aria-label={t("Eliminar", "Delete")}
+                          title={t("Eliminar", "Delete")}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </article>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
     </main>
   );
 }

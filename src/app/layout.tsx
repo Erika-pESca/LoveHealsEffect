@@ -17,8 +17,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="scroll-smooth">
-      <body className="flex min-h-screen flex-col bg-[#F9F8F3] text-espresso antialiased">
+    <html lang="es" className="scroll-smooth" suppressHydrationWarning>
+      <body
+        suppressHydrationWarning
+        className="flex min-h-screen flex-col bg-[#F9F8F3] text-espresso antialiased"
+      >
         <LanguageProvider>
           <Navbar />
           <main className="flex-1">{children}</main>

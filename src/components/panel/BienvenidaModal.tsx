@@ -6,10 +6,11 @@ import { Calendar, Heart, Pill, Sparkles, X } from "lucide-react";
 interface WelcomeGuideModalProps {
   open: boolean;
   onClose: () => void;
-  role: "paciente" | "cuidador";
+  role: "paciente" | "cuidador" | "sanador";
   userName: string;
   patientName?: string;
   isEs: boolean;
+  onPrimaryAction?: () => void;
 }
 
 export function WelcomeGuideModal({
@@ -19,14 +20,51 @@ export function WelcomeGuideModal({
   userName,
   patientName = "tu paciente",
   isEs,
+  onPrimaryAction,
 }: WelcomeGuideModalProps) {
   if (!open) return null;
 
   const firstName = (userName || "").split(" ")[0] || (role === "paciente" ? "Bienvenida" : "Hola");
   const patientFirst = (patientName || "").split(" ")[0] || "ella";
   const isPaciente = role === "paciente";
+  const isSanador = role === "sanador";
 
-  const items = isPaciente
+  const items = isSanador
+    ? [
+        {
+          icon: Heart,
+          bg: "bg-[#FFD6E5] text-[#9E2A47]",
+          title: isEs ? "Tu perfil y especialidad" : "Your profile & specialty",
+          desc: isEs
+            ? "Define tu foto, nombre, especialidad y biografía tal como te verán las pacientes."
+            : "Set your photo, name, specialty and bio as patients will see you.",
+        },
+        {
+          icon: Calendar,
+          bg: "bg-[#CFEDE8] text-[#166064]",
+          title: isEs ? "Tus horarios de atención" : "Your available schedule",
+          desc: isEs
+            ? "Elige los días y horas en los que estás disponible para que las pacientes reserven contigo."
+            : "Choose the days and times you are available so patients can book with you.",
+        },
+        {
+          icon: Sparkles,
+          bg: "bg-[#E7E3FF] text-[#5648B8]",
+          title: isEs ? "Publica tus recursos" : "Publish your resources",
+          desc: isEs
+            ? "Comparte meditaciones, audios, videos BAM, libros y guías gratuitas en la biblioteca."
+            : "Share meditations, audio, BAM videos, books and free guides in the library.",
+        },
+        {
+          icon: Pill,
+          bg: "bg-[#FFF0B5] text-[#8A6A00]",
+          title: isEs ? "Expediente y bitácoras" : "Charts & session logs",
+          desc: isEs
+            ? "Revisa los últimos 15 días de cada paciente, confirma citas y registra su evolución."
+            : "Review each patient's past 15 days, confirm bookings and log progress.",
+        },
+      ]
+    : isPaciente
     ? [
         {
           icon: Heart,
@@ -62,39 +100,39 @@ export function WelcomeGuideModal({
         },
       ]
     : [
-        {
-          icon: Heart,
-          bg: "bg-[#CFEDE8] text-[#166064]",
-          title: isEs ? `Ficha y etapa de ${patientFirst}` : `${patientFirst}'s chart & stage`,
-          desc: isEs
-            ? `Actualiza su etapa actual, historia médica, alergias y alimentación para compartir sin repetir.`
-            : `Keep ${patientFirst}'s stage, medical history, allergies, and nutrition up to date.`,
-        },
-        {
-          icon: Pill,
-          bg: "bg-[#FFD6E5] text-[#9E2A47]",
-          title: isEs ? "Control de medicamentos" : "Medication tracking",
-          desc: isEs
-            ? `Ingresa sus medicinas y suplementos y marca cada dosis tomada en el día.`
-            : `Add her medications and supplements and check off daily doses.`,
-        },
-        {
-          icon: Calendar,
-          bg: "bg-[#FFF0B5] text-[#8A6A00]",
-          title: isEs ? "Fechas y citas médicas" : "Dates & appointments",
-          desc: isEs
-            ? `Registra sus próximas citas, controles y sesiones para que no se pase ninguna fecha.`
-            : `Log upcoming visits, checkups, and sessions so nothing is missed.`,
-        },
-        {
-          icon: Sparkles,
-          bg: "bg-[#E7E3FF] text-[#5648B8]",
-          title: isEs ? "Recursos para ambos" : "Resources for both",
-          desc: isEs
-            ? "Encuentra guías de cocina, pausas de calma y círculos de apoyo para ti y para ella."
-            : "Find cooking guides, calm pauses, and support circles for you and her.",
-        },
-      ];
+      {
+        icon: Heart,
+        bg: "bg-[#CFEDE8] text-[#166064]",
+        title: isEs ? `Ficha y etapa de ${patientFirst}` : `${patientFirst}'s chart & stage`,
+        desc: isEs
+          ? `Actualiza su etapa actual, historia médica, alergias y alimentación para compartir sin repetir.`
+          : `Keep ${patientFirst}'s stage, medical history, allergies, and nutrition up to date.`,
+      },
+      {
+        icon: Pill,
+        bg: "bg-[#FFD6E5] text-[#9E2A47]",
+        title: isEs ? "Control de medicamentos" : "Medication tracking",
+        desc: isEs
+          ? `Ingresa sus medicinas y suplementos y marca cada dosis tomada en el día.`
+          : `Add her medications and supplements and check off daily doses.`,
+      },
+      {
+        icon: Calendar,
+        bg: "bg-[#FFF0B5] text-[#8A6A00]",
+        title: isEs ? "Fechas y citas médicas" : "Dates & appointments",
+        desc: isEs
+          ? `Registra sus próximas citas, controles y sesiones para que no se pase ninguna fecha.`
+          : `Log upcoming visits, checkups, and sessions so nothing is missed.`,
+      },
+      {
+        icon: Sparkles,
+        bg: "bg-[#E7E3FF] text-[#5648B8]",
+        title: isEs ? "Recursos para ambos" : "Resources for both",
+        desc: isEs
+          ? "Encuentra guías de cocina, pausas de calma y círculos de apoyo para ti y para ella."
+          : "Find cooking guides, calm pauses, and support circles for you and her.",
+      },
+    ];
 
   return (
     <div
@@ -116,33 +154,40 @@ export function WelcomeGuideModal({
 
         <div className="pr-8">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
-              isPaciente
-                ? "bg-[#FCECEE] text-[#C94A6A]"
-                : "bg-[#EAF6F4] text-[#1E747A]"
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${isPaciente
+              ? "bg-[#FCECEE] text-[#C94A6A]"
+              : "bg-[#EAF6F4] text-[#1E747A]"
+              }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
             {isEs ? "Bienvenida a Love Heals Effect" : "Welcome to Love Heals Effect"}
           </span>
 
           <h2 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[#261C14] sm:text-3xl">
-            {isPaciente
+            {isSanador
               ? isEs
-                ? `¡Bienvenida, ${firstName}!`
+                ? `¡Bienvenida/o, ${firstName}!`
                 : `Welcome, ${firstName}!`
-              : isEs
-                ? `¡Hola ${firstName}!`
-                : `Welcome, ${firstName}!`}
+              : isPaciente
+                ? isEs
+                  ? `¡Bienvenida, ${firstName}!`
+                  : `Welcome, ${firstName}!`
+                : isEs
+                  ? `¡Hola ${firstName}!`
+                  : `Welcome, ${firstName}!`}
           </h2>
           <p className="mt-1 text-sm text-[#261C14]/65">
-            {isPaciente
+            {isSanador
               ? isEs
-                ? "Ya puedes explorar la plataforma a tu ritmo. Esto es lo que puedes hacer aquí:"
-                : "You can explore the platform at your own pace. Here is what you can do:"
-              : isEs
-                ? `Desde aquí acompañas el proceso de ${patientFirst}. Esto es lo que puedes hacer:`
-                : `Here you support ${patientFirst}'s journey. Here is what you can do:`}
+                ? "Antes de empezar, configura tu perfil público, tu especialidad y tus horarios de atención para que las pacientes puedan agendar contigo:"
+                : "Before starting, set up your public profile, specialty and available schedule so patients can book with you:"
+              : isPaciente
+                ? isEs
+                  ? "Ya puedes explorar la plataforma a tu ritmo. Esto es lo que puedes hacer aquí:"
+                  : "You can explore the platform at your own pace. Here is what you can do:"
+                : isEs
+                  ? `Desde aquí acompañas el proceso de ${patientFirst}. Esto es lo que puedes hacer:`
+                  : `Here you support ${patientFirst}'s journey. Here is what you can do:`}
           </p>
         </div>
 
@@ -172,21 +217,37 @@ export function WelcomeGuideModal({
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => {
+            onClose();
+            onPrimaryAction?.();
+          }}
           className={`mt-6 w-full rounded-full py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105 active:scale-[0.99] ${
-            isPaciente
+            isPaciente || isSanador
               ? "bg-gradient-to-r from-[#E8809A] to-[#D85678]"
               : "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2]"
           }`}
         >
-          {isPaciente
+          {isSanador
             ? isEs
-              ? "Explorar mi espacio →"
-              : "Explore my space →"
-            : isEs
-              ? "Comenzar a acompañar →"
-              : "Start supporting →"}
+              ? "Configurar mi perfil y horarios →"
+              : "Set up my profile & schedule →"
+            : isPaciente
+              ? isEs
+                ? "Explorar mi espacio →"
+                : "Explore my space →"
+              : isEs
+                ? "Comenzar a acompañar →"
+                : "Start supporting →"}
         </button>
+        {isSanador && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-2.5 w-full py-1.5 text-center text-xs font-semibold text-[#261C14]/55 hover:text-[#261C14]"
+          >
+            {isEs ? "Configurar más tarde" : "Set up later"}
+          </button>
+        )}
       </div>
     </div>
   );

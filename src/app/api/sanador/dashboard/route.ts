@@ -4,6 +4,8 @@ import { verifyRoleSessionFromCookies } from "@/lib/auth";
 import { buildFormal15DaySummaryText } from "@/lib/pono-resumen-15d";
 import { generateAndPersistQuincenalSynthesis } from "@/lib/memoria-quincenal-pono";
 import { traducirBilingue } from "@/lib/traductor";
+import { sendHealerSessionMessageEmail } from "@/lib/email";
+import { parseSessionChat, serializeSessionChat } from "@/lib/session-chat";
 
 async function resolveHealerUser(req: NextRequest) {
   const session = verifyRoleSessionFromCookies(req.cookies, "sanador");
@@ -37,7 +39,7 @@ export async function GET(req: NextRequest) {
 
     const { data: allUsersData } = await supabaseAdmin
       .from("usuarios")
-      .select("id, nombre, correo, rol");
+      .select("id, nombre, correo, telefono, rol");
     const allUsers = Array.isArray(allUsersData) ? allUsersData : [];
 
     const { data: fichasData } = await supabaseAdmin
@@ -68,6 +70,9 @@ export async function GET(req: NextRequest) {
 
     // Enriquecer cada ficha_paciente con el nombre de su cuidador y el consolidado de 15 días por script local
     const fichas = fichasRaw.map((f) => {
+      const patientUser = f.paciente_usuario_id
+        ? allUsers.find((u) => u.id === f.paciente_usuario_id)
+        : null;
       const caregiverUser = f.cuidador_usuario_id
         ? allUsers.find((u) => u.id === f.cuidador_usuario_id)
         : null;
@@ -87,9 +92,16 @@ export async function GET(req: NextRequest) {
 
       return {
         ...f,
+        avatarUrl:
+          f.bienestar_diario && typeof f.bienestar_diario === "object"
+            ? String(f.bienestar_diario._profile_avatar || "")
+            : "",
+        patientEmail: patientUser?.correo || f.correo_invitacion_paciente || null,
+        patientPhone: patientUser?.telefono || null,
         caregiverName: caregiverUser?.nombre || null,
         caregiverEmail:
           caregiverUser?.correo || f.correo_invitacion_cuidador || null,
+        caregiverPhone: caregiverUser?.telefono || null,
         resumen_ia_pono: resumenIa,
         bitacora_clinica: Array.isArray(f.bitacora_clinica) ? f.bitacora_clinica : [],
         bienestar_diario: f.bienestar_diario && typeof f.bienestar_diario === "object" ? f.bienestar_diario : {},
@@ -433,6 +445,126 @@ export async function PATCH(req: NextRequest) {
         .eq("id", Number(payload.session_id));
 
       return NextResponse.json({ ok: true });
+    }
+
+    // 4b. Confirmar reserva y enviar mensaje / enlace a la paciente (y cuidador si aplica)
+    if (action === "confirm_and_message_session") {
+      const sessionId = Number(payload.session_id || 0);
+      if (!sessionId) {
+        return NextResponse.json({ ok: false, error: "Sesión inválida" }, { status: 400 });
+      }
+
+      const { data: sessionRow } = await supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .select("*")
+        .eq("id", sessionId)
+        .maybeSingle();
+
+      if (!sessionRow) {
+        return NextResponse.json({ ok: false, error: "Reserva no encontrada" }, { status: 404 });
+      }
+
+      const rawLoc = String(sessionRow.enlace_o_lugar || "")
+        .replace(/^\[CONFIRMADA\]\s*/i, "")
+        .trim();
+      const baseTitle = rawLoc.split(" | ")[0].trim() || `Sesión con ${user.nombre}`;
+      const customLink = String(payload.enlace_o_lugar || "").trim();
+      const msg = String(payload.mensaje_sanador || "").trim();
+
+      const nextEnlace = customLink
+        ? `[CONFIRMADA] ${baseTitle} | ${customLink}`
+        : `[CONFIRMADA] ${baseTitle}`;
+
+      const currentChat = parseSessionChat(sessionRow);
+      const confirmText =
+        msg ||
+        (sessionRow.modalidad === "presencial"
+          ? `Reserva aceptada (Presencial). Dirección: ${customLink}`
+          : `Reserva aceptada (Online). Enlace de reunión: ${customLink}`);
+      const nextChat = [
+        ...currentChat,
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          senderRole: "sanador" as const,
+          senderName: String(user.nombre || "Sanador"),
+          text: confirmText,
+          ...(customLink ? { link: customLink } : {}),
+          createdAt: new Date().toISOString(),
+        },
+      ];
+
+      const { error: updErr } = await supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .update({
+          enlace_o_lugar: nextEnlace,
+          patrones_detectados: serializeSessionChat(nextChat),
+          recomendaciones_dadas: msg || confirmText,
+        })
+        .eq("id", sessionId);
+
+      if (updErr) {
+        return NextResponse.json(
+          { ok: false, error: updErr.message || "No se pudo confirmar la sesión" },
+          { status: 500 }
+        );
+      }
+
+      let emailSent = false;
+      const { data: ficha } = await supabaseAdmin
+        .from("ficha_paciente")
+        .select("id, nombre_paciente, paciente_usuario_id, cuidador_usuario_id, correo_invitacion_paciente")
+        .eq("id", sessionRow.ficha_paciente_id)
+        .maybeSingle();
+
+      if (ficha) {
+        const userIds = [ficha.paciente_usuario_id, ficha.cuidador_usuario_id].filter(Boolean);
+        const { data: usersList } = userIds.length
+          ? await supabaseAdmin.from("usuarios").select("id, nombre, correo").in("id", userIds)
+          : { data: [] };
+
+        const patientUser = (usersList || []).find(
+          (u: any) => Number(u.id) === Number(ficha.paciente_usuario_id)
+        );
+        const caregiverUser = (usersList || []).find(
+          (u: any) => Number(u.id) === Number(ficha.cuidador_usuario_id)
+        );
+
+        const patientEmail = patientUser?.correo || ficha.correo_invitacion_paciente || "";
+        const dateLabel = new Date(sessionRow.fecha_sesion).toLocaleString("es-ES", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+        if (patientEmail) {
+          const mailRes = await sendHealerSessionMessageEmail({
+            to: patientEmail,
+            patientName: ficha.nombre_paciente || patientUser?.nombre || "Paciente",
+            healerName: user.nombre,
+            dateLabel,
+            modality: sessionRow.modalidad || "online",
+            meetingLinkOrPlace: customLink || undefined,
+            message: msg,
+          });
+          emailSent = mailRes.ok;
+        }
+
+        if (sessionRow.asistente_rol === "ambos" && caregiverUser?.correo) {
+          await sendHealerSessionMessageEmail({
+            to: caregiverUser.correo,
+            patientName: caregiverUser.nombre || "Cuidador",
+            healerName: user.nombre,
+            dateLabel,
+            modality: sessionRow.modalidad || "online",
+            meetingLinkOrPlace: customLink || undefined,
+            message: msg,
+          });
+        }
+      }
+
+      return NextResponse.json({ ok: true, emailSent });
     }
 
     // 5. Actualizar Ficha Profesional y Foto de Perfil del Sanador (traducción automática EN ↔ ES)
