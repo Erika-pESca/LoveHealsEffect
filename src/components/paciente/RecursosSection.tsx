@@ -1192,11 +1192,10 @@ export function RecursosSection({
                         src={imgUrl}
                         alt=""
                         aria-hidden={!isCurrent}
-                        className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
-                          isCurrent
+                        className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${isCurrent
                             ? "opacity-100 scale-100 group-hover:scale-105"
                             : "pointer-events-none opacity-0 scale-105"
-                        }`}
+                          }`}
                       />
                     );
                   })}
@@ -1222,11 +1221,10 @@ export function RecursosSection({
                               type="button"
                               onClick={() => setSelectedCircleIdx(idx)}
                               aria-label={`${idx + 1}`}
-                              className={`h-1.5 rounded-full transition-all duration-300 ${
-                                idx === safeIdx
+                              className={`h-1.5 rounded-full transition-all duration-300 ${idx === safeIdx
                                   ? "w-5 bg-white"
                                   : "w-1.5 bg-white/45 hover:bg-white/75"
-                              }`}
+                                }`}
                             />
                           ))}
                         </div>
@@ -1267,9 +1265,8 @@ export function RecursosSection({
                         if (!liveTag) return null;
                         return (
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold text-white shadow-sm ${
-                              vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
-                            }`}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold text-white shadow-sm ${vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
+                              }`}
                           >
                             {liveTag}
                           </span>
@@ -1383,8 +1380,8 @@ export function RecursosSection({
                       >
                         <span
                           className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl transition ${isSelected
-                              ? "bg-[#239BA2] text-white shadow-sm"
-                              : "bg-[#CFEDE8] text-[#1E747A]"
+                            ? "bg-[#239BA2] text-white shadow-sm"
+                            : "bg-[#CFEDE8] text-[#1E747A]"
                             }`}
                         >
                           <span className="text-[9px] font-bold uppercase leading-none">{dt.dayLabel}</span>
@@ -1413,10 +1410,10 @@ export function RecursosSection({
                         </span>
                         <span
                           className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${registered
-                              ? "bg-[#5C8D67]/15 text-[#2A5C35]"
-                              : isSelected
-                                ? "bg-[#239BA2] text-white"
-                                : "bg-[#239BA2]/10 text-[#239BA2] group-hover:bg-[#239BA2] group-hover:text-white"
+                            ? "bg-[#5C8D67]/15 text-[#2A5C35]"
+                            : isSelected
+                              ? "bg-[#239BA2] text-white"
+                              : "bg-[#239BA2]/10 text-[#239BA2] group-hover:bg-[#239BA2] group-hover:text-white"
                             }`}
                         >
                           {registered ? `✓ ${t("Inscrito", "Joined")}` : t("Ver detalles", "Details")}
@@ -1565,11 +1562,10 @@ export function RecursosSection({
 
                   <div className="absolute inset-x-5 top-4 flex items-center justify-between">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${
-                        registered
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${registered
                           ? "bg-[#239BA2] text-white shadow-sm"
                           : "bg-white/90 text-[#155E63] shadow-sm"
-                      }`}
+                        }`}
                     >
                       {registered ? (
                         <>
@@ -1679,18 +1675,16 @@ export function RecursosSection({
                           <button
                             type="button"
                             onClick={() => setRsvpRol("solo")}
-                            className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${
-                              rsvpRol === "solo"
+                            className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${rsvpRol === "solo"
                                 ? "border-[#239BA2] bg-[#EFF9F8] shadow-xs ring-1 ring-[#239BA2]"
                                 : "border-espresso/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
-                            }`}
+                              }`}
                           >
                             <div
-                              className={`flex h-8 w-8 items-center justify-center rounded-xl ${
-                                rsvpRol === "solo"
+                              className={`flex h-8 w-8 items-center justify-center rounded-xl ${rsvpRol === "solo"
                                   ? "bg-[#239BA2] text-white"
                                   : "bg-white text-espresso/60 ring-1 ring-espresso/10"
-                              }`}
+                                }`}
                             >
                               <Heart className="h-4 w-4" />
                             </div>
@@ -1707,18 +1701,16 @@ export function RecursosSection({
                           <button
                             type="button"
                             onClick={() => setRsvpRol("ambos")}
-                            className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${
-                              rsvpRol === "ambos"
+                            className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${rsvpRol === "ambos"
                                 ? "border-[#239BA2] bg-[#EFF9F8] shadow-xs ring-1 ring-[#239BA2]"
                                 : "border-espresso/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
-                            }`}
+                              }`}
                           >
                             <div
-                              className={`flex h-8 w-8 items-center justify-center rounded-xl ${
-                                rsvpRol === "ambos"
+                              className={`flex h-8 w-8 items-center justify-center rounded-xl ${rsvpRol === "ambos"
                                   ? "bg-[#239BA2] text-white"
                                   : "bg-white text-espresso/60 ring-1 ring-espresso/10"
-                              }`}
+                                }`}
                             >
                               <HeartHandshake className="h-4 w-4" />
                             </div>
@@ -1741,13 +1733,13 @@ export function RecursosSection({
                         <p className="text-xs leading-relaxed text-espresso/70">
                           {rsvpRol === "ambos"
                             ? t(
-                                "Enviaremos el enlace de Google Meet / Zoom a tu correo y también al de tu acompañante para que puedan reunirse o conectarse juntos.",
-                                "We'll email the Google Meet / Zoom link to both you and your companion so you can join together."
-                              )
+                              "Enviaremos el enlace de Google Meet / Zoom a tu correo y también al de tu acompañante para que puedan reunirse o conectarse juntos.",
+                              "We'll email the Google Meet / Zoom link to both you and your companion so you can join together."
+                            )
                             : t(
-                                "Te enviaremos el enlace de Google Meet / Zoom por correo y quedará agendado en tus Recordatorios.",
-                                "We'll email your Google Meet / Zoom link and save this date to your Reminders."
-                              )}
+                              "Te enviaremos el enlace de Google Meet / Zoom por correo y quedará agendado en tus Recordatorios.",
+                              "We'll email your Google Meet / Zoom link and save this date to your Reminders."
+                            )}
                         </p>
                       </div>
 

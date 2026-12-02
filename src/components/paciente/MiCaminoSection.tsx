@@ -381,17 +381,15 @@ export function MiCaminoSection({
               return (
                 <div
                   key={area.key}
-                  className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs transition ${
-                    active
+                  className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs transition ${active
                       ? "bg-white font-bold text-[#261C14] shadow-2xs ring-1 ring-[#D85678]/35"
                       : "bg-white/65 text-[#261C14]/45 ring-1 ring-[#261C14]/6"
-                  }`}
+                    }`}
                 >
                   <span className="truncate pr-1.5">{area.label}</span>
                   <span
-                    className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${
-                      active ? "bg-[#FCECEE] text-[#9E2A47]" : "bg-[#FAF7F2] text-[#261C14]/40"
-                    }`}
+                    className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${active ? "bg-[#FCECEE] text-[#9E2A47]" : "bg-[#FAF7F2] text-[#261C14]/40"
+                      }`}
                   >
                     {area.count}
                   </span>
@@ -462,11 +460,10 @@ export function MiCaminoSection({
                   key={id}
                   type="button"
                   onClick={() => setTimelineFilter(id)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                    timelineFilter === id
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${timelineFilter === id
                       ? "bg-[#E8809A] text-white"
                       : "bg-[#FAF7F2] text-[#261C14]/65 hover:bg-[#FCECEE] hover:text-[#9E2A47]"
-                  }`}
+                    }`}
                 >
                   {label}
                 </button>
@@ -599,9 +596,8 @@ export function MiCaminoSection({
                           className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                         >
                           <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
-                              taken ? "border-[#239BA2] bg-[#239BA2] text-white" : "border-[#261C14]/25 bg-white"
-                            }`}
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${taken ? "border-[#239BA2] bg-[#239BA2] text-white" : "border-[#261C14]/25 bg-white"
+                              }`}
                           >
                             {taken && <Check className="h-3 w-3" />}
                           </span>

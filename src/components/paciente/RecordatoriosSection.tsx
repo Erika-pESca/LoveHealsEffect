@@ -1277,9 +1277,8 @@ export function RecordatoriosSection({
                             if (!liveTag) return null;
                             return (
                               <span
-                                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white ${
-                                  vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
-                                }`}
+                                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white ${vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
+                                  }`}
                               >
                                 {liveTag}
                               </span>
@@ -2019,15 +2018,15 @@ export function RecordatoriosSection({
                 setDetailEvent((prev: any) =>
                   prev
                     ? {
-                        ...prev,
-                        asistencia: finalStatus,
-                        estado:
-                          finalStatus === "asistida"
-                            ? "completada"
-                            : finalStatus === "no_asistida"
-                              ? "no_asistio"
-                              : "programada",
-                      }
+                      ...prev,
+                      asistencia: finalStatus,
+                      estado:
+                        finalStatus === "asistida"
+                          ? "completada"
+                          : finalStatus === "no_asistida"
+                            ? "no_asistio"
+                            : "programada",
+                    }
                     : prev
                 );
                 await runAction(
@@ -2058,11 +2057,10 @@ export function RecordatoriosSection({
                     <button
                       type="button"
                       onClick={() => void setAttendance("asistida")}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-bold transition ${
-                        currentStatus === "asistida"
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-bold transition ${currentStatus === "asistida"
                           ? "bg-[#239BA2] text-white shadow-2xs"
                           : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4]"
-                      }`}
+                        }`}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {t("Sí asistí / Participé", "Yes, attended")}
@@ -2070,11 +2068,10 @@ export function RecordatoriosSection({
                     <button
                       type="button"
                       onClick={() => void setAttendance("no_asistida")}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-bold transition ${
-                        currentStatus === "no_asistida"
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-bold transition ${currentStatus === "no_asistida"
                           ? "bg-[#C94A6A] text-white shadow-2xs"
                           : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE]"
-                      }`}
+                        }`}
                     >
                       <X className="h-3.5 w-3.5" />
                       {t("No pude asistir", "Could not attend")}
