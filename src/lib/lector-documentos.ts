@@ -1,4 +1,26 @@
+import fs from "fs";
+import path from "path";
 import zlib from "zlib";
+
+function readGeminiKeyFromEnv(): string {
+  const fromEnv = (process.env.GEMINI_API_KEY || "").trim();
+  if (fromEnv && !fromEnv.includes("tu-api-key")) return fromEnv;
+  for (const file of [".env.local", ".env"]) {
+    try {
+      const full = path.join(process.cwd(), file);
+      if (!fs.existsSync(full)) continue;
+      const raw = fs.readFileSync(full, "utf8");
+      const m = raw.match(/^GEMINI_API_KEY=(.+)$/m);
+      if (m && m[1]) {
+        const cleaned = m[1].trim().replace(/^["']|["']$/g, "");
+        if (cleaned && !cleaned.includes("tu-api-key")) return cleaned;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return "";
+}
 
 function decodeXmlEntities(str: string): string {
   return str
@@ -501,17 +523,129 @@ function extractTextFromPdfBuffer(buffer: Buffer): string {
   return cleanExtractedText(chunks.join(" "));
 }
 
+async function extractWithPonoVision(
+  buffer: Buffer,
+  filename: string,
+  mimeType?: string
+): Promise<{
+  resumenExtraido: string;
+  hallazgosClave: string[];
+  categoriaOrigen: "medico" | "sanador";
+} | null> {
+  const apiKey = readGeminiKeyFromEnv();
+  if (!apiKey || apiKey.length < 12) return null;
+  if (buffer.length > 8 * 1024 * 1024) return null;
+
+  const lower = filename.toLowerCase();
+  const effectiveMime =
+    mimeType ||
+    (lower.endsWith(".pdf")
+      ? "application/pdf"
+      : lower.endsWith(".png")
+        ? "image/png"
+        : lower.endsWith(".webp")
+          ? "image/webp"
+          : lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+            ? "image/jpeg"
+            : "");
+
+  if (
+    !effectiveMime.startsWith("image/") &&
+    effectiveMime !== "application/pdf"
+  ) {
+    return null;
+  }
+
+  const prompt = `Eres PONO, el asistente inteligente de la primera versión de Love Heals Effect.
+Lee este archivo subido por la paciente o su cuidador (puede ser una foto de receta médica, resultado de laboratorio, orden oncológica, PDF escaneado o guía de acompañamiento).
+NUNCA inventes valores que no sean legibles ni emitas diagnósticos propios; extrae únicamente lo escrito de forma compacta.
+Responde ESTRICTAMENTE en JSON válido:
+{
+  "categoriaOrigen": "medico" o "sanador",
+  "resumenExtraido": "Síntesis objetiva muy corta (máximo 220 caracteres) con tipo de documento, medicamentos/valores clave o conclusión escrita.",
+  "hallazgosClave": ["máximo 6 etiquetas cortas como valores de laboratorio, nombres de fármacos o hallazgos"]
+}`;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 14000);
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                {
+                  inlineData: {
+                    mimeType: effectiveMime,
+                    data: buffer.toString("base64"),
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.15,
+          },
+        }),
+      }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return null;
+
+    const json = await res.json();
+    const parts: any[] = json?.candidates?.[0]?.content?.parts || [];
+    const textPart =
+      parts.filter((p) => !p?.thought && typeof p?.text === "string").pop() ||
+      parts[0];
+    const raw = String(textPart?.text || "").trim();
+    if (!raw) return null;
+
+    const parsed = JSON.parse(
+      raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()
+    );
+    const resumen = String(parsed?.resumenExtraido || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 240);
+    if (!resumen) return null;
+
+    return {
+      resumenExtraido: resumen,
+      hallazgosClave: Array.isArray(parsed?.hallazgosClave)
+        ? parsed.hallazgosClave
+            .slice(0, 6)
+            .map((x: any) => String(x).trim().slice(0, 40))
+            .filter(Boolean)
+        : [],
+      categoriaOrigen: parsed?.categoriaOrigen === "sanador" ? "sanador" : "medico",
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Script local de lectura clínica (0 APIs externas):
- * Analiza DOCX, PDF o texto y extrae valores clave de laboratorio, hallazgos y síntesis concisa.
+ * Motor híbrido de lectura de archivos (Script local + Visión PONO para fotos y PDFs escaneados):
+ * 1) Extrae al instante DOCX/PDF con texto embebido sin gastar cuota.
+ * 2) Si es imagen (.jpg/.png/.webp) o PDF escaneado sin texto, usa PONO Vision una sola vez al subirlo
+ *    y guarda únicamente el script compacto (<= 240 chars) clasificado por origen ("medico" | "sanador").
  */
 export async function analyzeUploadedDocument(
   buffer: Buffer,
-  filename: string
+  filename: string,
+  mimeType?: string
 ): Promise<{
   textoExtraido: string;
   resumenExtraido: string;
   hallazgosClave: string[];
+  categoriaOrigen: "medico" | "sanador";
 }> {
   const lower = filename.toLowerCase();
   let rawText = "";
@@ -528,15 +662,34 @@ export async function analyzeUploadedDocument(
     rawText = "";
   }
 
-  if (!rawText || rawText.length < 15) {
+  // Si es una imagen o un PDF escaneado sin capa de texto -> usar visión multimodal de PONO una sola vez
+  if (!rawText || rawText.length < 20) {
+    const visionResult = await extractWithPonoVision(buffer, filename, mimeType);
+    if (visionResult) {
+      return {
+        textoExtraido: visionResult.resumenExtraido,
+        resumenExtraido: visionResult.resumenExtraido,
+        hallazgosClave: visionResult.hallazgosClave,
+        categoriaOrigen: visionResult.categoriaOrigen,
+      };
+    }
     return {
       textoExtraido: "",
       resumenExtraido: "",
       hallazgosClave: [],
+      categoriaOrigen: "medico",
     };
   }
 
   const lowerText = rawText.toLowerCase();
+  const isHolisticDoc =
+    /(sanador|sanadora|meditaci|coaching|respiraci|cuencos|c[ií]rculo de sanaci)/i.test(
+      rawText
+    ) &&
+    !/(hemoglobina|leucocitos|plaquetas|biopsia|patolog|receta|f[oó]rmula m[eé]dica)/i.test(
+      rawText
+    );
+  const categoriaOrigen: "medico" | "sanador" = isHolisticDoc ? "sanador" : "medico";
 
   // 1. Extraer valores estructurados de laboratorio si existen
   const structuredValues: string[] = [];
@@ -587,18 +740,19 @@ export async function analyzeUploadedDocument(
     .sort((a, b) => b.score - a.score);
 
   const topSentences = scored
-    .slice(0, 3)
+    .slice(0, 2)
     .map((x) => x.s)
     .join(" · ");
 
   const prefixValues =
-    structuredValues.length > 0 ? `[${structuredValues.join(" | ")}] ` : "";
-  const bodySummary = topSentences || rawText.slice(0, 320);
-  const resumenExtraido = `${prefixValues}${bodySummary}`.trim().slice(0, 420);
+    structuredValues.length > 0 ? `[${structuredValues.slice(0, 4).join(" | ")}] ` : "";
+  const bodySummary = topSentences || rawText.slice(0, 180);
+  const resumenExtraido = `${prefixValues}${bodySummary}`.trim().slice(0, 240);
 
   return {
-    textoExtraido: rawText.slice(0, 4000),
+    textoExtraido: rawText.slice(0, 1200),
     resumenExtraido,
     hallazgosClave,
+    categoriaOrigen,
   };
 }

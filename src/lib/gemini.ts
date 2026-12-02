@@ -4,11 +4,35 @@
  * Sintetiza la ficha médica, medicamentos, documentos del oncólogo y bitácoras previas
  * para que la paciente y su cuidador no tengan que repetir su historia en cada sesión.
  */
+import fs from "fs";
+import path from "path";
 import { buildPono15DayReport } from "@/lib/pono-resumen-15d";
 
+function readLiveGeminiKey(): string {
+  const fromEnv = (process.env.GEMINI_API_KEY ?? "").trim();
+  if (fromEnv && !fromEnv.includes("tu-api-key")) return fromEnv;
+  for (const file of [".env.local", ".env"]) {
+    try {
+      const full = path.join(process.cwd(), file);
+      if (!fs.existsSync(full)) continue;
+      const raw = fs.readFileSync(full, "utf8");
+      const m = raw.match(/^GEMINI_API_KEY=(.+)$/m);
+      if (m && m[1]) {
+        const cleaned = m[1].trim().replace(/^["']|["']$/g, "");
+        if (cleaned && !cleaned.includes("tu-api-key")) return cleaned;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return "";
+}
+
 export const geminiConfig = {
-  apiKey: (process.env.GEMINI_API_KEY ?? "").trim(),
-  model: "gemini-2.5-flash",
+  get apiKey() {
+    return readLiveGeminiKey();
+  },
+  model: "gemini-3.5-flash-lite",
 };
 
 export interface PonoSummaryInput {

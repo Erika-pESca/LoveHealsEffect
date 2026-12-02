@@ -20,6 +20,11 @@ import {
   aiRecommend,
   aiStructureEntry,
 } from "@/lib/pono-ai";
+import { esRecursoVigenteParaUsuario } from "@/lib/eventos-vigencia";
+import {
+  consolidarDiasCerradosHidratacion,
+  vasosALitrosNumero,
+} from "@/lib/hidratacion-diaria";
 
 /** Recursos premium de muestra (se usan solo mientras Omar y Kelsie no publiquen los reales). */
 const PAID_RESOURCES = [
@@ -774,7 +779,8 @@ export async function GET(req: NextRequest) {
         (r) =>
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
           r.nivel !== "__CAT_RECURSO__" &&
-          (r.publico_objetivo === "paciente" || r.publico_objetivo === "ambos")
+          (r.publico_objetivo === "paciente" || r.publico_objetivo === "ambos") &&
+          esRecursoVigenteParaUsuario(r)
       )
       .map((r) => ({
         ...r,
@@ -806,6 +812,16 @@ export async function GET(req: NextRequest) {
         ? ficha.resultados_laboratorio
         : [];
 
+    const todayLocal = new Date().toLocaleDateString("en-CA");
+    const { diary: consolidatedDiary, changed: diaryClosedChanged } =
+      consolidarDiasCerradosHidratacion(ficha.bienestar_diario, todayLocal);
+    if (diaryClosedChanged) {
+      await supabaseAdmin
+        .from("ficha_paciente")
+        .update({ bienestar_diario: consolidatedDiary })
+        .eq("id", ficha.id);
+    }
+
     return NextResponse.json({
       ok: true,
       user,
@@ -815,10 +831,7 @@ export async function GET(req: NextRequest) {
         historia_medica: ficha.historia_medica || "",
         alergias: ficha.alergias || "",
         datos_nutricionales: ficha.datos_nutricionales || "",
-        bienestar_diario:
-          ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
-            ? ficha.bienestar_diario
-            : {},
+        bienestar_diario: consolidatedDiary,
         bitacora_clinica: rawBitacora,
         suplementos: Array.isArray(ficha.suplementos) ? ficha.suplementos : [],
         resultados_laboratorio: rawBitacora,
@@ -1099,19 +1112,26 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    // Check-in diario: ánimo, hábitos cumplidos y vasos de agua (clave = fecha YYYY-MM-DD)
+    // Check-in diario: ánimo, hábitos cumplidos y vasos/litros de agua (clave = fecha YYYY-MM-DD)
     if (action === "update_daily") {
-      const date = String(
-        payload.date || new Date().toISOString().slice(0, 10)
+      const todayLocal = new Date().toLocaleDateString("en-CA");
+      const date = String(payload.date || todayLocal);
+      const { diary } = consolidarDiasCerradosHidratacion(
+        ficha.bienestar_diario,
+        todayLocal
       );
-      const diary: Record<string, any> =
-        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
-          ? { ...ficha.bienestar_diario }
-          : {};
       const prev = diary[date] || {};
       const next: Record<string, any> = { ...prev };
       if (payload.mood !== undefined) next.mood = payload.mood;
-      if (payload.water !== undefined) next.water = Number(payload.water);
+      if (payload.water !== undefined) {
+        const vasos = Math.max(0, Math.min(16, Number(payload.water) || 0));
+        next.water = vasos;
+        next.litros = vasosALitrosNumero(vasos);
+        next.waterUpdatedAt = new Date().toISOString();
+        if (date < todayLocal) {
+          next.cierreDiaGuardado = true;
+        }
+      }
       if (payload.habits) {
         next.habits = { ...(prev.habits || {}), ...payload.habits };
       }
@@ -1183,6 +1203,17 @@ export async function PATCH(req: NextRequest) {
       };
       state.progress = progress;
       diary._recursos_estado = state;
+
+      // Registrar participación diaria exacta (para saber qué días practicó cada recurso)
+      const dayKey = new Date().toLocaleDateString("en-CA");
+      const dayEntry = diary[dayKey] && typeof diary[dayKey] === "object" ? { ...diary[dayKey] } : {};
+      const dayPracticas: string[] = Array.isArray(dayEntry.practicas) ? [...dayEntry.practicas] : [];
+      if (!dayPracticas.includes(resourceId)) {
+        dayPracticas.push(resourceId);
+      }
+      dayEntry.practicas = dayPracticas;
+      diary[dayKey] = dayEntry;
+
       await supabaseAdmin.from("ficha_paciente").update({ bienestar_diario: diary }).eq("id", ficha.id);
       return NextResponse.json({ ok: true, state });
     }
@@ -1408,6 +1439,7 @@ export async function PATCH(req: NextRequest) {
           sizeBytes: payload.sizeBytes || 0,
           resumenExtraido: payload.resumenExtraido || "",
           hallazgosClave: Array.isArray(payload.hallazgosClave) ? payload.hallazgosClave : [],
+          categoriaOrigen: payload.categoriaOrigen === "sanador" ? "sanador" : "medico",
           subidoPor: "paciente",
         },
         ...current,
@@ -1470,6 +1502,49 @@ export async function PATCH(req: NextRequest) {
         .update({ citas_medicas: updated })
         .eq("id", ficha.id);
       return NextResponse.json({ ok: true, items: updated });
+    }
+
+    if (action === "mark_calendar_attendance") {
+      const kind = payload.kind; // "med" | "ses"
+      const status = payload.status; // "asistida" | "no_asistida" | "pendiente"
+      if (kind === "med") {
+        const current = Array.isArray(ficha.citas_medicas)
+          ? [...ficha.citas_medicas]
+          : [];
+        const updated = current.map((c: any, idx: number) => {
+          const matchById =
+            payload.id !== undefined &&
+            payload.id !== null &&
+            c.id !== undefined &&
+            String(c.id) === String(payload.id);
+          const matchByIdx =
+            payload.index !== undefined && idx === Number(payload.index);
+          if (matchById || matchByIdx) {
+            return { ...c, asistencia: status };
+          }
+          return c;
+        });
+        await supabaseAdmin
+          .from("ficha_paciente")
+          .update({ citas_medicas: updated })
+          .eq("id", ficha.id);
+        return NextResponse.json({ ok: true, items: updated });
+      }
+      if (kind === "ses" && payload.sessionId) {
+        const nextEstado =
+          status === "asistida"
+            ? "completada"
+            : status === "no_asistida"
+              ? "no_asistio"
+              : "programada";
+        await supabaseAdmin
+          .from("citas_y_bitacora_sanador")
+          .update({ estado_cita: nextEstado })
+          .eq("id", Number(payload.sessionId))
+          .eq("ficha_paciente_id", ficha.id);
+        return NextResponse.json({ ok: true });
+      }
+      return NextResponse.json({ ok: false, error: "Evento inválido" }, { status: 400 });
     }
 
     if (action === "delete_medical_appointment") {

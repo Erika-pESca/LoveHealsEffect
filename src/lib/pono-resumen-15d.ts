@@ -1,3 +1,5 @@
+import { formatearLitros, vasosALitrosNumero } from "@/lib/hidratacion-diaria";
+
 export interface Pono15DayReport {
   windowStart: string;
   windowEnd: string;
@@ -5,25 +7,38 @@ export interface Pono15DayReport {
   waterDays: number;
   waterGoalDays: number;
   avgWater: number | null;
+  avgLiters: number | null;
   topMoods: Array<{ id: string; label: string; count: number }>;
   medAdherencePct: number | null;
   topSymptoms: Array<{ name: string; count: number }>;
   recentEntries: any[];
   recentVisits: Array<{ fecha: string; titulo: string; lugar: string; hora?: string }>;
+  missedVisits: Array<{ fecha: string; titulo: string }>;
   upcomingVisits: any[];
   resourcesUsed: Array<{
     title: string;
     kind: string;
-    categoryKey: "meditacion" | "lectura" | "alimentacion" | "movimiento" | "otro";
+    categoryKey:
+      | "meditacion"
+      | "sanacion"
+      | "coaching"
+      | "lectura"
+      | "alimentacion"
+      | "movimiento"
+      | "otro";
     completed: boolean;
+    timesPracticed?: number;
   }>;
   resourcesSummary: {
     meditacion: number;
+    sanacion: number;
+    coaching: number;
     lectura: number;
     alimentacion: number;
     movimiento: number;
   };
   circlesJoined: Array<{ title: string; date: string }>;
+  missedHealerEvents: Array<{ title: string; date: string }>;
   healerNotes: Array<{
     id?: number | string;
     date: string;
@@ -39,6 +54,7 @@ export interface Pono15DayReport {
     fecha: string;
     resumen: string;
     keywords: string[];
+    categoriaOrigen: "medico" | "sanador";
   }>;
   questionsDoctor: string[];
   questionsHealer: string[];
@@ -58,19 +74,29 @@ const TYPE_LABELS: Record<
   {
     es: string;
     en: string;
-    cat: "meditacion" | "lectura" | "alimentacion" | "movimiento" | "otro";
+    cat:
+      | "meditacion"
+      | "sanacion"
+      | "coaching"
+      | "lectura"
+      | "alimentacion"
+      | "movimiento"
+      | "otro";
   }
 > = {
   meditacion_audio: { es: "Meditación guiada", en: "Guided meditation", cat: "meditacion" },
-  musicoterapia: { es: "Musicoterapia", en: "Music therapy", cat: "meditacion" },
+  musicoterapia: { es: "Musicoterapia y sonido", en: "Sound & music therapy", cat: "meditacion" },
   spotify: { es: "Frecuencias / Audio", en: "Audio / Frequencies", cat: "meditacion" },
-  podcast: { es: "Podcast", en: "Podcast", cat: "meditacion" },
+  love_circle: { es: "Círculo de sanación", en: "Healing circle", cat: "sanacion" },
+  academia_lhe: { es: "Clase de coaching / Academia", en: "Coaching class / Academy", cat: "coaching" },
+  workshop: { es: "Taller / Clase de coaching", en: "Coaching workshop", cat: "coaching" },
+  podcast: { es: "Charla / Coaching en audio", en: "Audio talk / Coaching", cat: "coaching" },
   libro: { es: "Libro", en: "Book", cat: "lectura" },
   libro_pdf: { es: "Libro / PDF", en: "Book / PDF", cat: "lectura" },
   guia_pdf: { es: "Guía de lectura", en: "Reading guide", cat: "lectura" },
   guia_autocuidado: { es: "Alimentación y autocuidado", en: "Nutrition & self-care", cat: "alimentacion" },
   video_bam: { es: "Movimiento consciente BAM", en: "BAM Movement", cat: "movimiento" },
-  tapping_eft: { es: "Regulación / Tapping EFT", en: "EFT Tapping", cat: "movimiento" },
+  tapping_eft: { es: "Tapping y regulación", en: "EFT Tapping", cat: "sanacion" },
 };
 
 const SYMPTOM_LIST = [
@@ -140,9 +166,11 @@ export function buildPono15DayReport(params: {
   const moodCounts: Record<string, number> = {};
   let totalMedChecks = 0;
   let doneMedChecks = 0;
-  const medsCount = Array.isArray(ficha?.medicamentos_y_horarios)
-    ? ficha.medicamentos_y_horarios.length
-    : 0;
+  const medsList: any[] = Array.isArray(ficha?.medicamentos_y_horarios)
+    ? ficha.medicamentos_y_horarios
+    : [];
+  const medsCount = medsList.length;
+  const dailyPracticeCounts: Record<string, number> = {};
 
   for (const [key, val] of Object.entries(diary)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
@@ -159,19 +187,46 @@ export function buildPono15DayReport(params: {
     if (dayObj.mood) {
       moodCounts[String(dayObj.mood)] = (moodCounts[String(dayObj.mood)] || 0) + 1;
     }
+    if (Array.isArray(dayObj.practicas)) {
+      dayObj.practicas.forEach((rid: any) => {
+        const k = String(rid);
+        dailyPracticeCounts[k] = (dailyPracticeCounts[k] || 0) + 1;
+      });
+    }
     if (dayObj.habits && typeof dayObj.habits === "object" && medsCount > 0) {
-      const medEntries = Object.entries(dayObj.habits).filter(([hk]) =>
-        hk.startsWith("med-")
-      );
-      if (medEntries.length > 0) {
-        totalMedChecks += medEntries.length;
-        doneMedChecks += medEntries.filter(([, v]) => Boolean(v)).length;
+      const habitsObj = dayObj.habits as Record<string, any>;
+      const hasAnyMedTouch = Object.keys(habitsObj).some((hk) => hk.startsWith("med-"));
+      if (hasAnyMedTouch) {
+        medsList.forEach((m: any, idx: number) => {
+          const mid = m.id ?? idx;
+          const horarios: string[] =
+            Array.isArray(m.horarios) && m.horarios.length > 0
+              ? m.horarios
+              : [m.horario || "08:00 AM"];
+          if (horarios.length <= 1) {
+            const k0 = `med-${mid}-0`;
+            const kMain = `med-${mid}`;
+            if (k0 in habitsObj || kMain in habitsObj) {
+              totalMedChecks += 1;
+              if (habitsObj[k0] ?? habitsObj[kMain]) doneMedChecks += 1;
+            }
+          } else {
+            horarios.forEach((_, dIdx) => {
+              const kd = `med-${mid}-${dIdx}`;
+              if (kd in habitsObj || `med-${mid}` in habitsObj) {
+                totalMedChecks += 1;
+                if (habitsObj[kd]) doneMedChecks += 1;
+              }
+            });
+          }
+        });
       }
     }
   }
 
   const avgWater =
     waterDays > 0 ? Math.round((waterSum / waterDays) * 10) / 10 : null;
+  const avgLiters = avgWater !== null ? vasosALitrosNumero(avgWater) : null;
   const medAdherencePct =
     totalMedChecks > 0 ? Math.round((doneMedChecks / totalMedChecks) * 100) : null;
 
@@ -221,12 +276,15 @@ export function buildPono15DayReport(params: {
       count,
     }));
 
-  // 3. Citas médicas REALIZADAS (pasadas o hasta hoy), sin mezclar recordatorios futuros
+  // 3. Citas médicas REALIZADAS vs NO ASISTIDAS en el calendario, sin mezclar recordatorios futuros
   const allVisits = Array.isArray(ficha?.citas_medicas) ? ficha.citas_medicas : [];
   const recentVisits = allVisits
     .filter((c: any) => {
       const d = String(c.fecha || "").slice(0, 10);
-      return Boolean(d) && d <= windowEnd;
+      if (!d) return false;
+      if (c.asistencia === "no_asistida") return false;
+      if (c.asistencia === "asistida") return true;
+      return d <= windowEnd;
     })
     .sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)))
     .slice(0, 5)
@@ -237,12 +295,21 @@ export function buildPono15DayReport(params: {
       hora: c.hora ? String(c.hora) : undefined,
     }));
 
+  const missedVisits = allVisits
+    .filter((c: any) => c.asistencia === "no_asistida")
+    .sort((a: any, b: any) => String(b.fecha).localeCompare(String(a.fecha)))
+    .slice(0, 4)
+    .map((c: any) => ({
+      fecha: String(c.fecha || "").slice(0, 10),
+      titulo: String(c.titulo || "Consulta médica"),
+    }));
+
   const upcomingVisits = allVisits
-    .filter((c: any) => String(c.fecha || "").slice(0, 10) > windowEnd)
+    .filter((c: any) => String(c.fecha || "").slice(0, 10) > windowEnd && c.asistencia !== "asistida")
     .sort((a: any, b: any) => String(a.fecha).localeCompare(String(b.fecha)))
     .slice(0, 3);
 
-  // 4. Participación en recursos (meditaciones, libros, alimentación/recetas, movimiento BAM)
+  // 4. Participación en recursos (contando días/veces practicadas en estos 15 días)
   const resState = diary?._recursos_estado;
   const progressMap =
     resState?.progress && typeof resState.progress === "object"
@@ -252,14 +319,24 @@ export function buildPono15DayReport(params: {
   const resourcesUsed: Pono15DayReport["resourcesUsed"] = [];
   const resourcesSummary = {
     meditacion: 0,
+    sanacion: 0,
+    coaching: 0,
     lectura: 0,
     alimentacion: 0,
     movimiento: 0,
   };
 
-  for (const [rid, entry] of Object.entries(progressMap)) {
+  const candidateIds = new Set<string>([
+    ...Object.keys(progressMap),
+    ...Object.keys(dailyPracticeCounts),
+  ]);
+
+  for (const rid of candidateIds) {
+    const entry = progressMap[rid];
     const updatedDay = entry?.updatedAt ? String(entry.updatedAt).slice(0, 10) : "";
-    if (updatedDay && updatedDay < windowStart) continue;
+    const times = dailyPracticeCounts[rid] || (updatedDay >= windowStart ? 1 : 0);
+    if (times <= 0) continue;
+
     const found = (resources || []).find(
       (r: any) => String(r.id || r.titulo_es) === String(rid)
     );
@@ -267,30 +344,53 @@ export function buildPono15DayReport(params: {
       const kindMeta = TYPE_LABELS[found.tipo_contenido];
       const cat = kindMeta?.cat || "otro";
       if (cat !== "otro") {
-        resourcesSummary[cat]++;
+        resourcesSummary[cat] += times;
       }
       resourcesUsed.push({
         title: isEs ? found.titulo_es : found.titulo_en || found.titulo_es,
         kind: kindMeta ? (isEs ? kindMeta.es : kindMeta.en) : found.tipo_contenido || "Recurso",
         categoryKey: cat,
         completed: Boolean(entry?.completed),
+        timesPracticed: times,
       });
     }
   }
 
-  // Círculos de sanación asistidos (solo fechas realizadas <= hoy)
+  // Círculos y sesiones de sanación asistidos vs no asistidos en el calendario
   const circlesJoined: Array<{ title: string; date: string }> = [];
+  const missedHealerEvents: Array<{ title: string; date: string }> = [];
+  let healingSessionsCount = 0;
   (healerSessions || [])
     .filter((s: any) => s.estado_cita !== "cancelada")
     .forEach((s: any) => {
       const rawLoc = String(s.enlace_o_lugar || "");
-      if (!/^\[CIRCLE:\d+\]/.test(rawLoc) && !/circle/i.test(rawLoc)) return;
       const cleanLoc = rawLoc.replace(/^\[CIRCLE:\d+\]\s*/, "").split(" | ")[0];
       const d = String(s.fecha_sesion || "").slice(0, 10);
-      if (d && d <= windowEnd && d >= addDaysKey(windowEnd, -30)) {
-        circlesJoined.push({ title: cleanLoc, date: d });
+      const isCircle = /^\[CIRCLE:\d+\]/.test(rawLoc) || /circle/i.test(rawLoc);
+
+      if (s.estado_cita === "no_asistio") {
+        if (d >= windowStart && d <= windowEnd) {
+          missedHealerEvents.push({ title: cleanLoc, date: d });
+        }
+        return;
+      }
+
+      if (isCircle) {
+        if (
+          s.estado_cita === "completada" ||
+          (d && d <= windowEnd && d >= addDaysKey(windowEnd, -30))
+        ) {
+          circlesJoined.push({ title: cleanLoc, date: d });
+        }
+      } else if (
+        s.estado_cita === "completada" ||
+        (d && d <= windowEnd && d >= windowStart)
+      ) {
+        healingSessionsCount++;
       }
     });
+
+  resourcesSummary.sanacion += circlesJoined.length + healingSessionsCount;
 
   // 5. Evolución y notas clínicas/holísticas registradas por los Sanadores
   const healerNotes = (healerSessions || [])
@@ -318,7 +418,7 @@ export function buildPono15DayReport(params: {
       notes: String(s.transcripcion_o_notas || "").trim(),
     }));
 
-  // 6. Documentos clínicos leídos por el script local
+  // 6. Documentos leídos por script/visión clasificados por su origen ("medico" | "sanador")
   const docs = Array.isArray(ficha?.documentos_oncologo) ? ficha.documentos_oncologo : [];
   const documentInsights: Pono15DayReport["documentInsights"] = docs.slice(0, 6).map((d: any) => ({
     titulo: String(d.titulo || d.archivoNombre || "Documento clínico"),
@@ -326,6 +426,7 @@ export function buildPono15DayReport(params: {
     fecha: String(d.fecha || "").slice(0, 10),
     resumen: String(d.resumenExtraido || d.notas || "").trim(),
     keywords: Array.isArray(d.hallazgosClave) ? d.hallazgosClave : [],
+    categoriaOrigen: d.categoriaOrigen === "sanador" ? "sanador" : "medico",
   }));
 
   // 7. Puntos de consulta sugeridos según hallazgos reales de los 15 días
@@ -378,8 +479,8 @@ export function buildPono15DayReport(params: {
   if (avgWater !== null) {
     questionsHealer.push(
       isEs
-        ? `El promedio de hidratación fue de ${avgWater} vasos/día. Revisar pautas de hidratación y alimentación antiinflamatoria.`
-        : `Daily hydration averaged ${avgWater} glasses/day. Review hydration and anti-inflammatory nutrition guidelines.`
+        ? `El promedio de hidratación fue de ${avgWater} vasos/día (${formatearLitros(avgWater)}). Revisar pautas de hidratación y alimentación antiinflamatoria.`
+        : `Daily hydration averaged ${avgWater} glasses/day (${formatearLitros(avgWater)}). Review hydration and anti-inflammatory nutrition guidelines.`
     );
   }
   questionsHealer.push(
@@ -395,15 +496,18 @@ export function buildPono15DayReport(params: {
     waterDays,
     waterGoalDays,
     avgWater,
+    avgLiters,
     topMoods,
     medAdherencePct,
     topSymptoms,
     recentEntries,
     recentVisits,
+    missedVisits,
     upcomingVisits,
     resourcesUsed,
     resourcesSummary,
     circlesJoined,
+    missedHealerEvents,
     healerNotes,
     documentInsights,
     questionsDoctor: questionsDoctor.slice(0, 4),
@@ -467,7 +571,7 @@ export function buildFormal15DaySummaryText(params: {
       : "Sin registros diarios en el periodo";
   const waterText =
     report.avgWater !== null
-      ? `${report.avgWater}/8 vasos/día (${report.waterGoalDays} días en meta)`
+      ? `${report.avgWater}/8 vasos/día · ${formatearLitros(report.avgWater)} (${report.waterGoalDays} días en meta)`
       : "Sin registro de agua";
   const medAdhText =
     report.medAdherencePct !== null

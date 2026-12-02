@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase";
+import { getSessionFromRequest, resolveUserFichaId } from "@/lib/local-documents";
+import { generateAndPersistQuincenalSynthesis } from "@/lib/memoria-quincenal-pono";
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = getSessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json({ ok: false, error: "Sesión no iniciada" }, { status: 401 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const audience: "medico" | "sanador" =
+      body.audience === "sanador" ? "sanador" : "medico";
+    const isEs = body.lang !== "en";
+    const forceRefresh = Boolean(body.forceRefresh);
+
+    let fichaId: number | null = null;
+    if (
+      (session.rol === "sanador" || session.rol === "admin") &&
+      body.fichaId
+    ) {
+      fichaId = Number(body.fichaId);
+    } else {
+      fichaId = await resolveUserFichaId(session);
+    }
+
+    if (!fichaId) {
+      return NextResponse.json(
+        { ok: false, error: "Ficha de paciente no encontrada" },
+        { status: 404 }
+      );
+    }
+
+    const [{ data: ficha }, { data: sessionsData }, { data: contentsData }] =
+      await Promise.all([
+        supabaseAdmin
+          .from("ficha_paciente")
+          .select("*")
+          .eq("id", fichaId)
+          .maybeSingle(),
+        supabaseAdmin
+          .from("citas_y_bitacora_sanador")
+          .select("*")
+          .eq("ficha_paciente_id", fichaId),
+        supabaseAdmin.from("sanadores_y_contenidos").select("*"),
+      ]);
+
+    if (!ficha) {
+      return NextResponse.json(
+        { ok: false, error: "Ficha no encontrada" },
+        { status: 404 }
+      );
+    }
+
+    const timeline = Array.isArray(ficha.bitacora_clinica)
+      ? ficha.bitacora_clinica
+      : [];
+    const healerSessions = Array.isArray(sessionsData) ? sessionsData : [];
+    const resources = Array.isArray(contentsData)
+      ? contentsData.filter(
+          (c: any) =>
+            (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
+            c.nivel !== "__CAT_RECURSO__"
+        )
+      : [];
+
+    const { synthesis, updatedDiary, diaryChanged } =
+      await generateAndPersistQuincenalSynthesis({
+        ficha,
+        timeline,
+        healerSessions,
+        resources,
+        audience,
+        isEs,
+        forceRefresh,
+      });
+
+    if (diaryChanged) {
+      await supabaseAdmin
+        .from("ficha_paciente")
+        .update({
+          bienestar_diario: updatedDiary,
+          resumen_ia_pono: `${synthesis.executiveSummary}\n\nComparativa 15 días: ${synthesis.comparisonWithPrevious}`,
+          resumen_ia_actualizado_en: new Date().toISOString(),
+        })
+        .eq("id", ficha.id);
+    }
+
+    return NextResponse.json({
+      ok: true,
+      synthesis,
+    });
+  } catch (error: any) {
+    console.error("Error en POST /api/pono/quincenal:", error);
+    return NextResponse.json(
+      { ok: false, error: error?.message || "No se pudo generar la síntesis" },
+      { status: 500 }
+    );
+  }
+}

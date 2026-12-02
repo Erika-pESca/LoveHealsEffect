@@ -153,9 +153,13 @@ export async function POST(req: NextRequest) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    // Ejecutar en paralelo: lectura por script local + guardado en Cloudinary (con fallback a disco local)
+    // Ejecutar en paralelo: lectura híbrida (script local + visión PONO para fotos/escaneos) + guardado en Cloudinary
     const [analyzed, cloudSaved] = await Promise.all([
-      analyzeUploadedDocument(buffer, file.name),
+      analyzeUploadedDocument(
+        buffer,
+        file.name,
+        file.type || getMimeTypeFromFilename(file.name)
+      ),
       tryUploadPatientDocToCloudinary(fichaId, file, buffer),
     ]);
 
@@ -174,6 +178,7 @@ export async function POST(req: NextRequest) {
       ...saved,
       resumenExtraido: analyzed.resumenExtraido,
       hallazgosClave: analyzed.hallazgosClave,
+      categoriaOrigen: analyzed.categoriaOrigen,
     });
   } catch (error: any) {
     return NextResponse.json(

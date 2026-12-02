@@ -21,6 +21,11 @@ import {
   aiRecommend,
   aiStructureEntry,
 } from "@/lib/pono-ai";
+import { esRecursoVigenteParaUsuario } from "@/lib/eventos-vigencia";
+import {
+  consolidarDiasCerradosHidratacion,
+  vasosALitrosNumero,
+} from "@/lib/hidratacion-diaria";
 
 const DEFAULT_CAREGIVER_RESOURCES = [
   {
@@ -346,7 +351,8 @@ export async function GET(req: NextRequest) {
         (r) =>
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
           r.nivel !== "__CAT_RECURSO__" &&
-          (r.publico_objetivo === "cuidador" || r.publico_objetivo === "ambos")
+          (r.publico_objetivo === "cuidador" || r.publico_objetivo === "ambos") &&
+          esRecursoVigenteParaUsuario(r)
       )
       .sort((a: any, b: any) => Number(b.id || 0) - Number(a.id || 0))
       .map((r: any) => ({
@@ -360,6 +366,16 @@ export async function GET(req: NextRequest) {
     const resourceCategories = contentRows.filter(
       (r) => r.nivel === "__CAT_RECURSO__" || r.tipo_registro === "categoria_recurso"
     );
+
+    const todayLocal = new Date().toLocaleDateString("en-CA");
+    const { diary: consolidatedPatientDiary, changed: pDiaryChanged } =
+      consolidarDiasCerradosHidratacion(fichaPaciente?.bienestar_diario, todayLocal);
+    if (pDiaryChanged) {
+      await supabaseAdmin
+        .from("ficha_paciente")
+        .update({ bienestar_diario: consolidatedPatientDiary })
+        .eq("id", fichaPaciente.id);
+    }
 
     return NextResponse.json({
       ok: true,
@@ -375,11 +391,7 @@ export async function GET(req: NextRequest) {
       },
       fichaPaciente: {
         ...fichaPaciente,
-        bienestar_diario:
-          fichaPaciente?.bienestar_diario &&
-            typeof fichaPaciente.bienestar_diario === "object"
-            ? fichaPaciente.bienestar_diario
-            : {},
+        bienestar_diario: consolidatedPatientDiary,
         bitacora_clinica: Array.isArray(fichaPaciente.bitacora_clinica)
           ? fichaPaciente.bitacora_clinica
           : [],
@@ -554,19 +566,23 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "update_patient_daily") {
-      const date = String(
-        payload.date || new Date().toISOString().slice(0, 10)
+      const todayLocal = new Date().toLocaleDateString("en-CA");
+      const date = String(payload.date || todayLocal);
+      const { diary: pDiary } = consolidarDiasCerradosHidratacion(
+        fichaPaciente?.bienestar_diario,
+        todayLocal
       );
-      const pDiary: Record<string, any> =
-        fichaPaciente?.bienestar_diario &&
-          typeof fichaPaciente.bienestar_diario === "object"
-          ? { ...fichaPaciente.bienestar_diario }
-          : {};
       const prev = pDiary[date] || {};
       const next: Record<string, any> = { ...prev };
       if (payload.mood !== undefined) next.mood = payload.mood;
       if (payload.water !== undefined) {
-        next.water = Math.max(0, Math.min(8, Number(payload.water) || 0));
+        const vasos = Math.max(0, Math.min(16, Number(payload.water) || 0));
+        next.water = vasos;
+        next.litros = vasosALitrosNumero(vasos);
+        next.waterUpdatedAt = new Date().toISOString();
+        if (date < todayLocal) {
+          next.cierreDiaGuardado = true;
+        }
       }
       if (payload.habits) {
         next.habits = { ...(prev.habits || {}), ...payload.habits };
@@ -945,6 +961,7 @@ export async function PATCH(req: NextRequest) {
           sizeBytes: payload.sizeBytes || 0,
           resumenExtraido: payload.resumenExtraido || "",
           hallazgosClave: Array.isArray(payload.hallazgosClave) ? payload.hallazgosClave : [],
+          categoriaOrigen: payload.categoriaOrigen === "sanador" ? "sanador" : "medico",
           subidoPor: "cuidador",
         },
         ...current,
@@ -972,6 +989,49 @@ export async function PATCH(req: NextRequest) {
         .update({ documentos_oncologo: updated })
         .eq("id", fichaPaciente.id);
       return NextResponse.json({ ok: true, items: updated });
+    }
+
+    if (action === "mark_calendar_attendance") {
+      const kind = payload.kind;
+      const status = payload.status;
+      if (kind === "med") {
+        const current = Array.isArray(fichaPaciente.citas_medicas)
+          ? [...fichaPaciente.citas_medicas]
+          : [];
+        const updated = current.map((c: any, idx: number) => {
+          const matchById =
+            payload.id !== undefined &&
+            payload.id !== null &&
+            c.id !== undefined &&
+            String(c.id) === String(payload.id);
+          const matchByIdx =
+            payload.index !== undefined && idx === Number(payload.index);
+          if (matchById || matchByIdx) {
+            return { ...c, asistencia: status };
+          }
+          return c;
+        });
+        await supabaseAdmin
+          .from("ficha_paciente")
+          .update({ citas_medicas: updated })
+          .eq("id", fichaPaciente.id);
+        return NextResponse.json({ ok: true, items: updated });
+      }
+      if (kind === "ses" && payload.sessionId) {
+        const nextEstado =
+          status === "asistida"
+            ? "completada"
+            : status === "no_asistida"
+              ? "no_asistio"
+              : "programada";
+        await supabaseAdmin
+          .from("citas_y_bitacora_sanador")
+          .update({ estado_cita: nextEstado })
+          .eq("id", Number(payload.sessionId))
+          .eq("ficha_paciente_id", fichaPaciente.id);
+        return NextResponse.json({ ok: true });
+      }
+      return NextResponse.json({ ok: false, error: "Evento inválido" }, { status: 400 });
     }
 
     if (action === "add_medical_appointment") {

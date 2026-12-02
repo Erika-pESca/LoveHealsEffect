@@ -31,7 +31,11 @@ async function callGemini(prompt: string, json = false): Promise<string | null> 
     );
     if (!res.ok) return null;
     const j = await res.json();
-    return j?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+    const parts: any[] = j?.candidates?.[0]?.content?.parts || [];
+    const textPart =
+      parts.filter((p) => !p?.thought && typeof p?.text === "string").pop() ||
+      parts[0];
+    return String(textPart?.text || "").trim() || null;
   } catch {
     return null;
   }

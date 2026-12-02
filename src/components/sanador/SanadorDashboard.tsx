@@ -722,7 +722,15 @@ function SanadorDashboardInner() {
             resources: data?.allResources || [],
             isEs,
           });
-          const totalPractice = pReport.resourcesUsed.length + pReport.circlesJoined.length;
+          const pAreas = [
+            { key: "meditacion", label: t("Meditación y sonido", "Meditation & sound"), count: pReport.resourcesSummary.meditacion },
+            { key: "sanacion", label: t("Sanación y círculos", "Healing & circles"), count: pReport.resourcesSummary.sanacion },
+            { key: "coaching", label: t("Clases de coaching", "Coaching classes"), count: pReport.resourcesSummary.coaching },
+            { key: "movimiento", label: t("Movimiento BAM", "BAM movement"), count: pReport.resourcesSummary.movimiento },
+            { key: "lectura", label: t("Lectura y libros", "Reading & books"), count: pReport.resourcesSummary.lectura },
+            { key: "alimentacion", label: t("Alimentación", "Nutrition"), count: pReport.resourcesSummary.alimentacion },
+          ];
+          const totalPractice = pAreas.reduce((acc, a) => acc + a.count, 0);
 
           return (
             <div className="space-y-4 text-[#261C14]">
@@ -827,32 +835,61 @@ function SanadorDashboardInner() {
                 </pre>
               </div>
 
-              {/* Participación detallada en recursos */}
-              {totalPractice > 0 && (
-                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/65">
-                    {t("Participación en recursos durante los 15 días", "Resources practiced during past 15 days")}
+              {/* Participación destacada de la paciente en estos 15 días (siempre visible y resaltada) */}
+              <div className="rounded-[22px] border border-[#E8809A]/30 bg-gradient-to-br from-[#FFF6F8] to-[#FFFCFA] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#9E2A47]">
+                    {t("En qué ha participado la paciente (últimos 15 días)", "Patient participation (past 15 days)")}
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#9E2A47] ring-1 ring-[#E8809A]/25">
+                    {totalPractice} {t("en total", "total")}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {pAreas.map((area) => {
+                    const active = area.count > 0;
+                    return (
+                      <div
+                        key={area.key}
+                        className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
+                          active
+                            ? "bg-white font-bold text-[#261C14] shadow-2xs ring-1 ring-[#D85678]/35"
+                            : "bg-white/65 text-[#261C14]/45 ring-1 ring-[#261C14]/6"
+                        }`}
+                      >
+                        <span className="truncate pr-1.5">{area.label}</span>
+                        <span
+                          className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${
+                            active ? "bg-[#FCECEE] text-[#9E2A47]" : "bg-[#FAF7F2] text-[#261C14]/40"
+                          }`}
+                        >
+                          {area.count}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                {(pReport.resourcesUsed.length > 0 || pReport.circlesJoined.length > 0) && (
+                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#E8809A]/20 pt-3">
                     {pReport.resourcesUsed.map((r, i) => (
                       <span
                         key={`pr-${i}`}
-                        className="rounded-full bg-[#EAF6F4] text-[#166064] px-2.5 py-1 text-xs font-medium text-[#261C14]/85"
+                        className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#261C14]/85 ring-1 ring-[#E8809A]/25"
                       >
-                        {r.kind}: {r.title}
+                        <strong>{r.kind}:</strong> {r.title}
                       </span>
                     ))}
                     {pReport.circlesJoined.map((c, i) => (
                       <span
                         key={`pc-${i}`}
-                        className="rounded-full bg-[#EAF6F4] text-[#166064] px-2.5 py-1 text-xs font-medium text-[#261C14]/85"
+                        className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#9E2A47] ring-1 ring-[#E8809A]/25"
                       >
-                        {t("Círculo:", "Circle:")} {c.title} ({c.date})
+                        <strong>{t("Círculo:", "Circle:")}</strong> {c.title} ({c.date})
                       </span>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Medicación y Documentos */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

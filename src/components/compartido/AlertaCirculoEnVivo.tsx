@@ -57,8 +57,8 @@ export function AlertaCirculoEnVivo({
         if (Number.isNaN(eventMs)) continue;
 
         const diffMins = Math.round((eventMs - nowMs) / 60000);
-        // Mostrar desde 10 minutos antes hasta 30 minutos después de haber comenzado
-        if (diffMins <= 10 && diffMins >= -30) {
+        // Mostrar desde 10 minutos antes hasta 60 minutos después (duración estándar del encuentro)
+        if (diffMins <= 10 && diffMins > -60) {
           const cleanLoc = rawLoc.replace(/^\[CIRCLE:\d+\]\s*/, "");
           const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
           const alertId = `circle-${circleMatch[1]}-${s.id}`;
@@ -132,8 +132,8 @@ export function AlertaCirculoEnVivo({
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#155E63]">
             {isLiveNow
               ? isEs
-                ? "🔴 Encuentro en vivo ahora"
-                : "🔴 Gathering live now"
+                ? `🔴 En vivo ahora · finaliza en ${Math.max(1, 60 + alertItem.minsLeft)} min`
+                : `🔴 Live now · ends in ${Math.max(1, 60 + alertItem.minsLeft)} min`
               : isEs
                 ? `⏰ Empieza en ${alertItem.minsLeft} ${alertItem.minsLeft === 1 ? "minuto" : "minutos"}`
                 : `⏰ Starting in ${alertItem.minsLeft} min`}

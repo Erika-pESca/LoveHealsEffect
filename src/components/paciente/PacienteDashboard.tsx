@@ -73,6 +73,11 @@ import { InicioSection } from "./InicioSection";
 import { RecursosSection } from "./RecursosSection";
 import { MiCaminoSection } from "./MiCaminoSection";
 import { ConsultSummarySheet } from "@/components/panel/ConsultSummarySheet";
+import {
+  evaluarRitmoHidratacion,
+  formatearLitros,
+  vasosALitrosNumero,
+} from "@/lib/hidratacion-diaria";
 import { WelcomeGuideModal } from "@/components/panel/BienvenidaModal";
 import { RecordatoriosSection } from "./RecordatoriosSection";
 import { PerfilSection } from "./PerfilSection";
@@ -977,7 +982,8 @@ function PacienteDashboardInner() {
         } else if (
           (action === "add_medical_appointment" ||
             action === "update_medical_appointment" ||
-            action === "delete_medical_appointment") &&
+            action === "delete_medical_appointment" ||
+            action === "mark_calendar_attendance") &&
           Array.isArray(json.items)
         ) {
           setData((prev: any) =>
@@ -1016,8 +1022,13 @@ function PacienteDashboardInner() {
   };
 
   /** Actualiza el check-in del día de forma instantánea (optimista). */
-  const updateDaily = (patch: { mood?: string; water?: number; habits?: Record<string, boolean> }) => {
-    const key = todayKey();
+  const updateDaily = (patch: {
+    mood?: string;
+    water?: number;
+    habits?: Record<string, boolean>;
+    date?: string;
+  }) => {
+    const key = patch.date || todayKey();
     setDiary((prev) => {
       const cur = prev[key] || {};
       return {
@@ -1025,11 +1036,21 @@ function PacienteDashboardInner() {
         [key]: {
           ...cur,
           ...(patch.mood !== undefined ? { mood: patch.mood } : {}),
-          ...(patch.water !== undefined ? { water: patch.water } : {}),
+          ...(patch.water !== undefined
+            ? { water: patch.water, litros: vasosALitrosNumero(patch.water) }
+            : {}),
           ...(patch.habits ? { habits: { ...(cur.habits || {}), ...patch.habits } } : {}),
         },
       };
     });
+    if (patch.date && patch.date !== todayKey() && patch.water !== undefined) {
+      showToast(
+        t(
+          `Guardado en ayer: ${patch.water} vasos (${formatearLitros(patch.water)}) 💧`,
+          `Saved for yesterday: ${patch.water} glasses (${formatearLitros(patch.water)}) 💧`
+        )
+      );
+    }
     runAction("update_daily", { date: key, ...patch }, "", { refetch: false });
   };
 
@@ -1397,30 +1418,15 @@ function PacienteDashboardInner() {
   const resources: any[] = data?.resources || [];
   const canOpenItem = (r: any) => r.es_gratuito !== false || isPremium;
 
-  /** Línea de tiempo = bitácora guardada + sesiones completadas con sanadores. */
+  /** Línea de tiempo personal de la paciente (las notas de sanadores se gestionan por separado en la BD). */
   const timeline = useMemo(() => {
-    if (!ficha || !data) return [];
-    const fromSessions = (data.healerSessions || [])
-      .filter((s: any) => s.estado_cita === "completada" && (s.estado_observado_paciente || s.recomendaciones_dadas))
-      .map((s: any) => ({
-        id: `ses-${s.id}`,
-        fecha: String(s.fecha_sesion).slice(0, 10),
-        tipo: "sanador",
-        titulo: s.enlace_o_lugar,
-        detalle: [s.estado_observado_paciente, s.recomendaciones_dadas].filter(Boolean).join(" · "),
-        medico: "",
-        lugar: "",
-        etiquetas: [],
-        origen: "auto",
-        readonly: true,
-        creado_en: String(s.fecha_sesion),
-      }));
-    return [...(ficha.bitacora_clinica || []), ...fromSessions].sort(
+    if (!ficha) return [];
+    return [...(ficha.bitacora_clinica || [])].sort(
       (a: any, b: any) =>
         String(b.fecha).localeCompare(String(a.fecha)) ||
         String(b.creado_en || "").localeCompare(String(a.creado_en || ""))
     );
-  }, [ficha, data]);
+  }, [ficha]);
 
   const doctors = useMemo(() => {
     if (!ficha) return [];
@@ -1473,6 +1479,7 @@ function PacienteDashboardInner() {
           lugar: c.lugar || "",
           medico: c.medico || "",
           notas: c.notas || "",
+          asistencia: c.asistencia || "pendiente",
           date: String(c.fecha).slice(0, 10),
         },
         "med"
@@ -1697,21 +1704,56 @@ function PacienteDashboardInner() {
         tabTarget: "inicio",
       });
     }
-    if (water < 4) {
+    const guiaAgua = evaluarRitmoHidratacion(water, now);
+    if (!guiaAgua.alDiaConRitmo || (guiaAgua.esCierreDelDia && water < 8)) {
       items.push({
-        id: `notif-water-${today}`,
+        id: `notif-water-${today}-${guiaAgua.checkpointId || "dia"}`,
         kind: "water",
-        title: isEs ? "Recuerda hidratarte 💧" : "Remember to hydrate 💧",
+        title: guiaAgua.esCierreDelDia
+          ? isEs
+            ? "🌙 Cierre del día · Confirma tu agua"
+            : "🌙 End of day · Confirm your water"
+          : isEs
+            ? "Recuerda hidratarte 💧"
+            : "Remember to hydrate 💧",
         subtitle: isEs
-          ? `Llevas ${water} de 8 vasos hoy. Un vaso de agua o infusión te hará bien.`
-          : `You've had ${water} of 8 glasses today.`,
-        badge: `${water}/8`,
+          ? `Llevas ${water}/8 vasos (${formatearLitros(water)} de 2.0 L). Al finalizar el día se guarda automáticamente.`
+          : `You've logged ${water}/8 glasses (${formatearLitros(water)} of 2.0 L). Auto-saved at midnight.`,
+        badge: `${formatearLitros(water)} / 2L`,
+        urgent: guiaAgua.esCierreDelDia && water === 0,
         tabTarget: "inicio",
       });
     }
 
     return items;
   }, [medReminders, todayHabits, upcoming, currentMood, water, isEs]);
+
+  // Avisos automáticos suaves de hidratación y cierre nocturno (sin duplicar en el mismo bloque horario)
+  useEffect(() => {
+    const uid = data?.user?.id;
+    if (!uid || typeof window === "undefined") return;
+    const checkHydrationCheckpoint = () => {
+      const now = new Date();
+      const today = todayKey();
+      const guia = evaluarRitmoHidratacion(water, now);
+      if (!guia.checkpointId || guia.alDiaConRitmo) return;
+      const alertKey = `lhe_water_checkpoint_${uid}_${today}_${guia.checkpointId}`;
+      if (!localStorage.getItem(alertKey)) {
+        localStorage.setItem(alertKey, "1");
+        showToast(
+          guia.esCierreDelDia
+            ? isEs
+              ? `🌙 Cierre del día: llevas ${water} vasos (${formatearLitros(water)}). Confirma tu agua antes de medianoche.`
+              : `🌙 End of day: ${water} glasses (${formatearLitros(water)}) logged. Confirm before midnight.`
+            : isEs
+              ? `💧 Pausa de hidratación: llevas ${formatearLitros(water)} (${water}/8 vasos hoy)`
+              : `💧 Hydration check: ${formatearLitros(water)} (${water}/8 glasses today)`
+        );
+      }
+    };
+    const timer = setInterval(checkHydrationCheckpoint, 35000);
+    return () => clearInterval(timer);
+  }, [data?.user?.id, water, isEs]);
 
   // Alerta automática en vivo cuando llega la hora de una toma pendiente
   useEffect(() => {
@@ -1923,7 +1965,14 @@ function PacienteDashboardInner() {
                   }}
                   onWater={(n) => {
                     markSingleNotifRead(n.id);
-                    updateDaily({ water: Math.min(8, water + 1) });
+                    const nextW = Math.min(16, water + 1);
+                    updateDaily({ water: nextW });
+                    showToast(
+                      t(
+                        `+1 vaso registrado (${nextW}/8 · ${formatearLitros(nextW)}) 💧`,
+                        `+1 glass logged (${nextW}/8 · ${formatearLitros(nextW)}) 💧`
+                      )
+                    );
                   }}
                   onGoKit={() => {
                     setNotifOpen(false);
@@ -2943,6 +2992,7 @@ function PacienteDashboardInner() {
                   sizeBytes: upData.sizeBytes,
                   resumenExtraido: upData.resumenExtraido || "",
                   hallazgosClave: upData.hallazgosClave || [],
+                  categoriaOrigen: upData.categoriaOrigen || "medico",
                 },
                 t("Documento guardado", "Document saved")
               );

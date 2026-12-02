@@ -22,7 +22,8 @@ import {
   X,
 } from "lucide-react";
 import { DocumentCardsList } from "@/components/panel/DocumentCardsList";
-import { todayKey } from "@/components/paciente/types";
+import { STAGES, todayKey } from "@/components/paciente/types";
+import { VentanaDiagnosticoModal } from "@/components/compartido/VentanaDiagnosticoModal";
 
 const ENTRY_STYLE: Record<
   string,
@@ -84,6 +85,36 @@ export function FichaPacienteSection({
   const [timelineFilter, setTimelineFilter] = useState("todo");
   const [showFullHistory, setShowFullHistory] = useState(false);
   const [pendingDeleteEntry, setPendingDeleteEntry] = useState<any | null>(null);
+  const [diagnosticoModalOpen, setDiagnosticoModalOpen] = useState(false);
+
+  const stageObj = STAGES.find((s) => s.id === fp.etapa_actual) || STAGES[0];
+  const stageLabel = isEs ? stageObj.es : stageObj.en;
+  const hasDiagnosisData = Boolean(
+    fp.historia_medica || fp.alergias || fp.datos_nutricionales
+  );
+
+  const handleSaveDiagnostico = async (vals: {
+    etapa_actual: string;
+    historia_medica: string;
+    alergias: string;
+    datos_nutricionales: string;
+  }) => {
+    if (vals.etapa_actual !== fp.etapa_actual) {
+      await runAction("update_patient_stage", { etapa_actual: vals.etapa_actual }, "", {
+        refetch: false,
+      });
+    }
+    const ok = await runAction(
+      "update_patient_medical_info",
+      {
+        historia_medica: vals.historia_medica,
+        alergias: vals.alergias,
+        datos_nutricionales: vals.datos_nutricionales,
+      },
+      t("Diagnóstico y ficha actualizados", "Diagnosis & chart updated")
+    );
+    return Boolean(ok);
+  };
 
   const meds: any[] = fp.medicamentos_y_horarios || [];
   const supplements: any[] = fp.suplementos || [];
@@ -130,231 +161,120 @@ export function FichaPacienteSection({
   return (
     <main className="mt-6 space-y-6 pb-24 font-sans text-[#261C14]">
       {/* ===================================================================== */}
-      {/* 1. ENCABEZADO LIMPIO Y COMPACTO (SINCRONIZADO 1 A 1 CON LA PACIENTE)  */}
-      {/* ===================================================================== */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF6F4] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#1E747A]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#239BA2]" />
-            {t(`Cuidado compartido · ${patientFirst}`, `Shared care · ${patientFirst}`)}
-          </span>
-          <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#261C14] sm:text-4xl">
-            {isEs ? `Ficha de ${patientFirst} y ` : `${patientFirst}'s chart & `}
-            <span className="font-serif italic font-normal text-[#239BA2]">
-              {isEs ? "su camino" : "journey"}
-            </span>
-          </h2>
-          <p className="mt-0.5 text-sm text-[#261C14]/60">
-            {t(
-              "Lo que registres o actualices aquí se refleja al instante en su cuenta.",
-              "Everything you log or update here syncs instantly to her account."
-            )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => openConsult("sanador")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E8809A] to-[#D85678] px-4 py-2.5 text-xs font-bold text-white shadow-[0_6px_16px_rgba(232,128,154,0.3)] transition hover:brightness-105 active:scale-95"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{t("Resumen para sanador", "Healer summary")}</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => openConsult("medico")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] px-4 py-2.5 text-xs font-bold text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)] transition hover:brightness-105 active:scale-95"
-          >
-            <Stethoscope className="h-3.5 w-3.5" />
-            <span>{t("Resumen para médico", "Doctor summary")}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ===================================================================== */}
-      {/* 2. ACCESOS DIRECTOS A CADA SECCIÓN                                    */}
-      {/* ===================================================================== */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          {
-            id: "caregiver-ficha-section",
-            label: t(`Ficha de ${patientFirst}`, `${patientFirst}'s chart`),
-            sub: t("Historia, alergias y dieta", "History, allergies & diet"),
-            icon: HeartPulse,
-            iconBg: "bg-[#FFD6E5] text-[#9E2A47]",
-            hoverRing: "hover:ring-[#E8809A]/50",
-          },
-          {
-            id: "caregiver-sentimientos-section",
-            label: t("Cómo se ha sentido", "How she's felt"),
-            sub: t(`${journalList.length} registros`, `${journalList.length} entries`),
-            icon: Activity,
-            iconBg: "bg-[#FFF0B5] text-[#8A6A00]",
-            hoverRing: "hover:ring-[#E8B84B]/50",
-          },
-          {
-            id: "caregiver-documentos-section",
-            label: `${t("Documentos y estudios", "Documents & labs")}${docCount > 0 ? ` (${docCount})` : ""}`,
-            sub: t("Subir y leer archivos", "Upload & read files"),
-            icon: FileText,
-            iconBg: "bg-[#E7E3FF] text-[#5648B8]",
-            hoverRing: "hover:ring-[#5648B8]/40",
-          },
-          {
-            id: "caregiver-meds-section",
-            label: t("Medicinas y suplementos", "Meds & supplements"),
-            sub: t(`${takenToday}/${meds.length} hoy · ${supplements.length} supl.`, `${takenToday}/${meds.length} today · ${supplements.length} suppl.`),
-            icon: Pill,
-            iconBg: "bg-[#CFEDE8] text-[#166064]",
-            hoverRing: "hover:ring-[#239BA2]/45",
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => scrollTo(item.id)}
-              className={`group flex items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-2xs ring-1 ring-[#261C14]/8 transition hover:-translate-y-0.5 hover:shadow-sm ${item.hoverRing} active:scale-[0.98]`}
-            >
-              <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.iconBg}`}
-              >
-                <Icon className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <span className="flex items-center justify-between gap-1 text-xs font-bold text-[#261C14]">
-                  <span className="truncate">{item.label}</span>
-                  <span className="shrink-0 text-[#261C14]/45 transition group-hover:translate-y-0.5 group-hover:text-[#261C14]">
-                    ↓
-                  </span>
-                </span>
-                <span className="mt-0.5 block truncate text-[11px] font-medium text-[#261C14]/50">
-                  {item.sub}
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ===================================================================== */}
-      {/* 3. FICHA DE SALUD DE LA PACIENTE (ANCHO COMPLETO - SIN NADA AL LADO)  */}
+      {/* 1. EXPEDIENTE DE LA PACIENTE (ESTILO INFORME LIMPIO LOVE HEALS)       */}
       {/* ===================================================================== */}
       <section
         id="caregiver-ficha-section"
-        className="scroll-mt-6 rounded-[30px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 sm:p-7"
+        className="overflow-hidden rounded-[26px] border-t-4 border-t-[#239BA2] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/8 sm:p-8"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#261C14]/8 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EAF6F4] text-[#1E747A]">
-              <HeartPulse className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="text-xl font-bold tracking-[-0.02em] text-[#261C14]">
-                {t(`Ficha de salud de ${patientFirst}`, `${patientFirst}'s health chart`)}
-              </h3>
-              <p className="text-xs text-[#261C14]/55">
-                {t(
-                  "Diagnóstico, alergias y alimentación compartidos para consultas médicas y sanadores.",
-                  "Diagnosis, allergies, and nutrition shared for medical visits and healers."
-                )}
-              </p>
+        <div className="flex flex-col justify-between gap-4 border-b border-[#261C14]/10 pb-5 lg:flex-row lg:items-start">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#1E747A]">
+                Love Heals Effect · {t(`Expediente compartido · ${patientFirst}`, `Shared record · ${patientFirst}`)}
+              </span>
+              <span className="rounded-full bg-[#FAF7F2] px-2.5 py-0.5 text-[11px] font-bold text-[#166064] ring-1 ring-[#261C14]/8">
+                {stageLabel}
+              </span>
             </div>
+            <h2 className="mt-1.5 text-2xl font-bold tracking-[-0.02em] text-[#261C14] sm:text-3xl">
+              {t(`Informe y camino de ${patientFirst}`, `${patientFirst}'s report & journey`)}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#261C14]/60 sm:text-sm">
+              {t(
+                "Todo lo que actualices aquí queda sincronizado con la cuenta de la paciente, sus médicos y sus sanadores.",
+                "Everything you update here syncs immediately with the patient's account, doctors and healers."
+              )}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={openEditFicha}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-4 py-2 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/10 transition hover:bg-[#EAF6F4] hover:text-[#1E747A] active:scale-95"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            <span>{t("Editar ficha", "Edit chart")}</span>
-          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDiagnosticoModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-4 py-2.5 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/12 transition hover:bg-[#EAF6F4] hover:text-[#166064]"
+            >
+              <Pencil className="h-3.5 w-3.5 text-[#239BA2]" />
+              <span>{t("Diagnóstico y ficha", "Diagnosis & chart")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openConsult("medico")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-105"
+            >
+              <Stethoscope className="h-3.5 w-3.5" />
+              <span>{t("Informe médico", "Medical report")}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
+            </button>
+            <button
+              type="button"
+              onClick={() => openConsult("sanador")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#D85678] px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-105"
+            >
+              <HeartPulse className="h-3.5 w-3.5" />
+              <span>{t("Informe sanador", "Healer report")}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
+            </button>
+          </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <button
-            type="button"
-            onClick={openEditFicha}
-            className="rounded-2xl bg-[#FFF6F8] p-4 text-left ring-1 ring-[#E8809A]/15 transition hover:ring-[#E8809A]/35"
-          >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#9E2A47]">
-              {t("Historia y diagnóstico", "History & diagnosis")}
-            </span>
-            {fp.historia_medica ? (
-              <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
-                {fp.historia_medica}
-              </p>
-            ) : (
-              <div className="mt-2 space-y-1">
-                <p className="text-xs font-semibold text-[#261C14]/45">
-                  {t("Vacío · Toca para completar", "Empty · Tap to fill in")}
-                </p>
-                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
+        <div className="mt-5">
+          {!hasDiagnosisData ? (
+            <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-dashed border-[#261C14]/15 bg-[#FFFCFA] px-4 py-3.5 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-xs font-bold text-[#261C14]/80">
                   {t(
-                    "Ej: Diagnosticada en 2025 con carcinoma ductal infiltrante en mama izquierda, Estadio IIA, en tratamiento activo.",
-                    "E.g. Diagnosed in 2025 with invasive ductal carcinoma in left breast, Stage IIA, in active treatment."
+                    `El diagnóstico y las alergias de ${patientFirst} aún están vacíos`,
+                    `${patientFirst}'s diagnosis and allergies are still empty`
+                  )}
+                </p>
+                <p className="mt-0.5 text-xs italic text-[#261C14]/40">
+                  {t(
+                    "Abre la ventana «Diagnóstico y ficha» para dejar listo su resumen clínico.",
+                    "Open «Diagnosis & chart» to fill in her clinical summary."
                   )}
                 </p>
               </div>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={openEditFicha}
-            className="rounded-2xl bg-[#FFFBEB] p-4 text-left ring-1 ring-[#8A6A00]/15 transition hover:ring-[#8A6A00]/35"
-          >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A6A00]">
-              {t("Alergias", "Allergies")}
-            </span>
-            {fp.alergias ? (
-              <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
-                {fp.alergias}
-              </p>
-            ) : (
-              <div className="mt-2 space-y-1">
-                <p className="text-xs font-semibold text-[#261C14]/45">
-                  {t("Vacío · Toca para agregar", "Empty · Tap to add")}
-                </p>
-                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
-                  {t(
-                    "Ej: Alergia a penicilina y sensibilidad al contraste yodado.",
-                    "E.g. Penicillin allergy and sensitivity to iodinated contrast."
-                  )}
-                </p>
+              <button
+                type="button"
+                onClick={() => setDiagnosticoModalOpen(true)}
+                className="shrink-0 rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#3d2d20]"
+              >
+                {t("Rellenar diagnóstico", "Fill in diagnosis")}
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-[#261C14]/8 bg-[#FFFCFA] p-4 text-xs leading-relaxed">
+              <div className="flex items-center justify-between gap-2 border-b border-[#261C14]/8 pb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                  {t(`Datos clínicos de ${patientFirst}`, `${patientFirst}'s clinical details`)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDiagnosticoModalOpen(true)}
+                  className="text-[11px] font-bold text-[#239BA2] hover:underline"
+                >
+                  {t("Editar diagnóstico", "Edit diagnosis")}
+                </button>
               </div>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={openEditFicha}
-            className="rounded-2xl bg-[#F2FAF8] p-4 text-left ring-1 ring-[#239BA2]/15 transition hover:ring-[#239BA2]/35"
-          >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#166064]">
-              {t("Alimentación", "Nutrition")}
-            </span>
-            {fp.datos_nutricionales ? (
-              <p className="mt-2 text-sm leading-relaxed text-[#261C14]">
-                {fp.datos_nutricionales}
-              </p>
-            ) : (
-              <div className="mt-2 space-y-1">
-                <p className="text-xs font-semibold text-[#261C14]/45">
-                  {t("Vacío · Toca para agregar", "Empty · Tap to add")}
+              <div className="mt-2.5 space-y-2 text-[#261C14]/85">
+                <p>
+                  <strong className="font-bold text-[#261C14]">{t("Diagnóstico:", "Diagnosis:")}</strong>{" "}
+                  {fp.historia_medica || <span className="italic text-[#261C14]/40">{t("Sin especificar", "Not specified")}</span>}
                 </p>
-                <p className="text-xs italic leading-relaxed text-[#261C14]/32">
-                  {t(
-                    "Ej: Dieta antiinflamatoria, caldos nutritivos y 8 vasos de agua al día.",
-                    "E.g. Anti-inflammatory diet, nourishing broths, and 8 glasses of water/day."
-                  )}
-                </p>
+                <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+                  <p>
+                    <strong className="font-bold text-[#9E2A47]">{t("Alergias:", "Allergies:")}</strong>{" "}
+                    {fp.alergias || t("Ninguna registrada", "None recorded")}
+                  </p>
+                  <p>
+                    <strong className="font-bold text-[#166064]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
+                    {fp.datos_nutricionales || t("Sin pauta registrada", "No notes recorded")}
+                  </p>
+                </div>
               </div>
-            )}
-          </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -814,6 +734,17 @@ export function FichaPacienteSection({
           t={t}
         />
       </section>
+
+      <VentanaDiagnosticoModal
+        open={diagnosticoModalOpen}
+        onClose={() => setDiagnosticoModalOpen(false)}
+        ficha={fp}
+        patientName={patientFirst}
+        isCaregiver
+        onSave={handleSaveDiagnostico}
+        t={t}
+        isEs={isEs}
+      />
 
       {/* ===================================================================== */}
       {/* MODAL DE CONFIRMACIÓN PARA ELIMINAR ENTRADA                           */}

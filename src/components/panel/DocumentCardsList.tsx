@@ -50,9 +50,8 @@ function getAccessibleDocUrl(doc: DocumentItem, download = false): string {
   if (!raw) return "";
   if (raw.startsWith("https://res.cloudinary.com/")) {
     const name = doc.archivoNombre || doc.titulo || "documento";
-    return `/api/documentos/cloud?url=${encodeURIComponent(raw)}&name=${encodeURIComponent(name)}${
-      download ? "&download=1" : ""
-    }`;
+    return `/api/documentos/cloud?url=${encodeURIComponent(raw)}&name=${encodeURIComponent(name)}${download ? "&download=1" : ""
+      }`;
   }
   if (download && raw.startsWith("/api/documentos/")) {
     return `${raw}?download=1`;
@@ -274,9 +273,8 @@ function DocumentPreviewBody({
   if (isImageDoc(doc)) {
     return (
       <div
-        className={`relative overflow-auto rounded-lg border border-stone-200 bg-stone-900 p-4 ${
-          fullMode ? "h-[78vh]" : ""
-        }`}
+        className={`relative overflow-auto rounded-lg border border-stone-200 bg-stone-900 p-4 ${fullMode ? "h-[78vh]" : ""
+          }`}
       >
         {fullMode && (
           <button
@@ -303,13 +301,12 @@ function DocumentPreviewBody({
             className={
               zoomed
                 ? "max-w-none rounded"
-                : `w-auto rounded object-contain ${
-                    fullMode
-                      ? "max-h-[72vh]"
-                      : tall
-                        ? "max-h-[470px]"
-                        : "max-h-[60vh]"
-                  }`
+                : `w-auto rounded object-contain ${fullMode
+                  ? "max-h-[72vh]"
+                  : tall
+                    ? "max-h-[470px]"
+                    : "max-h-[60vh]"
+                }`
             }
           />
         </div>
@@ -467,11 +464,10 @@ export function DocumentCardsList({
             key={id}
             type="button"
             onClick={() => setTypeFilter(id)}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-              typeFilter === id
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${typeFilter === id
                 ? "bg-stone-800 text-white"
                 : "bg-stone-100 text-stone-600 hover:bg-stone-200"
-            }`}
+              }`}
           >
             {label}
           </button>
@@ -508,11 +504,10 @@ export function DocumentCardsList({
                     setSelectedKey(key);
                   }
                 }}
-                className={`cursor-pointer rounded-xl border p-3.5 transition-colors ${
-                  isSelected
+                className={`cursor-pointer rounded-xl border p-3.5 transition-colors ${isSelected
                     ? "border-teal-700 bg-teal-50/40"
                     : "border-stone-200 bg-white hover:border-stone-300"
-                }`}
+                  }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
@@ -540,28 +535,22 @@ export function DocumentCardsList({
                   </button>
                 </div>
 
-                {summaryText && (
+                {d.notas && (
                   <div className="mt-2 rounded-md border border-stone-200/80 bg-stone-50 px-2.5 py-2 text-[11px] leading-relaxed text-stone-700">
                     <span className="font-semibold text-stone-800">
-                      {d.resumenExtraido
-                        ? t("Lectura automática: ", "Auto-extracted: ")
-                        : t("Nota: ", "Note: ")}
+                      {t("Mi nota: ", "My note: ")}
                     </span>
-                    <span className="line-clamp-2">{summaryText}</span>
+                    <span className="line-clamp-2">{d.notas}</span>
                   </div>
                 )}
 
-                {Array.isArray(d.hallazgosClave) && d.hallazgosClave.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {d.hallazgosClave.slice(0, 4).map((kw, idx) => (
-                      <span
-                        key={idx}
-                        className="rounded border border-stone-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-stone-600"
-                      >
-                        {kw}
-                      </span>
-                    ))}
-                  </div>
+                {d.resumenExtraido && (
+                  <p className="mt-1.5 text-[10px] font-medium text-teal-700/80">
+                    {t(
+                      "✓ Incluido automáticamente en tus informes de 15 días",
+                      "✓ Automatically included in your 15-day reports"
+                    )}
+                  </p>
                 )}
 
                 {hasRealFile && (
@@ -638,24 +627,12 @@ export function DocumentCardsList({
                 )}
               </div>
 
-              {(activeEntry.doc.resumenExtraido || activeEntry.doc.notas) && (
-                <div className="mt-3 space-y-1.5 rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-700">
-                  {activeEntry.doc.resumenExtraido && (
-                    <p>
-                      <strong className="font-semibold text-stone-900">
-                        {t("Síntesis extraída del archivo: ", "Extracted file summary: ")}
-                      </strong>
-                      {activeEntry.doc.resumenExtraido}
-                    </p>
-                  )}
-                  {activeEntry.doc.notas && (
-                    <p>
-                      <strong className="font-semibold text-stone-900">
-                        {t("Observaciones registradas: ", "Recorded notes: ")}
-                      </strong>
-                      {activeEntry.doc.notas}
-                    </p>
-                  )}
+              {activeEntry.doc.notas && (
+                <div className="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-700">
+                  <strong className="font-semibold text-stone-900">
+                    {t("Mi nota: ", "My note: ")}
+                  </strong>
+                  {activeEntry.doc.notas}
                 </div>
               )}
 

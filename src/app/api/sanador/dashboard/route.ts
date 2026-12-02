@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyRoleSessionFromCookies } from "@/lib/auth";
 import { buildFormal15DaySummaryText } from "@/lib/pono-resumen-15d";
+import { generateAndPersistQuincenalSynthesis } from "@/lib/memoria-quincenal-pono";
 import { traducirBilingue } from "@/lib/traductor";
 
 async function resolveHealerUser(req: NextRequest) {
@@ -74,12 +75,15 @@ export async function GET(req: NextRequest) {
         (s) => s.ficha_paciente_id === f.id
       );
 
-      const resumenIa = buildFormal15DaySummaryText({
-        ficha: f,
-        healerSessions: patientSessions,
-        resources: allResources,
-        caregiverName: caregiverUser?.nombre || null,
-      });
+      const resumenIa =
+        f.resumen_ia_pono && String(f.resumen_ia_pono).trim().length > 10
+          ? String(f.resumen_ia_pono)
+          : buildFormal15DaySummaryText({
+            ficha: f,
+            healerSessions: patientSessions,
+            resources: allResources,
+            caregiverName: caregiverUser?.nombre || null,
+          });
 
       return {
         ...f,
@@ -204,7 +208,7 @@ export async function PATCH(req: NextRequest) {
         });
       }
 
-      // Regenerar inmediatamente el Informe Consolidado de 15 Días por script local
+      // Regenerar inmediatamente la Síntesis Quincenal (PONO IA + comparativa de 15 días)
       const [{ data: ficha }, { data: logs }, { data: contentsData }] = await Promise.all([
         supabaseAdmin.from("ficha_paciente").select("*").eq("id", fichaId).maybeSingle(),
         supabaseAdmin.from("citas_y_bitacora_sanador").select("*").eq("ficha_paciente_id", fichaId),
@@ -212,16 +216,33 @@ export async function PATCH(req: NextRequest) {
       ]);
 
       if (ficha) {
-        const summary = buildFormal15DaySummaryText({
+        const cleanResources = Array.isArray(contentsData)
+          ? contentsData.filter(
+            (c: any) =>
+              (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
+              c.nivel !== "__CAT_RECURSO__"
+          )
+          : [];
+        const { synthesis, updatedDiary } = await generateAndPersistQuincenalSynthesis({
           ficha,
+          timeline: Array.isArray(ficha.bitacora_clinica) ? ficha.bitacora_clinica : [],
           healerSessions: Array.isArray(logs) ? logs : [],
-          resources: Array.isArray(contentsData) ? contentsData : [],
+          resources: cleanResources,
+          audience: "sanador",
+          isEs: true,
+          forceRefresh: true,
         });
+
+        const formattedSummary = `${synthesis.executiveSummary}\n\n• Comparativa frente a los 15 días anteriores: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
+            ? `\n• Puntos clave:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
+            : ""
+          }`;
 
         await supabaseAdmin
           .from("ficha_paciente")
           .update({
-            resumen_ia_pono: summary,
+            bienestar_diario: updatedDiary,
+            resumen_ia_pono: formattedSummary,
             resumen_ia_actualizado_en: new Date().toISOString(),
           })
           .eq("id", fichaId);
@@ -230,7 +251,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    // 2. Regenerar Informe Consolidado de 15 Días bajo demanda (100% script local)
+    // 2. Regenerar Informe Consolidado de 15 Días bajo demanda (PONO IA + comparativa quincenal)
     if (action === "regenerate_pono_summary") {
       const fichaId = Number(payload.ficha_paciente_id || 1);
       const [{ data: ficha }, { data: logs }, { data: contentsData }] = await Promise.all([
@@ -246,15 +267,33 @@ export async function PATCH(req: NextRequest) {
         );
       }
 
-      const summary = buildFormal15DaySummaryText({
+      const cleanResources = Array.isArray(contentsData)
+        ? contentsData.filter(
+          (c: any) =>
+            (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
+            c.nivel !== "__CAT_RECURSO__"
+        )
+        : [];
+
+      const { synthesis, updatedDiary } = await generateAndPersistQuincenalSynthesis({
         ficha,
+        timeline: Array.isArray(ficha.bitacora_clinica) ? ficha.bitacora_clinica : [],
         healerSessions: Array.isArray(logs) ? logs : [],
-        resources: Array.isArray(contentsData) ? contentsData : [],
+        resources: cleanResources,
+        audience: "sanador",
+        isEs: true,
+        forceRefresh: true,
       });
+
+      const summary = `${synthesis.executiveSummary}\n\n• Comparativa frente a los 15 días anteriores: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
+          ? `\n• Puntos clave:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
+          : ""
+        }`;
 
       await supabaseAdmin
         .from("ficha_paciente")
         .update({
+          bienestar_diario: updatedDiary,
           resumen_ia_pono: summary,
           resumen_ia_actualizado_en: new Date().toISOString(),
         })
@@ -263,7 +302,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         summary,
-        source: "script_15d",
+        source: synthesis.source,
       });
     }
 

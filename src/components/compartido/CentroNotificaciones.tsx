@@ -210,7 +210,7 @@ export function CentroNotificaciones({
                   className="inline-flex items-center gap-1 rounded-full bg-[#E5F4FC] px-3 py-1.5 text-[10.5px] font-bold text-[#1B84B8] transition hover:bg-[#1B84B8] hover:text-white active:scale-95"
                 >
                   <Droplets className="h-3 w-3" />
-                  {t("+1 vaso", "+1 glass")}
+                  {t("+1 vaso (250 ml)", "+1 glass (250 ml)")}
                 </button>
               )}
               {n.actionUrl && n.actionUrl.startsWith("http") && (

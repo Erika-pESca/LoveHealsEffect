@@ -30,11 +30,21 @@ import {
 } from "lucide-react";
 import { inputCls } from "@/components/panel/ui";
 import {
+  dayKeyOffset,
   MOODS,
   TIMELINE_META,
   todayKey,
   TYPE_META,
 } from "./types";
+import {
+  esRecursoVigenteParaUsuario,
+  etiquetaEstadoTiempoEvento,
+  evaluarVigenciaEvento,
+} from "@/lib/eventos-vigencia";
+import {
+  evaluarRitmoHidratacion,
+  formatearLitros,
+} from "@/lib/hidratacion-diaria";
 
 export interface InicioSectionProps {
   briefing: any;
@@ -126,23 +136,36 @@ export function InicioSection({
   const [rsvpCircle, setRsvpCircle] = useState<any | null>(null);
   const [rsvpRol, setRsvpRol] = useState<"solo" | "ambos">("solo");
   const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const prevMedsPctRef = useRef<number>(medsPct);
   const prevWaterRef = useRef<number>(water);
+
+  useEffect(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 20_000);
+    return () => clearInterval(clock);
+  }, []);
 
   const liveCircles = useMemo(() => {
     return (resources || [])
       .filter(
         (r: any) =>
-          r.tipo_contenido === "love_circle" ||
-          r.tipo_contenido === "workshop" ||
-          r.tipo_registro === "workshop"
+          (r.tipo_contenido === "love_circle" ||
+            r.tipo_contenido === "workshop" ||
+            r.tipo_registro === "workshop") &&
+          esRecursoVigenteParaUsuario(r, nowMs)
       )
       .sort((a: any, b: any) => {
         const da = a.fecha_evento ? new Date(a.fecha_evento).getTime() : Number.MAX_SAFE_INTEGER;
         const db = b.fecha_evento ? new Date(b.fecha_evento).getTime() : Number.MAX_SAFE_INTEGER;
         return da - db;
       });
-  }, [resources]);
+  }, [resources, nowMs]);
+
+  useEffect(() => {
+    if (rsvpCircle && !esRecursoVigenteParaUsuario(rsvpCircle, nowMs)) {
+      setRsvpCircle(null);
+    }
+  }, [rsvpCircle, nowMs]);
 
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
@@ -614,67 +637,171 @@ export function InicioSection({
               </div>
             </div>
 
-            {/* Bloque Hidratación con fondo azul clarito suave */}
-            <div className="rounded-[24px] bg-gradient-to-br from-[#EAF6FF] via-[#E5F4FC] to-[#DEF2FA] p-4 ring-1 ring-[#63B3ED]/25 sm:p-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-[#1B84B8] shadow-2xs">
-                    <Droplets className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h4 className="text-sm font-bold text-[#154A66]">
-                      {t("Hidratación del día", "Daily hydration")}
-                    </h4>
-                    <p className="text-xs text-[#154A66]/70">
-                      {water}/8 {t("vasos de agua o infusión", "glasses of water or tea")}
-                    </p>
+            {/* Bloque Hidratación automatizada en vasos y litros */}
+            {(() => {
+              const guiaAgua = evaluarRitmoHidratacion(water, new Date(nowMs));
+              const litrosHoy = formatearLitros(water);
+              const pctAgua = Math.min(100, Math.round((water / 8) * 100));
+              const yesterdayStr = dayKeyOffset(-1);
+              const yesterdayEntry = diary?.[yesterdayStr];
+              const yesterdayWater =
+                typeof yesterdayEntry?.water === "number" ? yesterdayEntry.water : null;
+
+              return (
+                <div className="rounded-[24px] bg-gradient-to-br from-[#EAF6FF] via-[#E5F4FC] to-[#DEF2FA] p-4 ring-1 ring-[#63B3ED]/25 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-[#1B84B8] shadow-2xs">
+                        <Droplets className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h4 className="text-sm font-bold text-[#154A66]">
+                          {t("Hidratación del día", "Daily hydration")}
+                        </h4>
+                        <p className="text-xs font-medium text-[#154A66]/80">
+                          <strong>{water}/8</strong> {t("vasos", "glasses")} ·{" "}
+                          <strong className="text-[#1B84B8]">{litrosHoy}</strong>{" "}
+                          {t("de 2.0 L (250 ml c/u)", "of 2.0 L (250 ml each)")}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#1B84B8] shadow-2xs">
+                      {pctAgua}%
+                    </span>
+                  </div>
+
+                  {/* Gotas interactivas (1 a 8 vasos = 0.25 L a 2.0 L) */}
+                  <div className="mt-3.5 flex justify-between gap-2">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => updateDaily({ water: water === i + 1 ? i : i + 1 })}
+                        className={`flex h-11 flex-1 flex-col items-center justify-center rounded-2xl transition active:scale-90 ${
+                          i < water
+                            ? "bg-gradient-to-t from-[#239BA2] to-[#4DB8E8] text-white shadow-2xs"
+                            : "bg-white/80 text-[#7CB5D2] hover:bg-white"
+                        }`}
+                        aria-label={`${i + 1} vasos (${formatearLitros(i + 1)})`}
+                        title={`${i + 1} ${isEs ? "vasos" : "glasses"} · ${formatearLitros(i + 1)}`}
+                      >
+                        <Droplets className="h-3.5 w-3.5" />
+                        <span className="mt-0.5 text-[9px] font-bold leading-none opacity-85">
+                          {(i + 1) * 0.25}L
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Botones rápidos por vaso o por litros directos */}
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => updateDaily({ water: Math.min(16, water + 1) })}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#1B84B8] px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs transition hover:bg-[#156B96] active:scale-95"
+                    >
+                      <Plus className="h-3 w-3" />
+                      {t("Sumar 1 vaso (250 ml)", "Add 1 glass (250 ml)")}
+                    </button>
+
+                    <div className="flex flex-wrap items-center gap-1">
+                      {[
+                        { vasos: 2, label: "0.5 L" },
+                        { vasos: 4, label: "1.0 L" },
+                        { vasos: 6, label: "1.5 L" },
+                        { vasos: 8, label: "2.0 L" },
+                      ].map((opt) => (
+                        <button
+                          key={opt.vasos}
+                          type="button"
+                          onClick={() => updateDaily({ water: opt.vasos })}
+                          className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ${
+                            water === opt.vasos
+                              ? "bg-[#154A66] text-white"
+                              : "bg-white/85 text-[#154A66]/80 hover:bg-white"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Aviso inteligente de ritmo / cierre automático del día */}
+                  {water >= 8 ? (
+                    <div className="animate-fade-in mt-3.5 flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 shadow-2xs ring-1 ring-[#239BA2]/25">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#239BA2] to-[#1B84B8] text-white shadow-2xs">
+                        <Trophy className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-extrabold text-[#154A66]">
+                          {t(
+                            `¡Meta diaria cumplida (${litrosHoy})!`,
+                            `Daily hydration goal met (${litrosHoy})!`
+                          )}
+                        </p>
+                        <p className="text-[11px] text-[#154A66]/70">
+                          {t(
+                            "Al finalizar el día se consolida automáticamente en tu informe de 15 días.",
+                            "At the end of the day it is automatically saved to your 15-day report."
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className={`mt-3 rounded-2xl px-3.5 py-2.5 text-xs ${
+                        guiaAgua.esCierreDelDia
+                          ? "bg-[#FFF9E6] text-[#6E5100] ring-1 ring-[#E8B93A]/40"
+                          : "bg-white/75 text-[#154A66]/85 ring-1 ring-white"
+                      }`}
+                    >
+                      <p className="font-bold">
+                        {guiaAgua.esCierreDelDia ? "🌙 " : "💧 "}
+                        {isEs ? guiaAgua.avisoTituloEs : guiaAgua.avisoTituloEn}
+                      </p>
+                      <p className="mt-0.5 text-[11px] opacity-85">
+                        {isEs ? guiaAgua.avisoDetalleEs : guiaAgua.avisoDetalleEn}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Confirmación automática del cierre de ayer (o recuperación en 1 toque si olvidó anotar) */}
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#1B84B8]/12 pt-2 text-[11px] text-[#154A66]/75">
+                    {yesterdayWater !== null && yesterdayWater > 0 ? (
+                      <span className="inline-flex items-center gap-1 font-medium">
+                        <Check className="h-3.5 w-3.5 text-[#239BA2]" />
+                        {t(
+                          `Ayer quedó guardado automáticamente: ${yesterdayWater} vasos (${formatearLitros(yesterdayWater)})`,
+                          `Yesterday auto-saved: ${yesterdayWater} glasses (${formatearLitros(yesterdayWater)})`
+                        )}
+                      </span>
+                    ) : (
+                      <>
+                        <span>
+                          {t(
+                            "¿Olvidaste anotar el agua de ayer?",
+                            "Forgot to log yesterday's water?"
+                          )}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {[4, 6, 8].map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              onClick={() => updateDaily({ date: yesterdayStr, water: v })}
+                              className="rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-bold text-[#1B84B8] hover:bg-white"
+                            >
+                              {formatearLitros(v)} ({v}v)
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#1B84B8] shadow-2xs">
-                  {Math.round((water / 8) * 100)}%
-                </span>
-              </div>
-
-              <div className="mt-3.5 flex justify-between gap-2">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => updateDaily({ water: water === i + 1 ? i : i + 1 })}
-                    className={`flex h-11 flex-1 items-center justify-center rounded-2xl transition active:scale-90 ${
-                      i < water
-                        ? "bg-gradient-to-t from-[#239BA2] to-[#4DB8E8] text-white shadow-2xs"
-                        : "bg-white/80 text-[#7CB5D2] hover:bg-white"
-                    }`}
-                    aria-label={`${i + 1} vasos`}
-                  >
-                    <Droplets className="h-4 w-4" />
-                  </button>
-                ))}
-              </div>
-
-              {water >= 8 && (
-                <div className="animate-fade-in mt-3.5 flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 shadow-2xs ring-1 ring-[#239BA2]/25">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#239BA2] to-[#1B84B8] text-white shadow-2xs">
-                    <Trophy className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-extrabold text-[#154A66]">
-                      {t(
-                        "¡Logro de hidratación guardado hoy!",
-                        "Today's hydration achievement saved!"
-                      )}
-                    </p>
-                    <p className="text-[11px] text-[#154A66]/70">
-                      {t(
-                        "Completaste tus 8 vasos. Mañana continuamos con tu misma rutina.",
-                        "You completed your 8 glasses. Tomorrow we continue with your same routine."
-                      )}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
         </div>
 
@@ -845,8 +972,16 @@ export function InicioSection({
                       />
                     );
                   })}
-                  <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs">
-                    {registered ? (
+                  <span
+                    className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold text-white shadow-xs ${
+                      nextCircle && evaluarVigenciaEvento(nextCircle, nowMs).enCurso
+                        ? "bg-[#D85678]"
+                        : "bg-[#239BA2]"
+                    }`}
+                  >
+                    {nextCircle && etiquetaEstadoTiempoEvento(evaluarVigenciaEvento(nextCircle, nowMs), isEs) ? (
+                      <>{etiquetaEstadoTiempoEvento(evaluarVigenciaEvento(nextCircle, nowMs), isEs)}</>
+                    ) : registered ? (
                       <>
                         <CheckCircle2 className="h-3 w-3" />
                         {t("Inscrita", "Registered")}

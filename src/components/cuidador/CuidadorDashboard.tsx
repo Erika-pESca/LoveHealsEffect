@@ -63,6 +63,11 @@ import {
 } from "@/components/paciente/types";
 import { RecordatoriosSection } from "@/components/paciente/RecordatoriosSection";
 import { RecursosSection } from "@/components/paciente/RecursosSection";
+import {
+  evaluarRitmoHidratacion,
+  formatearLitros,
+  vasosALitrosNumero,
+} from "@/lib/hidratacion-diaria";
 import { ConsultSummarySheet } from "@/components/panel/ConsultSummarySheet";
 
 import { TEAL, CMOODS } from "./types";
@@ -297,7 +302,8 @@ function CuidadorDashboardInner() {
         } else if (
           (action === "add_medical_appointment" ||
             action === "update_medical_appointment" ||
-            action === "delete_medical_appointment") &&
+            action === "delete_medical_appointment" ||
+            action === "mark_calendar_attendance") &&
           Array.isArray(json.items)
         ) {
           setData((prev: any) =>
@@ -341,8 +347,13 @@ function CuidadorDashboardInner() {
     runAction("update_daily", { date: key, ...patch }, "", { refetch: false });
   };
 
-  const updatePatientDaily = (patch: { mood?: string; water?: number; habits?: Record<string, boolean> }) => {
-    const key = todayKey();
+  const updatePatientDaily = (patch: {
+    mood?: string;
+    water?: number;
+    habits?: Record<string, boolean>;
+    date?: string;
+  }) => {
+    const key = patch.date || todayKey();
     setPatientDiary((prev) => {
       const cur = prev[key] || {};
       return {
@@ -350,11 +361,21 @@ function CuidadorDashboardInner() {
         [key]: {
           ...cur,
           ...(patch.mood !== undefined ? { mood: patch.mood } : {}),
-          ...(patch.water !== undefined ? { water: patch.water } : {}),
+          ...(patch.water !== undefined
+            ? { water: patch.water, litros: vasosALitrosNumero(patch.water) }
+            : {}),
           ...(patch.habits ? { habits: { ...(cur.habits || {}), ...patch.habits } } : {}),
         },
       };
     });
+    if (patch.date && patch.date !== todayKey() && patch.water !== undefined) {
+      showToast(
+        t(
+          `Guardado en ayer: ${patch.water} vasos (${formatearLitros(patch.water)}) 💧`,
+          `Saved for yesterday: ${patch.water} glasses (${formatearLitros(patch.water)}) 💧`
+        )
+      );
+    }
     runAction("update_patient_daily", { date: key, ...patch }, "", { refetch: false });
   };
 
@@ -672,6 +693,7 @@ function CuidadorDashboardInner() {
         String(c.fecha).slice(0, 10),
         {
           kind: "med",
+          id: c.id,
           idx,
           title: c.titulo,
           sub: `${c.hora || ""}${c.hora && c.lugar ? " · " : ""}${c.lugar || ""}`.trim(),
@@ -679,6 +701,7 @@ function CuidadorDashboardInner() {
           lugar: c.lugar || "",
           medico: c.medico || "",
           notas: c.notas || "",
+          asistencia: c.asistencia || "pendiente",
           date: String(c.fecha).slice(0, 10),
         },
         "med"
@@ -892,16 +915,24 @@ function CuidadorDashboardInner() {
       });
     });
 
-    // 3. Hidratación de la paciente y autocuidado del cuidador
-    if (patientWater < 4) {
+    // 3. Hidratación de la paciente (vasos + litros + cierre del día) y autocuidado del cuidador
+    const guiaAgua = evaluarRitmoHidratacion(patientWater, now);
+    if (!guiaAgua.alDiaConRitmo || (guiaAgua.esCierreDelDia && patientWater < 8)) {
       items.push({
-        id: `notif-water-${today}`,
+        id: `notif-water-${today}-${guiaAgua.checkpointId || "dia"}`,
         kind: "water",
-        title: isEs ? `Hidratación de ${pFirst} 💧` : `${pFirst}'s hydration 💧`,
+        title: guiaAgua.esCierreDelDia
+          ? isEs
+            ? `🌙 Cierre del día · Agua de ${pFirst}`
+            : `🌙 End of day · ${pFirst}'s water`
+          : isEs
+            ? `Hidratación de ${pFirst} 💧`
+            : `${pFirst}'s hydration 💧`,
         subtitle: isEs
-          ? `Lleva ${patientWater} de 8 vasos hoy.`
-          : `${patientWater} of 8 glasses today.`,
-        badge: `${patientWater}/8`,
+          ? `Lleva ${patientWater}/8 vasos (${formatearLitros(patientWater)} de 2.0 L). Al finalizar el día se guarda automáticamente.`
+          : `${patientWater}/8 glasses (${formatearLitros(patientWater)} of 2.0 L). Auto-saved at midnight.`,
+        badge: `${formatearLitros(patientWater)} / 2L`,
+        urgent: guiaAgua.esCierreDelDia && patientWater === 0,
         tabTarget: "inicio",
       });
     }
@@ -1072,7 +1103,14 @@ function CuidadorDashboardInner() {
                   }}
                   onWater={(n) => {
                     markSingleNotifRead(n.id);
-                    updatePatientDaily({ water: Math.min(8, patientWater + 1) });
+                    const nextW = Math.min(16, patientWater + 1);
+                    updatePatientDaily({ water: nextW });
+                    showToast(
+                      t(
+                        `+1 vaso registrado (${nextW}/8 · ${formatearLitros(nextW)}) 💧`,
+                        `+1 glass logged (${nextW}/8 · ${formatearLitros(nextW)}) 💧`
+                      )
+                    );
                   }}
                   onGoKit={() => {
                     setNotifOpen(false);
@@ -1602,6 +1640,7 @@ function CuidadorDashboardInner() {
                   sizeBytes: upData.sizeBytes,
                   resumenExtraido: upData.resumenExtraido || "",
                   hallazgosClave: upData.hallazgosClave || [],
+                  categoriaOrigen: upData.categoriaOrigen || "medico",
                 },
                 t("Documento guardado", "Document saved")
               );

@@ -1,24 +1,31 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle,
-  BookOpen,
-  CalendarCheck,
-  Check,
-  ClipboardList,
   Copy,
-  Droplets,
-  FileText,
   HeartPulse,
-  Pill,
   Printer,
+  RefreshCw,
   Share2,
+  Sparkles,
   Stethoscope,
   X,
 } from "lucide-react";
 import { STAGES } from "@/components/paciente/types";
 import { buildPono15DayReport } from "@/lib/pono-resumen-15d";
+import { formatearLitros } from "@/lib/hidratacion-diaria";
+
+interface PonoSynthesisView {
+  executiveSummary: string;
+  comparisonWithPrevious: string;
+  keyHighlights: string[];
+  suggestedQuestions: string[];
+  source: "gemini-api" | "pono-engine";
+  generatedAt: string;
+  previousPeriodLabel: string | null;
+}
 
 interface ConsultSummarySheetProps {
   open: boolean;
@@ -57,6 +64,46 @@ export function ConsultSummarySheet({
   t,
   isEs,
 }: ConsultSummarySheetProps) {
+  const [aiSynthesis, setAiSynthesis] = useState<PonoSynthesisView | null>(null);
+  const [loadingAi, setLoadingAi] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const fetchQuincenalSynthesis = useCallback(
+    async (forceRefresh = false) => {
+      if (!ficha) return;
+      setLoadingAi(true);
+      try {
+        const res = await fetch("/api/pono/quincenal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            audience,
+            lang: isEs ? "es" : "en",
+            forceRefresh,
+          }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.ok && json.synthesis) {
+          setAiSynthesis(json.synthesis);
+        }
+      } catch {
+        // Silencioso: se muestran los datos exactos consolidados
+      } finally {
+        setLoadingAi(false);
+      }
+    },
+    [audience, ficha, isEs]
+  );
+
+  useEffect(() => {
+    if (!open || !ficha) return;
+    void fetchQuincenalSynthesis(false);
+  }, [open, audience, isEs, ficha, fetchQuincenalSynthesis]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -66,7 +113,7 @@ export function ConsultSummarySheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open || !ficha) return null;
+  if (!open || !ficha || !mounted) return null;
 
   const stageObj = STAGES.find((s) => s.id === ficha.etapa_actual) || STAGES[0];
   const stageLabel = isEs ? stageObj.es : stageObj.en;
@@ -91,25 +138,62 @@ export function ConsultSummarySheet({
   });
 
   const isDoctor = audience === "medico";
-  const suggestedQuestions = isDoctor ? report.questionsDoctor : report.questionsHealer;
+  const suggestedQuestions =
+    aiSynthesis?.suggestedQuestions && aiSynthesis.suggestedQuestions.length > 0
+      ? aiSynthesis.suggestedQuestions
+      : isDoctor
+        ? report.questionsDoctor
+        : report.questionsHealer;
 
-  const totalResourceItems =
-    report.resourcesUsed.length + report.circlesJoined.length;
+  const participationAreas = [
+    {
+      key: "meditacion",
+      label: t("Meditación y sonido", "Meditation & sound"),
+      count: report.resourcesSummary.meditacion,
+    },
+    {
+      key: "sanacion",
+      label: t("Sanación y círculos", "Healing & circles"),
+      count: report.resourcesSummary.sanacion,
+    },
+    {
+      key: "coaching",
+      label: t("Clases de coaching", "Coaching classes"),
+      count: report.resourcesSummary.coaching,
+    },
+    {
+      key: "movimiento",
+      label: t("Movimiento BAM", "BAM movement"),
+      count: report.resourcesSummary.movimiento,
+    },
+    {
+      key: "lectura",
+      label: t("Lectura y libros", "Reading & books"),
+      count: report.resourcesSummary.lectura,
+    },
+    {
+      key: "alimentacion",
+      label: t("Alimentación consciente", "Mindful nutrition"),
+      count: report.resourcesSummary.alimentacion,
+    },
+  ];
+
+  const totalParticipationCount = participationAreas.reduce((acc, a) => acc + a.count, 0);
 
   const buildPlainText = () => {
     const lines: string[] = [];
     lines.push(
       `LOVE HEALS EFFECT · ${
         isDoctor
-          ? t("INFORME MÉDICO CONSOLIDADO (ÚLTIMOS 15 DÍAS)", "CONSOLIDATED MEDICAL REPORT (PAST 15 DAYS)")
-          : t("INFORME INTEGRATIVO PARA SANADOR (ÚLTIMOS 15 DÍAS)", "INTEGRATIVE HEALER REPORT (PAST 15 DAYS)")
+          ? t("INFORME CLÍNICO DE LA PACIENTE (15 DÍAS)", "PATIENT CLINICAL REPORT (15 DAYS)")
+          : t("INFORME DE ACOMPAÑAMIENTO PARA SANADOR (15 DÍAS)", "HEALER FOLLOW-UP REPORT (15 DAYS)")
       }`
     );
     lines.push("------------------------------------------------------------");
     lines.push(`${t("Paciente", "Patient")}: ${patientName}`);
     lines.push(`${t("Etapa actual", "Current stage")}: ${stageLabel}`);
     lines.push(
-      `${t("Periodo evaluado (15 días)", "15-day period")}: ${report.windowStart} a ${report.windowEnd} (${t("Emitido", "Issued")}: ${todayStr})`
+      `${t("Periodo (15 días)", "15-day window")}: ${report.windowStart} a ${report.windowEnd} · ${t("Emitido", "Issued")}: ${todayStr}`
     );
     if (ficha.alergias) {
       lines.push(`${t("Alergias y precauciones", "Allergies & cautions")}: ${ficha.alergias}`);
@@ -117,136 +201,90 @@ export function ConsultSummarySheet({
     lines.push("");
 
     if (ficha.historia_medica) {
-      lines.push(`1. ${t("IDENTIFICACIÓN Y CONTEXTO CLÍNICO", "PATIENT PROFILE & CLINICAL CONTEXT")}`);
+      lines.push(`1. ${t("DIAGNÓSTICO Y CONTEXTO DE LA PACIENTE", "DIAGNOSIS & PATIENT CONTEXT")}`);
       lines.push(ficha.historia_medica);
       if (!isDoctor && ficha.datos_nutricionales) {
-        lines.push(`${t("Pauta de alimentación", "Nutrition guidelines")}: ${ficha.datos_nutricionales}`);
+        lines.push(`${t("Alimentación", "Nutrition")}: ${ficha.datos_nutricionales}`);
       }
       lines.push("");
     }
 
-    lines.push(`2. ${t("RECONTEO CONSOLIDADO DE LOS ÚLTIMOS 15 DÍAS", "CONSOLIDATED 15-DAY RECOUNT")}`);
+    if (aiSynthesis?.executiveSummary) {
+      lines.push(`2. ${t("SÍNTESIS QUINCENAL (PONO)", "15-DAY SYNTHESIS (PONO)")}`);
+      lines.push(aiSynthesis.executiveSummary);
+      if (aiSynthesis.comparisonWithPrevious) {
+        lines.push(
+          `${t("Comparación con los 15 días anteriores", "Comparison vs. prior 15 days")}: ${aiSynthesis.comparisonWithPrevious}`
+        );
+      }
+      lines.push("");
+    }
+
+    lines.push(`3. ${t("INDICADORES DE LOS ÚLTIMOS 15 DÍAS", "INDICATORS FOR THE PAST 15 DAYS")}`);
     lines.push(
-      `- ${t("Estado general predominante", "Predominant state")}: ${
+      `- ${t("Estado emocional predominante", "Predominant state")}: ${
         report.topMoods.length > 0
-          ? report.topMoods.map((m) => `${m.label} (${m.count} ${t("días", "days")})`).join(", ")
-          : t("Sin registros diarios en el periodo", "No daily logs in this period")
+          ? report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")
+          : t("Sin registro diario", "No daily logs")
       }`
     );
     lines.push(
-      `- ${t("Hidratación diaria promedio", "Average daily water")}: ${
+      `- ${t("Agua promedio al día", "Average daily water")}: ${
         report.avgWater !== null
-          ? `${report.avgWater}/8 ${t("vasos/día", "glasses/day")} (${report.waterGoalDays} ${t("días cumpliendo meta >=6", "days meeting >=6 goal")})`
-          : t("Sin registros de hidratación", "No water logs")
+          ? `${report.avgWater}/8 ${t("vasos", "glasses")} (${formatearLitros(report.avgWater)} de 2.0 L)`
+          : t("Sin registro", "Not logged")
       }`
     );
-    if (report.medAdherencePct !== null) {
-      lines.push(
-        `- ${t("Cumplimiento de medicación registrada", "Logged medication adherence")}: ${report.medAdherencePct}%`
-      );
-    }
-    if (isDoctor && report.topSymptoms.length > 0) {
-      lines.push(
-        `- ${t("Síntomas reportados en 15 días", "Symptoms reported in 15 days")}: ${report.topSymptoms
-          .map((s) => `${s.name} (${s.count}x)`)
-          .join(", ")}`
-      );
-    }
+    lines.push(
+      `- ${t("Cumplimiento de medicación", "Medication adherence")}: ${
+        report.medAdherencePct !== null ? `${report.medAdherencePct}%` : t("Sin registro", "Not logged")
+      }`
+    );
     lines.push("");
 
-    if (isDoctor) {
-      lines.push(`3. ${t("ESQUEMA FARMACOLÓGICO ACTIVO", "ACTIVE MEDICATION REGIMEN")} (${meds.length})`);
+    if (!isDoctor) {
+      lines.push(`4. ${t("PARTICIPACIÓN EN PRÁCTICAS Y ACOMPAÑAMIENTO", "PRACTICE & HEALING PARTICIPATION")}`);
+      participationAreas.forEach((a) => {
+        lines.push(`- ${a.label}: ${a.count}`);
+      });
+      report.resourcesUsed.forEach((r) => {
+        lines.push(`  • ${r.kind}: ${r.title}`);
+      });
+      report.circlesJoined.forEach((c) => {
+        lines.push(`  • ${t("Círculo", "Circle")}: ${c.title} (${c.date})`);
+      });
+      lines.push("");
+    } else {
+      lines.push(`4. ${t("MEDICACIÓN ACTIVA", "ACTIVE MEDICATIONS")} (${meds.length})`);
       if (meds.length === 0) {
         lines.push(`- ${t("Sin medicamentos registrados", "No medications recorded")}`);
       } else {
         meds.forEach((m) => {
           lines.push(
-            `- ${m.nombre}${m.dosis ? ` | ${m.dosis}` : ""}${m.horario ? ` | ${m.horario}` : ""}${
+            `- ${m.nombre}${m.dosis ? ` · ${m.dosis}` : ""}${m.horario ? ` · ${m.horario}` : ""}${
               m.indicaciones ? ` (${m.indicaciones})` : ""
             }`
           );
         });
       }
-      if (supplements.length > 0) {
-        lines.push(`${t("Suplementos reportados", "Reported supplements")}:`);
-        supplements.forEach((s) => {
-          lines.push(`- ${s.nombre}${s.dosis ? ` | ${s.dosis}` : ""}${s.horario ? ` | ${s.horario}` : ""}`);
-        });
-      }
-      lines.push("");
-
-      if (report.recentVisits.length > 0) {
-        lines.push(`4. ${t("CONSULTAS Y CITAS MÉDICAS REALIZADAS", "COMPLETED MEDICAL VISITS")}`);
-        report.recentVisits.forEach((v) => {
-          lines.push(`- [${v.fecha}] ${v.titulo}${v.lugar ? ` (${v.lugar})` : ""}`);
-        });
-        lines.push("");
-      }
-
       if (report.documentInsights.length > 0) {
-        lines.push(`5. ${t("LECTURA DE ESTUDIOS Y DOCUMENTOS CLÍNICOS", "CLINICAL DOCUMENTS & LAB SUMMARY")}`);
+        lines.push("");
+        lines.push(`5. ${t("ESTUDIOS ADJUNTOS", "ATTACHED STUDIES")}`);
         report.documentInsights.forEach((d) => {
-          lines.push(
-            `- [${d.fecha || "-"}] ${d.titulo} (${d.tipo})${d.resumen ? ` -> ${d.resumen}` : ""}`
-          );
+          lines.push(`- [${d.fecha || "-"}] ${d.titulo}${d.resumen ? `: ${d.resumen}` : ""}`);
         });
-        lines.push("");
       }
-    } else {
-      lines.push(`3. ${t("PARTICIPACIÓN EN RECURSOS Y PRÁCTICAS (15 DÍAS)", "RESOURCE & PRACTICE PARTICIPATION (15 DAYS)")}`);
-      lines.push(
-        `- ${t("Resumen por área", "Summary by category")}: ${t("Meditación/Audio", "Meditation/Audio")} (${report.resourcesSummary.meditacion}), ${t("Libros/Guías", "Books/Guides")} (${report.resourcesSummary.lectura}), ${t("Alimentación", "Nutrition")} (${report.resourcesSummary.alimentacion}), ${t("Movimiento BAM", "BAM Movement")} (${report.resourcesSummary.movimiento}), ${t("Círculos asistidos", "Circles attended")} (${report.circlesJoined.length})`
-      );
-      report.resourcesUsed.forEach((r) => {
-        lines.push(
-          `  * ${r.kind}: ${r.title}${r.completed ? ` [${t("Completado", "Completed")}]` : ` [${t("En curso", "In progress")}]`}`
-        );
-      });
-      report.circlesJoined.forEach((c) => {
-        lines.push(`  * ${t("Círculo asistido", "Circle attended")}: ${c.title} (${c.date})`);
-      });
-      lines.push("");
-
-      if (meds.length > 0) {
-        lines.push(`4. ${t("MEDICACIÓN DE REFERENCIA", "REFERENCE MEDICATIONS")}`);
-        meds.forEach((m) => {
-          lines.push(`- ${m.nombre}${m.dosis ? ` (${m.dosis})` : ""}${m.horario ? ` · ${m.horario}` : ""}`);
-        });
-        lines.push("");
-      }
-    }
-
-    if (report.healerNotes.length > 0) {
-      lines.push(`${t("SEGUIMIENTO Y EVOLUCIÓN DEL SANADOR", "HEALER FOLLOW-UP & PROGRESS")}:`);
-      const notesToPrint = isDoctor ? report.healerNotes.slice(0, 1) : report.healerNotes;
-      notesToPrint.forEach((h) => {
-        lines.push(
-          `- [${h.date}] ${h.healer}: ${h.observed || h.notes}${
-            h.patterns ? ` | ${t("Patrones", "Patterns")}: ${h.patterns}` : ""
-          }${h.advised ? ` | ${t("Plan/Recomendación", "Plan/Advice")}: ${h.advised}` : ""}`
-        );
-      });
       lines.push("");
     }
 
-    if (recentTimeline.length > 0) {
-      lines.push(`${t("REGISTROS DE EVOLUCIÓN (ÚLTIMOS 15 DÍAS)", "EVOLUTION ENTRIES (PAST 15 DAYS)")}:`);
-      recentTimeline.forEach((item) => {
-        lines.push(`- [${item.fecha}] ${item.titulo}${item.detalle ? `: ${item.detalle}` : ""}`);
-      });
-      lines.push("");
-    }
-
-    lines.push(`${t("PUNTOS SUGERIDOS PARA LA REVISIÓN", "SUGGESTED REVIEW POINTS")}:`);
+    lines.push(`${t("PUNTOS SUGERIDOS PARA REVISAR", "SUGGESTED REVIEW POINTS")}:`);
     suggestedQuestions.forEach((q, idx) => lines.push(`${idx + 1}. ${q}`));
-
     return lines.join("\n");
   };
 
   const handleCopy = async () => {
-    const text = buildPlainText();
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(buildPlainText());
       onToast(t("Informe copiado al portapapeles", "Report copied to clipboard"));
     } catch {
       onToast(t("No se pudo copiar automáticamente", "Could not copy automatically"));
@@ -258,23 +296,19 @@ export function ConsultSummarySheet({
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({
-          title: `Love Heals Effect · ${
-            isDoctor
-              ? t("Informe Médico (15 días)", "15-Day Medical Report")
-              : t("Informe para Sanador (15 días)", "15-Day Healer Report")
-          }`,
+          title: `Love Heals Effect · ${patientName}`,
           text,
         });
         return;
       } catch {
-        // Cancelado por usuario
+        // cancelado
       }
     }
     await handleCopy();
   };
 
   const handlePrint = () => {
-    const win = window.open("", "_blank", "width=880,height=960");
+    const win = window.open("", "_blank", "width=880,height=980");
     if (!win) {
       onToast(
         t(
@@ -285,45 +319,49 @@ export function ConsultSummarySheet({
       return;
     }
 
-    const metricsHtml = `
-      <table class="grid-table">
-        <tr>
-          <td>
-            <div class="k-label">${escapeHtml(t("Estado predominante (15d)", "Predominant state (15d)"))}</div>
-            <div class="k-val">${escapeHtml(
-              report.topMoods.length > 0
-                ? `${report.topMoods[0].label} (${report.topMoods[0].count}d)`
-                : t("Sin registro diario", "No daily logs")
-            )}</div>
-          </td>
-          <td>
-            <div class="k-label">${escapeHtml(t("Hidratación promedio", "Average hydration"))}</div>
-            <div class="k-val">${escapeHtml(
-              report.avgWater !== null
-                ? `${report.avgWater} / 8 ${t("vasos/día", "glasses/day")}`
-                : t("Sin registro", "Not logged")
-            )}</div>
-          </td>
-          <td>
-            <div class="k-label">${escapeHtml(t("Adherencia medicación", "Medication adherence"))}</div>
-            <div class="k-val">${escapeHtml(
-              report.medAdherencePct !== null ? `${report.medAdherencePct}%` : t("Sin registro", "N/A")
-            )}</div>
-          </td>
-          <td>
-            <div class="k-label">${escapeHtml(
-              isDoctor ? t("Consultas realizadas", "Completed visits") : t("Recursos practicados", "Resources practiced")
-            )}</div>
-            <div class="k-val">${escapeHtml(
-              isDoctor ? String(report.recentVisits.length) : String(totalResourceItems)
-            )}</div>
-          </td>
-        </tr>
-      </table>`;
+    const participationPrintHtml = !isDoctor
+      ? `<div class="highlight-box">
+          <div class="section-kicker">${escapeHtml(
+            t("Participación de la paciente en estos 15 días", "Patient participation in these 15 days")
+          )}</div>
+          <table class="part-grid">
+            <tr>
+              ${participationAreas
+                .map(
+                  (a) => `<td class="${a.count > 0 ? "active" : ""}">
+                    <div class="p-num">${a.count}</div>
+                    <div class="p-lbl">${escapeHtml(a.label)}</div>
+                  </td>`
+                )
+                .join("")}
+            </tr>
+          </table>
+          ${
+            report.resourcesUsed.length > 0 || report.circlesJoined.length > 0
+              ? `<ul>
+                  ${report.resourcesUsed
+                    .map(
+                      (r) =>
+                        `<li><strong>${escapeHtml(r.kind)}:</strong> ${escapeHtml(r.title)}</li>`
+                    )
+                    .join("")}
+                  ${report.circlesJoined
+                    .map(
+                      (c) =>
+                        `<li><strong>${escapeHtml(t("Círculo de sanación", "Healing circle"))}:</strong> ${escapeHtml(
+                          c.title
+                        )} (${escapeHtml(c.date)})</li>`
+                    )
+                    .join("")}
+                </ul>`
+              : ""
+          }
+        </div>`
+      : "";
 
-    const medsHtml =
+    const medsTableHtml =
       meds.length === 0
-        ? `<p class="muted">${escapeHtml(t("Sin medicamentos activos registrados.", "No active medications recorded."))}</p>`
+        ? `<p class="muted">${escapeHtml(t("Sin medicamentos registrados.", "No medications recorded."))}</p>`
         : `<table class="data-table"><thead><tr><th>${escapeHtml(t("Medicamento", "Medication"))}</th><th>${escapeHtml(t("Dosis", "Dose"))}</th><th>${escapeHtml(t("Horario", "Schedule"))}</th><th>${escapeHtml(t("Indicaciones", "Notes"))}</th></tr></thead><tbody>${meds
             .map(
               (m) =>
@@ -335,70 +373,24 @@ export function ConsultSummarySheet({
             )
             .join("")}</tbody></table>`;
 
-    const docsHtml =
+    const docsPrintHtml =
       isDoctor && report.documentInsights.length > 0
-        ? `<h2>${escapeHtml(t("Estudios y Documentos Analizados", "Analyzed Clinical Documents"))}</h2><ul>${report.documentInsights
+        ? `<h2>${escapeHtml(t("Estudios y documentos clínicos", "Clinical studies & documents"))}</h2><ul>${report.documentInsights
             .map(
               (d) =>
                 `<li><strong>[${escapeHtml(d.fecha || "-")}] ${escapeHtml(d.titulo)}</strong> (${escapeHtml(
                   d.tipo
-                )})${d.resumen ? `<br/><span class="muted">${escapeHtml(d.resumen)}</span>` : ""}</li>`
+                )})${d.resumen ? ` — <span class="muted">${escapeHtml(d.resumen)}</span>` : ""}</li>`
             )
             .join("")}</ul>`
         : "";
 
-    const visitsHtml =
-      isDoctor && report.recentVisits.length > 0
-        ? `<h2>${escapeHtml(t("Citas Médicas Realizadas", "Completed Medical Visits"))}</h2><ul>${report.recentVisits
-            .map(
-              (v) =>
-                `<li><strong>${escapeHtml(v.fecha)}</strong> — ${escapeHtml(v.titulo)}${
-                  v.lugar ? ` (${escapeHtml(v.lugar)})` : ""
-                }</li>`
-            )
-            .join("")}</ul>`
-        : "";
-
-    const resourcesHtml = !isDoctor
-      ? `<h2>${escapeHtml(t("Participación en Recursos y Prácticas (15 días)", "Resource & Practice Participation (15 days)"))}</h2>
-         <p class="muted">${escapeHtml(
-           `${t("Meditación/Audio", "Meditation/Audio")}: ${report.resourcesSummary.meditacion} · ${t(
-             "Libros/Guías",
-             "Books/Guides"
-           )}: ${report.resourcesSummary.lectura} · ${t("Alimentación", "Nutrition")}: ${
-             report.resourcesSummary.alimentacion
-           } · ${t("Movimiento BAM", "BAM Movement")}: ${report.resourcesSummary.movimiento} · ${t(
-             "Círculos asistidos",
-             "Circles attended"
-           )}: ${report.circlesJoined.length}`
-         )}</p>
-         ${
-           totalResourceItems > 0
-             ? `<ul>${report.resourcesUsed
-                 .map(
-                   (r) =>
-                     `<li><strong>${escapeHtml(r.kind)}:</strong> ${escapeHtml(r.title)} (${escapeHtml(
-                       r.completed ? t("Completado", "Completed") : t("En progreso", "In progress")
-                     )})</li>`
-                 )
-                 .join("")}${report.circlesJoined
-                 .map(
-                   (c) =>
-                     `<li><strong>${escapeHtml(t("Círculo asistido", "Circle attended"))}:</strong> ${escapeHtml(
-                       c.title
-                     )} (${escapeHtml(c.date)})</li>`
-                 )
-                 .join("")}</ul>`
-             : `<p class="muted">${escapeHtml(
-                 t("Sin prácticas registradas en estos 15 días.", "No practices logged in these 15 days.")
-               )}</p>`
-         }`
-      : "";
-
-    const healerHtml =
+    const healerPrintHtml =
       report.healerNotes.length > 0
         ? `<h2>${escapeHtml(
-            t("Informe de Evolución de Sanadores", "Healer Progress & Continuity Notes")
+            isDoctor
+              ? t("Acompañamiento complementario", "Integrative support note")
+              : t("Evolución y recomendaciones de sanadores", "Healer evolution & recommendations")
           )}</h2><ul>${(isDoctor ? report.healerNotes.slice(0, 1) : report.healerNotes)
             .map(
               (h) =>
@@ -406,114 +398,120 @@ export function ConsultSummarySheet({
                   h.observed || h.notes
                 )}${
                   h.advised
-                    ? `<br/><span class="muted">${escapeHtml(t("Recomendación / Plan", "Plan / Advice"))}: ${escapeHtml(
-                        h.advised
-                      )}</span>`
+                    ? `<br/><span class="muted"><strong>${escapeHtml(
+                        t("Recomendación:", "Recommendation:")
+                      )}</strong> ${escapeHtml(h.advised)}</span>`
                     : ""
                 }</li>`
             )
             .join("")}</ul>`
         : "";
 
-    const timelineHtml =
-      recentTimeline.length > 0
-        ? `<h2>${escapeHtml(
-            t("Registros de Evolución (Últimos 15 días)", "Evolution Log (Past 15 days)")
-          )}</h2><ul>${recentTimeline
-            .map(
-              (item) =>
-                `<li><strong>[${escapeHtml(item.fecha)}] ${escapeHtml(item.titulo)}</strong>${
-                  item.detalle ? ` — ${escapeHtml(item.detalle)}` : ""
-                }</li>`
-            )
-            .join("")}</ul>`
-        : "";
-
-    const questionsHtml = `<h2>${escapeHtml(
-      t("Puntos Sugeridos para la Revisión", "Suggested Review Points")
-    )}</h2><ol>${suggestedQuestions.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ol>`;
-
     win.document.write(`<!DOCTYPE html>
 <html lang="${isEs ? "es" : "en"}">
 <head>
 <meta charset="utf-8" />
-<title>${escapeHtml(
-      isDoctor ? t("Informe Médico 15 Días", "15-Day Medical Report") : t("Informe Sanador 15 Días", "15-Day Healer Report")
-    )} - ${escapeHtml(patientName)}</title>
+<title>${escapeHtml(patientName)} · Love Heals Effect</title>
 <style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1c1917; margin: 36px; line-height: 1.5; font-size: 12.5px; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1c1917; padding-bottom: 14px; margin-bottom: 18px; }
-  .doc-type { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #57534e; }
-  h1 { font-size: 20px; margin: 4px 0 2px; color: #1c1917; }
-  h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #1c1917; margin-top: 18px; margin-bottom: 8px; border-bottom: 1px solid #d6d3d1; padding-bottom: 4px; }
-  .meta { font-size: 11.5px; color: #44403c; text-align: right; }
-  .alert { background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 8px 12px; margin: 12px 0; font-size: 12px; color: #7f1d1d; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #261C14; margin: 38px; line-height: 1.55; font-size: 12.5px; background: #fff; }
+  .top-band { border-top: 3px solid ${isDoctor ? "#239BA2" : "#D85678"}; padding-top: 14px; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e7e2dc; padding-bottom: 14px; margin-bottom: 18px; }
+  .brand { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: ${isDoctor ? "#1E8A90" : "#C94A6A"}; }
+  h1 { font-size: 21px; margin: 4px 0 2px; color: #261C14; }
+  h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5c4f45; margin-top: 18px; margin-bottom: 8px; border-bottom: 1px solid #ece7e1; padding-bottom: 4px; }
+  .meta { font-size: 11.5px; color: #5c4f45; text-align: right; }
+  .alert { background: #fff6f7; border-left: 3px solid #D85678; padding: 8px 12px; margin: 12px 0; font-size: 12px; }
+  .synth { background: #faf7f2; border-radius: 8px; padding: 12px 14px; margin: 12px 0; border: 1px solid #ece6de; }
   .grid-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
-  .grid-table td { width: 25%; border: 1px solid #e7e5e4; padding: 8px 10px; background: #fafaf9; vertical-align: top; }
-  .k-label { font-size: 10px; text-transform: uppercase; color: #78716c; font-weight: 600; }
-  .k-val { font-size: 13px; font-weight: 700; color: #1c1917; margin-top: 2px; }
+  .grid-table td { width: 25%; border: 1px solid #ece7e1; padding: 8px 10px; vertical-align: top; }
+  .k-label { font-size: 10px; text-transform: uppercase; color: #7c6f65; font-weight: 600; }
+  .k-val { font-size: 13.5px; font-weight: 700; color: #261C14; margin-top: 2px; }
+  .highlight-box { background: #fff7f9; border: 1px solid #f3cdd8; border-radius: 10px; padding: 12px 14px; margin: 14px 0; }
+  .section-kicker { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9E2A47; margin-bottom: 8px; }
+  .part-grid { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  .part-grid td { border: 1px solid #f0dbe1; padding: 7px 6px; text-align: center; background: #fff; }
+  .part-grid td.active { background: #fcecee; border-color: #e8809a; }
+  .p-num { font-size: 15px; font-weight: 800; color: #261C14; }
+  .p-lbl { font-size: 9.5px; color: #5c4f45; font-weight: 600; }
   .data-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
-  .data-table th, .data-table td { border: 1px solid #e7e5e4; padding: 6px 8px; text-align: left; }
-  .data-table th { background: #f5f5f4; font-size: 10.5px; text-transform: uppercase; color: #57534e; }
-  ul, ol { padding-left: 18px; margin: 6px 0; }
-  li { margin: 4px 0; }
-  .muted { color: #57534e; }
-  .footer { margin-top: 28px; padding-top: 10px; border-top: 1px solid #d6d3d1; font-size: 10.5px; color: #78716c; display: flex; justify-content: space-between; }
+  .data-table th, .data-table td { border: 1px solid #ece7e1; padding: 6px 8px; text-align: left; }
+  .data-table th { background: #faf7f2; font-size: 10px; text-transform: uppercase; color: #5c4f45; }
+  .muted { color: #6e6259; }
+  .footer { margin-top: 28px; padding-top: 10px; border-top: 1px solid #e7e2dc; font-size: 10.5px; color: #7c6f65; display: flex; justify-content: space-between; }
 </style>
 </head>
 <body>
-  <div class="header">
+  <div class="top-band">
     <div>
-      <div class="doc-type">LOVE HEALS EFFECT · ${escapeHtml(
+      <div class="brand">LOVE HEALS EFFECT · ${escapeHtml(
         isDoctor
-          ? t("INFORME MÉDICO CONSOLIDADO (15 DÍAS)", "CONSOLIDATED MEDICAL REPORT (15 DAYS)")
-          : t("INFORME INTEGRATIVO PARA SANADOR (15 DÍAS)", "INTEGRATIVE HEALER REPORT (15 DAYS)")
+          ? t("INFORME CLÍNICO DE LA PACIENTE", "PATIENT CLINICAL REPORT")
+          : t("INFORME DE ACOMPAÑAMIENTO PARA SANADOR", "HEALER FOLLOW-UP REPORT")
       )}</div>
       <h1>${escapeHtml(patientName)}</h1>
-      <div class="muted">${escapeHtml(t("Periodo consolidado", "Consolidated window"))}: ${escapeHtml(
+      <div class="muted">${escapeHtml(t("Últimos 15 días", "Past 15 days"))}: ${escapeHtml(
       report.windowStart
     )} — ${escapeHtml(report.windowEnd)}</div>
     </div>
     <div class="meta">
-      <div><strong>${escapeHtml(t("Etapa clínica", "Clinical stage"))}:</strong> ${escapeHtml(stageLabel)}</div>
-      <div><strong>${escapeHtml(t("Emisión", "Issued"))}:</strong> ${escapeHtml(todayStr)}</div>
+      <div><strong>${escapeHtml(t("Etapa", "Stage"))}:</strong> ${escapeHtml(stageLabel)}</div>
+      <div><strong>${escapeHtml(t("Fecha", "Date"))}:</strong> ${escapeHtml(todayStr)}</div>
     </div>
   </div>
   ${
     ficha.alergias
-      ? `<div class="alert"><strong>${escapeHtml(
-          t("Alergias y precauciones registradas", "Recorded allergies & cautions")
-        )}:</strong> ${escapeHtml(ficha.alergias)}</div>`
+      ? `<div class="alert"><strong>${escapeHtml(t("Alergias y precauciones", "Allergies & cautions"))}:</strong> ${escapeHtml(ficha.alergias)}</div>`
       : ""
   }
-  ${metricsHtml}
   ${
     ficha.historia_medica
-      ? `<h2>${escapeHtml(t("Identificación y Contexto de la Paciente", "Patient Profile & Context"))}</h2><p>${escapeHtml(
-          ficha.historia_medica
-        )}</p>`
+      ? `<h2>${escapeHtml(t("Diagnóstico y contexto de la paciente", "Diagnosis & patient context"))}</h2><p>${escapeHtml(ficha.historia_medica)}</p>`
       : ""
   }
   ${
-    !isDoctor && ficha.datos_nutricionales
-      ? `<h2>${escapeHtml(t("Pauta de Alimentación", "Nutrition Guidelines"))}</h2><p>${escapeHtml(
-          ficha.datos_nutricionales
-        )}</p>`
+    aiSynthesis?.executiveSummary
+      ? `<div class="synth">
+          <div class="k-label">${escapeHtml(t("Síntesis quincenal (PONO)", "15-day synthesis (PONO)"))}</div>
+          <p style="margin:6px 0;">${escapeHtml(aiSynthesis.executiveSummary)}</p>
+          ${
+            aiSynthesis.comparisonWithPrevious
+              ? `<div class="muted" style="font-size:11.5px;border-top:1px solid #e6dfd6;padding-top:6px;margin-top:6px;"><strong>${escapeHtml(
+                  t("Comparativa frente a los 15 días anteriores:", "Comparison vs. prior 15 days:")
+                )}</strong> ${escapeHtml(aiSynthesis.comparisonWithPrevious)}</div>`
+              : ""
+          }
+        </div>`
       : ""
   }
-  ${resourcesHtml}
-  ${visitsHtml}
-  <h2>${escapeHtml(
-    isDoctor ? t("Esquema Farmacológico Activo", "Active Medication Regimen") : t("Medicación de Referencia", "Reference Medications")
-  )}</h2>
-  ${medsHtml}
-  ${docsHtml}
-  ${healerHtml}
-  ${timelineHtml}
-  ${questionsHtml}
+  <table class="grid-table">
+    <tr>
+      <td><div class="k-label">${escapeHtml(t("Estado emocional", "Mood state"))}</div><div class="k-val">${escapeHtml(
+      report.topMoods[0] ? `${report.topMoods[0].label} (${report.topMoods[0].count}d)` : t("Sin registro", "Not logged")
+    )}</div></td>
+      <td><div class="k-label">${escapeHtml(t("Agua promedio", "Average water"))}</div><div class="k-val">${escapeHtml(
+      report.avgWater !== null
+        ? `${report.avgWater}/8 ${t("vasos", "glasses")} (${formatearLitros(report.avgWater)})`
+        : t("Sin registro", "Not logged")
+    )}</div></td>
+      <td><div class="k-label">${escapeHtml(t("Medicación cumplida", "Medication taken"))}</div><div class="k-val">${escapeHtml(
+      report.medAdherencePct !== null ? `${report.medAdherencePct}%` : t("Sin registro", "N/A")
+    )}</div></td>
+      <td><div class="k-label">${escapeHtml(
+        isDoctor ? t("Consultas realizadas", "Completed visits") : t("Participaciones", "Participations")
+      )}</div><div class="k-val">${escapeHtml(
+      isDoctor ? String(report.recentVisits.length) : String(totalParticipationCount)
+    )}</div></td>
+    </tr>
+  </table>
+  ${participationPrintHtml}
+  <h2>${escapeHtml(isDoctor ? t("Medicación activa", "Active medications") : t("Medicación de referencia", "Reference medications"))}</h2>
+  ${medsTableHtml}
+  ${docsPrintHtml}
+  ${healerPrintHtml}
+  <h2>${escapeHtml(t("Puntos sugeridos para revisar", "Suggested points to review"))}</h2>
+  <ol>${suggestedQuestions.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ol>
   <div class="footer">
-    <span>Love Heals Effect · ${escapeHtml(t("Documento informativo de seguimiento de 15 días", "15-day follow-up summary document"))}</span>
-    <span>${escapeHtml(t("No sustituye el criterio médico profesional", "Does not replace professional medical judgment"))}</span>
+    <span>Love Heals Effect · ${escapeHtml(t("Resumen quincenal centrado en la paciente", "Patient-centered 15-day summary"))}</span>
+    <span>${escapeHtml(t("Documento informativo · No sustituye criterio médico", "Informational summary · Does not replace medical care"))}</span>
   </div>
 </body>
 </html>`);
@@ -522,464 +520,524 @@ export function ConsultSummarySheet({
     setTimeout(() => win.print(), 250);
   };
 
-  const accent = isDoctor
-    ? {
-        text: "text-[#1E8A90]",
-        soft: "bg-[#EAF6F4]",
-        ring: "ring-[#239BA2]/20",
-        grad: "from-[#4DB6B0] to-[#1E8A90]",
-        hero: "from-[#EEF8F6] via-[#F7FCFB] to-[#FFF8F4]",
-      }
-    : {
-        text: "text-[#C94A6A]",
-        soft: "bg-[#FCECEE]",
-        ring: "ring-[#E8809A]/25",
-        grad: "from-[#F09AB0] to-[#D85678]",
-        hero: "from-[#FFF3F5] via-[#FFF9FA] to-[#FFF6EC]",
-      };
-
-  const Card = ({
-    icon: Icon,
-    title,
-    chip,
-    children,
-  }: {
-    icon: React.ComponentType<{ className?: string }>;
-    title: string;
-    chip: string;
-    children: React.ReactNode;
-  }) => (
-    <div className="rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/6">
-      <div className="flex items-center gap-2.5">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${chip}`}>
-          <Icon className="h-4 w-4" />
-        </span>
-        <p className="text-sm font-bold text-[#261C14]">{title}</p>
-      </div>
-      <div className="mt-3">{children}</div>
-    </div>
-  );
-
-  const kpis = [
-    {
-      label: t("Estado predominante", "Predominant state"),
-      value: report.topMoods[0]
-        ? `${report.topMoods[0].label}`
-        : t("Sin registro", "Not logged"),
-      sub: report.topMoods[0]
-        ? t(`${report.topMoods[0].count} de 15 días`, `${report.topMoods[0].count} of 15 days`)
-        : t("Registra tu ánimo en Inicio", "Log mood in Home"),
-      icon: HeartPulse,
-      chip: "bg-[#FDF5E4] text-[#B07A12]",
-    },
-    {
-      label: t("Agua al día", "Water per day"),
-      value: report.avgWater !== null ? `${report.avgWater} / 8 ${t("vasos", "glasses")}` : t("Sin registro", "Not logged"),
-      sub: t(`${report.waterGoalDays} días en meta`, `${report.waterGoalDays} days at goal`),
-      icon: Droplets,
-      chip: "bg-[#EAF3FA] text-[#2B7AB0]",
-    },
-    {
-      label: t("Medicación tomada", "Medication taken"),
-      value: report.medAdherencePct !== null ? `${report.medAdherencePct}%` : t(`${meds.length} activas`, `${meds.length} active`),
-      sub: t(`${meds.length} medicamentos`, `${meds.length} medications`),
-      icon: Pill,
-      chip: "bg-[#FCECEE] text-[#C94A6A]",
-    },
-    isDoctor
-      ? {
-          label: t("Citas realizadas", "Completed visits"),
-          value: String(report.recentVisits.length),
-          sub:
-            report.topSymptoms.length > 0
-              ? `${report.topSymptoms.length} ${t("síntomas reportados", "symptoms reported")}`
-              : t("Sin síntomas agudos", "No acute symptoms"),
-          icon: CalendarCheck,
-          chip: "bg-[#EAF6F4] text-[#1E8A90]",
-        }
-      : {
-          label: t("Prácticas realizadas", "Practices done"),
-          value: String(totalResourceItems),
-          sub: t(`${report.circlesJoined.length} círculos asistidos`, `${report.circlesJoined.length} circles attended`),
-          icon: BookOpen,
-          chip: "bg-[#EAF6F4] text-[#1E8A90]",
-        },
-  ];
-
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center bg-[#261C14]/45 p-3 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#261C14]/50 p-2.5 backdrop-blur-[2px] sm:p-5"
       onClick={onClose}
     >
       <div
-        className="relative max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-[32px] bg-[#FCFAF7] shadow-2xl"
+        className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-[26px] bg-[#FAF7F2] shadow-2xl ring-1 ring-[#261C14]/10"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cabecera */}
-        <div className={`rounded-t-[32px] bg-gradient-to-br ${accent.hero} px-5 pb-5 pt-5 sm:px-7 sm:pt-6`}>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div className="flex items-start gap-3.5">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${accent.grad} text-white shadow-sm`}>
-                {isDoctor ? <Stethoscope className="h-6 w-6" /> : <HeartPulse className="h-6 w-6" />}
-              </span>
-              <div>
-                <p className={`text-[11px] font-bold uppercase tracking-wider ${accent.text}`}>
-                  {isDoctor
-                    ? t("Informe para mi médico · 15 días", "Report for my doctor · 15 days")
-                    : t("Informe para mi sanador · 15 días", "Report for my healer · 15 days")}
-                </p>
-                <h3 className="mt-0.5 text-xl font-bold tracking-[-0.02em] text-[#261C14] sm:text-2xl">
-                  {patientName}
-                </h3>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#261C14]/75 shadow-2xs">
-                    {stageLabel}
-                  </span>
-                  <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#261C14]/60 shadow-2xs">
-                    {report.windowStart} → {report.windowEnd}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="inline-flex rounded-full bg-white/90 p-1 shadow-2xs ring-1 ring-[#261C14]/6">
-                <button
-                  type="button"
-                  onClick={() => onChangeAudience("medico")}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                    isDoctor ? "bg-[#239BA2] text-white shadow-2xs" : "text-[#261C14]/60 hover:text-[#261C14]"
-                  }`}
-                >
-                  <Stethoscope className="h-3.5 w-3.5" />
-                  {t("Médico", "Doctor")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeAudience("sanador")}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                    !isDoctor ? "bg-[#D85678] text-white shadow-2xs" : "text-[#261C14]/60 hover:text-[#261C14]"
-                  }`}
-                >
-                  <HeartPulse className="h-3.5 w-3.5" />
-                  {t("Sanador", "Healer")}
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label={t("Cerrar", "Close")}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#261C14]/70 shadow-2xs transition hover:text-[#C94A6A]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        {/* Barra superior sencilla de herramientas */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#261C14]/8 bg-white px-4 py-3 sm:px-6">
+          <div className="inline-flex rounded-full bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/8">
+            <button
+              type="button"
+              onClick={() => onChangeAudience("medico")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                isDoctor ? "bg-[#239BA2] text-white shadow-2xs" : "text-[#261C14]/65 hover:text-[#261C14]"
+              }`}
+            >
+              <Stethoscope className="h-3.5 w-3.5" />
+              {t("Informe médico", "Medical report")}
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeAudience("sanador")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                !isDoctor ? "bg-[#D85678] text-white shadow-2xs" : "text-[#261C14]/65 hover:text-[#261C14]"
+              }`}
+            >
+              <HeartPulse className="h-3.5 w-3.5" />
+              {t("Informe sanador", "Healer report")}
+            </button>
           </div>
 
-          {/* KPIs */}
-          <div className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            {kpis.map((k) => {
-              const Icon = k.icon;
-              return (
-                <div key={k.label} className="rounded-[20px] bg-white/95 p-3.5 shadow-2xs ring-1 ring-[#261C14]/5">
-                  <div className="flex items-center gap-2">
-                    <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${k.chip}`}>
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#261C14]/55">{k.label}</span>
-                  </div>
-                  <p className="mt-2 truncate text-base font-bold text-[#261C14]">{k.value}</p>
-                  <p className="truncate text-[11px] text-[#261C14]/50">{k.sub}</p>
-                </div>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={loadingAi}
+              onClick={() => void fetchQuincenalSynthesis(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-bold text-[#261C14]/75 ring-1 ring-[#261C14]/10 transition hover:bg-white disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3 w-3 ${loadingAi ? "animate-spin" : ""}`} />
+              {loadingAi ? t("Redactando…", "Drafting…") : t("Actualizar con IA", "Refresh AI")}
+            </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-105 ${
+                isDoctor ? "bg-[#239BA2]" : "bg-[#D85678]"
+              }`}
+            >
+              <Printer className="h-3.5 w-3.5" />
+              {t("PDF / Imprimir", "PDF / Print")}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("Cerrar", "Close")}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 hover:text-[#C94A6A]"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
-        <div className="space-y-4 px-5 pb-5 pt-4 sm:px-7">
-          {ficha.alergias && (
-            <div className="flex items-start gap-2.5 rounded-[18px] bg-[#FFF6F7] px-4 py-3 text-xs text-[#261C14] ring-1 ring-[#E8809A]/20">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#C94A6A]" />
-              <p>
-                <strong className="font-bold text-[#9E2A47]">{t("Alergias:", "Allergies:")}</strong> {ficha.alergias}
-              </p>
-            </div>
-          )}
+        {/* HOJA DE INFORME EDITORIAL LOVE HEALS EFFECT */}
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-6">
+          <article className="mx-auto rounded-[20px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/8 sm:p-8">
+            {/* Membrete limpio Love Heals Effect */}
+            <header
+              className={`border-t-4 ${
+                isDoctor ? "border-[#239BA2]" : "border-[#E8809A]"
+              } border-b border-b-[#261C14]/10 pb-5 pt-4`}
+            >
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                <div>
+                  <p
+                    className={`text-[11px] font-bold uppercase tracking-[0.14em] ${
+                      isDoctor ? "text-[#1E8A90]" : "text-[#C94A6A]"
+                    }`}
+                  >
+                    Love Heals Effect ·{" "}
+                    {isDoctor
+                      ? t("Informe Clínico de la Paciente", "Patient Clinical Summary")
+                      : t("Informe de Acompañamiento Integrativo", "Integrative Follow-Up Report")}
+                  </p>
+                  <h2 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#261C14] sm:text-[26px]">
+                    {patientName}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#261C14]/60">
+                    {t("Consolidado de los últimos 15 días:", "Past 15-day window:")}{" "}
+                    <strong className="font-semibold text-[#261C14]/80">
+                      {report.windowStart} → {report.windowEnd}
+                    </strong>
+                  </p>
+                </div>
 
-          {(ficha.historia_medica || (!isDoctor && ficha.datos_nutricionales)) && (
-            <div className="rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/6">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
-                {t("Quién soy y mi contexto", "Who I am & my context")}
-              </p>
-              {ficha.historia_medica && (
-                <p className="mt-1.5 text-sm leading-relaxed text-[#261C14]/85">{ficha.historia_medica}</p>
+                <div className="rounded-xl bg-[#FAF7F2] px-3.5 py-2.5 text-xs text-[#261C14]/75 sm:text-right">
+                  <p>
+                    <span className="text-[#261C14]/50">{t("Etapa:", "Stage:")}</span>{" "}
+                    <strong className="text-[#261C14]">{stageLabel}</strong>
+                  </p>
+                  <p className="mt-0.5">
+                    <span className="text-[#261C14]/50">{t("Emisión:", "Issued:")}</span>{" "}
+                    {todayStr}
+                  </p>
+                </div>
+              </div>
+
+              {ficha.alergias && (
+                <div className="mt-4 flex items-start gap-2 rounded-xl border-l-4 border-[#D85678] bg-[#FFF6F7] px-3.5 py-2.5 text-xs text-[#261C14]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#C94A6A]" />
+                  <p>
+                    <strong className="font-bold text-[#9E2A47]">
+                      {t("Alergias y precauciones:", "Allergies & cautions:")}
+                    </strong>{" "}
+                    {ficha.alergias}
+                  </p>
+                </div>
               )}
-              {!isDoctor && ficha.datos_nutricionales && (
-                <p className="mt-2 rounded-[14px] bg-[#F1FAF8] px-3 py-2 text-xs text-[#261C14]/80">
-                  <strong className="text-[#1E8A90]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
-                  {ficha.datos_nutricionales}
-                </p>
-              )}
-            </div>
-          )}
+            </header>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="space-y-4">
-              {isDoctor ? (
-                <>
-                  <Card icon={Pill} title={`${t("Medicación activa", "Active medication")} (${meds.length})`} chip="bg-[#FCECEE] text-[#C94A6A]">
-                    {meds.length === 0 ? (
-                      <p className="text-xs text-[#261C14]/55">{t("Sin medicamentos registrados.", "No medications recorded.")}</p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {meds.map((m, idx) => (
-                          <div key={m.id ?? idx} className="rounded-[14px] bg-[#FAF7F2] px-3 py-2 text-xs">
-                            <div className="flex flex-wrap items-baseline justify-between gap-1">
-                              <span className="font-bold text-[#261C14]">{m.nombre}</span>
-                              <span className="font-semibold text-[#1E8A90]">
-                                {[m.dosis, m.horario].filter(Boolean).join(" · ")}
-                              </span>
-                            </div>
-                            {m.indicaciones && <p className="mt-0.5 text-[11px] text-[#261C14]/55">{m.indicaciones}</p>}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {supplements.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {supplements.map((s, idx) => (
-                          <span key={idx} className="rounded-full bg-[#F1FAF8] px-2.5 py-1 text-[11px] font-semibold text-[#166064]">
-                            {s.nombre}
-                            {s.dosis ? ` · ${s.dosis}` : ""}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </Card>
+            <div className="mt-6 space-y-6 text-sm text-[#261C14]">
+              {/* 1. DIAGNÓSTICO Y CONTEXTO DE LA PACIENTE */}
+              <section>
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                  1. {t("Diagnóstico y contexto de la paciente", "Diagnosis & patient context")}
+                </h3>
+                <div className="mt-2 rounded-xl bg-[#FAF7F2]/70 px-4 py-3 text-xs leading-relaxed text-[#261C14]/85 sm:text-[13px]">
+                  {ficha.historia_medica ? (
+                    <p>{ficha.historia_medica}</p>
+                  ) : (
+                    <p className="italic text-[#261C14]/45">
+                      {t(
+                        "Aún no se ha completado la descripción del diagnóstico en la ficha.",
+                        "Diagnosis description has not been filled in yet."
+                      )}
+                    </p>
+                  )}
+                  {!isDoctor && ficha.datos_nutricionales && (
+                    <p className="mt-2 border-t border-[#261C14]/8 pt-2 text-xs text-[#261C14]/75">
+                      <strong className="text-[#166064]">
+                        {t("Alimentación actual:", "Current nutrition:")}
+                      </strong>{" "}
+                      {ficha.datos_nutricionales}
+                    </p>
+                  )}
+                </div>
+              </section>
 
-                  <Card icon={CalendarCheck} title={t("Citas médicas realizadas", "Completed medical visits")} chip="bg-[#EAF3FA] text-[#2B7AB0]">
-                    {report.recentVisits.length === 0 ? (
-                      <p className="text-xs text-[#261C14]/55">{t("Sin consultas previas registradas.", "No prior visits recorded.")}</p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {report.recentVisits.map((v, i) => (
-                          <div key={i} className="flex items-start justify-between gap-2 rounded-[14px] bg-[#FAF7F2] px-3 py-2 text-xs">
-                            <div className="min-w-0">
-                              <p className="font-bold text-[#261C14]">{v.titulo}</p>
-                              {v.lugar && <p className="truncate text-[11px] text-[#261C14]/55">{v.lugar}</p>}
-                            </div>
-                            <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#2B7AB0]">{v.fecha}</span>
-                          </div>
-                        ))}
+              {/* 2. SÍNTESIS QUINCENAL Y COMPARATIVA (PONO IA) */}
+              <section>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                    <Sparkles className={`h-3.5 w-3.5 ${isDoctor ? "text-[#239BA2]" : "text-[#D85678]"}`} />
+                    2. {t("Síntesis de estos 15 días (PONO)", "15-day synthesis (PONO)")}
+                  </h3>
+                  {aiSynthesis?.source === "gemini-api" && (
+                    <span className="text-[10px] font-semibold text-[#261C14]/45">
+                      {t("Redactado con PONO IA", "Drafted by PONO AI")}
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  className={`mt-2 rounded-xl border p-4 ${
+                    isDoctor
+                      ? "border-[#239BA2]/20 bg-[#F6FBFA]"
+                      : "border-[#E8809A]/25 bg-[#FFF9FA]"
+                  }`}
+                >
+                  {loadingAi && !aiSynthesis ? (
+                    <p className="text-xs text-[#261C14]/55">
+                      {t(
+                        "Redactando resumen de la paciente y comparando con la quincena anterior…",
+                        "Drafting patient summary and comparing with the prior 15 days…"
+                      )}
+                    </p>
+                  ) : aiSynthesis ? (
+                    <div className="space-y-3">
+                      <p className="text-xs leading-relaxed text-[#261C14]/90 sm:text-[13.5px]">
+                        {aiSynthesis.executiveSummary}
+                      </p>
+                      <div className="border-t border-[#261C14]/8 pt-2.5 text-xs text-[#261C14]/75">
+                        <strong className={isDoctor ? "text-[#166064]" : "text-[#9E2A47]"}>
+                          {t("Evolución frente a los 15 días anteriores:", "Progress vs. previous 15 days:")}
+                        </strong>{" "}
+                        {aiSynthesis.comparisonWithPrevious}
                       </div>
-                    )}
-                    {report.topSymptoms.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {report.topSymptoms.map((s) => (
-                          <span key={s.name} className="rounded-full bg-[#FDF5E4] px-2.5 py-1 text-[11px] font-semibold text-[#8A6100]">
-                            {s.name} · {s.count}x
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </Card>
-                </>
-              ) : (
-                <>
-                  <Card icon={BookOpen} title={t("Prácticas en estos 15 días", "Practices in these 15 days")} chip="bg-[#EAF6F4] text-[#1E8A90]">
-                    <div className="grid grid-cols-4 gap-2">
-                      {[
-                        { label: t("Meditación", "Meditation"), val: report.resourcesSummary.meditacion, c: "bg-[#F0EEFC] text-[#5648B8]" },
-                        { label: t("Lectura", "Reading"), val: report.resourcesSummary.lectura, c: "bg-[#FDF5E4] text-[#8A6100]" },
-                        { label: t("Alimentación", "Nutrition"), val: report.resourcesSummary.alimentacion, c: "bg-[#F1FAF8] text-[#166064]" },
-                        { label: "BAM", val: report.resourcesSummary.movimiento, c: "bg-[#FCECEE] text-[#9E2A47]" },
-                      ].map((cat) => (
-                        <div key={cat.label} className={`rounded-[16px] px-2 py-2.5 text-center ${cat.c}`}>
-                          <p className="text-lg font-bold">{cat.val}</p>
-                          <p className="truncate text-[10px] font-semibold">{cat.label}</p>
-                        </div>
-                      ))}
                     </div>
-                    {totalResourceItems > 0 && (
-                      <div className="mt-3 space-y-1.5">
-                        {report.resourcesUsed.slice(0, 5).map((r, i) => (
-                          <div key={`ru-${i}`} className="flex items-center justify-between gap-2 rounded-[14px] bg-[#FAF7F2] px-3 py-2 text-xs">
-                            <span className="truncate text-[#261C14]/85">
-                              <strong className="text-[#261C14]">{r.kind}:</strong> {r.title}
+                  ) : null}
+                </div>
+              </section>
+
+              {/* 3. TABLA LIMPIA DE RECUENTO DE 15 DÍAS */}
+              <section>
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                  3. {t("Reconteo diario registrado (15 días)", "Daily recount (15 days)")}
+                </h3>
+                <div className="mt-2 grid grid-cols-2 divide-y divide-[#261C14]/8 overflow-hidden rounded-xl border border-[#261C14]/10 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                  <div className="p-3.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                      {t("Cómo se ha sentido", "How she's felt")}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[#261C14]">
+                      {report.topMoods[0]?.label || t("Sin registro", "Not logged")}
+                    </p>
+                    <p className="text-[11px] text-[#261C14]/50">
+                      {t(`${report.daysLogged} de 15 días`, `${report.daysLogged} of 15 days`)}
+                    </p>
+                  </div>
+                  <div className="p-3.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                      {t("Agua al día", "Water per day")}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[#261C14]">
+                      {report.avgWater !== null
+                        ? `${report.avgWater}/8 ${t("vasos", "glasses")} · ${formatearLitros(report.avgWater)}`
+                        : t("Sin registro", "Not logged")}
+                    </p>
+                    <p className="text-[11px] text-[#261C14]/50">
+                      {t(
+                        `${report.waterGoalDays} días en meta (2.0 L)`,
+                        `${report.waterGoalDays} days at goal (2.0 L)`
+                      )}
+                    </p>
+                  </div>
+                  <div className="p-3.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                      {t("Medicación tomada", "Medication taken")}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[#261C14]">
+                      {report.medAdherencePct !== null
+                        ? `${report.medAdherencePct}%`
+                        : t(`${meds.length} activas`, `${meds.length} active`)}
+                    </p>
+                    <p className="text-[11px] text-[#261C14]/50">
+                      {t(`${meds.length} registradas`, `${meds.length} listed`)}
+                    </p>
+                  </div>
+                  <div className="p-3.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                      {isDoctor
+                        ? t("Citas realizadas", "Completed visits")
+                        : t("Participaciones", "Participations")}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[#261C14]">
+                      {isDoctor ? report.recentVisits.length : totalParticipationCount}
+                    </p>
+                    <p className="text-[11px] text-[#261C14]/50">
+                      {isDoctor
+                        ? t("En estos 15 días", "In these 15 days")
+                        : t("Recursos y sesiones", "Resources & sessions")}
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* 4. SECCIÓN ESPECÍFICA SEGÚN DESTINATARIO */}
+              {!isDoctor ? (
+                <>
+                  {/* BLOQUE DESTACADO PARA EL SANADOR: EN QUÉ HA PARTICIPADO */}
+                  <section className="rounded-2xl border border-[#E8809A]/30 bg-gradient-to-br from-[#FFF6F8] to-[#FFFCFA] p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#9E2A47]">
+                        4. {t("En qué ha participado la paciente (15 días)", "What the patient has participated in (15 days)")}
+                      </h3>
+                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#9E2A47] ring-1 ring-[#E8809A]/25">
+                        {totalParticipationCount} {t("en total", "total")}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {participationAreas.map((area) => {
+                        const active = area.count > 0;
+                        return (
+                          <div
+                            key={area.key}
+                            className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-xs transition ${
+                              active
+                                ? "bg-white font-bold text-[#261C14] shadow-2xs ring-1 ring-[#D85678]/35"
+                                : "bg-white/60 text-[#261C14]/45 ring-1 ring-[#261C14]/6"
+                            }`}
+                          >
+                            <span className="truncate pr-2">{area.label}</span>
+                            <span
+                              className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-extrabold ${
+                                active
+                                  ? "bg-[#FCECEE] text-[#9E2A47]"
+                                  : "bg-[#FAF7F2] text-[#261C14]/40"
+                              }`}
+                            >
+                              {area.count}
                             </span>
-                            {r.completed && <Check className="h-3.5 w-3.5 shrink-0 text-[#239BA2]" />}
                           </div>
-                        ))}
-                        {report.circlesJoined.map((c, i) => (
-                          <div key={`cj-${i}`} className="flex items-center justify-between gap-2 rounded-[14px] bg-[#FFF6F7] px-3 py-2 text-xs">
-                            <span className="truncate text-[#261C14]/85">
-                              <strong className="text-[#9E2A47]">{t("Círculo:", "Circle:")}</strong> {c.title}
-                            </span>
-                            <span className="shrink-0 text-[10px] font-semibold text-[#261C14]/45">{c.date}</span>
-                          </div>
-                        ))}
+                        );
+                      })}
+                    </div>
+
+                    {(report.resourcesUsed.length > 0 || report.circlesJoined.length > 0) && (
+                      <div className="mt-3.5 border-t border-[#E8809A]/20 pt-3">
+                        <p className="text-[11px] font-semibold text-[#9E2A47]/80">
+                          {t("Detalle de actividades realizadas:", "Completed & practiced items:")}
+                        </p>
+                        <ul className="mt-1.5 space-y-1 text-xs text-[#261C14]/85">
+                          {report.resourcesUsed.map((r, i) => (
+                            <li key={`r-${i}`}>
+                              • <strong>{r.kind}:</strong> {r.title}
+                            </li>
+                          ))}
+                          {report.circlesJoined.map((c, i) => (
+                            <li key={`c-${i}`}>
+                              • <strong>{t("Círculo de sanación:", "Healing circle:")}</strong> {c.title} ({c.date})
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     )}
-                  </Card>
+                  </section>
 
-                  <Card icon={HeartPulse} title={t("Evolución con sanadores", "Healer progress")} chip="bg-[#FCECEE] text-[#C94A6A]">
+                  {/* 5. EVOLUCIÓN PREVIA DE SANADORES */}
+                  <section>
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                      5. {t("Seguimiento y recomendaciones de sanadores", "Healer follow-up & recommendations")}
+                    </h3>
                     {report.healerNotes.length === 0 ? (
-                      <p className="text-xs text-[#261C14]/55">{t("Aún sin notas de sanadores.", "No healer notes yet.")}</p>
+                      <p className="mt-2 text-xs italic text-[#261C14]/45">
+                        {t("Sin evoluciones de sanadores registradas aún.", "No healer notes recorded yet.")}
+                      </p>
                     ) : (
-                      <div className="space-y-2">
+                      <div className="mt-2 divide-y divide-[#261C14]/8 rounded-xl border border-[#261C14]/10">
                         {report.healerNotes.slice(0, 3).map((h, i) => (
-                          <div key={i} className="rounded-[14px] bg-[#FAF7F2] px-3 py-2.5 text-xs">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate font-bold text-[#261C14]">{h.healer}</span>
-                              <span className="shrink-0 text-[10px] font-semibold text-[#261C14]/45">{h.date}</span>
+                          <div key={i} className="p-3.5 text-xs">
+                            <div className="flex justify-between gap-2 font-bold text-[#261C14]">
+                              <span>{h.healer}</span>
+                              <span className="font-normal text-[#261C14]/50">{h.date}</span>
                             </div>
-                            <p className="mt-1 leading-relaxed text-[#261C14]/75">{h.observed || h.notes}</p>
+                            {(h.observed || h.notes) && (
+                              <p className="mt-1 leading-relaxed text-[#261C14]/80">{h.observed || h.notes}</p>
+                            )}
                             {h.advised && (
-                              <p className="mt-1 text-[11px] font-semibold text-[#9E2A47]">
-                                {t("Plan:", "Plan:")} {h.advised}
+                              <p className="mt-1 font-semibold text-[#9E2A47]">
+                                {t("Recomendación:", "Recommendation:")} {h.advised}
                               </p>
                             )}
                           </div>
                         ))}
                       </div>
                     )}
-                  </Card>
+                  </section>
+                </>
+              ) : (
+                <>
+                  {/* 4. MEDICACIÓN ACTIVA (MÉDICO) */}
+                  <section>
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                      4. {t("Esquema de medicación y suplementos", "Active medications & supplements")}
+                    </h3>
+                    {meds.length === 0 && supplements.length === 0 ? (
+                      <p className="mt-2 text-xs italic text-[#261C14]/45">
+                        {t("Sin medicamentos registrados.", "No medications recorded.")}
+                      </p>
+                    ) : (
+                      <div className="mt-2 overflow-hidden rounded-xl border border-[#261C14]/10">
+                        {meds.length > 0 && (
+                          <table className="w-full border-collapse text-left text-xs">
+                            <thead className="bg-[#FAF7F2] text-[10px] uppercase tracking-wider text-[#261C14]/55">
+                              <tr>
+                                <th className="px-3.5 py-2 font-bold">{t("Medicamento", "Medication")}</th>
+                                <th className="px-3.5 py-2 font-bold">{t("Dosis", "Dose")}</th>
+                                <th className="px-3.5 py-2 font-bold">{t("Horario", "Schedule")}</th>
+                                <th className="px-3.5 py-2 font-bold">{t("Indicaciones", "Notes")}</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#261C14]/8">
+                              {meds.map((m, idx) => (
+                                <tr key={m.id ?? idx}>
+                                  <td className="px-3.5 py-2 font-bold text-[#261C14]">{m.nombre}</td>
+                                  <td className="px-3.5 py-2 text-[#261C14]/80">{m.dosis || "-"}</td>
+                                  <td className="px-3.5 py-2 text-[#261C14]/80">{m.horario || "-"}</td>
+                                  <td className="px-3.5 py-2 text-[#261C14]/65">{m.indicaciones || "-"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                        {supplements.length > 0 && (
+                          <div className="border-t border-[#261C14]/8 bg-[#FAF7F2]/60 px-3.5 py-2 text-xs text-[#261C14]/75">
+                            <strong>{t("Suplementos:", "Supplements:")}</strong>{" "}
+                            {supplements.map((s) => `${s.nombre}${s.dosis ? ` (${s.dosis})` : ""}`).join(" · ")}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* 5. CONSULTAS REALIZADAS, SÍNTOMAS Y ESTUDIOS (MÉDICO) */}
+                  <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                        5. {t("Citas realizadas y síntomas", "Completed visits & symptoms")}
+                      </h3>
+                      <div className="mt-2 rounded-xl border border-[#261C14]/10 p-3.5 text-xs space-y-2">
+                        {report.recentVisits.length === 0 ? (
+                          <p className="italic text-[#261C14]/45">
+                            {t("Sin consultas previas registradas.", "No prior visits recorded.")}
+                          </p>
+                        ) : (
+                          <ul className="space-y-1 text-[#261C14]/85">
+                            {report.recentVisits.map((v, i) => (
+                              <li key={i}>
+                                • <strong>{v.fecha}:</strong> {v.titulo}
+                                {v.lugar ? ` (${v.lugar})` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {report.topSymptoms.length > 0 && (
+                          <p className="border-t border-[#261C14]/8 pt-2 text-[#261C14]/80">
+                            <strong>{t("Síntomas reportados:", "Reported symptoms:")}</strong>{" "}
+                            {report.topSymptoms.map((s) => `${s.name} (${s.count}x)`).join(", ")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                        6. {t("Estudios y archivos clínicos", "Clinical files & studies")}
+                      </h3>
+                      <div className="mt-2 rounded-xl border border-[#261C14]/10 p-3.5 text-xs space-y-2">
+                        {report.documentInsights.length === 0 ? (
+                          <p className="italic text-[#261C14]/45">
+                            {t("Sin estudios adjuntos.", "No attached studies.")}
+                          </p>
+                        ) : (
+                          report.documentInsights.slice(0, 3).map((d, idx) => (
+                            <div key={idx} className={idx > 0 ? "border-t border-[#261C14]/8 pt-2" : ""}>
+                              <p className="font-bold text-[#261C14]">
+                                [{d.fecha || "-"}] {d.titulo}
+                              </p>
+                              {d.resumen && (
+                                <p className="mt-0.5 leading-relaxed text-[#261C14]/70">{d.resumen}</p>
+                              )}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </section>
                 </>
               )}
-            </div>
 
-            <div className="space-y-4">
-              {isDoctor && (
-                <Card
-                  icon={FileText}
-                  title={`${t("Estudios leídos automáticamente", "Auto-read studies")} (${report.documentInsights.length})`}
-                  chip="bg-[#F0EEFC] text-[#5648B8]"
-                >
-                  {report.documentInsights.length === 0 ? (
-                    <p className="text-xs text-[#261C14]/55">{t("No hay documentos cargados.", "No documents uploaded.")}</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {report.documentInsights.slice(0, 3).map((d, idx) => (
-                        <div key={idx} className="rounded-[14px] bg-[#FAF7F2] px-3 py-2.5 text-xs">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-bold text-[#261C14]">{d.titulo}</span>
-                            <span className="shrink-0 text-[10px] font-semibold text-[#261C14]/45">{d.fecha}</span>
-                          </div>
-                          {d.resumen && <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[#261C14]/70">{d.resumen}</p>}
-                          {d.keywords.length > 0 && (
-                            <div className="mt-1.5 flex flex-wrap gap-1">
-                              {d.keywords.slice(0, 5).map((kw, ki) => (
-                                <span key={ki} className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#5648B8] ring-1 ring-[#5648B8]/15">
-                                  {kw}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Card>
-              )}
-
-              <Card icon={ClipboardList} title={t("Bitácora de estos 15 días", "Journal for these 15 days")} chip="bg-[#FDF5E4] text-[#B07A12]">
-                {recentTimeline.length === 0 ? (
-                  <p className="text-xs text-[#261C14]/55">{t("Sin registros en los últimos 15 días.", "No entries in the last 15 days.")}</p>
-                ) : (
-                  <div className="space-y-1.5">
+              {/* NOTAS RECIENTES DE LA PACIENTE (SI EXISTEN) */}
+              {recentTimeline.length > 0 && (
+                <section>
+                  <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                    {t("Notas registradas por la paciente / cuidador", "Notes logged by patient / caregiver")}
+                  </h3>
+                  <ul className="mt-2 space-y-1.5 rounded-xl border border-[#261C14]/10 p-3.5 text-xs text-[#261C14]/85">
                     {recentTimeline.slice(0, 4).map((item, idx) => (
-                      <div key={item.id ?? idx} className="rounded-[14px] bg-[#FAF7F2] px-3 py-2 text-xs">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="truncate font-bold text-[#261C14]">{item.titulo}</span>
-                          <span className="shrink-0 text-[10px] font-semibold text-[#261C14]/45">{item.fecha}</span>
-                        </div>
-                        {item.detalle && <p className="mt-0.5 line-clamp-2 text-[11px] text-[#261C14]/65">{item.detalle}</p>}
-                      </div>
+                      <li key={item.id ?? idx}>
+                        • <strong>[{item.fecha}] {item.titulo}</strong>
+                        {item.detalle ? ` — ${item.detalle}` : ""}
+                      </li>
                     ))}
-                  </div>
-                )}
-              </Card>
-
-              {isDoctor && report.healerNotes.length > 0 && (
-                <div className="rounded-[20px] bg-[#FFF6F7] px-4 py-3 text-xs ring-1 ring-[#E8809A]/15">
-                  <p className="text-[11px] font-bold text-[#9E2A47]">{t("Nota reciente del sanador", "Recent healer note")}</p>
-                  <p className="mt-1 leading-relaxed text-[#261C14]/75">
-                    {report.healerNotes[0].observed || report.healerNotes[0].notes}
-                  </p>
-                </div>
+                  </ul>
+                </section>
               )}
 
-              {!isDoctor && meds.length > 0 && (
-                <div className="rounded-[20px] bg-white px-4 py-3 text-xs shadow-2xs ring-1 ring-[#261C14]/6">
-                  <p className="text-[11px] font-bold text-[#261C14]/55">{t("Medicación de referencia", "Reference medication")}</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {meds.map((m, i) => (
-                      <span key={i} className="rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/80">
-                        {m.nombre}
-                        {m.dosis ? ` · ${m.dosis}` : ""}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className={`rounded-[24px] ${accent.soft} p-4 ring-1 ${accent.ring}`}>
-                <p className={`text-sm font-bold ${accent.text}`}>
+              {/* PUNTOS SUGERIDOS PARA LA REVISIÓN */}
+              <section className="border-t border-[#261C14]/10 pt-4">
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
                   {isDoctor
-                    ? t("Preguntas para tu médico", "Questions for your doctor")
-                    : t("Para trabajar con tu sanador", "To work on with your healer")}
-                </p>
-                <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#261C14]/85">
+                    ? t("Preguntas sugeridas para la consulta médica", "Suggested questions for the medical visit")
+                    : t("Enfoque sugerido para la sesión", "Suggested session focus")}
+                </h3>
+                <ol className="mt-2 space-y-1 text-xs leading-relaxed text-[#261C14]/85">
                   {suggestedQuestions.map((q, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold ${accent.text}`}>
-                        {i + 1}
-                      </span>
-                      <span>{q}</span>
+                    <li key={i}>
+                      <strong>{i + 1}.</strong> {q}
                     </li>
                   ))}
                 </ol>
-              </div>
+              </section>
             </div>
-          </div>
+          </article>
         </div>
 
-        {/* Pie */}
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-[32px] border-t border-[#261C14]/6 bg-white/95 px-5 py-3.5 backdrop-blur sm:px-7">
+        {/* Pie discreto */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#261C14]/8 bg-white px-4 py-2.5 sm:px-6">
           <p className="text-[11px] text-[#261C14]/50">
             {t(
-              "Armado con tus últimos 15 días. No sustituye la atención médica.",
-              "Built from your last 15 days. Does not replace medical care."
+              "Love Heals Effect · Informe quincenal centrado en la paciente.",
+              "Love Heals Effect · Patient-centered 15-day summary."
             )}
           </p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-4 py-2 text-xs font-bold text-[#261C14]/80 ring-1 ring-[#261C14]/8 transition hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#261C14]/80 ring-1 ring-[#261C14]/10 hover:bg-white"
             >
               <Copy className="h-3.5 w-3.5" />
-              {t("Copiar", "Copy")}
+              {t("Copiar texto", "Copy text")}
             </button>
             <button
               type="button"
               onClick={() => void handleShare()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-4 py-2 text-xs font-bold text-[#261C14]/80 ring-1 ring-[#261C14]/8 transition hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#261C14]/80 ring-1 ring-[#261C14]/10 hover:bg-white"
             >
               <Share2 className="h-3.5 w-3.5" />
               {t("Compartir", "Share")}
             </button>
-            <button
-              type="button"
-              onClick={handlePrint}
-              className={`inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r ${accent.grad} px-4 py-2 text-xs font-bold text-white shadow-2xs transition hover:brightness-105`}
-            >
-              <Printer className="h-3.5 w-3.5" />
-              {t("PDF / Imprimir", "PDF / Print")}
-            </button>
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -33,6 +33,11 @@ import {
 } from "lucide-react";
 import { inputCls, PrimaryButton } from "@/components/panel/ui";
 import { todayKey } from "@/components/paciente/types";
+import {
+  esRecursoVigenteParaUsuario,
+  etiquetaEstadoTiempoEvento,
+  evaluarVigenciaEvento,
+} from "@/lib/eventos-vigencia";
 
 interface RecordatoriosSectionProps {
   t: (es: string, en: string) => string;
@@ -162,21 +167,34 @@ export function RecordatoriosSection({
   const [selectedCircle, setSelectedCircle] = useState<any | null>(null);
   const [circleRsvpRol, setCircleRsvpRol] = useState<"solo" | "ambos">("solo");
   const [circleRsvpSubmitting, setCircleRsvpSubmitting] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 20_000);
+    return () => clearInterval(clock);
+  }, []);
 
   const liveCircles = useMemo(() => {
     return (resources || [])
       .filter(
         (r: any) =>
-          r.tipo_contenido === "love_circle" ||
-          r.tipo_contenido === "workshop" ||
-          r.tipo_registro === "workshop"
+          (r.tipo_contenido === "love_circle" ||
+            r.tipo_contenido === "workshop" ||
+            r.tipo_registro === "workshop") &&
+          esRecursoVigenteParaUsuario(r, nowMs)
       )
       .sort((a: any, b: any) => {
         const da = a.fecha_evento ? new Date(a.fecha_evento).getTime() : Number.MAX_SAFE_INTEGER;
         const db = b.fecha_evento ? new Date(b.fecha_evento).getTime() : Number.MAX_SAFE_INTEGER;
         return da - db;
       });
-  }, [resources]);
+  }, [resources, nowMs]);
+
+  useEffect(() => {
+    if (selectedCircle && !esRecursoVigenteParaUsuario(selectedCircle, nowMs)) {
+      setSelectedCircle(null);
+    }
+  }, [selectedCircle, nowMs]);
 
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
@@ -323,6 +341,7 @@ export function RecordatoriosSection({
           sessionId: s.id,
           isCircle,
           circleId,
+          startMs: hasValidDate && parsedDate ? parsedDate.getTime() : null,
           title: cleanTitle || (isEs ? "Sesión Love Heals" : "Love Heals Session"),
           date,
           hora,
@@ -389,18 +408,24 @@ export function RecordatoriosSection({
   const nextMed = medicalVisits.find((v: any) => v.date >= todayKey()) || medicalVisits[0];
   const nextSes = activeBookings.find((b: any) => b.date >= todayKey()) || activeBookings[0];
 
-  /* Las 3 fechas más próximas a acercarse (citas médicas + sesiones con sanadores desde hoy) */
+  /* Las 3 fechas más próximas a acercarse (citas médicas + sesiones con sanadores vigentes) */
   const closestUpcoming3 = useMemo(() => {
     const today = todayKey();
     const allFuture = [...medicalVisits, ...activeBookings]
-      .filter((ev: any) => ev.date && ev.date >= today)
+      .filter((ev: any) => {
+        if (!ev.date || ev.date < today) return false;
+        if (ev.date === today && typeof ev.startMs === "number") {
+          return nowMs < ev.startMs + 60 * 60_000;
+        }
+        return true;
+      })
       .sort((a: any, b: any) => {
         const cmp = a.date.localeCompare(b.date);
         if (cmp !== 0) return cmp;
         return String(a.hora || "").localeCompare(String(b.hora || ""));
       });
     return allFuture.slice(0, 3);
-  }, [medicalVisits, activeBookings]);
+  }, [medicalVisits, activeBookings, nowMs]);
 
   const daysUntilLabel = (dateStr: string) => {
     const today = new Date(`${todayKey()}T00:00:00`);
@@ -1245,11 +1270,27 @@ export function RecordatoriosSection({
                       })}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                       <div key={heroCircle?.id} className="animate-fade-in absolute bottom-3 left-3 right-3">
-                        <span className="inline-block rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                          {heroCircle && isRegisteredInCircle(heroCircle.id)
-                            ? `✓ ${t("Inscrito", "Joined")}`
-                            : t("100% gratis", "100% free")}
-                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {heroCircle && (() => {
+                            const vig = evaluarVigenciaEvento(heroCircle, nowMs);
+                            const liveTag = etiquetaEstadoTiempoEvento(vig, isEs);
+                            if (!liveTag) return null;
+                            return (
+                              <span
+                                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white ${
+                                  vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
+                                }`}
+                              >
+                                {liveTag}
+                              </span>
+                            );
+                          })()}
+                          <span className="inline-block rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                            {heroCircle && isRegisteredInCircle(heroCircle.id)
+                              ? `✓ ${t("Inscrito", "Joined")}`
+                              : t("100% gratis", "100% free")}
+                          </span>
+                        </div>
                         <h4 className="mt-1 line-clamp-2 font-serif text-lg font-bold capitalize leading-tight text-white">
                           {heroCircle ? (isEs ? heroCircle.titulo_es : heroCircle.titulo_en || heroCircle.titulo_es) : "Healing Circles"}
                         </h4>
@@ -1961,6 +2002,87 @@ export function RecordatoriosSection({
                 {detailEvent.notas}
               </div>
             )}
+
+            {/* Registro de asistencia / participación para alimentar el informe de 15 días de PONO */}
+            {!isRescheduling && !confirmDeleteEvent && (() => {
+              const currentStatus =
+                detailEvent.kind === "med"
+                  ? detailEvent.asistencia || "pendiente"
+                  : detailEvent.estado === "completada"
+                    ? "asistida"
+                    : detailEvent.estado === "no_asistio"
+                      ? "no_asistida"
+                      : "pendiente";
+
+              const setAttendance = async (next: "asistida" | "no_asistida") => {
+                const finalStatus = currentStatus === next ? "pendiente" : next;
+                setDetailEvent((prev: any) =>
+                  prev
+                    ? {
+                        ...prev,
+                        asistencia: finalStatus,
+                        estado:
+                          finalStatus === "asistida"
+                            ? "completada"
+                            : finalStatus === "no_asistida"
+                              ? "no_asistio"
+                              : "programada",
+                      }
+                    : prev
+                );
+                await runAction(
+                  "mark_calendar_attendance",
+                  {
+                    kind: detailEvent.kind,
+                    id: detailEvent.id,
+                    index: detailEvent.idx,
+                    sessionId: detailEvent.sessionId,
+                    status: finalStatus,
+                  },
+                  finalStatus === "asistida"
+                    ? t("Asistencia registrada para tu informe", "Attendance logged for your report")
+                    : finalStatus === "no_asistida"
+                      ? t("Marcado como no asistido", "Marked as missed")
+                      : t("Estado restablecido", "Status reset")
+                );
+              };
+
+              return (
+                <div className="mt-3 rounded-2xl border border-[#261C14]/8 bg-[#FFFCFA] p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/55">
+                    {detailEvent.kind === "med"
+                      ? t("¿Se realizó esta consulta médica?", "Was this medical visit completed?")
+                      : t("¿Participaste en este encuentro?", "Did you attend this session?")}
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void setAttendance("asistida")}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-bold transition ${
+                        currentStatus === "asistida"
+                          ? "bg-[#239BA2] text-white shadow-2xs"
+                          : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4]"
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      {t("Sí asistí / Participé", "Yes, attended")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void setAttendance("no_asistida")}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-bold transition ${
+                        currentStatus === "no_asistida"
+                          ? "bg-[#C94A6A] text-white shadow-2xs"
+                          : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE]"
+                      }`}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      {t("No pude asistir", "Could not attend")}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
 
             {detailEvent.kind === "ses" && detailEvent.modalidad !== "presencial" && detailEvent.zoomUrl && (
               <div className="mt-3 flex flex-wrap gap-2 rounded-2xl bg-[#CFEDE8]/60 p-3.5">

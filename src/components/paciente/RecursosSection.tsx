@@ -35,6 +35,11 @@ import {
   type CategoryIconKey,
   type ResourceCategoryDef,
 } from "@/lib/categorias-recursos";
+import {
+  esRecursoVigenteParaUsuario,
+  etiquetaEstadoTiempoEvento,
+  evaluarVigenciaEvento,
+} from "@/lib/eventos-vigencia";
 
 const CATEGORY_ICON_MAP: Record<CategoryIconKey, React.ComponentType<{ className?: string }>> = {
   headphones: Headphones,
@@ -362,44 +367,6 @@ export interface CircleEventInfo {
 /** Próximas fechas de Healing & Love Circles con resumen, imagen, video y dinámica interactiva. */
 const UPCOMING_CIRCLES: CircleEventInfo[] = [
   {
-    iso: "2026-11-29T18:00:00-10:00",
-    es: "Sáb 29 Nov",
-    en: "Sat Nov 29",
-    fullDateEs: "Sábado 29 de Noviembre · 6:00 PM HST",
-    fullDateEn: "Saturday, November 29 · 6:00 PM HST",
-    time: "6:00 PM HST · 60 min",
-    badgeEs: "Love Circle · Pacientes",
-    badgeEn: "Love Circle · Patients",
-    topicEs: "Respirar en paz y soltar tensión",
-    topicEn: "Breathe in peace, release tension",
-    host: "Kelsie Reynolds & Omar Melero",
-    img: "/img/love-circle.jpg",
-    videoUrl: "https://www.youtube.com/embed/inpok4MKVLM?rel=0",
-    summaryEs:
-      "Un encuentro cálido y guiado para bajar la ansiedad acumulada de la semana, suavizar el cuerpo después de tratamientos o consultas médicas y descansar acompañada por mujeres que comprenden lo que vives.",
-    summaryEn:
-      "A warm guided gathering to release weekly anxiety, soften your body after medical visits or treatments, and rest alongside women who truly understand your journey.",
-    whereEs:
-      "En línea en vivo por Zoom (recibes tu enlace privado al correo apenas te inscribes) o presencial en nuestro espacio de Honolulu, O'ahu.",
-    whereEn:
-      "Live online via Zoom (your private link is sent to your email upon signup) or in person at our Honolulu, O'ahu space.",
-    whoEs: "Pacientes y sobrevivientes · Cámara opcional (puedes hablar o solo escuchar en calma).",
-    whoEn: "Patients & survivors · Camera optional (share openly or simply listen in peace).",
-    stepsEs: [
-      { time: "10 min", title: "Bienvenida Aloha sin presiones", detail: "Llegamos con calma, nos saludamos y preparamos un espacio seguro." },
-      { time: "25 min", title: "Respiración 4-7-8 y alivio de hombros", detail: "Práctica suave guiada en vivo por Kelsie para relajar pecho, cuello y sistema linfático." },
-      { time: "25 min", title: "Círculo de compañía y escucha", detail: "Quien lo desee comparte cómo va su semana y cerramos con una intención de paz." },
-    ],
-    stepsEn: [
-      { time: "10 min", title: "Pressure-free Aloha welcome", detail: "Arrive gently, settle in, and open a safe space together." },
-      { time: "25 min", title: "4-7-8 breathwork & shoulder release", detail: "Gentle live practice with Kelsie to relax chest, neck, and lymphatic tension." },
-      { time: "25 min", title: "Companionship & listening circle", detail: "Optional sharing and a peaceful closing intention together." },
-    ],
-    bringEs: ["Ropa cómoda", "Agua o infusión tibia", "Manta o cojín suave"],
-    bringEn: ["Comfortable clothes", "Water or warm tea", "Soft blanket or pillow"],
-    spots: 8,
-  },
-  {
     iso: "2026-12-06T18:00:00-10:00",
     es: "Sáb 6 Dic",
     en: "Sat Dec 6",
@@ -407,7 +374,7 @@ const UPCOMING_CIRCLES: CircleEventInfo[] = [
     fullDateEn: "Saturday, December 6 · 6:00 PM HST",
     time: "6:00 PM HST · 60 min",
     badgeEs: "Círculo Familiar",
-    badgeEn: "1-on-1 Family Circle",
+    badgeEn: "Family Support Circle",
     topicEs: "Pacientes y cuidadores juntos",
     topicEn: "Patients and caregivers together",
     host: "Omar Melero & Kelsie Reynolds",
@@ -586,19 +553,41 @@ export function RecursosSection({
   const [rsvpCircle, setRsvpCircle] = useState<any | null>(null);
   const [rsvpRol, setRsvpRol] = useState<"solo" | "ambos">("solo");
   const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 20_000);
+    return () => clearInterval(clock);
+  }, []);
+
+  const vigentesResources = useMemo(
+    () => resources.filter((r) => esRecursoVigenteParaUsuario(r, nowMs)),
+    [resources, nowMs]
+  );
 
   const liveCircles = useMemo(() => {
-    return resources
+    return vigentesResources
       .filter(
         (r) =>
           r.tipo_registro === "workshop" ||
           r.tipo_contenido === "love_circle" ||
           r.tipo_contenido === "workshop"
       )
-      .sort((a, b) =>
-        String(a.fecha_evento || "9999").localeCompare(String(b.fecha_evento || "9999"))
-      );
-  }, [resources]);
+      .sort((a, b) => {
+        const da = a.fecha_evento ? new Date(a.fecha_evento).getTime() : Number.MAX_SAFE_INTEGER;
+        const db = b.fecha_evento ? new Date(b.fecha_evento).getTime() : Number.MAX_SAFE_INTEGER;
+        return da - db;
+      });
+  }, [vigentesResources]);
+
+  useEffect(() => {
+    if (previewCircle && !esRecursoVigenteParaUsuario(previewCircle, nowMs)) {
+      setPreviewCircle(null);
+    }
+    if (rsvpCircle && !esRecursoVigenteParaUsuario(rsvpCircle, nowMs)) {
+      setRsvpCircle(null);
+    }
+  }, [nowMs, previewCircle, rsvpCircle]);
 
   useEffect(() => {
     if (liveCircles.length <= 1 || heroPaused || previewCircle || rsvpCircle) return;
@@ -608,7 +597,8 @@ export function RecursosSection({
     return () => clearInterval(timer);
   }, [liveCircles.length, heroPaused, previewCircle, rsvpCircle]);
 
-  const activeCircle = liveCircles[selectedCircleIdx] || liveCircles[0] || null;
+  const activeCircle =
+    liveCircles.length > 0 ? liveCircles[selectedCircleIdx % liveCircles.length] : null;
 
   const isRegisteredInCircle = (circleId?: number | string) => {
     if (!circleId) return false;
@@ -703,15 +693,21 @@ export function RecursosSection({
   /* ---------------- Datos derivados ---------------- */
   const freeLibrary = useMemo(
     () =>
-      resources.filter(
+      vigentesResources.filter(
         (r) =>
           r.es_gratuito !== false &&
           !["love_circle", "workshop", "academia_lhe"].includes(r.tipo_contenido)
       ),
-    [resources]
+    [vigentesResources]
   );
-  const paidItems = useMemo(() => resources.filter((r) => r.es_gratuito === false), [resources]);
-  const nextCircle = useMemo(() => resources.find((r) => r.tipo_contenido === "love_circle"), [resources]);
+  const paidItems = useMemo(
+    () => vigentesResources.filter((r) => r.es_gratuito === false),
+    [vigentesResources]
+  );
+  const nextCircle = useMemo(
+    () => vigentesResources.find((r) => r.tipo_contenido === "love_circle"),
+    [vigentesResources]
+  );
 
   const itemsOf = (col: Collection) =>
     col.id === "academia" ? paidItems : freeLibrary.filter((r) => col.types.includes(r.tipo_contenido));
@@ -1265,6 +1261,20 @@ export function RecursosSection({
 
                   <div key={activeCircle.id} className="animate-fade-in relative flex min-h-[340px] flex-col justify-end p-6 md:p-8">
                     <div className="flex flex-wrap gap-2">
+                      {(() => {
+                        const vig = evaluarVigenciaEvento(activeCircle, nowMs);
+                        const liveTag = etiquetaEstadoTiempoEvento(vig, isEs);
+                        if (!liveTag) return null;
+                        return (
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold text-white shadow-sm ${
+                              vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
+                            }`}
+                          >
+                            {liveTag}
+                          </span>
+                        );
+                      })()}
                       {activeCircle.nivel && (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white">
                           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
@@ -1273,6 +1283,7 @@ export function RecursosSection({
                       )}
                       <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
                         📅 {dt.shortFull} {dt.time ? `· ${dt.time}` : ""}
+                        {activeCircle.duracion ? ` (${activeCircle.duracion})` : ""}
                       </span>
                       <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
                         ✓ {t("100% gratis", "100% free")}
@@ -1356,6 +1367,8 @@ export function RecursosSection({
                     const dt = formatCircleShortDate(c.fecha_evento);
                     const registered = isRegisteredInCircle(c.id);
                     const cTitle = isEs ? c.titulo_es : c.titulo_en || c.titulo_es;
+                    const vig = evaluarVigenciaEvento(c, nowMs);
+                    const liveTag = etiquetaEstadoTiempoEvento(vig, isEs);
                     return (
                       <button
                         key={c.id}
@@ -1389,6 +1402,11 @@ export function RecursosSection({
                             {cTitle}
                           </span>
                           <span className="block truncate text-[11px] text-espresso/55">
+                            {liveTag ? (
+                              <strong className={vig.enCurso ? "text-[#C94A6A]" : "text-[#1E747A]"}>
+                                {liveTag} ·{" "}
+                              </strong>
+                            ) : null}
                             {dt.time ? `${dt.time} · ` : ""}
                             {c.nivel || "Healing Circle"}
                           </span>
