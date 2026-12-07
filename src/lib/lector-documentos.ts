@@ -556,14 +556,14 @@ async function extractWithPonoVision(
     return null;
   }
 
-  const prompt = `Eres PONO, el asistente inteligente de la primera versión de Love Heals Effect.
-Lee este archivo subido por la paciente o su cuidador (puede ser una foto de receta médica, resultado de laboratorio, orden oncológica, PDF escaneado o guía de acompañamiento).
-NUNCA inventes valores que no sean legibles ni emitas diagnósticos propios; extrae únicamente lo escrito de forma compacta.
+  const prompt = `Eres PONO, el asistente inteligente de Love Heals Effect.
+Lee este archivo subido por la paciente o su cuidador (foto de receta médica, resultado de laboratorio, orden oncológica, biopsia, PDF escaneado o guía de sanador).
+NUNCA inventes valores ilegibles ni emitas diagnósticos propios; extrae únicamente lo escrito con exactitud (incluyendo fechas, nombres de médicos, medicamentos con dosis y cifras exactas).
 Responde ESTRICTAMENTE en JSON válido:
 {
   "categoriaOrigen": "medico" o "sanador",
-  "resumenExtraido": "Síntesis objetiva muy corta (máximo 220 caracteres) con tipo de documento, medicamentos/valores clave o conclusión escrita.",
-  "hallazgosClave": ["máximo 6 etiquetas cortas como valores de laboratorio, nombres de fármacos o hallazgos"]
+  "resumenExtraido": "Script compacto y exacto (máximo 300 caracteres) con fecha del estudio si aparece, tipo de documento, valores/fármacos clave y conclusión literal.",
+  "hallazgosClave": ["máximo 6 etiquetas cortas como valores de laboratorio, fármacos o hallazgos"]
 }`;
 
   try {
@@ -613,7 +613,7 @@ Responde ESTRICTAMENTE en JSON válido:
     const resumen = String(parsed?.resumenExtraido || "")
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 240);
+      .slice(0, 320);
     if (!resumen) return null;
 
     return {
@@ -740,14 +740,14 @@ export async function analyzeUploadedDocument(
     .sort((a, b) => b.score - a.score);
 
   const topSentences = scored
-    .slice(0, 2)
+    .slice(0, 3)
     .map((x) => x.s)
     .join(" · ");
 
   const prefixValues =
     structuredValues.length > 0 ? `[${structuredValues.slice(0, 4).join(" | ")}] ` : "";
-  const bodySummary = topSentences || rawText.slice(0, 180);
-  const resumenExtraido = `${prefixValues}${bodySummary}`.trim().slice(0, 240);
+  const bodySummary = topSentences || rawText.slice(0, 220);
+  const resumenExtraido = `${prefixValues}${bodySummary}`.trim().slice(0, 320);
 
   return {
     textoExtraido: rawText.slice(0, 1200),

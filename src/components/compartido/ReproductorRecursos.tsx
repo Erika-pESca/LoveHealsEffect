@@ -35,12 +35,36 @@ export interface ResourcesUserState {
   progress: Record<string, ResourceProgressEntry>;
 }
 
+export function resolveEmbedVideoUrl(rawUrl: string, autoplay = true): string | null {
+  const url = String(rawUrl || "").trim();
+  if (!url) return null;
+
+  if (url.includes("iframe.mediadelivery.net/embed/") || url.includes("iframe.mediadelivery.net/play/")) {
+    const normalized = url.replace("iframe.mediadelivery.net/play/", "iframe.mediadelivery.net/embed/");
+    const sep = normalized.includes("?") ? "&" : "?";
+    return `${normalized}${sep}autoplay=${autoplay ? "true" : "false"}&loop=false&muted=false&preload=true&responsive=true`;
+  }
+
+  const ytMatch =
+    url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/i);
+  if (ytMatch?.[1]) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=${autoplay ? "1" : "0"}&rel=0`;
+  }
+
+  return null;
+}
+
 export function detectMediaKind(item: any): "video" | "audio" | "pdf" | "guided" {
   const url = String(item?.media_url || "").trim().toLowerCase();
   const tipo = String(item?.tipo_contenido || "");
 
   if (url) {
     if (
+      url.includes("iframe.mediadelivery.net/embed/") ||
+      url.includes("iframe.mediadelivery.net/play/") ||
+      url.includes("youtube.com/") ||
+      url.includes("youtu.be/") ||
+      (url.includes(".b-cdn.net/") && url.includes(".m3u8")) ||
       /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/.test(url) ||
       url.includes("/video/upload/")
     ) {
@@ -327,59 +351,86 @@ export function ReproductorPropio({
     <div className="-mt-2 space-y-4">
       {/* ==================== REPRODUCTOR DE VIDEO ESTILO NETFLIX ==================== */}
       {mediaKind === "video" && mediaUrl ? (
-        <div className="overflow-hidden rounded-[26px] bg-[#161210] shadow-lg">
-          <div className="relative aspect-video w-full bg-black">
-            <video
-              ref={videoRef}
-              src={mediaUrl}
-              poster={photoUrl}
-              controls
-              autoPlay
-              playsInline
-              controlsList="nodownload"
-              onLoadedMetadata={(e) => restoreSeek(e.currentTarget)}
-              onTimeUpdate={(e) => handleTimeUpdate(e.currentTarget)}
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-              onEnded={() => {
-                setCompleted(true);
-                onSaveProgress?.(itemId, { seconds: duration, duration, completed: true });
-              }}
-              className="h-full w-full object-contain"
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#201A16] px-4 py-3 text-white">
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#F48EA6]">
-                {isEs ? meta.es : meta.en} · {item.duracion || fmtSec(duration)}
-              </p>
-              <h4 className="truncate text-sm font-bold sm:text-base">{title}</h4>
+        (() => {
+          const embedSrc = resolveEmbedVideoUrl(mediaUrl, !compact);
+          return (
+            <div className="overflow-hidden rounded-[26px] bg-[#161210] shadow-lg">
+              <div className="relative aspect-video w-full bg-black">
+                {embedSrc ? (
+                  <iframe
+                    src={embedSrc}
+                    title={title}
+                    loading="lazy"
+                    allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;"
+                    allowFullScreen
+                    onLoad={() => {
+                      if (!savedProgress?.seconds && !savedProgress?.completed) {
+                        onSaveProgress?.(itemId, {
+                          seconds: 1,
+                          duration: parsedDurationSecs,
+                          completed: false,
+                        });
+                      }
+                    }}
+                    className="h-full w-full border-0"
+                  />
+                ) : (
+                  <video
+                    ref={videoRef}
+                    src={mediaUrl}
+                    poster={photoUrl}
+                    controls
+                    autoPlay
+                    playsInline
+                    controlsList="nodownload"
+                    onLoadedMetadata={(e) => restoreSeek(e.currentTarget)}
+                    onTimeUpdate={(e) => handleTimeUpdate(e.currentTarget)}
+                    onPlay={() => setPlaying(true)}
+                    onPause={() => setPlaying(false)}
+                    onEnded={() => {
+                      setCompleted(true);
+                      onSaveProgress?.(itemId, { seconds: duration, duration, completed: true });
+                    }}
+                    className="h-full w-full object-contain"
+                  />
+                )}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#201A16] px-4 py-3 text-white">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#F48EA6]">
+                    {isEs ? meta.es : meta.en} · {item.duracion || fmtSec(duration)}
+                  </p>
+                  <h4 className="truncate text-sm font-bold sm:text-base">{title}</h4>
+                </div>
+                {!embedSrc && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={cycleRate}
+                      className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 transition hover:bg-white/20"
+                    >
+                      {playbackRate}x
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => skipMedia(-15)}
+                      className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 transition hover:bg-white/20"
+                    >
+                      -15s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => skipMedia(15)}
+                      className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 transition hover:bg-white/20"
+                    >
+                      +15s
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={cycleRate}
-                className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 transition hover:bg-white/20"
-              >
-                {playbackRate}x
-              </button>
-              <button
-                type="button"
-                onClick={() => skipMedia(-15)}
-                className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 transition hover:bg-white/20"
-              >
-                -15s
-              </button>
-              <button
-                type="button"
-                onClick={() => skipMedia(15)}
-                className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 transition hover:bg-white/20"
-              >
-                +15s
-              </button>
-            </div>
-          </div>
-        </div>
+          );
+        })()
       ) : item.tipo_contenido === "libro" ? (
         /* ==================== FICHA Y LECTOR DE LIBRO 3D ==================== */
         (() => {

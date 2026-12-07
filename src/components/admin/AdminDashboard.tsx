@@ -8,6 +8,7 @@ import {
   type NotificacionItem,
 } from "@/components/compartido/CentroNotificaciones";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
+import { resolveEmbedVideoUrl } from "@/components/compartido/ReproductorRecursos";
 import { EstudioPublicacionSanador } from "@/components/sanador/EstudioPublicacionSanador";
 import { mergeResourceCategories } from "@/lib/categorias-recursos";
 import {
@@ -17,9 +18,11 @@ import {
   ChevronRight,
   Database,
   Download,
+  Eye,
   Globe,
   Heart,
   LogOut,
+  Play,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -28,6 +31,7 @@ import {
   User,
   UserPlus,
   Users,
+  Video,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import {
@@ -64,6 +68,7 @@ function AdminDashboardInner() {
   const [data, setData] = useState<any>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
+  const [circlePreviewTab, setCirclePreviewTab] = useState<"card" | "video">("card");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedCircle, setSelectedCircle] = useState<any>(null);
   const [expandedChartId, setExpandedChartId] = useState<number | null>(null);
@@ -113,6 +118,9 @@ function AdminDashboardInner() {
       setForm((p) => ({ ...p, [k]: e.target.value }));
   const openSheet = (name: string, initial: Record<string, string> = {}) => {
     setForm(initial);
+    if (name === "healing-circle") {
+      setCirclePreviewTab(initial.videoPromoUrl ? "video" : "card");
+    }
     setSheet(name);
   };
   const showToast = (msg: string) => {
@@ -124,6 +132,10 @@ function AdminDashboardInner() {
     try {
       const res = await fetch("/api/admin/dashboard");
       const json = await res.json();
+      if (res.status === 401 || json.unauthorized) {
+        if (typeof window !== "undefined") window.location.replace("/auth/login?rol=admin");
+        return;
+      }
       if (json.ok) setData(json);
     } catch (err) {
       console.error("Error cargando admin:", err);
@@ -189,10 +201,13 @@ function AdminDashboardInner() {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout?rol=admin", { method: "POST" });
     } finally {
-      router.push("/auth/login");
-      router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.assign("/auth/login");
+      } else {
+        router.push("/auth/login");
+      }
     }
   };
 
@@ -203,12 +218,18 @@ function AdminDashboardInner() {
 
   if (loading || !data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F3EE] px-4">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-espresso text-white shadow-lg">
-            <ShieldCheck className="h-7 w-7" />
+      <div className="min-h-screen bg-[#F6F3EE] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
+          <div className="flex items-center justify-between">
+            <div className="h-10 w-56 rounded-2xl bg-white/80" />
+            <div className="h-10 w-24 rounded-full bg-white/80" />
           </div>
-          <p className="text-lg font-bold text-espresso">{t("Cargando administración…", "Loading administration…")}</p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="h-28 rounded-[28px] bg-white/85" />
+            <div className="h-28 rounded-[28px] bg-white/85" />
+            <div className="h-28 rounded-[28px] bg-white/85" />
+          </div>
+          <div className="h-64 rounded-[32px] bg-white/85" />
         </div>
       </div>
     );
@@ -1105,6 +1126,7 @@ function AdminDashboardInner() {
       <Sheet
         open={sheet === "resource-category"}
         onClose={() => setSheet(null)}
+        maxWidth="max-w-4xl"
         title={
           fv("categoryId")
             ? t("Editar tarjeta de Recursos", "Edit Resource Card")
@@ -1112,7 +1134,7 @@ function AdminDashboardInner() {
         }
       >
         <form
-          className="space-y-4"
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12"
           onSubmit={async (e) => {
             e.preventDefault();
             const rawTypes = fv("types")
@@ -1141,126 +1163,142 @@ function AdminDashboardInner() {
             if (res) setSheet(null);
           }}
         >
-          {/* Vista previa en vivo */}
-          <div className="relative h-36 w-full overflow-hidden rounded-[22px] shadow-sm">
-            <img
-              src={fv("imagen_url") || "/img/meditation-calm.jpg"}
-              alt={fv("titulo") || "Preview"}
-              className="h-full w-full object-cover"
+          <div className="space-y-4 lg:col-span-7">
+            <Field label={t("Título de la tarjeta (se traduce automático EN ↔ ES)", "Card title (auto-translated EN ↔ ES)")}>
+              <input
+                required
+                className={inputCls}
+                value={fv("titulo")}
+                onChange={fs("titulo")}
+                placeholder={t("Ej: Meditaciones, Yoga suave, Arte terapia…", "e.g., Meditations, Gentle yoga…")}
+              />
+            </Field>
+
+            <Field label={t("Descripción en la tarjeta (se traduce automático EN ↔ ES)", "Card description (auto-translated EN ↔ ES)")}>
+              <textarea
+                required
+                rows={3}
+                className={inputCls}
+                value={fv("descripcion")}
+                onChange={fs("descripcion")}
+                placeholder={t("Describe brevemente cómo ayuda esta sección…", "Briefly describe how this section helps…")}
+              />
+            </Field>
+
+            <SubirArchivoCloudinary
+              isEs={isEs}
+              accept="image/*"
+              label={t("Subir nueva imagen de portada", "Upload new cover image")}
+              currentUrl={fv("imagen_url")}
+              onUploaded={({ url }) => setForm((p) => ({ ...p, imagen_url: url }))}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-            <span
-              className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl text-white shadow-md"
-              style={{ backgroundColor: fv("accent", "#239BA2") }}
-            >
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div className="absolute inset-x-3 bottom-3">
-              <p className="text-base font-bold leading-tight text-white">
-                {fv("titulo") || t("Título de la tarjeta", "Card title")}
-              </p>
-              <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/80">
-                {fv("descripcion") || t("Aquí aparecerá la descripción de la tarjeta…", "Card description will appear here…")}
-              </p>
+
+            <Field label={t("O pega un enlace de imagen", "Or paste an image URL")}>
+              <input
+                className={inputCls}
+                value={fv("imagen_url")}
+                onChange={fs("imagen_url")}
+                placeholder="https://... o /img/..."
+              />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("Icono de la tarjeta", "Card icon")}>
+                <select
+                  className={inputCls}
+                  value={fv("iconKey", "sparkles")}
+                  onChange={fs("iconKey")}
+                >
+                  <option value="headphones">{t("Audífonos", "Headphones")}</option>
+                  <option value="wind">{t("Respiración / Calma", "Breath / Calm")}</option>
+                  <option value="video">{t("Video / Movimiento", "Video / Movement")}</option>
+                  <option value="book">{t("Libro / Lectura", "Book / Reading")}</option>
+                  <option value="mic">{t("Micrófono / Podcast", "Mic / Podcast")}</option>
+                  <option value="music">{t("Música / Frecuencias", "Music / Frequencies")}</option>
+                  <option value="sparkles">{t("Estrellas / Tapping", "Sparkles / Tapping")}</option>
+                  <option value="utensils">{t("Cocina / Nutrición", "Kitchen / Nutrition")}</option>
+                  <option value="heart">{t("Corazón / Cuidado", "Heart / Care")}</option>
+                  <option value="sun">{t("Sol / Energía", "Sun / Energy")}</option>
+                </select>
+              </Field>
+
+              <Field label={t("Color del icono", "Icon color")}>
+                <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                  {["#239BA2", "#7A4FD1", "#DC5678", "#B98A00", "#C94A6A", "#5C8D67", "#262322"].map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, accent: hex }))}
+                      aria-label={hex}
+                      className={`h-7 w-7 rounded-full transition ${
+                        fv("accent", "#239BA2") === hex
+                          ? "scale-110 ring-2 ring-espresso ring-offset-2"
+                          : "opacity-80 hover:opacity-100"
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+              </Field>
+            </div>
+
+            {!fv("categoryId") && (
+              <Field label={t("Formato de los recursos en esta categoría", "Resource format in this category")}>
+                <select className={inputCls} value={fv("layout", "guides")} onChange={fs("layout")}>
+                  <option value="tracks">{t("Pistas de audio / Podcast", "Audio tracks / Podcast")}</option>
+                  <option value="videos">{t("Videos", "Videos")}</option>
+                  <option value="books">{t("Libros 3D", "3D Books")}</option>
+                  <option value="guides">{t("Guías / PDFs", "Guides / PDFs")}</option>
+                </select>
+              </Field>
+            )}
+
+            <PrimaryButton type="submit" color={DARK} disabled={submitting}>
+              {submitting
+                ? t("Guardando…", "Saving…")
+                : fv("categoryId")
+                  ? t("Guardar cambios", "Save changes")
+                  : t("Crear tarjeta", "Create card")}
+            </PrimaryButton>
+          </div>
+
+          {/* Vista previa en vivo a la derecha */}
+          <div className="lg:col-span-5">
+            <div className="space-y-3 rounded-[28px] border border-espresso/8 bg-[#FAF7F2] p-4 lg:sticky lg:top-2">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+                  <Eye className="h-3.5 w-3.5" />
+                  {t("Vista previa en vivo", "Live preview")}
+                </span>
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-espresso/60">
+                  {t("Así se verá en Recursos", "How patients see it")}
+                </span>
+              </div>
+
+              <div className="relative h-48 w-full overflow-hidden rounded-[24px] shadow-md">
+                <img
+                  src={fv("imagen_url") || "/img/meditation-calm.jpg"}
+                  alt={fv("titulo") || "Preview"}
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                <span
+                  className="absolute left-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-md"
+                  style={{ backgroundColor: fv("accent", "#239BA2") }}
+                >
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div className="absolute inset-x-4 bottom-4">
+                  <p className="text-lg font-bold leading-tight text-white">
+                    {fv("titulo") || t("Título de la tarjeta", "Card title")}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/85">
+                    {fv("descripcion") || t("Aquí aparecerá la descripción de la tarjeta…", "Card description will appear here…")}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
-
-          <Field label={t("Título de la tarjeta (se traduce automático EN ↔ ES)", "Card title (auto-translated EN ↔ ES)")}>
-            <input
-              required
-              className={inputCls}
-              value={fv("titulo")}
-              onChange={fs("titulo")}
-              placeholder={t("Ej: Meditaciones, Yoga suave, Arte terapia…", "e.g., Meditations, Gentle yoga…")}
-            />
-          </Field>
-
-          <Field label={t("Descripción en la tarjeta (se traduce automático EN ↔ ES)", "Card description (auto-translated EN ↔ ES)")}>
-            <textarea
-              required
-              rows={3}
-              className={inputCls}
-              value={fv("descripcion")}
-              onChange={fs("descripcion")}
-              placeholder={t("Describe brevemente cómo ayuda esta sección…", "Briefly describe how this section helps…")}
-            />
-          </Field>
-
-          <SubirArchivoCloudinary
-            isEs={isEs}
-            accept="image/*"
-            label={t("Subir nueva imagen de portada", "Upload new cover image")}
-            currentUrl={fv("imagen_url")}
-            onUploaded={({ url }) => setForm((p) => ({ ...p, imagen_url: url }))}
-          />
-
-          <Field label={t("O pega un enlace de imagen", "Or paste an image URL")}>
-            <input
-              className={inputCls}
-              value={fv("imagen_url")}
-              onChange={fs("imagen_url")}
-              placeholder="https://... o /img/..."
-            />
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("Icono de la tarjeta", "Card icon")}>
-              <select
-                className={inputCls}
-                value={fv("iconKey", "sparkles")}
-                onChange={fs("iconKey")}
-              >
-                <option value="headphones">{t("Audífonos", "Headphones")}</option>
-                <option value="wind">{t("Respiración / Calma", "Breath / Calm")}</option>
-                <option value="video">{t("Video / Movimiento", "Video / Movement")}</option>
-                <option value="book">{t("Libro / Lectura", "Book / Reading")}</option>
-                <option value="mic">{t("Micrófono / Podcast", "Mic / Podcast")}</option>
-                <option value="music">{t("Música / Frecuencias", "Music / Frequencies")}</option>
-                <option value="sparkles">{t("Estrellas / Tapping", "Sparkles / Tapping")}</option>
-                <option value="utensils">{t("Cocina / Nutrición", "Kitchen / Nutrition")}</option>
-                <option value="heart">{t("Corazón / Cuidado", "Heart / Care")}</option>
-                <option value="sun">{t("Sol / Energía", "Sun / Energy")}</option>
-              </select>
-            </Field>
-
-            <Field label={t("Color del icono", "Icon color")}>
-              <div className="flex flex-wrap items-center gap-2 pt-1.5">
-                {["#239BA2", "#7A4FD1", "#DC5678", "#B98A00", "#C94A6A", "#5C8D67", "#262322"].map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() => setForm((p) => ({ ...p, accent: hex }))}
-                    aria-label={hex}
-                    className={`h-7 w-7 rounded-full transition ${
-                      fv("accent", "#239BA2") === hex
-                        ? "scale-110 ring-2 ring-espresso ring-offset-2"
-                        : "opacity-80 hover:opacity-100"
-                    }`}
-                    style={{ backgroundColor: hex }}
-                  />
-                ))}
-              </div>
-            </Field>
-          </div>
-
-          {!fv("categoryId") && (
-            <Field label={t("Formato de los recursos en esta categoría", "Resource format in this category")}>
-              <select className={inputCls} value={fv("layout", "guides")} onChange={fs("layout")}>
-                <option value="tracks">{t("Pistas de audio / Podcast", "Audio tracks / Podcast")}</option>
-                <option value="videos">{t("Videos", "Videos")}</option>
-                <option value="books">{t("Libros 3D", "3D Books")}</option>
-                <option value="guides">{t("Guías / PDFs", "Guides / PDFs")}</option>
-              </select>
-            </Field>
-          )}
-
-          <PrimaryButton type="submit" color={DARK} disabled={submitting}>
-            {submitting
-              ? t("Guardando…", "Saving…")
-              : fv("categoryId")
-                ? t("Guardar cambios", "Save changes")
-                : t("Crear tarjeta", "Create card")}
-          </PrimaryButton>
         </form>
       </Sheet>
 
@@ -1306,7 +1344,7 @@ function AdminDashboardInner() {
       <Sheet
         open={sheet === "healing-circle"}
         onClose={() => setSheet(null)}
-        maxWidth="max-w-2xl"
+        maxWidth="max-w-5xl"
         title={
           fv("editId")
             ? t("Editar Healing Circle", "Edit Healing Circle")
@@ -1314,7 +1352,7 @@ function AdminDashboardInner() {
         }
       >
         <form
-          className="space-y-4"
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12"
           onSubmit={async (e) => {
             e.preventDefault();
             const isEdit = Boolean(fv("editId"));
@@ -1341,136 +1379,334 @@ function AdminDashboardInner() {
             if (res) setSheet(null);
           }}
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={t("Tipo / subtítulo corto (opcional)", "Short type / subtitle (optional)")}>
-              <input
-                className={inputCls}
-                value={fv("nivel")}
-                onChange={fs("nivel")}
-                placeholder={t("Ej: Taller en vivo, Respiración…", "E.g. Live workshop, Breathwork…")}
-              />
-            </Field>
-            <Field label={t("Anfitriones", "Hosts")}>
-              <input
-                className={inputCls}
-                value={fv("anfitrion", "Kelsie & Omar")}
-                onChange={fs("anfitrion")}
-                placeholder="Kelsie & Omar"
-              />
-            </Field>
-          </div>
-
-          <Field label={t("¿Quiénes pueden inscribirse?", "Who can sign up?")}>
-            <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
-              {(
-                [
-                  ["ambos", t("Pacientes y Cuidadores", "Both")],
-                  ["paciente", t("Solo Pacientes", "Patients only")],
-                  ["cuidador", t("Solo Cuidadores", "Caregivers only")],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setForm((p) => ({ ...p, publico: id }))}
-                  className={`rounded-full py-2 text-xs font-bold transition ${
-                    fv("publico", "ambos") === id ? "bg-espresso text-white" : "text-espresso/60"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </Field>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <Field label={t("Fecha y hora del encuentro *", "Date & time *")}>
+          {/* Columna izquierda: formulario */}
+          <div className="space-y-4 lg:col-span-7">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label={t("Tipo / subtítulo corto (opcional)", "Short type / subtitle (optional)")}>
                 <input
-                  required
-                  type="datetime-local"
                   className={inputCls}
-                  value={fv("fecha")}
-                  onChange={fs("fecha")}
+                  value={fv("nivel")}
+                  onChange={fs("nivel")}
+                  placeholder={t("Ej: Taller en vivo, Respiración…", "E.g. Live workshop, Breathwork…")}
+                />
+              </Field>
+              <Field label={t("Anfitriones", "Hosts")}>
+                <input
+                  className={inputCls}
+                  value={fv("anfitrion", "Kelsie & Omar")}
+                  onChange={fs("anfitrion")}
+                  placeholder="Kelsie & Omar"
                 />
               </Field>
             </div>
-            <Field label={t("Duración", "Duration")}>
+
+            <Field label={t("¿Quiénes pueden inscribirse?", "Who can sign up?")}>
+              <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+                {(
+                  [
+                    ["ambos", t("Pacientes y Cuidadores", "Both")],
+                    ["paciente", t("Solo Pacientes", "Patients only")],
+                    ["cuidador", t("Solo Cuidadores", "Caregivers only")],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, publico: id }))}
+                    className={`rounded-full py-2 text-xs font-bold transition ${
+                      fv("publico", "ambos") === id ? "bg-espresso text-white" : "text-espresso/60"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </Field>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <Field label={t("Fecha y hora del encuentro *", "Date & time *")}>
+                  <input
+                    required
+                    type="datetime-local"
+                    className={inputCls}
+                    value={fv("fecha")}
+                    onChange={fs("fecha")}
+                  />
+                </Field>
+              </div>
+              <Field label={t("Duración", "Duration")}>
+                <input
+                  className={inputCls}
+                  value={fv("duracion", "60 min")}
+                  onChange={fs("duracion")}
+                  placeholder="60 min"
+                />
+              </Field>
+            </div>
+
+            <Field label={t("Título del encuentro * (se traduce EN ↔ ES)", "Gathering title * (auto-translated)")}>
               <input
+                required
                 className={inputCls}
-                value={fv("duracion", "60 min")}
-                onChange={fs("duracion")}
-                placeholder="60 min"
+                value={fv("tituloEs")}
+                onChange={fs("tituloEs")}
+                placeholder={t(
+                  "Ej: Respirar en paz, soltar ansiedad y sanar en comunidad",
+                  "E.g. Breathe in peace, release anxiety & heal together"
+                )}
               />
             </Field>
+
+            <Field label={t("¿De qué trata y qué vamos a vivir juntos? * (se traduce EN ↔ ES)", "What is it about & what will we experience? *")}>
+              <textarea
+                required
+                rows={3}
+                className={inputCls}
+                value={fv("descEs")}
+                onChange={fs("descEs")}
+                placeholder={t(
+                  "Describe con calidez qué aprenderán o trabajarán en esta sesión…",
+                  "Warmly describe what participants will experience in this circle…"
+                )}
+              />
+            </Field>
+
+            <Field label={t("Enlace de la sala en vivo (Google Meet o Zoom) *", "Live room link (Google Meet or Zoom) *")}>
+              <input
+                required
+                className={inputCls}
+                value={fv("url")}
+                onChange={fs("url")}
+                placeholder="https://meet.google.com/... o https://zoom.us/j/..."
+              />
+            </Field>
+
+            <SubirArchivoCloudinary
+              isEs={isEs}
+              accept="image/*"
+              folder="love-heals-effect/healing-circles"
+              label={t("Imagen de portada del encuentro", "Circle cover image")}
+              currentUrl={fv("imagenUrl")}
+              onUploaded={({ url }) => setForm((p) => ({ ...p, imagenUrl: url }))}
+            />
+
+            <SubirArchivoCloudinary
+              isEs={isEs}
+              accept="video/*"
+              folder="love-heals-effect/healing-circles-videos"
+              label={t(
+                "Video corto de invitación opcional (para «Ver video y de qué trata»)",
+                "Optional short promo/welcome video"
+              )}
+              currentUrl={fv("videoPromoUrl")}
+              onUploaded={({ url, thumbnailUrl }) => {
+                setForm((p) => ({
+                  ...p,
+                  videoPromoUrl: url,
+                  ...(url && !p.imagenUrl && thumbnailUrl ? { imagenUrl: thumbnailUrl } : {}),
+                }));
+                setCirclePreviewTab(url ? "video" : "card");
+              }}
+            />
+
+            <PrimaryButton type="submit" color="from-[#239BA2] to-[#166064]" disabled={submitting}>
+              <Sparkles className="h-4 w-4" />
+              {submitting
+                ? t("Guardando…", "Saving…")
+                : fv("editId")
+                  ? t("Guardar cambios del encuentro", "Save circle changes")
+                  : t("Publicar Healing Circle", "Publish Healing Circle")}
+            </PrimaryButton>
           </div>
 
-          <Field label={t("Título del encuentro * (se traduce EN ↔ ES)", "Gathering title * (auto-translated)")}>
-            <input
-              required
-              className={inputCls}
-              value={fv("tituloEs")}
-              onChange={fs("tituloEs")}
-              placeholder={t(
-                "Ej: Respirar en paz, soltar ansiedad y sanar en comunidad",
-                "E.g. Breathe in peace, release anxiety & heal together"
-              )}
-            />
-          </Field>
+          {/* Columna derecha: Vista previa en vivo idéntica al panel de Pacientes */}
+          <div className="lg:col-span-5">
+            {(() => {
+              const pCover = fv("imagenUrl") || "/img/love-circle.jpg";
+              const pTitle =
+                fv("tituloEs").trim() ||
+                t("Respirar en paz y sanar en comunidad", "Breathe in peace & heal together");
+              const pDesc =
+                fv("descEs").trim() ||
+                t(
+                  "Aquí verás la descripción cálida de lo que vivirán los participantes durante el encuentro.",
+                  "Here you will see the warm description of what participants will experience."
+                );
+              const pHost = fv("anfitrion", "Kelsie & Omar").trim() || "Kelsie & Omar";
+              const pDur = fv("duracion", "60 min").trim() || "60 min";
+              const pNivel = fv("nivel").trim();
+              const pVideo = fv("videoPromoUrl").trim();
+              const rawDate = fv("fecha");
+              let formattedDate = t("Próxima fecha por definir", "Date to be set");
+              if (rawDate) {
+                const parsed = new Date(rawDate);
+                if (!Number.isNaN(parsed.getTime())) {
+                  formattedDate = parsed.toLocaleString(isEs ? "es-ES" : "en-US", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  });
+                }
+              }
+              const embedSrc = pVideo ? resolveEmbedVideoUrl(pVideo, false) : null;
 
-          <Field label={t("¿De qué trata y qué vamos a vivir juntos? * (se traduce EN ↔ ES)", "What is it about & what will we experience? *")}>
-            <textarea
-              required
-              rows={3}
-              className={inputCls}
-              value={fv("descEs")}
-              onChange={fs("descEs")}
-              placeholder={t(
-                "Describe con calidez qué aprenderán o trabajarán en esta sesión…",
-                "Warmly describe what participants will experience in this circle…"
-              )}
-            />
-          </Field>
+              return (
+                <div className="space-y-3 rounded-[28px] border border-espresso/8 bg-[#FAF7F2] p-4 lg:sticky lg:top-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+                      <Eye className="h-3.5 w-3.5" />
+                      {t("Vista previa en vivo", "Live preview")}
+                    </span>
 
-          <Field label={t("Enlace de la sala en vivo (Google Meet o Zoom) *", "Live room link (Google Meet or Zoom) *")}>
-            <input
-              required
-              className={inputCls}
-              value={fv("url")}
-              onChange={fs("url")}
-              placeholder="https://meet.google.com/... o https://zoom.us/j/..."
-            />
-          </Field>
+                    <div className="inline-flex rounded-full bg-white p-1 shadow-2xs ring-1 ring-espresso/8">
+                      <button
+                        type="button"
+                        onClick={() => setCirclePreviewTab("card")}
+                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                          circlePreviewTab === "card"
+                            ? "bg-espresso text-white"
+                            : "text-espresso/65 hover:text-espresso"
+                        }`}
+                      >
+                        {t("Tarjeta", "Card")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCirclePreviewTab("video")}
+                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                          circlePreviewTab === "video"
+                            ? "bg-[#239BA2] text-white"
+                            : "text-espresso/65 hover:text-espresso"
+                        }`}
+                      >
+                        {t("Video / Detalles", "Video / Details")}
+                      </button>
+                    </div>
+                  </div>
 
-          <SubirArchivoCloudinary
-            isEs={isEs}
-            accept="image/*"
-            folder="love-heals-effect/healing-circles"
-            label={t("Imagen de portada del encuentro", "Circle cover image")}
-            currentUrl={fv("imagenUrl")}
-            onUploaded={({ url }) => setForm((p) => ({ ...p, imagenUrl: url }))}
-          />
+                  {circlePreviewTab === "card" ? (
+                    <div className="relative overflow-hidden rounded-[26px] shadow-[0_14px_32px_rgba(28,46,43,0.22)]">
+                      <img
+                        src={pCover}
+                        alt={pTitle}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#172725] via-[#172725]/75 to-[#172725]/20" />
 
-          <SubirArchivoCloudinary
-            isEs={isEs}
-            accept="video/*"
-            folder="love-heals-effect/healing-circles-videos"
-            label={t(
-              "Video corto de invitación opcional (para «Ver video y de qué trata»)",
-              "Optional short promo/welcome video"
-            )}
-            currentUrl={fv("videoPromoUrl")}
-            onUploaded={({ url }) => setForm((p) => ({ ...p, videoPromoUrl: url }))}
-          />
+                      <div className="relative z-10 flex justify-end p-3.5">
+                        <button
+                          type="button"
+                          onClick={() => setCirclePreviewTab("video")}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-black/45 py-1.5 pl-2.5 pr-3.5 text-[11px] font-bold text-white backdrop-blur-md transition hover:bg-black/65"
+                        >
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E8809A] text-white">
+                            <Play className="ml-0.5 h-2.5 w-2.5 fill-white" />
+                          </span>
+                          {pVideo
+                            ? t("Ver video y de qué trata", "Watch video & details")
+                            : t("Ver de qué trata", "See full details")}
+                        </button>
+                      </div>
 
-          <PrimaryButton type="submit" color="from-[#239BA2] to-[#166064]" disabled={submitting}>
-            <Sparkles className="h-4 w-4" />
-            {submitting
-              ? t("Guardando…", "Saving…")
-              : fv("editId")
-                ? t("Guardar cambios del encuentro", "Save circle changes")
-                : t("Publicar Healing Circle", "Publish Healing Circle")}
-          </PrimaryButton>
+                      <div className="relative z-10 flex min-h-[260px] flex-col justify-end p-5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {pNivel && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                              <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                              {pNivel}
+                            </span>
+                          )}
+                          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+                            📅 {formattedDate} ({pDur})
+                          </span>
+                          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+                            ✓ {t("100% gratis", "100% free")}
+                          </span>
+                        </div>
+                        <h4 className="mt-2.5 text-xl font-bold capitalize leading-snug text-white">
+                          {pTitle}
+                        </h4>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/85">
+                          {pDesc}
+                        </p>
+                        <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#CFEDE8]">
+                          <Video className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            {t("En vivo por Meet / Zoom · Con ", "Live on Meet / Zoom · With ")}
+                            <strong className="text-white">{pHost}</strong>
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="overflow-hidden rounded-[24px] bg-white shadow-sm ring-1 ring-espresso/8">
+                      <div className="p-3.5 space-y-3">
+                        {pVideo ? (
+                          <div className="overflow-hidden rounded-[18px] bg-black shadow-sm">
+                            {embedSrc ? (
+                              <iframe
+                                src={embedSrc}
+                                title={pTitle}
+                                allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;"
+                                allowFullScreen
+                                className="aspect-video w-full border-0"
+                              />
+                            ) : (
+                              <video
+                                src={pVideo}
+                                poster={pCover}
+                                controls
+                                playsInline
+                                className="aspect-video w-full object-contain"
+                              />
+                            )}
+                          </div>
+                        ) : (
+                          <div className="relative aspect-video w-full overflow-hidden rounded-[18px] bg-espresso/10">
+                            <img src={pCover} alt={pTitle} className="h-full w-full object-cover" />
+                            <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 via-transparent to-transparent p-3">
+                              <span className="text-[11px] font-semibold text-white/90">
+                                {t(
+                                  "Sin video de invitación (se mostrará tu portada)",
+                                  "No promo video (cover image will be shown)"
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        <div>
+                          <p className="text-[11px] font-bold text-[#239BA2]">
+                            {pDur} · {t("Con", "With")} {pHost}
+                          </p>
+                          <h4 className="mt-0.5 text-base font-bold capitalize text-espresso">
+                            {pTitle}
+                          </h4>
+                        </div>
+
+                        <div className="rounded-2xl bg-[#FAF7F2] p-3 ring-1 ring-espresso/5">
+                          <p className="line-clamp-4 text-xs leading-relaxed text-espresso/80">
+                            {pDesc}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-espresso/8 pt-2.5">
+                          <span className="text-[11px] font-semibold text-espresso/55">
+                            📅 {formattedDate}
+                          </span>
+                          <span className="rounded-full bg-[#239BA2] px-3.5 py-1.5 text-[11px] font-bold text-white">
+                            {t("Inscribirme gratis", "Register free")}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
         </form>
       </Sheet>
 

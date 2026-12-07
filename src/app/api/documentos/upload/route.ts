@@ -11,6 +11,11 @@ import {
   saveLocalDocument,
 } from "@/lib/local-documents";
 import { analyzeUploadedDocument } from "@/lib/lector-documentos";
+import {
+  getR2Config,
+  sanitizeObjectName,
+  uploadBufferToR2,
+} from "@/lib/almacenamiento-nube";
 
 function readDotEnvKey(key: string): string {
   try {
@@ -49,6 +54,47 @@ function signCloudinaryParams(
     .createHash("sha1")
     .update(`${sorted}${apiSecret}`)
     .digest("hex");
+}
+
+async function tryUploadPatientDocToR2(
+  fichaId: number,
+  file: File,
+  buffer: Buffer
+): Promise<{
+  archivoNombre: string;
+  archivoStorageName: string;
+  archivoRuta: string;
+  mimeType: string;
+  sizeBytes: number;
+  storageProvider: "r2";
+} | null> {
+  if (!getR2Config()) return null;
+
+  try {
+    const safeName = sanitizeObjectName(file.name);
+    const rand = crypto.randomBytes(4).toString("hex");
+    const key = `ficha-${fichaId}/${Date.now()}-${rand}-${safeName}`;
+    const mimeType = file.type || getMimeTypeFromFilename(file.name);
+
+    const uploaded = await uploadBufferToR2({
+      bucketType: "private",
+      key,
+      buffer,
+      contentType: mimeType,
+    });
+
+    return {
+      archivoNombre: file.name,
+      archivoStorageName: uploaded.key,
+      archivoRuta: uploaded.url,
+      mimeType,
+      sizeBytes: file.size,
+      storageProvider: "r2",
+    };
+  } catch (err) {
+    console.error("Error subiendo documento privado a Cloudflare R2:", err);
+    return null;
+  }
 }
 
 async function tryUploadPatientDocToCloudinary(
@@ -153,14 +199,18 @@ export async function POST(req: NextRequest) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    // Ejecutar en paralelo: lectura híbrida (script local + visión PONO para fotos/escaneos) + guardado en Cloudinary
+    // Ejecutar en paralelo: lectura híbrida (script local + visión PONO) + guardado privado en Cloudflare R2
     const [analyzed, cloudSaved] = await Promise.all([
       analyzeUploadedDocument(
         buffer,
         file.name,
         file.type || getMimeTypeFromFilename(file.name)
       ),
-      tryUploadPatientDocToCloudinary(fichaId, file, buffer),
+      (async () => {
+        const r2Res = await tryUploadPatientDocToR2(fichaId, file, buffer);
+        if (r2Res) return r2Res;
+        return tryUploadPatientDocToCloudinary(fichaId, file, buffer);
+      })(),
     ]);
 
     const saved = cloudSaved || {

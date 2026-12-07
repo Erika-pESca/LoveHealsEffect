@@ -251,6 +251,14 @@ export function EstudioPublicacionSanador({
       : "#DC5678"
   );
   const [fechaEvento, setFechaEvento] = useState(initialValues.fecha || "");
+  const [esGratuito, setEsGratuito] = useState(
+    initialValues.es_gratuito !== "false"
+  );
+  const [costoUsd, setCostoUsd] = useState(
+    initialValues.costo_usd && Number(initialValues.costo_usd) > 0
+      ? String(initialValues.costo_usd)
+      : ""
+  );
   const [previewTab, setPreviewTab] = useState<"card" | "player">("card");
   const [saving, setSaving] = useState(false);
 
@@ -347,6 +355,7 @@ export function EstudioPublicacionSanador({
           ? [...customTags, pendingTag]
           : customTags;
       const finalNivel = layout === "books" ? autor.trim() : finalTags.join(" · ");
+      const parsedCost = esGratuito ? 0 : Math.max(0, Number(costoUsd || 0));
 
       const ok = await onSave(isEdit, {
         ...(isEdit ? { id: Number(initialValues.editId) } : {}),
@@ -359,7 +368,8 @@ export function EstudioPublicacionSanador({
         duracion: duracion.trim() || defaultDurationPlaceholder,
         nivel: finalNivel,
         fecha_evento: isLiveEvent && fechaEvento ? fechaEvento : null,
-        es_gratuito: true,
+        es_gratuito: esGratuito,
+        costo_usd: parsedCost,
       });
       if (ok) onCancel();
     } finally {
@@ -377,8 +387,17 @@ export function EstudioPublicacionSanador({
             <label className="text-xs font-extrabold uppercase tracking-wider text-espresso/70">
               1. {t("¿Qué tipo de recurso vas a agregar?", "What kind of resource are you adding?")}
             </label>
-            <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-extrabold text-[#239BA2]">
-              {t("Acceso Gratuito", "Free Access")}
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${esGratuito
+                  ? "bg-[#EAF6F4] text-[#239BA2]"
+                  : "bg-[#FFF1B8] text-[#8A6A00]"
+                }`}
+            >
+              {esGratuito
+                ? t("Acceso Gratuito", "Free Access")
+                : costoUsd && Number(costoUsd) > 0
+                  ? t(`De pago · $${Number(costoUsd)} USD`, `Paid · $${Number(costoUsd)} USD`)
+                  : t("De pago", "Paid")}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -399,8 +418,8 @@ export function EstudioPublicacionSanador({
                     }
                   }}
                   className={`flex items-start gap-2.5 rounded-2xl border p-2.5 text-left transition active:scale-[0.98] ${selected
-                      ? "border-[#261C14] bg-[#261C14] text-white shadow-sm"
-                      : "border-espresso/8 bg-[#FAF7F2]/80 text-espresso hover:bg-[#FAF7F2]"
+                    ? "border-[#261C14] bg-[#261C14] text-white shadow-sm"
+                    : "border-espresso/8 bg-[#FAF7F2]/80 text-espresso hover:bg-[#FAF7F2]"
                     }`}
                 >
                   <span
@@ -464,8 +483,8 @@ export function EstudioPublicacionSanador({
                   type="button"
                   onClick={() => setPublico(opt.id)}
                   className={`rounded-2xl border p-3 text-left transition ${active
-                      ? "border-[#239BA2] bg-[#EAF6F4] text-[#155E63] ring-1 ring-[#239BA2]"
-                      : "border-espresso/10 bg-white text-espresso/75 hover:bg-[#FAF7F2]"
+                    ? "border-[#239BA2] bg-[#EAF6F4] text-[#155E63] ring-1 ring-[#239BA2]"
+                    : "border-espresso/10 bg-white text-espresso/75 hover:bg-[#FAF7F2]"
                     }`}
                 >
                   <p className="text-xs font-extrabold">{isEs ? opt.es : opt.en}</p>
@@ -501,13 +520,17 @@ export function EstudioPublicacionSanador({
                     ? t("Subir pista de audio", "Upload audio track")
                     : t("Subir video", "Upload video")
             }
-            onUploaded={({ url, duration }) => {
+            onUploaded={({ url, duration, thumbnailUrl }) => {
               setMediaUrl(url);
+              if (!url) {
+                if (imagenUrl.includes(".b-cdn.net/")) setImagenUrl("");
+                return;
+              }
               if (duration && (layout === "videos" || layout === "tracks")) {
                 const mins = Math.max(1, Math.round(Number(duration) / 60));
                 setDuracion(`${mins} min`);
               }
-              const autoThumb = deriveCloudinaryVideoThumb(url);
+              const autoThumb = thumbnailUrl || deriveCloudinaryVideoThumb(url);
               if (autoThumb && layout === "videos" && !imagenUrl) {
                 setImagenUrl(autoThumb);
               }
@@ -559,8 +582,8 @@ export function EstudioPublicacionSanador({
                           setImagenUrl(`color:${c.hex}`);
                         }}
                         className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2 transition ${selected
-                            ? "border-[#261C14] bg-[#FAF7F2] ring-1 ring-[#261C14]"
-                            : "border-espresso/8 hover:bg-[#FAF7F2]/60"
+                          ? "border-[#261C14] bg-[#FAF7F2] ring-1 ring-[#261C14]"
+                          : "border-espresso/8 hover:bg-[#FAF7F2]/60"
                           }`}
                       >
                         <span
@@ -590,7 +613,7 @@ export function EstudioPublicacionSanador({
                   "Or upload book cover image (optional)"
                 )}
                 currentUrl={!imagenUrl.startsWith("color:") ? imagenUrl : ""}
-                onUploaded={({ url }) => setImagenUrl(url)}
+                onUploaded={({ url }) => setImagenUrl(url || `color:${bookColor}`)}
               />
             </>
           ) : layout === "tracks" ? (
@@ -630,8 +653,8 @@ export function EstudioPublicacionSanador({
                         type="button"
                         onClick={() => setImagenUrl(preset.url)}
                         className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 transition ${isSelected
-                            ? "border-[#239BA2] ring-2 ring-[#239BA2]/30"
-                            : "border-transparent opacity-80 hover:opacity-100"
+                          ? "border-[#239BA2] ring-2 ring-[#239BA2]/30"
+                          : "border-transparent opacity-80 hover:opacity-100"
                           }`}
                       >
                         <img src={preset.url} alt={preset.es} className="h-full w-full object-cover" />
@@ -677,8 +700,8 @@ export function EstudioPublicacionSanador({
                       type="button"
                       onClick={() => setImagenUrl(preset.url)}
                       className={`relative h-14 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${isSelected
-                          ? "border-[#261C14] ring-2 ring-espresso/20"
-                          : "border-transparent opacity-80 hover:opacity-100"
+                        ? "border-[#261C14] ring-2 ring-espresso/20"
+                        : "border-transparent opacity-80 hover:opacity-100"
                         }`}
                     >
                       <img src={preset.url} alt={preset.es} className="h-full w-full object-cover" />
@@ -735,8 +758,8 @@ export function EstudioPublicacionSanador({
                       type="button"
                       onClick={() => setImagenUrl(preset.url)}
                       className={`relative h-14 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${isSelected
-                          ? "border-[#C94A6A] ring-2 ring-[#C94A6A]/30"
-                          : "border-transparent opacity-80 hover:opacity-100"
+                        ? "border-[#C94A6A] ring-2 ring-[#C94A6A]/30"
+                        : "border-transparent opacity-80 hover:opacity-100"
                         }`}
                     >
                       <img src={preset.url} alt={preset.es} className="h-full w-full object-cover" />
@@ -903,6 +926,72 @@ export function EstudioPublicacionSanador({
                   )
               }
             />
+          </div>
+
+          {/* Modalidad de acceso: Gratuito o De pago con valor personalizado */}
+          <div className="space-y-2.5 rounded-2xl border border-espresso/10 bg-[#FAF7F2]/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-espresso/80">
+                {t("¿Este recurso es gratuito o de pago?", "Is this resource free or paid?")}
+              </span>
+              <div className="inline-flex rounded-full bg-white p-1 ring-1 ring-espresso/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEsGratuito(true);
+                    setCostoUsd("");
+                  }}
+                  className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${esGratuito
+                      ? "bg-[#239BA2] text-white shadow-2xs"
+                      : "text-espresso/60 hover:text-espresso"
+                    }`}
+                >
+                  {t("Gratuito", "Free")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEsGratuito(false)}
+                  className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${!esGratuito
+                      ? "bg-[#C94A6A] text-white shadow-2xs"
+                      : "text-espresso/60 hover:text-espresso"
+                    }`}
+                >
+                  {t("De pago", "Paid")}
+                </button>
+              </div>
+            </div>
+
+            {!esGratuito && (
+              <div className="animate-fade-in space-y-1.5 pt-1">
+                <label className="block text-xs font-bold text-espresso/75">
+                  {t("Valor del recurso (USD) *", "Resource price (USD) *")}
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-espresso/50">
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    required={!esGratuito}
+                    min="1"
+                    step="0.5"
+                    className={`${inputCls} pl-8 pr-14`}
+                    value={costoUsd}
+                    onChange={(e) => setCostoUsd(e.target.value)}
+                    placeholder="Ej: 15"
+                  />
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-espresso/45">
+                    USD
+                  </span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-espresso/60">
+                  {t(
+                    "Los pacientes y cuidadores verán el recurso bloqueado con este valor y no podrán abrirlo hasta realizar el pago.",
+                    "Patients and caregivers will see this resource locked with this price and won't be able to open it until paid."
+                  )}
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

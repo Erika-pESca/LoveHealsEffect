@@ -23,6 +23,7 @@ async function callGemini(prompt: string, json = false): Promise<string | null> 
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(4500),
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           ...(json ? { generationConfig: { responseMimeType: "application/json" } } : {}),

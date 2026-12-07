@@ -40,6 +40,7 @@ import {
   etiquetaEstadoTiempoEvento,
   evaluarVigenciaEvento,
 } from "@/lib/eventos-vigencia";
+import { resolveEmbedVideoUrl } from "@/components/compartido/ReproductorRecursos";
 
 const CATEGORY_ICON_MAP: Record<CategoryIconKey, React.ComponentType<{ className?: string }>> = {
   headphones: Headphones,
@@ -695,13 +696,15 @@ export function RecursosSection({
     () =>
       vigentesResources.filter(
         (r) =>
-          r.es_gratuito !== false &&
           !["love_circle", "workshop", "academia_lhe"].includes(r.tipo_contenido)
       ),
     [vigentesResources]
   );
   const paidItems = useMemo(
-    () => vigentesResources.filter((r) => r.es_gratuito === false),
+    () =>
+      vigentesResources.filter(
+        (r) => r.es_gratuito === false || r.tipo_contenido === "academia_lhe"
+      ),
     [vigentesResources]
   );
   const nextCircle = useMemo(
@@ -955,6 +958,7 @@ export function RecursosSection({
                 <BookCover
                   key={b.id}
                   item={b}
+                  locked={!canOpenItem(b)}
                   healer={getHealerInfo(primaryHealer)}
                   onOpen={() => open(b)}
                   onSelectHealer={() => go(`healer:${primaryHealer}`)}
@@ -1468,15 +1472,28 @@ export function RecursosSection({
                 <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
                   {promoVid ? (
                     <div className="overflow-hidden rounded-[24px] bg-black shadow-md">
-                      <video
-                        src={promoVid}
-                        poster={previewCircle.imagen_url || "/img/love-circle.jpg"}
-                        controls
-                        autoPlay
-                        playsInline
-                        controlsList="nodownload"
-                        className="aspect-video w-full object-contain"
-                      />
+                      {(() => {
+                        const embedSrc = resolveEmbedVideoUrl(promoVid, true);
+                        return embedSrc ? (
+                          <iframe
+                            src={embedSrc}
+                            title={pTitle}
+                            allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;"
+                            allowFullScreen
+                            className="aspect-video w-full border-0"
+                          />
+                        ) : (
+                          <video
+                            src={promoVid}
+                            poster={previewCircle.imagen_url || "/img/love-circle.jpg"}
+                            controls
+                            autoPlay
+                            playsInline
+                            controlsList="nodownload"
+                            className="aspect-video w-full object-contain"
+                          />
+                        );
+                      })()}
                     </div>
                   ) : (
                     <div className="relative aspect-video w-full overflow-hidden rounded-[24px] shadow-sm">
@@ -2083,6 +2100,12 @@ function TrackRow({
                 {item.nivel}
               </span>
             )}
+            {locked && Number(item.costo_usd || 0) > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1B8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#8A6A00]">
+                <Lock className="h-2.5 w-2.5" />
+                ${Number(item.costo_usd)} USD
+              </span>
+            )}
           </div>
 
           {desc && (
@@ -2159,6 +2182,12 @@ function MediaCard({
           <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">
             {item.duracion}
           </span>
+          {locked && Number(item.costo_usd || 0) > 0 ? (
+            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#FFF1B8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#8A6A00] shadow-xs">
+              <Lock className="h-2.5 w-2.5" />
+              ${Number(item.costo_usd)} USD
+            </span>
+          ) : null}
           {item.nivel && (
             <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-espresso">
               {item.nivel}
@@ -2203,7 +2232,14 @@ function MediaCard({
             </span>
           </button>
           <button type="button" onClick={onOpen} className="shrink-0 text-xs font-bold text-[#C94A6A] hover:underline">
-            {locked ? t("Desbloquear", "Unlock") : doc ? t("Abrir guía", "Open guide") : t("Iniciar", "Start")} →
+            {locked
+              ? Number(item.costo_usd || 0) > 0
+                ? `${t("De pago", "Paid")} · $${Number(item.costo_usd)} USD`
+                : t("Desbloquear", "Unlock")
+              : doc
+                ? t("Abrir guía", "Open guide")
+                : t("Iniciar", "Start")}{" "}
+            →
           </button>
         </div>
       </div>
@@ -2213,6 +2249,7 @@ function MediaCard({
 
 function BookCover({
   item,
+  locked = false,
   healer,
   onOpen,
   onSelectHealer,
@@ -2220,6 +2257,7 @@ function BookCover({
   t,
 }: {
   item: any;
+  locked?: boolean;
   healer: HealerSummary;
   onOpen: () => void;
   onSelectHealer: () => void;
@@ -2267,13 +2305,23 @@ function BookCover({
       {/* Qué aporta el libro + qué sanador lo recomienda */}
       <div className="flex min-w-0 flex-1 flex-col justify-between">
         <div>
-          <button
-            type="button"
-            onClick={onOpen}
-            className="text-left text-base font-semibold leading-snug tracking-[-0.015em] text-espresso transition hover:text-[#C94A6A]"
-          >
-            {isEs ? item.titulo_es : item.titulo_en}
-          </button>
+          <div className="flex flex-wrap items-start justify-between gap-1.5">
+            <button
+              type="button"
+              onClick={onOpen}
+              className="text-left text-base font-semibold leading-snug tracking-[-0.015em] text-espresso transition hover:text-[#C94A6A]"
+            >
+              {isEs ? item.titulo_es : item.titulo_en}
+            </button>
+            {locked && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFF1B8] px-2 py-0.5 text-[10px] font-extrabold text-[#8A6A00]">
+                <Lock className="h-2.5 w-2.5" />
+                {Number(item.costo_usd || 0) > 0
+                  ? `$${Number(item.costo_usd)} USD`
+                  : t("De pago", "Paid")}
+              </span>
+            )}
+          </div>
           {bookAuthor && <p className="text-xs font-semibold text-espresso/55">{bookAuthor}</p>}
           {desc && (
             <p className="mt-1.5 text-xs leading-relaxed text-espresso/75">

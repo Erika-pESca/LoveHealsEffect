@@ -37,36 +37,30 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const { data: allUsersData } = await supabaseAdmin
-      .from("usuarios")
-      .select("id, nombre, correo, telefono, rol");
-    const allUsers = Array.isArray(allUsersData) ? allUsersData : [];
+    const [allUsersRes, fichasRes, sessionsRes, contentsRes, ticketsRes] =
+      await Promise.all([
+        supabaseAdmin
+          .from("usuarios")
+          .select("id, nombre, correo, telefono, rol"),
+        supabaseAdmin.from("ficha_paciente").select("*"),
+        supabaseAdmin.from("citas_y_bitacora_sanador").select("*"),
+        supabaseAdmin.from("sanadores_y_contenidos").select("*"),
+        supabaseAdmin
+          .from("tickets_feedback")
+          .select("*")
+          .eq("usuario_id", user.id),
+      ]);
 
-    const { data: fichasData } = await supabaseAdmin
-      .from("ficha_paciente")
-      .select("*");
-    const fichasRaw = Array.isArray(fichasData) ? fichasData : [];
-
-    const { data: sessionsData } = await supabaseAdmin
-      .from("citas_y_bitacora_sanador")
-      .select("*");
-    const allSessions = Array.isArray(sessionsData) ? sessionsData : [];
-
-    const { data: contentsData } = await supabaseAdmin
-      .from("sanadores_y_contenidos")
-      .select("*");
-    const allContents = Array.isArray(contentsData) ? contentsData : [];
+    const allUsers = Array.isArray(allUsersRes.data) ? allUsersRes.data : [];
+    const fichasRaw = Array.isArray(fichasRes.data) ? fichasRes.data : [];
+    const allSessions = Array.isArray(sessionsRes.data) ? sessionsRes.data : [];
+    const allContents = Array.isArray(contentsRes.data) ? contentsRes.data : [];
     const allResources = allContents.filter(
       (c) =>
         (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
         c.nivel !== "__CAT_RECURSO__"
     );
-
-    const { data: ticketsData } = await supabaseAdmin
-      .from("tickets_feedback")
-      .select("*")
-      .eq("usuario_id", user.id);
-    const tickets = Array.isArray(ticketsData) ? ticketsData : [];
+    const tickets = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
 
     // Enriquecer cada ficha_paciente con el nombre de su cuidador y el consolidado de 15 días por script local
     const fichas = fichasRaw.map((f) => {
@@ -228,36 +222,40 @@ export async function PATCH(req: NextRequest) {
       ]);
 
       if (ficha) {
-        const cleanResources = Array.isArray(contentsData)
-          ? contentsData.filter(
-            (c: any) =>
-              (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
-              c.nivel !== "__CAT_RECURSO__"
-          )
-          : [];
-        const { synthesis, updatedDiary } = await generateAndPersistQuincenalSynthesis({
-          ficha,
-          timeline: Array.isArray(ficha.bitacora_clinica) ? ficha.bitacora_clinica : [],
-          healerSessions: Array.isArray(logs) ? logs : [],
-          resources: cleanResources,
-          audience: "sanador",
-          isEs: true,
-          forceRefresh: true,
-        });
+        try {
+          const cleanResources = Array.isArray(contentsData)
+            ? contentsData.filter(
+              (c: any) =>
+                (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
+                c.nivel !== "__CAT_RECURSO__"
+            )
+            : [];
+          const { synthesis, updatedDiary } = await generateAndPersistQuincenalSynthesis({
+            ficha,
+            timeline: Array.isArray(ficha.bitacora_clinica) ? ficha.bitacora_clinica : [],
+            healerSessions: Array.isArray(logs) ? logs : [],
+            resources: cleanResources,
+            audience: "sanador",
+            isEs: true,
+            forceRefresh: true,
+          });
 
-        const formattedSummary = `${synthesis.executiveSummary}\n\n• Comparativa frente a los 15 días anteriores: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
+          const formattedSummary = `${synthesis.executiveSummary}\n\n• Comparativa frente a los 15 días anteriores: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
             ? `\n• Puntos clave:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
             : ""
-          }`;
+            }`;
 
-        await supabaseAdmin
-          .from("ficha_paciente")
-          .update({
-            bienestar_diario: updatedDiary,
-            resumen_ia_pono: formattedSummary,
-            resumen_ia_actualizado_en: new Date().toISOString(),
-          })
-          .eq("id", fichaId);
+          await supabaseAdmin
+            .from("ficha_paciente")
+            .update({
+              bienestar_diario: updatedDiary,
+              resumen_ia_pono: formattedSummary,
+              resumen_ia_actualizado_en: new Date().toISOString(),
+            })
+            .eq("id", fichaId);
+        } catch (aiErr) {
+          console.error("Aviso: bitácora guardada pero falló regeneración IA:", aiErr);
+        }
       }
 
       return NextResponse.json({ ok: true });
@@ -298,8 +296,8 @@ export async function PATCH(req: NextRequest) {
       });
 
       const summary = `${synthesis.executiveSummary}\n\n• Comparativa frente a los 15 días anteriores: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
-          ? `\n• Puntos clave:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
-          : ""
+        ? `\n• Puntos clave:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
+        : ""
         }`;
 
       await supabaseAdmin
@@ -356,6 +354,12 @@ export async function PATCH(req: NextRequest) {
         traducirBilingue(rawDesc),
       ]);
 
+      const esGratuito =
+        payload.es_gratuito !== false && payload.es_gratuito !== "false";
+      const costoUsd = esGratuito
+        ? 0
+        : Math.max(0, Number(payload.costo_usd || 0));
+
       const { error: insertErr } = await supabaseAdmin.from("sanadores_y_contenidos").insert({
         sanador_usuario_id: user.id,
         tipo_registro: isWorkshop ? "workshop" : "contenido",
@@ -370,8 +374,8 @@ export async function PATCH(req: NextRequest) {
         nivel: payload.nivel || "",
         fecha_evento: payload.fecha_evento || null,
         publico_objetivo: payload.publico_objetivo || "ambos",
-        es_gratuito: true,
-        costo_usd: 0,
+        es_gratuito: esGratuito,
+        costo_usd: costoUsd,
         estado: "activo",
       });
 
@@ -399,6 +403,12 @@ export async function PATCH(req: NextRequest) {
         traducirBilingue(rawTitle),
         traducirBilingue(rawDesc),
       ]);
+      const esGratuito =
+        payload.es_gratuito !== false && payload.es_gratuito !== "false";
+      const costoUsd = esGratuito
+        ? 0
+        : Math.max(0, Number(payload.costo_usd || 0));
+
       const { error: updErr } = await supabaseAdmin
         .from("sanadores_y_contenidos")
         .update({
@@ -414,7 +424,8 @@ export async function PATCH(req: NextRequest) {
           nivel: payload.nivel || "",
           fecha_evento: payload.fecha_evento || null,
           publico_objetivo: payload.publico_objetivo || "ambos",
-          es_gratuito: true,
+          es_gratuito: esGratuito,
+          costo_usd: costoUsd,
         })
         .eq("id", contentId)
         .eq("sanador_usuario_id", user.id);

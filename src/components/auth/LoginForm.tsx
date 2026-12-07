@@ -110,13 +110,11 @@ export function LoginForm() {
       );
 
       const destUrl = data.redirectUrl || `/${effectiveRole}`;
-      setTimeout(() => {
-        if (typeof window !== "undefined") {
-          window.location.assign(destUrl);
-        } else {
-          router.push(destUrl);
-        }
-      }, 400);
+      if (typeof window !== "undefined") {
+        window.location.assign(destUrl);
+      } else {
+        router.push(destUrl);
+      }
     } catch {
       setErrorMsg(
         locale === "es"

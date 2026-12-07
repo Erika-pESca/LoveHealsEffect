@@ -26,6 +26,7 @@ import {
   HelpCircle,
   Heart,
   KeyRound,
+  Lock,
   LogOut,
   Mic,
   MicOff,
@@ -126,6 +127,7 @@ function CuidadorDashboardInner() {
   const [selectedDay, setSelectedDay] = useState(todayKey());
   const [consult, setConsult] = useState<any>(null);
   const [organizing, setOrganizing] = useState(false);
+  const [lockedItem, setLockedItem] = useState<any>(null);
   const [recording, setRecording] = useState(false);
 
   const callAI = async (action: string, payload: Record<string, any> = {}) => {
@@ -381,10 +383,13 @@ function CuidadorDashboardInner() {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout?rol=cuidador", { method: "POST" });
     } finally {
-      router.push("/auth/login");
-      router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.assign("/auth/login");
+      } else {
+        router.push("/auth/login");
+      }
     }
   };
 
@@ -977,14 +982,17 @@ function CuidadorDashboardInner() {
 
   if (loading || !data || !fp) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F2FAF8] px-4">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-2xl text-white shadow-lg">
-            🤝
+      <div className="min-h-screen bg-[#F2FAF8] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
+          <div className="flex items-center justify-between">
+            <div className="h-10 w-56 rounded-2xl bg-white/80" />
+            <div className="h-10 w-24 rounded-full bg-white/80" />
           </div>
-          <p className="text-lg font-bold text-espresso">
-            {t("Preparando tu espacio…", "Preparing your space…")}
-          </p>
+          <div className="h-40 rounded-[32px] bg-white/85" />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="h-56 rounded-[28px] bg-white/85 lg:col-span-7" />
+            <div className="h-56 rounded-[28px] bg-white/85 lg:col-span-5" />
+          </div>
         </div>
       </div>
     );
@@ -1001,12 +1009,28 @@ function CuidadorDashboardInner() {
     resourceFilter === "todos" ? resources : resources.filter((r) => r.tipo_contenido === resourceFilter);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#E4F4F1] via-[#F8FBFA] to-[#FFF4EE] pb-44">
+    <div
+      className={
+        activeTab === "salud-paciente"
+          ? "min-h-screen bg-[#F4F6F5] pb-28 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden lg:pb-[108px]"
+          : "min-h-screen bg-gradient-to-b from-[#E4F4F1] via-[#F8FBFA] to-[#FFF4EE] pb-44"
+      }
+    >
       <Toast message={toast} />
 
-      <div className="mx-auto w-full max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 transition-all">
+      <div
+        className={
+          activeTab === "salud-paciente"
+            ? "mx-auto flex w-full max-w-none flex-1 flex-col px-3 sm:px-5 lg:min-h-0 lg:px-6 transition-all"
+            : "mx-auto w-full max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 transition-all"
+        }
+      >
         {/* ENCABEZADO */}
-        <header className="flex items-center justify-between pt-7">
+        <header
+          className={`flex items-center justify-between ${
+            activeTab === "salud-paciente" ? "pt-3 pb-1" : "pt-7"
+          }`}
+        >
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1372,8 +1396,17 @@ function CuidadorDashboardInner() {
             setResourceFilter={setResourceFilter}
             isPremium={user?.nivel_suscripcion === "pagada"}
             openSheet={openSheet}
-            canOpenItem={(item: any) => item?.es_gratuito !== false || user?.nivel_suscripcion === "pagada"}
-            openResource={(item: any) => {
+            canOpenItem={(item: any) => {
+              if (item?.es_gratuito !== false) return true;
+              if (Number(item?.costo_usd || 0) > 0) return false;
+              return user?.nivel_suscripcion === "pagada";
+            }}
+            openResource={(item: any, canOpen = true) => {
+              if (!canOpen) {
+                setLockedItem(item);
+                setSheet("premium");
+                return;
+              }
               setMiniAudio(null);
               setPlayerItem(item);
               setSheet("player");
@@ -1398,6 +1431,8 @@ function CuidadorDashboardInner() {
             setSaludView={setSaludView}
             openSheet={openSheet}
             fp={fp}
+            healerSessions={data?.healerSessions || []}
+            resources={resources}
             fmtDate={fmtDate}
             runAction={runAction}
             todayHabits={patientTodayHabits}
@@ -1518,6 +1553,76 @@ function CuidadorDashboardInner() {
           onSaveProgress={saveResourceProgress}
         />
       )}
+
+      <Sheet
+        open={sheet === "premium" && !!lockedItem}
+        onClose={() => setSheet(null)}
+        title={
+          Number(lockedItem?.costo_usd || 0) > 0
+            ? t("Recurso de pago", "Paid resource")
+            : t("Contenido Premium", "Premium content")
+        }
+      >
+        {lockedItem && (() => {
+          const itemCost = Number(lockedItem.costo_usd || 0);
+          const isIndividualPaid = itemCost > 0;
+          return (
+            <div className="space-y-4 text-center">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1B8] text-[#B98A00]">
+                <Lock className="h-9 w-9" />
+              </div>
+              <h4 className="text-lg font-bold text-espresso">
+                {isEs ? lockedItem.titulo_es : lockedItem.titulo_en || lockedItem.titulo_es}
+              </h4>
+              {isIndividualPaid && (
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-4 py-1.5 text-sm font-extrabold text-[#9E2A47]">
+                  ${itemCost} USD
+                </div>
+              )}
+              <p className="text-sm leading-relaxed text-espresso/70">
+                {isEs ? lockedItem.descripcion_es : lockedItem.descripcion_en || lockedItem.descripcion_es}
+              </p>
+              <p className="rounded-2xl bg-[#FAF7F2] p-3 text-xs text-espresso/75">
+                {isIndividualPaid
+                  ? t(
+                      `Este recurso publicado por el sanador tiene un valor de $${itemCost} USD. Estará disponible en cuanto se realice el pago (pasarela en línea disponible pronto).`,
+                      `This healer resource is $${itemCost} USD. It will unlock as soon as payment is completed (online checkout coming soon).`
+                    )
+                  : t(
+                      "Incluido en la membresía familiar de $10 USD/mes (paciente + cuidador).",
+                      "Included in the $10 USD/month family membership (patient + caregiver)."
+                    )}
+              </p>
+              <PrimaryButton
+                onClick={async () => {
+                  const ok = await runAction(
+                    "create_ticket",
+                    {
+                      tipo: "soporte",
+                      asunto: isIndividualPaid
+                        ? `Acceso a recurso de pago ($${itemCost} USD)`
+                        : "Activar membresía premium",
+                      descripcion: isIndividualPaid
+                        ? `Quiero adquirir el recurso "${lockedItem.titulo_es}" ($${itemCost} USD).`
+                        : `Quiero acceder a: ${lockedItem.titulo_es}`,
+                    },
+                    t(
+                      "¡Listo! Registramos tu solicitud; pronto habilitaremos el pago en línea.",
+                      "Done! Request registered; online checkout will be available soon."
+                    )
+                  );
+                  if (ok) setSheet(null);
+                }}
+              >
+                <Lock className="h-4 w-4" />
+                {isIndividualPaid
+                  ? t(`Solicitar acceso · $${itemCost} USD`, `Request access · $${itemCost} USD`)
+                  : t("Quiero activar mi membresía", "I want to activate my membership")}
+              </PrimaryButton>
+            </div>
+          );
+        })()}
+      </Sheet>
 
       <Sheet open={sheet === "add-med"} onClose={() => setSheet(null)} title={t("Agregar", "Add")}>
         <form

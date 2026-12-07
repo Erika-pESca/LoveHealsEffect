@@ -484,10 +484,17 @@ export function ContenidosSection({
                     className="h-14 w-14 shrink-0 rounded-2xl object-cover"
                   />
                   <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-espresso/50">
-                      {isEs ? meta.es : meta.en} · {audienceLabel(c.publico_objetivo)}
-                      {authorUser?.nombre ? ` · ${authorUser.nombre}` : ""}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-espresso/50">
+                        {isEs ? meta.es : meta.en} · {audienceLabel(c.publico_objetivo)}
+                        {authorUser?.nombre ? ` · ${authorUser.nombre}` : ""}
+                      </span>
+                      {c.es_gratuito === false && Number(c.costo_usd || 0) > 0 && (
+                        <span className="rounded-full bg-[#FFF7E6] px-2 py-0.5 text-[10px] font-extrabold text-[#9A6700]">
+                          ${Number(c.costo_usd).toFixed(2).replace(/\.00$/, "")} USD
+                        </span>
+                      )}
+                    </div>
                     <p className="truncate text-sm font-bold text-espresso">
                       {isEs ? c.titulo_es : c.titulo_en || c.titulo_es}
                     </p>
@@ -505,6 +512,8 @@ export function ContenidosSection({
                         imagenUrl: c.imagen_url || "",
                         duracion: c.duracion || "",
                         nivel: c.nivel || "",
+                        es_gratuito: c.es_gratuito === false ? "false" : "true",
+                        costo_usd: c.costo_usd ? String(c.costo_usd) : "",
                       })
                     }
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/70 transition hover:bg-[#239BA2] hover:text-white"

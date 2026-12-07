@@ -41,6 +41,7 @@ import {
   etiquetaEstadoTiempoEvento,
   evaluarVigenciaEvento,
 } from "@/lib/eventos-vigencia";
+import { resolveEmbedVideoUrl } from "@/components/compartido/ReproductorRecursos";
 
 interface RecordatoriosSectionProps {
   t: (es: string, en: string) => string;
@@ -2588,14 +2589,27 @@ export function RecordatoriosSection({
               <div className="space-y-4 overflow-y-auto p-6">
                 {promoVid && (
                   <div className="overflow-hidden rounded-2xl bg-black shadow-sm">
-                    <video
-                      src={promoVid}
-                      poster={coverImg}
-                      controls
-                      playsInline
-                      controlsList="nodownload"
-                      className="aspect-video w-full object-contain"
-                    />
+                    {(() => {
+                      const embedSrc = resolveEmbedVideoUrl(promoVid, false);
+                      return embedSrc ? (
+                        <iframe
+                          src={embedSrc}
+                          title={cTitle}
+                          allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;"
+                          allowFullScreen
+                          className="aspect-video w-full border-0"
+                        />
+                      ) : (
+                        <video
+                          src={promoVid}
+                          poster={coverImg}
+                          controls
+                          playsInline
+                          controlsList="nodownload"
+                          className="aspect-video w-full object-contain"
+                        />
+                      );
+                    })()}
                   </div>
                 )}
 

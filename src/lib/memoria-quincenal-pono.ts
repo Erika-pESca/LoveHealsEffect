@@ -290,10 +290,21 @@ export function buildCompact15DayInputDigest(params: {
         : previousSnapshot.memoriaSanadorEn || previousSnapshot.compactSummaryEn)
     : "";
 
+  const notebookMem = ficha?.bienestar_diario?._pono_notebook?.memoriaViva;
+  const notebookAdvances = Array.isArray(notebookMem?.avancesClave)
+    ? notebookMem.avancesClave
+        .slice(0, 4)
+        .map((a: string) => truncateText(a, 110))
+        .join(" | ")
+    : "";
+  const diagEffective =
+    ficha?.historia_medica || notebookMem?.identidadYDiagnostico || "";
+
   const lines = [
     `=== [1. BLOQUE_SISTEMA_MEDICO] ===`,
     `Paciente: ${ficha?.nombre_paciente || "Paciente"} | Etapa: ${ficha?.etapa_actual || "diagnostico"}`,
-    `Diagnostico: ${ficha?.historia_medica ? truncateText(ficha.historia_medica, 170) : "Sin completar"}`,
+    `Diagnostico: ${diagEffective ? truncateText(diagEffective, 200) : "Sin completar"}`,
+    notebookAdvances ? `Avances_recientes_cuaderno_pono: ${notebookAdvances}` : "",
     `Alergias: ${ficha?.alergias ? truncateText(ficha.alergias, 100) : "Ninguna registrada"}`,
     `Medicinas_activas: ${meds ? truncateText(meds, 150) : "Sin medicinas"} | Cumplimiento_tomas_15d: ${report.medAdherencePct !== null ? `${report.medAdherencePct}%` : "sin_marcas"
     }${sups ? ` | Suplementos: ${truncateText(sups, 90)}` : ""}`,
@@ -326,7 +337,7 @@ export function buildCompact15DayInputDigest(params: {
       : "Primera quincena registrada en Love Heals Effect (sin quincena previa para comparar).",
   ].filter(Boolean);
 
-  return lines.join("\n").slice(0, 1650);
+  return lines.join("\n").slice(0, 1950);
 }
 
 export function computeReportDataHash(params: {
@@ -334,9 +345,11 @@ export function computeReportDataHash(params: {
   report: Pono15DayReport;
 }): string {
   const { ficha, report } = params;
+  const notebookMem = ficha?.bienestar_diario?._pono_notebook?.memoriaViva;
   const payload = JSON.stringify({
     etapa: ficha?.etapa_actual || "",
-    historia: ficha?.historia_medica || "",
+    historia: ficha?.historia_medica || notebookMem?.identidadYDiagnostico || "",
+    avances: Array.isArray(notebookMem?.avancesClave) ? notebookMem.avancesClave.slice(0, 5) : [],
     alergias: ficha?.alergias || "",
     nutri: ficha?.datos_nutricionales || "",
     meds: (ficha?.medicamentos_y_horarios || []).map((m: any) => `${m.nombre}:${m.dosis}`),

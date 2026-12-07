@@ -5,7 +5,9 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getMimeTypeFromFilename,
   getSessionFromRequest,
+  resolveUserFichaId,
 } from "@/lib/local-documents";
+import { downloadBufferFromR2 } from "@/lib/almacenamiento-nube";
 
 function readDotEnvKey(key: string): string {
   try {
@@ -85,6 +87,46 @@ export async function GET(req: NextRequest) {
     const rawUrl = req.nextUrl.searchParams.get("url") || "";
     const fileNameParam = req.nextUrl.searchParams.get("name") || "documento.pdf";
     const download = req.nextUrl.searchParams.get("download") === "1";
+
+    // Documentos médicos privados alojados en Cloudflare R2 (bucket privado)
+    if (rawUrl.startsWith("r2-private://")) {
+      const key = rawUrl.slice("r2-private://".length).replace(/^\/+/, "");
+      if (!key) {
+        return NextResponse.json(
+          { ok: false, error: "Ruta de documento R2 inválida." },
+          { status: 400 }
+        );
+      }
+
+      if (session.rol === "paciente" || session.rol === "cuidador") {
+        const fichaId = await resolveUserFichaId(session);
+        if (!fichaId || !key.startsWith(`ficha-${fichaId}/`)) {
+          return NextResponse.json(
+            { ok: false, error: "No autorizado para ver este documento." },
+            { status: 403 }
+          );
+        }
+      }
+
+      const { buffer, contentType } = await downloadBufferFromR2({
+        bucketType: "private",
+        key,
+      });
+      const inferredMime =
+        contentType && !contentType.includes("application/octet-stream")
+          ? contentType
+          : getMimeTypeFromFilename(fileNameParam || key);
+      const safeName = path.basename(fileNameParam || key);
+
+      return new NextResponse(new Uint8Array(buffer), {
+        status: 200,
+        headers: {
+          "Content-Type": inferredMime,
+          "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${encodeURIComponent(safeName)}"`,
+          "Cache-Control": "private, max-age=3600",
+        },
+      });
+    }
 
     const cfg = getCloudinaryConfig();
     if (!cfg) {

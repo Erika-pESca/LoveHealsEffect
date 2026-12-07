@@ -36,42 +36,37 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const { data: usersData } = await supabaseAdmin
-      .from("usuarios")
-      .select(
-        "id, nombre, correo, telefono, rol, nivel_suscripcion, idioma_preferido, estado, creado_en"
-      );
-    const users = Array.isArray(usersData) ? usersData : [];
+    const [
+      usersRes,
+      fichasRes,
+      cuidadoresRes,
+      contentsRes,
+      sessionsRes,
+      paymentsRes,
+      ticketsRes,
+    ] = await Promise.all([
+      supabaseAdmin
+        .from("usuarios")
+        .select(
+          "id, nombre, correo, telefono, rol, nivel_suscripcion, idioma_preferido, estado, creado_en"
+        ),
+      supabaseAdmin.from("ficha_paciente").select("*"),
+      supabaseAdmin.from("ficha_cuidador").select("*"),
+      supabaseAdmin.from("sanadores_y_contenidos").select("*"),
+      supabaseAdmin.from("citas_y_bitacora_sanador").select("*"),
+      supabaseAdmin.from("pagos_y_suscripciones").select("*"),
+      supabaseAdmin.from("tickets_feedback").select("*"),
+    ]);
 
-    const { data: fichasData } = await supabaseAdmin
-      .from("ficha_paciente")
-      .select("*");
-    const fichasRaw = Array.isArray(fichasData) ? fichasData : [];
-
-    const { data: cuidadoresData } = await supabaseAdmin
-      .from("ficha_cuidador")
-      .select("*");
-    const fichasCuidador = Array.isArray(cuidadoresData) ? cuidadoresData : [];
-
-    const { data: contentsData } = await supabaseAdmin
-      .from("sanadores_y_contenidos")
-      .select("*");
-    const contents = Array.isArray(contentsData) ? contentsData : [];
-
-    const { data: sessionsData } = await supabaseAdmin
-      .from("citas_y_bitacora_sanador")
-      .select("*");
-    const sessions = Array.isArray(sessionsData) ? sessionsData : [];
-
-    const { data: paymentsData } = await supabaseAdmin
-      .from("pagos_y_suscripciones")
-      .select("*");
-    const payments = Array.isArray(paymentsData) ? paymentsData : [];
-
-    const { data: ticketsData } = await supabaseAdmin
-      .from("tickets_feedback")
-      .select("*");
-    const tickets = Array.isArray(ticketsData) ? ticketsData : [];
+    const users = Array.isArray(usersRes.data) ? usersRes.data : [];
+    const fichasRaw = Array.isArray(fichasRes.data) ? fichasRes.data : [];
+    const fichasCuidador = Array.isArray(cuidadoresRes.data)
+      ? cuidadoresRes.data
+      : [];
+    const contents = Array.isArray(contentsRes.data) ? contentsRes.data : [];
+    const sessions = Array.isArray(sessionsRes.data) ? sessionsRes.data : [];
+    const payments = Array.isArray(paymentsRes.data) ? paymentsRes.data : [];
+    const tickets = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
 
     const familyCells = fichasRaw.map((f) => {
       const patientUser = f.paciente_usuario_id
@@ -400,6 +395,10 @@ export async function PATCH(req: NextRequest) {
       const isCircle =
         payload.tipo_contenido === "workshop" ||
         payload.tipo_contenido === "love_circle";
+      const esGratuito = isCircle
+        ? true
+        : payload.es_gratuito !== false && payload.es_gratuito !== "false";
+      const costoUsd = esGratuito ? 0 : Math.max(0, Number(payload.costo_usd || 0));
       const rowData: Record<string, any> = {
         tipo_registro: isCircle ? "workshop" : "contenido",
         tipo_contenido: payload.tipo_contenido || "love_circle",
@@ -418,7 +417,8 @@ export async function PATCH(req: NextRequest) {
           modalidad_evento: payload.modalidad_evento || "online",
         },
         publico_objetivo: payload.publico_objetivo || "ambos",
-        es_gratuito: true,
+        es_gratuito: esGratuito,
+        costo_usd: costoUsd,
         estado: "activo",
       };
 

@@ -3,6 +3,16 @@ import fs from "fs";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/lib/local-documents";
+import {
+  createBunnyDirectVideoUpload,
+  createR2PresignedPublicUpload,
+  deleteBunnyVideo,
+  deleteMediaByUrl,
+  getBunnyStreamConfig,
+  getR2Config,
+  sanitizeObjectName,
+  uploadBufferToR2,
+} from "@/lib/almacenamiento-nube";
 
 function readDotEnvKey(key: string): string {
   try {
@@ -43,9 +53,16 @@ function canManageMedia(rol?: string) {
   return rol === "admin" || rol === "sanador";
 }
 
+function isVideoUpload(fileName: string, contentType: string): boolean {
+  if (contentType.toLowerCase().startsWith("video/")) return true;
+  return /\.(mp4|mov|webm|m4v|avi|mkv)$/i.test(fileName);
+}
+
 /**
- * GET: Entrega una firma segura para que Admin o Sanador suban videos, audios,
- * PDFs o portadas directamente a Cloudinary desde el navegador (sin límite de tamaño del servidor).
+ * GET: Entrega una autorización directa desde el navegador (sin pasar el archivo por la RAM del servidor):
+ * - Videos -> Bunny Stream (streaming adaptativo HLS)
+ * - Imágenes, audios y PDFs -> Cloudflare R2 (bucket público con URL firmada PUT)
+ * - Respaldo -> Cloudinary si R2 no está configurado
  */
 export async function GET(req: NextRequest) {
   const session = getSessionFromRequest(req);
@@ -56,17 +73,50 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const cfg = getCloudinaryConfig();
-  if (!cfg) {
+  const { searchParams } = new URL(req.url);
+  const rawFolder = searchParams.get("folder") || "love-heals-effect/recursos";
+  const folder = rawFolder.replace(/[^a-zA-Z0-9/_-]/g, "");
+  const fileName = searchParams.get("fileName") || "archivo";
+  const contentType = searchParams.get("contentType") || "application/octet-stream";
+  const title = searchParams.get("title") || fileName;
+
+  try {
+    if (isVideoUpload(fileName, contentType) && getBunnyStreamConfig()) {
+      const bunny = await createBunnyDirectVideoUpload({ title });
+      return NextResponse.json({
+        ok: true,
+        provider: "bunny",
+        ...bunny,
+      });
+    }
+
+    if (getR2Config()) {
+      const r2 = await createR2PresignedPublicUpload({
+        folder,
+        fileName,
+        contentType,
+      });
+      return NextResponse.json({
+        ok: true,
+        provider: "r2",
+        ...r2,
+      });
+    }
+  } catch (err: any) {
     return NextResponse.json(
-      { ok: false, error: "Cloudinary no está configurado en .env" },
+      { ok: false, error: err?.message || "No se pudo autorizar la subida en la nube." },
       { status: 500 }
     );
   }
 
-  const { searchParams } = new URL(req.url);
-  const rawFolder = searchParams.get("folder") || "love-heals-effect/recursos";
-  const folder = rawFolder.replace(/[^a-zA-Z0-9/_-]/g, "");
+  const cfg = getCloudinaryConfig();
+  if (!cfg) {
+    return NextResponse.json(
+      { ok: false, error: "Almacenamiento en la nube no configurado en .env" },
+      { status: 500 }
+    );
+  }
+
   const timestamp = Math.floor(Date.now() / 1000);
 
   const signature = signCloudinaryParams(
@@ -76,6 +126,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     ok: true,
+    provider: "cloudinary",
     cloudName: cfg.cloudName,
     apiKey: cfg.apiKey,
     timestamp,
@@ -85,7 +136,7 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * POST: Subida directa desde el servidor hacia Cloudinary (útil para portadas, PDFs o audios ligeros).
+ * POST: Subida directa desde el servidor hacia Cloudflare R2 (o Cloudinary de respaldo).
  */
 export async function POST(req: NextRequest) {
   try {
@@ -94,14 +145,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { ok: false, error: "No autorizado para subir recursos multimedia." },
         { status: 401 }
-      );
-    }
-
-    const cfg = getCloudinaryConfig();
-    if (!cfg) {
-      return NextResponse.json(
-        { ok: false, error: "Cloudinary no está configurado en .env" },
-        { status: 500 }
       );
     }
 
@@ -114,6 +157,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { ok: false, error: "Debes adjuntar un archivo válido." },
         { status: 400 }
+      );
+    }
+
+    const r2Cfg = getR2Config();
+    if (r2Cfg) {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const cleanFolder = folder
+        .replace(/^love-heals-effect\//i, "")
+        .replace(/^\/+|\/+$/g, "");
+      const safeName = sanitizeObjectName(file.name);
+      const rand = crypto.randomBytes(4).toString("hex");
+      const key = `${cleanFolder || "recursos"}/${Date.now()}-${rand}-${safeName}`;
+      const uploaded = await uploadBufferToR2({
+        bucketType: "public",
+        key,
+        buffer,
+        contentType: file.type || "application/octet-stream",
+      });
+      return NextResponse.json({
+        ok: true,
+        provider: "r2",
+        url: uploaded.url,
+        public_id: uploaded.key,
+        bytes: buffer.length,
+      });
+    }
+
+    const cfg = getCloudinaryConfig();
+    if (!cfg) {
+      return NextResponse.json(
+        { ok: false, error: "Almacenamiento en la nube no configurado en .env" },
+        { status: 500 }
       );
     }
 
@@ -154,7 +229,41 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     return NextResponse.json(
-      { ok: false, error: error?.message || "Error subiendo a Cloudinary." },
+      { ok: false, error: error?.message || "Error subiendo a la nube." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * DELETE: Permite eliminar un archivo recién subido o cancelar un video en curso
+ * en Cloudflare R2 o Bunny Stream cuando el Admin o Sanador se equivoca de archivo.
+ */
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = getSessionFromRequest(req);
+    if (!session || !canManageMedia(session.rol)) {
+      return NextResponse.json(
+        { ok: false, error: "No autorizado." },
+        { status: 401 }
+      );
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const url = String(body?.url || "").trim();
+    const videoId = String(body?.videoId || "").trim();
+
+    if (videoId) {
+      await deleteBunnyVideo(videoId);
+    }
+    if (url) {
+      await deleteMediaByUrl(url);
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (error: any) {
+    return NextResponse.json(
+      { ok: false, error: error?.message || "No se pudo eliminar el archivo." },
       { status: 500 }
     );
   }

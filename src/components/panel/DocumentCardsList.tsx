@@ -48,7 +48,7 @@ function formatSize(bytes?: number): string {
 function getAccessibleDocUrl(doc: DocumentItem, download = false): string {
   const raw = doc.archivoRuta || "";
   if (!raw) return "";
-  if (raw.startsWith("https://res.cloudinary.com/")) {
+  if (raw.startsWith("https://res.cloudinary.com/") || raw.startsWith("r2-private://")) {
     const name = doc.archivoNombre || doc.titulo || "documento";
     return `/api/documentos/cloud?url=${encodeURIComponent(raw)}&name=${encodeURIComponent(name)}${download ? "&download=1" : ""
       }`;

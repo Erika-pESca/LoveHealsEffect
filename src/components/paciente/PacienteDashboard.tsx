@@ -848,6 +848,8 @@ function PacienteDashboardInner() {
   const recognitionRef = useRef<any>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageSeqRef = useRef(0);
+  const [respondedAttendance, setRespondedAttendance] = useState<Record<string, boolean>>({});
+  const [attendanceSaving, setAttendanceSaving] = useState(false);
 
   const fv = (k: string, d = "") => form[k] ?? d;
   const fs =
@@ -1132,10 +1134,13 @@ function PacienteDashboardInner() {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout?rol=paciente", { method: "POST" });
     } finally {
-      router.push("/auth/login");
-      router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.assign("/auth/login");
+      } else {
+        router.push("/auth/login");
+      }
     }
   };
 
@@ -1424,7 +1429,11 @@ function PacienteDashboardInner() {
   }, [diary]);
 
   const resources: any[] = data?.resources || [];
-  const canOpenItem = (r: any) => r.es_gratuito !== false || isPremium;
+  const canOpenItem = (r: any) => {
+    if (r?.es_gratuito !== false) return true;
+    if (Number(r?.costo_usd || 0) > 0) return false;
+    return isPremium;
+  };
 
   /** Línea de tiempo personal de la paciente (las notas de sanadores se gestionan por separado en la BD). */
   const timeline = useMemo(() => {
@@ -1873,14 +1882,17 @@ function PacienteDashboardInner() {
 
   if (loading || !data || !ficha) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FFF8F4] px-4">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-2xl text-white shadow-lg">
-            🌺
+      <div className="min-h-screen bg-[#FFF8F4] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
+          <div className="flex items-center justify-between">
+            <div className="h-10 w-56 rounded-2xl bg-white/80" />
+            <div className="h-10 w-24 rounded-full bg-white/80" />
           </div>
-          <p className="text-lg font-bold text-espresso">
-            {t("Preparando tu espacio…", "Preparing your space…")}
-          </p>
+          <div className="h-40 rounded-[32px] bg-white/85" />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="h-56 rounded-[28px] bg-white/85 lg:col-span-7" />
+            <div className="h-56 rounded-[28px] bg-white/85 lg:col-span-5" />
+          </div>
         </div>
       </div>
     );
@@ -1923,12 +1935,28 @@ function PacienteDashboardInner() {
   /* ----------------------- Render ----------------------- */
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFF1EA] via-[#FBF6FF] to-[#EAF6F4] pb-44">
+    <div
+      className={
+        activeTab === "salud"
+          ? "min-h-screen bg-[#F5F4F0] pb-28 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden lg:pb-[108px]"
+          : "min-h-screen bg-gradient-to-b from-[#FFF1EA] via-[#FBF6FF] to-[#EAF6F4] pb-44"
+      }
+    >
       <Toast message={toast} />
 
-      <div className="mx-auto w-full max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 transition-all">
+      <div
+        className={
+          activeTab === "salud"
+            ? "mx-auto flex w-full max-w-none flex-1 flex-col px-3 sm:px-5 lg:min-h-0 lg:px-6 transition-all"
+            : "mx-auto w-full max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 transition-all"
+        }
+      >
         {/* ENCABEZADO */}
-        <header className="flex items-center justify-between pt-7">
+        <header
+          className={`flex items-center justify-between ${
+            activeTab === "salud" ? "pt-3 pb-1" : "pt-7"
+          }`}
+        >
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -2479,20 +2507,80 @@ function PacienteDashboardInner() {
         />
       )}
 
-      {/* Contenido premium bloqueado */}
-      <Sheet open={sheet === "premium" && !!lockedItem} onClose={() => setSheet(null)} title={t("Contenido Premium", "Premium content")}>
-        {lockedItem && (
-          <div className="space-y-4 text-center">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1B8] text-[#B98A00]"><Crown className="h-9 w-9" /></div>
-            <h4 className="text-lg font-bold text-espresso">{isEs ? lockedItem.titulo_es : lockedItem.titulo_en || lockedItem.titulo_es}</h4>
-            <p className="text-sm leading-relaxed text-espresso/70">{isEs ? lockedItem.descripcion_es : lockedItem.descripcion_en || lockedItem.descripcion_es}</p>
-            <p className="rounded-2xl bg-[#FAF7F2] p-3 text-xs text-espresso/70">{t("Incluido en la membresía familiar de $10 USD/mes (paciente + cuidador).", "Included in the $10 USD/month family membership (patient + caregiver).")}</p>
-            <PrimaryButton onClick={async () => { const ok = await runAction("create_ticket", { tipo: "soporte", asunto: "Activar membresía premium", descripcion: `Quiero acceder a: ${lockedItem.titulo_es}` }, t("¡Listo! El equipo te contactará para activar tu membresía.", "Done! The team will contact you to activate your membership.")); if (ok) setSheet(null); }}>
-              <Crown className="h-4 w-4" />
-              {t("Quiero activar mi membresía", "I want to activate my membership")}
-            </PrimaryButton>
-          </div>
-        )}
+      {/* Contenido de pago / premium bloqueado */}
+      <Sheet
+        open={sheet === "premium" && !!lockedItem}
+        onClose={() => setSheet(null)}
+        title={
+          Number(lockedItem?.costo_usd || 0) > 0
+            ? t("Recurso de pago", "Paid resource")
+            : t("Contenido Premium", "Premium content")
+        }
+      >
+        {lockedItem && (() => {
+          const itemCost = Number(lockedItem.costo_usd || 0);
+          const isIndividualPaid = itemCost > 0;
+          return (
+            <div className="space-y-4 text-center">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1B8] text-[#B98A00]">
+                <Crown className="h-9 w-9" />
+              </div>
+              <h4 className="text-lg font-bold text-espresso">
+                {isEs ? lockedItem.titulo_es : lockedItem.titulo_en || lockedItem.titulo_es}
+              </h4>
+              {isIndividualPaid && (
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-4 py-1.5 text-sm font-extrabold text-[#9E2A47]">
+                  ${itemCost} USD
+                </div>
+              )}
+              <p className="text-sm leading-relaxed text-espresso/70">
+                {isEs ? lockedItem.descripcion_es : lockedItem.descripcion_en || lockedItem.descripcion_es}
+              </p>
+              <p className="rounded-2xl bg-[#FAF7F2] p-3 text-xs text-espresso/75">
+                {isIndividualPaid
+                  ? t(
+                      `Este recurso publicado por tu sanador tiene un valor de $${itemCost} USD. Podrás abrirlo y disfrutarlo en cuanto realices el pago (pasarela de pago en línea disponible muy pronto).`,
+                      `This resource published by your healer is $${itemCost} USD. You'll be able to open it as soon as payment is completed (online checkout coming soon).`
+                    )
+                  : t(
+                      "Incluido en la membresía familiar de $10 USD/mes (paciente + cuidador).",
+                      "Included in the $10 USD/month family membership (patient + caregiver)."
+                    )}
+              </p>
+              <PrimaryButton
+                onClick={async () => {
+                  const ok = await runAction(
+                    "create_ticket",
+                    {
+                      tipo: "soporte",
+                      asunto: isIndividualPaid
+                        ? `Acceso a recurso de pago ($${itemCost} USD)`
+                        : "Activar membresía premium",
+                      descripcion: isIndividualPaid
+                        ? `Quiero adquirir el recurso "${lockedItem.titulo_es}" ($${itemCost} USD).`
+                        : `Quiero acceder a: ${lockedItem.titulo_es}`,
+                    },
+                    isIndividualPaid
+                      ? t(
+                          "¡Listo! Registramos tu interés; pronto habilitaremos el pago en línea.",
+                          "Done! We registered your interest; online payment will be available soon."
+                        )
+                      : t(
+                          "¡Listo! El equipo te contactará para activar tu membresía.",
+                          "Done! The team will contact you to activate your membership."
+                        )
+                  );
+                  if (ok) setSheet(null);
+                }}
+              >
+                <Crown className="h-4 w-4" />
+                {isIndividualPaid
+                  ? t(`Solicitar acceso · $${itemCost} USD`, `Request access · $${itemCost} USD`)
+                  : t("Quiero activar mi membresía", "I want to activate my membership")}
+              </PrimaryButton>
+            </div>
+          );
+        })()}
       </Sheet>
 
       <Sheet open={sheet === "membership"} onClose={() => setSheet(null)} title={t("Membresía", "Membership")}>
@@ -3920,6 +4008,7 @@ function PacienteDashboardInner() {
 
         const pastHealerSes = (data?.healerSessions || []).find((s: any) => {
           if (s.sample) return false;
+          if (respondedAttendance[`ses-${s.id}`]) return false;
           if (s.estado_cita !== "programada" && s.estado_cita !== "reprogramada") return false;
           const rawLoc = String(s.enlace_o_lugar || "");
           const isAccepted = /\[CONFIRMADA\]/i.test(rawLoc) || /\[CIRCLE:\d+\]/i.test(rawLoc);
@@ -3932,6 +4021,8 @@ function PacienteDashboardInner() {
         if (!pastHealerSes) {
           (ficha?.citas_medicas || []).forEach((c: any, idx: number) => {
             if (pastMedAppt) return;
+            const medKey = `med-${c.id ?? idx}`;
+            if (respondedAttendance[medKey]) return;
             if (c.asistencia && c.asistencia !== "pendiente") return;
             const dateStr = String(c.fecha || "").slice(0, 10);
             if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
@@ -3971,16 +4062,62 @@ function PacienteDashboardInner() {
           ? `${fmtDate(String(pastHealerSes.fecha_sesion).slice(0, 10))} · ${new Date(pastHealerSes.fecha_sesion).toLocaleTimeString(isEs ? "es-ES" : "en-US", { hour: "numeric", minute: "2-digit", hour12: true })}`
           : `${fmtDate(String(pastMedAppt.fecha).slice(0, 10))}${pastMedAppt.hora ? ` · ${pastMedAppt.hora}` : ""}`;
 
+        const attendanceKey = isSes
+          ? `ses-${pastHealerSes.id}`
+          : `med-${pastMedAppt.id ?? pastMedAppt._idx}`;
+
         const submitAttendance = async (status: "asistida" | "no_asistida") => {
-          await runAction(
-            "mark_calendar_attendance",
-            isSes
-              ? { kind: "ses", sessionId: pastHealerSes.id, status }
-              : { kind: "med", id: pastMedAppt.id, index: pastMedAppt._idx, status },
-            status === "asistida"
-              ? t("Asistencia registrada en tu bitácora", "Attendance logged in your journal")
-              : t("Registrado en tu bitácora", "Logged in your journal")
-          );
+          if (attendanceSaving) return;
+          setAttendanceSaving(true);
+          // Ocultar de inmediato y actualizar estado local al primer clic
+          setRespondedAttendance((prev) => ({ ...prev, [attendanceKey]: true }));
+          setData((prev: any) => {
+            if (!prev) return prev;
+            if (isSes) {
+              const nextEstado = status === "asistida" ? "completada" : "cancelada";
+              return {
+                ...prev,
+                healerSessions: (prev.healerSessions || []).map((s: any) =>
+                  Number(s.id) === Number(pastHealerSes.id)
+                    ? { ...s, estado_cita: nextEstado }
+                    : s
+                ),
+              };
+            }
+            return {
+              ...prev,
+              ficha: {
+                ...prev.ficha,
+                citas_medicas: (prev.ficha?.citas_medicas || []).map((c: any, idx: number) => {
+                  const matchById =
+                    pastMedAppt.id !== undefined &&
+                    pastMedAppt.id !== null &&
+                    c.id !== undefined &&
+                    String(c.id) === String(pastMedAppt.id);
+                  const matchByIdx = idx === Number(pastMedAppt._idx);
+                  return matchById || matchByIdx ? { ...c, asistencia: status } : c;
+                }),
+              },
+            };
+          });
+
+          try {
+            const ok = await runAction(
+              "mark_calendar_attendance",
+              isSes
+                ? { kind: "ses", sessionId: pastHealerSes.id, status }
+                : { kind: "med", id: pastMedAppt.id, index: pastMedAppt._idx, status },
+              status === "asistida"
+                ? t("Asistencia registrada en tu bitácora", "Attendance logged in your journal")
+                : t("Registrado en tu bitácora", "Logged in your journal"),
+              { refetch: true }
+            );
+            if (!ok) {
+              setRespondedAttendance((prev) => ({ ...prev, [attendanceKey]: false }));
+            }
+          } finally {
+            setAttendanceSaving(false);
+          }
         };
 
         return (
@@ -4024,7 +4161,7 @@ function PacienteDashboardInner() {
               <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
-                  disabled={submittingAction}
+                  disabled={attendanceSaving || submittingAction}
                   onClick={() => void submitAttendance("no_asistida")}
                   className="rounded-full border border-[#261C14]/15 bg-white py-3 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#FCECEE] hover:text-[#C94A6A] disabled:opacity-50"
                 >
@@ -4032,11 +4169,11 @@ function PacienteDashboardInner() {
                 </button>
                 <button
                   type="button"
-                  disabled={submittingAction}
+                  disabled={attendanceSaving || submittingAction}
                   onClick={() => void submitAttendance("asistida")}
                   className="rounded-full bg-[#239BA2] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166064] disabled:opacity-50"
                 >
-                  {t("Sí, asistí", "Yes, I attended")}
+                  {attendanceSaving ? t("Guardando…", "Saving…") : t("Sí, asistí", "Yes, I attended")}
                 </button>
               </div>
             </div>

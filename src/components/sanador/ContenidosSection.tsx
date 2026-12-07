@@ -217,8 +217,18 @@ export function ContenidosSection({
                 <div className="flex flex-1 flex-col p-4">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#239BA2]">
                     <span>{audienceLabel(item.publico_objetivo)}</span>
-                    <span className="text-[#261C14]/45">
-                      {item.es_gratuito === false ? "Premium" : t("Gratuito", "Free")}
+                    <span
+                      className={
+                        item.es_gratuito === false
+                          ? "rounded-full bg-[#FFF1B8] px-2 py-0.5 text-[10px] font-bold text-[#8A6A00]"
+                          : "text-[#261C14]/45"
+                      }
+                    >
+                      {item.es_gratuito === false
+                        ? Number(item.costo_usd || 0) > 0
+                          ? `$${Number(item.costo_usd)} USD`
+                          : t("De pago", "Paid")
+                        : t("Gratuito", "Free")}
                     </span>
                   </div>
 
@@ -287,6 +297,8 @@ export function ContenidosSection({
                               desc: item.descripcion_es || "",
                               descEn: item.descripcion_en || "",
                               fecha: item.fecha_evento ? String(item.fecha_evento).slice(0, 16) : "",
+                              es_gratuito: item.es_gratuito === false ? "false" : "true",
+                              costo_usd: item.costo_usd ? String(item.costo_usd) : "",
                             })
                           }
                           className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/55 transition hover:bg-[#FAF7F2] hover:text-[#261C14]"

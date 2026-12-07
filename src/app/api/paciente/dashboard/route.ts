@@ -14,6 +14,7 @@ import {
 import { comparePassword, hashPassword } from "@/lib/auth";
 import { validatePassword } from "@/lib/validation";
 import { deleteLocalDocument } from "@/lib/local-documents";
+import { deleteFromR2 } from "@/lib/almacenamiento-nube";
 import {
   aiBriefing,
   aiConsultSummary,
@@ -1462,7 +1463,12 @@ export async function PATCH(req: NextRequest) {
         ? ficha.documentos_oncologo
         : [];
       const targetDoc = current[payload.index];
-      if (targetDoc?.archivoStorageName) {
+      if (targetDoc?.archivoRuta?.startsWith("r2-private://") && targetDoc?.archivoStorageName) {
+        await deleteFromR2({
+          bucketType: "private",
+          key: targetDoc.archivoStorageName,
+        });
+      } else if (targetDoc?.archivoStorageName) {
         await deleteLocalDocument(ficha.id, targetDoc.archivoStorageName);
       }
       const updated = current.filter(

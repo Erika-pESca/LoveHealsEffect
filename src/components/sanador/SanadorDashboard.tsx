@@ -106,6 +106,10 @@ function SanadorDashboardInner() {
     try {
       const res = await fetch("/api/sanador/dashboard");
       const json = await res.json();
+      if (res.status === 401 || json.unauthorized) {
+        if (typeof window !== "undefined") window.location.replace("/auth/login?rol=sanador");
+        return;
+      }
       if (json.ok) setData(json);
     } catch (err) {
       console.error("Error cargando portal sanador:", err);
@@ -137,7 +141,7 @@ function SanadorDashboardInner() {
         return false;
       }
       if (message) showToast(message);
-      void fetchDashboard();
+      await fetchDashboard();
       return true;
     } catch (err) {
       console.error("Error en acción sanador:", err);
@@ -185,10 +189,13 @@ function SanadorDashboardInner() {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout?rol=sanador", { method: "POST" });
     } finally {
-      router.push("/auth/login");
-      router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.assign("/auth/login");
+      } else {
+        router.push("/auth/login");
+      }
     }
   };
 
@@ -374,10 +381,17 @@ function SanadorDashboardInner() {
 
   if (loading || !data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FFF5F0] px-4">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-gradient-to-br from-[#F7A27F] to-[#D85678] text-2xl text-white shadow-lg">✨</div>
-          <p className="text-lg font-bold text-espresso">{t("Preparando tu portal…", "Preparing your portal…")}</p>
+      <div className="min-h-screen bg-gradient-to-b from-[#FFEDE4] via-[#FFF9F5] to-[#EAF6F4] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
+          <div className="flex items-center justify-between">
+            <div className="h-10 w-56 rounded-2xl bg-white/80" />
+            <div className="h-10 w-24 rounded-full bg-white/80" />
+          </div>
+          <div className="h-36 rounded-[32px] bg-white/85" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="h-44 rounded-[28px] bg-white/85" />
+            <div className="h-44 rounded-[28px] bg-white/85" />
+          </div>
         </div>
       </div>
     );
@@ -853,44 +867,65 @@ function SanadorDashboardInner() {
                 </div>
               </div>
 
-              {/* Contexto e historia de la paciente */}
-              {(activePatient.historia_medica || activePatient.datos_nutricionales) && (
-                <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white p-4 ring-1 ring-[#239BA2]/20 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#166064]">
-                      {t("Historia y pautas de la paciente", "Patient background & guidelines")}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={regenerating}
-                      onClick={async () => {
-                        setRegenerating(true);
-                        await runAction(
-                          "regenerate_pono_summary",
-                          { ficha_paciente_id: activePatient.id },
-                          t("Informe actualizado", "Report updated")
-                        );
-                        setRegenerating(false);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#166064] ring-1 ring-[#239BA2]/20 hover:bg-[#EAF6F4] disabled:opacity-60"
-                    >
-                      <RefreshCw className={`h-3 w-3 ${regenerating ? "animate-spin" : ""}`} />
-                      {t("Actualizar", "Refresh")}
-                    </button>
+              {/* Contexto, historia y avances del cuaderno Pono de la paciente */}
+              {(() => {
+                const ponoMem = activePatient.bienestar_diario?._pono_notebook?.memoriaViva;
+                const diagText =
+                  activePatient.historia_medica || ponoMem?.identidadYDiagnostico || "";
+                const ponoAdvances: string[] = Array.isArray(ponoMem?.avancesClave)
+                  ? ponoMem.avancesClave.slice(0, 4)
+                  : [];
+                if (!diagText && !activePatient.datos_nutricionales && ponoAdvances.length === 0) {
+                  return null;
+                }
+                return (
+                  <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white p-4 ring-1 ring-[#239BA2]/20 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#166064]">
+                        {t("Historia, diagnóstico y avances (Pono)", "Background, diagnosis & advances (Pono)")}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={regenerating}
+                        onClick={async () => {
+                          setRegenerating(true);
+                          await runAction(
+                            "regenerate_pono_summary",
+                            { ficha_paciente_id: activePatient.id },
+                            t("Informe actualizado", "Report updated")
+                          );
+                          setRegenerating(false);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#166064] ring-1 ring-[#239BA2]/20 hover:bg-[#EAF6F4] disabled:opacity-60"
+                      >
+                        <RefreshCw className={`h-3 w-3 ${regenerating ? "animate-spin" : ""}`} />
+                        {t("Actualizar", "Refresh")}
+                      </button>
+                    </div>
+                    {diagText && (
+                      <p className="text-xs leading-relaxed text-[#261C14]/85">{diagText}</p>
+                    )}
+                    {ponoAdvances.length > 0 && (
+                      <div className="rounded-xl bg-white/90 px-3 py-2 text-xs text-[#261C14]/80 ring-1 ring-[#239BA2]/12 space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#239BA2]">
+                          {t("Últimos avances en su bitácora:", "Latest notebook advances:")}
+                        </p>
+                        {ponoAdvances.map((adv, idx) => (
+                          <p key={idx} className="leading-snug">
+                            • {adv}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                    {activePatient.datos_nutricionales && (
+                      <p className="rounded-xl bg-white/85 px-3 py-2 text-xs text-[#261C14]/75 ring-1 ring-[#239BA2]/10">
+                        <strong className="text-[#166064]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
+                        {activePatient.datos_nutricionales}
+                      </p>
+                    )}
                   </div>
-                  {activePatient.historia_medica && (
-                    <p className="text-xs leading-relaxed text-[#261C14]/85">
-                      {activePatient.historia_medica}
-                    </p>
-                  )}
-                  {activePatient.datos_nutricionales && (
-                    <p className="rounded-xl bg-white/85 px-3 py-2 text-xs text-[#261C14]/75 ring-1 ring-[#239BA2]/10">
-                      <strong className="text-[#166064]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
-                      {activePatient.datos_nutricionales}
-                    </p>
-                  )}
-                </div>
-              )}
+                );
+              })()}
 
               {/* Participación destacada de la paciente en estos 15 días (siempre visible y resaltada) */}
               <div className="rounded-[22px] border border-[#E8809A]/30 bg-gradient-to-br from-[#FFF6F8] to-[#FFFCFA] p-4">
@@ -989,7 +1024,8 @@ function SanadorDashboardInner() {
                     <div className="mt-2 space-y-2">
                       {activePatient.documentos_oncologo.slice(0, 3).map((d: any, i: number) => {
                         const docUrl = d.archivoRuta
-                          ? String(d.archivoRuta).startsWith("https://res.cloudinary.com/")
+                          ? String(d.archivoRuta).startsWith("https://res.cloudinary.com/") ||
+                            String(d.archivoRuta).startsWith("r2-private://")
                             ? `/api/documentos/cloud?url=${encodeURIComponent(d.archivoRuta)}&name=${encodeURIComponent(d.archivoNombre || d.titulo || "documento.pdf")}`
                             : d.archivoRuta
                           : "";
@@ -1131,11 +1167,12 @@ function SanadorDashboardInner() {
               className="space-y-4"
               onSubmit={async (e) => {
                 e.preventDefault();
+                const targetSessionId = fv("sesion") ? Number(fv("sesion")) : null;
                 const ok = await runAction(
                   "save_post_session_log",
                   {
                     ficha_paciente_id: Number(fv("ficha") || selectedFicha?.id),
-                    session_id: fv("sesion") || null,
+                    session_id: targetSessionId,
                     modalidad: fv("modalidad", "online"),
                     estado_observado_paciente: fv("estado"),
                     patrones_detectados: "",
@@ -1148,7 +1185,23 @@ function SanadorDashboardInner() {
                     "Log saved to the patient's chart"
                   )
                 );
-                if (ok) setSheet(null);
+                if (ok) {
+                  if (targetSessionId) {
+                    setData((prev: any) =>
+                      prev
+                        ? {
+                            ...prev,
+                            sessions: (prev.sessions || []).map((s: any) =>
+                              Number(s.id) === targetSessionId
+                                ? { ...s, estado_cita: "completada" }
+                                : s
+                            ),
+                          }
+                        : prev
+                    );
+                  }
+                  setSheet(null);
+                }
               }}
             >
               {/* Tarjeta de paciente con foto */}
@@ -1678,7 +1731,7 @@ function SanadorDashboardInner() {
 
       {/* Ventana emergente obligatoria en Inicio para el sanador 30 min después de la hora acordada */}
       {(() => {
-        if (activeTab !== "inicio" || sheet) return null;
+        if (activeTab !== "inicio" || sheet || showWelcome) return null;
         const nowMs = Date.now();
         const graceMs = 30 * 60 * 1000;
         const pastSession = sessions.find((s) => {
