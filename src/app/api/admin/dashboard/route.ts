@@ -5,7 +5,10 @@ import {
   verifyRoleSessionFromCookies,
 } from "@/lib/auth";
 import { generatePonoExecutiveSummary } from "@/lib/gemini";
-import { sendHealerInvitationEmail } from "@/lib/email";
+import {
+  sendAdminInvitationEmail,
+  sendHealerInvitationEmail,
+} from "@/lib/email";
 import { traducirBilingue } from "@/lib/traductor";
 
 async function resolveAdminUser(req: NextRequest) {
@@ -309,6 +312,29 @@ export async function PATCH(req: NextRequest) {
           tempPassword: usedPass,
           loginLink,
           specialty: payload.especialidad || "",
+        });
+
+        return NextResponse.json({
+          ok: true,
+          user: newUser,
+          inviteLink: loginLink,
+          tempPassword: usedPass,
+          emailSent: mailRes.ok,
+        });
+      }
+
+      if (newUser.rol === "admin") {
+        const origin =
+          req.headers.get("origin") ||
+          process.env.NEXT_PUBLIC_APP_URL ||
+          "http://localhost:3000";
+        const loginLink = `${origin}/auth/login?tipo=admin&correo=${encodeURIComponent(newUser.correo)}`;
+
+        const mailRes = await sendAdminInvitationEmail({
+          adminName: newUser.nombre,
+          adminEmail: newUser.correo,
+          tempPassword: usedPass,
+          loginLink,
         });
 
         return NextResponse.json({

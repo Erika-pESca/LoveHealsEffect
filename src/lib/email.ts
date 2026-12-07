@@ -233,6 +233,60 @@ export async function sendHealerInvitationEmail(params: {
 }
 
 /**
+ * 2c. Envía correo de invitación al Administrador creado desde el panel Admin.
+ */
+export async function sendAdminInvitationEmail(params: {
+  adminName: string;
+  adminEmail: string;
+  tempPassword: string;
+  loginLink: string;
+}): Promise<SendMailResult> {
+  const { adminName, adminEmail, tempPassword, loginLink } = params;
+  const firstName = adminName ? adminName.split(" ")[0] : "Hola";
+  const subject = `Acceso como Administrador/a en Love Heals Effect`;
+
+  const contentHtml = `
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${firstName}!</h2>
+    <p style="margin: 0 0 14px 0;">
+      Has sido agregado/a como <strong>Administrador/a</strong> en la plataforma <strong>Love Heals Effect</strong> para gestionar usuarios, sanadores, eventos y recursos.
+    </p>
+
+    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 10px 0; font-size: 13px; font-weight: bold; color: #1E747A;">
+        Tus credenciales temporales de ingreso:
+      </p>
+      <p style="margin: 0 0 6px 0; font-size: 13px; color: #2D2B2A;">
+        <strong>Correo:</strong> ${adminEmail}
+      </p>
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: #2D2B2A;">
+        <strong>Contraseña temporal:</strong> <code style="background: #FFFFFF; padding: 2px 8px; border-radius: 6px; border: 1px solid #E5DFD5; font-weight: bold;">${tempPassword}</code>
+      </p>
+      <p style="margin: 0; font-size: 12px; color: #6B6663;">
+        Por tu seguridad, apenas ingreses con estas credenciales, la plataforma te pedirá crear tu contraseña personal definitiva.
+      </p>
+    </div>
+
+    <div style="text-align: center; margin: 26px 0;">
+      <a href="${loginLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+        Ingresar al Panel Admin →
+      </a>
+    </div>
+
+    <p style="margin: 18px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
+      <a href="${loginLink}" style="color: #E8809A; word-break: break-all;">${loginLink}</a>
+    </p>
+  `;
+
+  return sendDirectEmail({
+    to: adminEmail,
+    subject,
+    html: wrapEmailTemplate(subject, contentHtml),
+    inviteLink: loginLink,
+  });
+}
+
+/**
  * 3. Envía correo de recuperación de contraseña.
  */
 export async function sendPasswordResetEmail(params: {

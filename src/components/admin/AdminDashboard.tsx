@@ -975,7 +975,9 @@ function AdminDashboardInner() {
               },
               rolSel === "sanador"
                 ? t("Sanador registrado e invitación generada", "Healer registered & invitation ready")
-                : t("Usuario creado", "User created")
+                : rolSel === "admin"
+                  ? t("Administrador registrado e invitación generada", "Admin registered & invitation ready")
+                  : t("Usuario creado", "User created")
             );
             if (res?.inviteLink) {
               setForm((p) => ({
@@ -1026,25 +1028,41 @@ function AdminDashboardInner() {
             </Field>
           )}
           <Field label={t("Contraseña temporal (se le pedirá cambiarla al entrar)", "Temporary password (must be changed on first login)")}>
-            <input className={inputCls} value={fv("pass", fv("rol") === "sanador" ? "Sanador123" : "Love2026")} onChange={fs("pass")} />
+            <input
+              className={inputCls}
+              value={fv("pass", fv("rol") === "sanador" ? "Sanador123" : fv("rol") === "admin" ? "admin321" : "Love2026")}
+              onChange={fs("pass")}
+            />
           </Field>
-          {fv("rol") === "sanador" && (
+          {(fv("rol") === "sanador" || fv("rol") === "admin") && (
             <p className="rounded-2xl bg-[#EAF6F4] p-3 text-xs leading-relaxed text-[#1A6B70]">
-              {t(
-                "Al guardar, el sanador entra en /auth/login?tipo=sanador con su correo y la clave temporal Sanador123. Apenas ingrese, la plataforma le pedirá crear su contraseña personal.",
-                "Once saved, the healer signs in at /auth/login?tipo=sanador with their email and temporary password Sanador123, and will immediately be prompted to set a personal password."
-              )}
+              {fv("rol") === "admin"
+                ? t(
+                    `Al guardar, el administrador entra en /auth/login?tipo=admin con su correo y la clave temporal ${fv("pass", "admin321")}. Apenas ingrese, la plataforma le pedirá crear su contraseña personal.`,
+                    `Once saved, the admin signs in at /auth/login?tipo=admin with their email and temporary password ${fv("pass", "admin321")}, and will immediately be prompted to set a personal password.`
+                  )
+                : t(
+                    `Al guardar, el sanador entra en /auth/login?tipo=sanador con su correo y la clave temporal ${fv("pass", "Sanador123")}. Apenas ingrese, la plataforma le pedirá crear su contraseña personal.`,
+                    `Once saved, the healer signs in at /auth/login?tipo=sanador with their email and temporary password ${fv("pass", "Sanador123")}, and will immediately be prompted to set a personal password.`
+                  )}
             </p>
           )}
           <PrimaryButton type="submit" color={DARK}>
-            {fv("rol") === "sanador" ? t("Registrar y enviar invitación por correo", "Register & send email invitation") : t("Crear usuario", "Create user")}
+            {fv("rol") === "sanador" || fv("rol") === "admin"
+              ? t("Registrar y enviar invitación por correo", "Register & send email invitation")
+              : t("Crear usuario", "Create user")}
           </PrimaryButton>
 
           {fv("_inviteLink") && (() => {
-            const tempP = fv("_tempPass", "Sanador123");
+            const isAdm = fv("rol") === "admin";
+            const tempP = fv("_tempPass", isAdm ? "admin321" : "Sanador123");
             const inviteMsg = isEs
-              ? `Hola ${fv("nombre") || "Sanador/a"} 🤍 Te invitamos a unirte como Sanador/a en Love Heals Effect. Ingresa aquí: ${fv("_inviteLink")} con tu correo (${fv("correo")}) y contraseña temporal: ${tempP}. Al entrar te pedirá actualizar tu contraseña.`
-              : `Hi ${fv("nombre") || "Healer"} 🤍 You are invited as a Healer on Love Heals Effect. Sign in here: ${fv("_inviteLink")} using your email (${fv("correo")}) and temporary password: ${tempP}.`;
+              ? isAdm
+                ? `Hola ${fv("nombre") || "Administrador/a"} 🤍 Te agregamos como Administrador/a en Love Heals Effect. Ingresa aquí: ${fv("_inviteLink")} con tu correo (${fv("correo")}) y contraseña temporal: ${tempP}. Al entrar te pedirá actualizar tu contraseña.`
+                : `Hola ${fv("nombre") || "Sanador/a"} 🤍 Te invitamos a unirte como Sanador/a en Love Heals Effect. Ingresa aquí: ${fv("_inviteLink")} con tu correo (${fv("correo")}) y contraseña temporal: ${tempP}. Al entrar te pedirá actualizar tu contraseña.`
+              : isAdm
+                ? `Hi ${fv("nombre") || "Admin"} 🤍 You have been added as an Admin on Love Heals Effect. Sign in here: ${fv("_inviteLink")} using your email (${fv("correo")}) and temporary password: ${tempP}.`
+                : `Hi ${fv("nombre") || "Healer"} 🤍 You are invited as a Healer on Love Heals Effect. Sign in here: ${fv("_inviteLink")} using your email (${fv("correo")}) and temporary password: ${tempP}.`;
             return (
               <div className="space-y-2.5 rounded-2xl border border-[#25D366]/30 bg-[#F2FBF5] p-3.5">
                 <p className="text-xs font-bold text-[#1B6B38]">
