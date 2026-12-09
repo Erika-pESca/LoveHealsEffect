@@ -44,6 +44,81 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Marcar bienvenida de única vez al activar por primera vez la cuenta
+    const uid = session.userId;
+    const pendingKey = `_welcome_pending_${uid}`;
+    const seenKey = `_welcome_seen_${uid}`;
+
+    if (session.rol === "sanador") {
+      const { data: prof } = await supabaseAdmin
+        .from("sanadores_y_contenidos")
+        .select("id, disponibilidad_horaria")
+        .eq("tipo_registro", "perfil_sanador")
+        .eq("sanador_usuario_id", uid)
+        .maybeSingle();
+
+      const curAvail =
+        prof?.disponibilidad_horaria && typeof prof.disponibilidad_horaria === "object"
+          ? prof.disponibilidad_horaria
+          : {};
+
+      if (curAvail[seenKey] !== true) {
+        if (prof?.id) {
+          await supabaseAdmin
+            .from("sanadores_y_contenidos")
+            .update({
+              disponibilidad_horaria: { ...curAvail, [pendingKey]: true },
+            })
+            .eq("id", prof.id);
+        } else {
+          await supabaseAdmin.from("sanadores_y_contenidos").insert({
+            sanador_usuario_id: uid,
+            tipo_registro: "perfil_sanador",
+            especialidad: `${session.nombre || "Sanador"} · Especialista Love Heals`,
+            publico_objetivo: "ambos",
+            es_gratuito: true,
+            disponibilidad_horaria: { [pendingKey]: true },
+          });
+        }
+      }
+    } else if (session.rol === "paciente") {
+      const { data: fp } = await supabaseAdmin
+        .from("ficha_paciente")
+        .select("id, bienestar_diario")
+        .eq("paciente_usuario_id", uid)
+        .maybeSingle();
+      if (fp?.id) {
+        const curDiary =
+          fp.bienestar_diario && typeof fp.bienestar_diario === "object"
+            ? fp.bienestar_diario
+            : {};
+        if (curDiary[seenKey] !== true) {
+          await supabaseAdmin
+            .from("ficha_paciente")
+            .update({ bienestar_diario: { ...curDiary, [pendingKey]: true } })
+            .eq("id", fp.id);
+        }
+      }
+    } else if (session.rol === "cuidador") {
+      const { data: fc } = await supabaseAdmin
+        .from("ficha_cuidador")
+        .select("id, bienestar_diario")
+        .eq("cuidador_usuario_id", uid)
+        .maybeSingle();
+      if (fc?.id) {
+        const curDiary =
+          fc.bienestar_diario && typeof fc.bienestar_diario === "object"
+            ? fc.bienestar_diario
+            : {};
+        if (curDiary[seenKey] !== true) {
+          await supabaseAdmin
+            .from("ficha_cuidador")
+            .update({ bienestar_diario: { ...curDiary, [pendingKey]: true } })
+            .eq("id", fc.id);
+        }
+      }
+    }
+
     const redirectUrl =
       session.rol === "paciente"
         ? "/paciente"

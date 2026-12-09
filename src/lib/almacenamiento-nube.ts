@@ -1,13 +1,6 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export interface R2Config {
   accountId: string;
@@ -69,15 +62,159 @@ export function getR2Config(): R2Config | null {
   };
 }
 
-export function getR2Client(cfg: R2Config): S3Client {
-  return new S3Client({
-    region: "auto",
-    endpoint: `https://${cfg.accountId}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: cfg.accessKeyId,
-      secretAccessKey: cfg.secretAccessKey,
-    },
+function encodeRfc3986(str: string): string {
+  return encodeURIComponent(str).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+function encodeS3Key(key: string): string {
+  return key
+    .split("/")
+    .map((seg) => encodeRfc3986(seg))
+    .join("/");
+}
+
+function sha256Hex(data: Buffer | string): string {
+  return crypto.createHash("sha256").update(data).digest("hex");
+}
+
+function hmacSha256(key: Buffer | string, data: string): Buffer {
+  return crypto.createHmac("sha256", key).update(data).digest();
+}
+
+function getSigV4Key(
+  secretAccessKey: string,
+  dateStamp: string,
+  region = "auto",
+  service = "s3"
+): Buffer {
+  const kDate = hmacSha256(`AWS4${secretAccessKey}`, dateStamp);
+  const kRegion = hmacSha256(kDate, region);
+  const kService = hmacSha256(kRegion, service);
+  return hmacSha256(kService, "aws4_request");
+}
+
+async function signedR2Fetch(params: {
+  cfg: R2Config;
+  method: "GET" | "PUT" | "DELETE";
+  bucket: string;
+  key: string;
+  body?: Buffer;
+  contentType?: string;
+}): Promise<Response> {
+  const host = `${params.cfg.accountId}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${encodeRfc3986(params.bucket)}/${encodeS3Key(params.key)}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = sha256Hex(params.body ?? "");
+
+  const hdrs: Record<string, string> = {
+    host,
+    "x-amz-content-sha256": payloadHash,
+    "x-amz-date": amzDate,
+  };
+  if (params.contentType) {
+    hdrs["content-type"] = params.contentType;
+  }
+
+  const sortedHeaderKeys = Object.keys(hdrs).sort();
+  const canonicalHeaders = sortedHeaderKeys
+    .map((k) => `${k}:${hdrs[k].trim()}\n`)
+    .join("");
+  const signedHeaders = sortedHeaderKeys.join(";");
+
+  const canonicalRequest = [
+    params.method,
+    canonicalUri,
+    "",
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash,
+  ].join("\n");
+
+  const credentialScope = `${dateStamp}/auto/s3/aws4_request`;
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join("\n");
+
+  const signingKey = getSigV4Key(params.cfg.secretAccessKey, dateStamp);
+  const signature = crypto
+    .createHmac("sha256", signingKey)
+    .update(stringToSign)
+    .digest("hex");
+
+  const fetchHeaders: Record<string, string> = {
+    "x-amz-content-sha256": payloadHash,
+    "x-amz-date": amzDate,
+    Authorization: `AWS4-HMAC-SHA256 Credential=${params.cfg.accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+  };
+  if (params.contentType) {
+    fetchHeaders["Content-Type"] = params.contentType;
+  }
+
+  return fetch(`https://${host}${canonicalUri}`, {
+    method: params.method,
+    headers: fetchHeaders,
+    body: params.body ? new Uint8Array(params.body) : undefined,
   });
+}
+
+function createPresignedR2PutUrl(params: {
+  cfg: R2Config;
+  bucket: string;
+  key: string;
+  expiresIn?: number;
+}): string {
+  const host = `${params.cfg.accountId}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${encodeRfc3986(params.bucket)}/${encodeS3Key(params.key)}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const credentialScope = `${dateStamp}/auto/s3/aws4_request`;
+  const expiresIn = params.expiresIn ?? 900;
+
+  const queryEntries: Array<[string, string]> = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", `${params.cfg.accessKeyId}/${credentialScope}`],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresIn)],
+    ["X-Amz-SignedHeaders", "host"],
+  ];
+
+  const canonicalQuery = queryEntries
+    .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
+    .sort()
+    .join("&");
+
+  const canonicalRequest = [
+    "PUT",
+    canonicalUri,
+    canonicalQuery,
+    `host:${host}\n`,
+    "host",
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join("\n");
+
+  const signingKey = getSigV4Key(params.cfg.secretAccessKey, dateStamp);
+  const signature = crypto
+    .createHmac("sha256", signingKey)
+    .update(stringToSign)
+    .digest("hex");
+
+  return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }
 
 export function sanitizeObjectName(fileName: string): string {
@@ -118,13 +255,12 @@ export async function createR2PresignedPublicUpload(params: {
   const contentType =
     (params.contentType || "").trim() || "application/octet-stream";
 
-  const client = getR2Client(cfg);
-  const cmd = new PutObjectCommand({
-    Bucket: cfg.bucketPublic,
-    Key: key,
-    ContentType: contentType,
+  const uploadUrl = createPresignedR2PutUrl({
+    cfg,
+    bucket: cfg.bucketPublic,
+    key,
+    expiresIn: 900,
   });
-  const uploadUrl = await getSignedUrl(client, cmd, { expiresIn: 900 });
 
   return {
     uploadUrl,
@@ -150,15 +286,18 @@ export async function uploadBufferToR2(params: {
   const contentType =
     (params.contentType || "").trim() || "application/octet-stream";
 
-  const client = getR2Client(cfg);
-  await client.send(
-    new PutObjectCommand({
-      Bucket: bucket,
-      Key: params.key,
-      Body: params.buffer,
-      ContentType: contentType,
-    })
-  );
+  const putRes = await signedR2Fetch({
+    cfg,
+    method: "PUT",
+    bucket,
+    key: params.key,
+    body: params.buffer,
+    contentType,
+  });
+  if (!putRes.ok) {
+    const errText = await putRes.text().catch(() => "");
+    throw new Error(`Error subiendo archivo a R2 (${putRes.status}): ${errText}`);
+  }
 
   return {
     key: params.key,
@@ -180,22 +319,21 @@ export async function downloadBufferFromR2(params: {
 
   const bucket =
     params.bucketType === "public" ? cfg.bucketPublic : cfg.bucketPrivate;
-  const client = getR2Client(cfg);
-  const res = await client.send(
-    new GetObjectCommand({
-      Bucket: bucket,
-      Key: params.key,
-    })
-  );
+  const res = await signedR2Fetch({
+    cfg,
+    method: "GET",
+    bucket,
+    key: params.key,
+  });
 
-  if (!res.Body) {
-    throw new Error("Archivo vacío o no encontrado en Cloudflare R2.");
+  if (!res.ok) {
+    throw new Error(`Archivo vacío o no encontrado en Cloudflare R2 (${res.status}).`);
   }
 
-  const bytes = await res.Body.transformToByteArray();
+  const bytes = await res.arrayBuffer();
   return {
     buffer: Buffer.from(bytes),
-    contentType: res.ContentType || null,
+    contentType: res.headers.get("content-type"),
   };
 }
 
@@ -209,13 +347,12 @@ export async function deleteFromR2(params: {
   const bucket =
     params.bucketType === "public" ? cfg.bucketPublic : cfg.bucketPrivate;
   try {
-    const client = getR2Client(cfg);
-    await client.send(
-      new DeleteObjectCommand({
-        Bucket: bucket,
-        Key: params.key,
-      })
-    );
+    await signedR2Fetch({
+      cfg,
+      method: "DELETE",
+      bucket,
+      key: params.key,
+    });
   } catch {
     // Silencioso si el objeto ya no existe en el bucket
   }

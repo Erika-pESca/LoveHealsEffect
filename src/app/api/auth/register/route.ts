@@ -176,8 +176,19 @@ export async function POST(req: NextRequest) {
             relacion_familiar: caregiverRelationship || "Acompañante",
             horarios_disponibles: caregiverSchedule || "",
             estado_vinculo: "vinculado",
+            bienestar_diario: { [`_welcome_pending_${newUser.id}`]: true },
           });
         } else if (role === "paciente") {
+          const { data: prevFicha } = await supabaseAdmin
+            .from("ficha_paciente")
+            .select("bienestar_diario")
+            .eq("id", fichaId)
+            .maybeSingle();
+          const prevDiary =
+            prevFicha?.bienestar_diario && typeof prevFicha.bienestar_diario === "object"
+              ? prevFicha.bienestar_diario
+              : {};
+
           // La paciente acepta la invitación creada por su cuidador
           await supabaseAdmin
             .from("ficha_paciente")
@@ -186,6 +197,10 @@ export async function POST(req: NextRequest) {
               nombre_paciente: fullName.trim(),
               correo_invitacion_paciente: cleanEmail,
               etapa_actual: cancerStage || "diagnostico",
+              bienestar_diario: {
+                ...prevDiary,
+                [`_welcome_pending_${newUser.id}`]: true,
+              },
             })
             .eq("id", fichaId);
 
@@ -274,6 +289,7 @@ export async function POST(req: NextRequest) {
             relacion_familiar: caregiverRelationship || "Familiar",
             horarios_disponibles: caregiverSchedule || "",
             estado_vinculo: "vinculado",
+            bienestar_diario: { [`_welcome_pending_${newUser.id}`]: true },
           });
 
           // Notificar directamente por correo a la paciente que su cuidador se ha vinculado
@@ -312,6 +328,7 @@ export async function POST(req: NextRequest) {
               relacion_familiar: caregiverRelationship || "Familiar",
               horarios_disponibles: caregiverSchedule || "",
               estado_vinculo: cleanPatientEmail ? "pendiente" : "pendiente",
+              bienestar_diario: { [`_welcome_pending_${newUser.id}`]: true },
             });
 
             if (cleanPatientEmail) {
@@ -373,6 +390,17 @@ export async function POST(req: NextRequest) {
           linkedPartnerName = cuidadorUserName;
           linkedPartnerEmail = cleanCaregiverEmail;
 
+          const { data: prevPendingFicha } = await supabaseAdmin
+            .from("ficha_paciente")
+            .select("bienestar_diario")
+            .eq("id", pendingFichaId)
+            .maybeSingle();
+          const prevPendingDiary =
+            prevPendingFicha?.bienestar_diario &&
+            typeof prevPendingFicha.bienestar_diario === "object"
+              ? prevPendingFicha.bienestar_diario
+              : {};
+
           await supabaseAdmin
             .from("ficha_paciente")
             .update({
@@ -380,6 +408,10 @@ export async function POST(req: NextRequest) {
               nombre_paciente: fullName.trim(),
               correo_invitacion_paciente: cleanEmail,
               etapa_actual: cancerStage || "diagnostico",
+              bienestar_diario: {
+                ...prevPendingDiary,
+                [`_welcome_pending_${newUser.id}`]: true,
+              },
             })
             .eq("id", pendingFichaId);
 
@@ -409,6 +441,7 @@ export async function POST(req: NextRequest) {
               correo_invitacion_cuidador: cleanCaregiverEmail,
               etapa_actual: cancerStage || "diagnostico",
               registrado_por: "paciente",
+              bienestar_diario: { [`_welcome_pending_${newUser.id}`]: true },
             })
             .select("id")
             .single();

@@ -256,6 +256,7 @@ async function resolveCaregiverAndFichas(req: NextRequest) {
         estado_vinculo: fichaPaciente.paciente_usuario_id
           ? "vinculado"
           : "pendiente",
+        bienestar_diario: { [`_welcome_pending_${user.id}`]: true },
       })
       .select("*")
       .single();
@@ -352,6 +353,7 @@ export async function GET(req: NextRequest) {
         (r) =>
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
           r.nivel !== "__CAT_RECURSO__" &&
+          r.nivel !== "__WEB_CMS__" &&
           (r.publico_objetivo === "cuidador" || r.publico_objetivo === "ambos") &&
           esRecursoVigenteParaUsuario(r)
       )
@@ -442,6 +444,23 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    if (action === "mark_welcome_seen") {
+      if (fichaCuidador?.id) {
+        const curDiary: Record<string, any> =
+          fichaCuidador.bienestar_diario &&
+          typeof fichaCuidador.bienestar_diario === "object"
+            ? { ...fichaCuidador.bienestar_diario }
+            : {};
+        curDiary[`_welcome_seen_${user.id}`] = true;
+        curDiary[`_welcome_pending_${user.id}`] = false;
+        await supabaseAdmin
+          .from("ficha_cuidador")
+          .update({ bienestar_diario: curDiary })
+          .eq("id", fichaCuidador.id);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     // Check-in diario del cuidador: ánimo y hábitos de autocuidado (clave = fecha)
     if (action === "update_daily") {
       const date = String(
@@ -460,7 +479,9 @@ export async function PATCH(req: NextRequest) {
       }
       diary[date] = next;
 
-      const keys = Object.keys(diary).sort();
+      const keys = Object.keys(diary)
+        .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k))
+        .sort();
       if (keys.length > 120) {
         keys.slice(0, keys.length - 120).forEach((k) => delete diary[k]);
       }

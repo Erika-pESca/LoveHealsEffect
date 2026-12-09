@@ -1,6 +1,7 @@
 "use client";
 
 import { CentroNotificaciones } from "@/components/compartido/CentroNotificaciones";
+import { SoporteSugerenciasSheet } from "@/components/compartido/SoporteSugerenciasSheet";
 import { AlertaCirculoEnVivo } from "@/components/compartido/AlertaCirculoEnVivo";
 import {
   MiniReproductorAudio,
@@ -102,15 +103,35 @@ function CuidadorDashboardInner() {
     const uid = data?.user?.id;
     if (!uid || typeof window === "undefined") return;
     const key = `lhe_welcome_seen_cuidador_${uid}`;
-    if (!localStorage.getItem(key)) {
-      setShowWelcome(true);
+    const cDiary = data?.fichaCuidador?.bienestar_diario || {};
+    const pendingInDb = cDiary[`_welcome_pending_${uid}`] === true;
+    const seenInDb = cDiary[`_welcome_seen_${uid}`] === true;
+
+    if (seenInDb) {
+      localStorage.setItem(key, "1");
+      return;
     }
-  }, [data?.user?.id]);
+
+    if (pendingInDb && !localStorage.getItem(key)) {
+      localStorage.setItem(key, "1");
+      setShowWelcome(true);
+      fetch("/api/cuidador/dashboard", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mark_welcome_seen", payload: {} }),
+      }).catch(() => {});
+    }
+  }, [data?.user?.id, data?.fichaCuidador?.bienestar_diario]);
 
   const dismissWelcome = () => {
     const uid = data?.user?.id;
     if (uid && typeof window !== "undefined") {
       localStorage.setItem(`lhe_welcome_seen_cuidador_${uid}`, "1");
+      fetch("/api/cuidador/dashboard", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mark_welcome_seen", payload: {} }),
+      }).catch(() => {});
     }
     setShowWelcome(false);
   };
@@ -1311,7 +1332,7 @@ function CuidadorDashboardInner() {
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
-                        setShowWelcome(true);
+                        openSheet("help", { tipo: "feedback" });
                       }}
                       className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
                     >
@@ -1319,7 +1340,7 @@ function CuidadorDashboardInner() {
                         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#E7E3FF] text-[#5648B8]">
                           <HelpCircle className="h-3.5 w-3.5" />
                         </span>
-                        {t("Guía rápida de la app", "Quick app guide")}
+                        {t("Soporte y sugerencias", "Support & suggestions")}
                       </span>
                       <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
                     </button>
@@ -2360,30 +2381,21 @@ function CuidadorDashboardInner() {
         </form>
       </Sheet>
 
-      <Sheet open={sheet === "help"} onClose={() => setSheet(null)} title={t("Ayuda y comentarios", "Help & feedback")}>
-        <form
-          className="space-y-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const ok = await runAction("create_ticket", { tipo: fv("tipo", "feedback"), asunto: fv("asunto"), descripcion: fv("descripcion") }, t("¡Gracias! Lo recibió el equipo.", "Thank you! The team received it."));
-            if (ok) setSheet(null);
-          }}
-        >
-          <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
-            {([["feedback", t("Idea", "Idea")], ["soporte", t("Ayuda", "Help")], ["bug", t("Problema", "Problem")]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, tipo: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("tipo", "feedback") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <input required className={inputCls} placeholder={t("Asunto", "Subject")} value={fv("asunto")} onChange={fs("asunto")} />
-          <textarea required rows={3} className={inputCls} placeholder={t("Cuéntanos más…", "Tell us more…")} value={fv("descripcion")} onChange={fs("descripcion")} />
-          <PrimaryButton type="submit" color={TEAL}>
-            <Send className="h-4 w-4" />
-            {t("Enviar", "Send")}
-          </PrimaryButton>
-        </form>
-      </Sheet>
+      <SoporteSugerenciasSheet
+        open={sheet === "help"}
+        onClose={() => setSheet(null)}
+        t={t}
+        isEs={isEs}
+        tickets={data?.tickets || []}
+        accentColor={TEAL}
+        onSubmitTicket={(payload) =>
+          runAction(
+            "create_ticket",
+            payload,
+            t("¡Gracias! Tu mensaje llegó al equipo.", "Thank you! Your message reached the team.")
+          )
+        }
+      />
 
       <WelcomeGuideModal
         open={showWelcome}

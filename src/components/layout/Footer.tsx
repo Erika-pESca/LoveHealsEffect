@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 
 export function Footer() {
-  const { locale, dict } = useLanguage();
+  const { locale, webCms } = useLanguage();
   const pathname = usePathname();
 
   const isHiddenRoute =
@@ -16,7 +16,7 @@ export function Footer() {
     pathname?.startsWith("/sanador") ||
     pathname?.startsWith("/admin");
 
-  if (isHiddenRoute) {
+  if (isHiddenRoute || !webCms.footer.visible) {
     return null;
   }
 
@@ -25,16 +25,16 @@ export function Footer() {
       <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-espresso/60 sm:flex-row sm:px-6">
         <div className="flex items-center gap-2.5">
           <img
-            src="/img/logo.jpg"
-            alt="Love Heals Effect"
+            src={webCms.navbar.logoUrl || "/img/logo.jpg"}
+            alt={webCms.navbar.brandName || "Love Heals Effect"}
             className="h-7 w-7 rounded-full object-cover"
           />
           <span className="font-serif font-bold text-espresso">
-            {dict.nav.brandName}{" "}
-            <span className="text-veranda-blue">{dict.nav.brandAccent}</span>
+            {webCms.navbar.brandName}{" "}
+            <span className="text-veranda-blue">{webCms.navbar.brandAccent}</span>
           </span>
           <span>·</span>
-          <span>{dict.footer.subtitle}</span>
+          <span>{webCms.footer.subtitle[locale]}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-4">
@@ -60,7 +60,9 @@ export function Footer() {
           >
             Admin
           </Link>
-          <span className="hidden sm:inline">{dict.footer.copyright}</span>
+          <span className="hidden sm:inline">
+            {webCms.footer.copyright[locale]}
+          </span>
         </div>
       </div>
     </footer>

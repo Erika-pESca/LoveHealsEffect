@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 
 export function Navbar() {
-  const { locale, setLocale, dict } = useLanguage();
+  const { locale, setLocale, webCms } = useLanguage();
   const pathname = usePathname() || "";
   const isAuthPage = pathname.startsWith("/auth");
   const isPanelPage =
@@ -14,28 +14,20 @@ export function Navbar() {
     pathname.startsWith("/cuidador") ||
     pathname.startsWith("/sanador") ||
     pathname.startsWith("/admin");
-  const isEs = locale === "es";
 
   // En los 4 paneles de usuario no se muestra el header superior; solo queda la barra inferior curva
   if (isPanelPage) {
     return null;
   }
 
-  const navLinks = isEs
-    ? [
-        { href: "/#inicio", label: "Inicio" },
-        { href: "/#que-brindamos", label: "Quiénes somos" },
-        { href: "/#equipo-especializado", label: "Equipo" },
-        { href: "/#que-encuentras", label: "Prácticas" },
-        { href: "/#bitacora-trazabilidad", label: "Bitácora" },
-      ]
-    : [
-        { href: "/#inicio", label: "Home" },
-        { href: "/#que-brindamos", label: "About us" },
-        { href: "/#equipo-especializado", label: "Care Team" },
-        { href: "/#que-encuentras", label: "Practices" },
-        { href: "/#bitacora-trazabilidad", label: "Medical Log" },
-      ];
+  const nav = webCms.navbar;
+  const navLinks = [
+    { href: "/#inicio", label: nav.link1[locale] },
+    { href: "/#que-brindamos", label: nav.link2[locale] },
+    { href: "/#equipo-especializado", label: nav.link3[locale] },
+    { href: "/#que-encuentras", label: nav.link4[locale] },
+    { href: "/#bitacora-trazabilidad", label: nav.link5[locale] },
+  ];
 
   return (
     <header
@@ -47,13 +39,13 @@ export function Navbar() {
         {/* LOGO REAL */}
         <Link href="/" className="inline-flex items-center gap-2.5">
           <img
-            src="/img/logo.jpg"
-            alt="Love Heals Effect"
+            src={nav.logoUrl || "/img/logo.jpg"}
+            alt={nav.brandName || "Love Heals Effect"}
             className="h-10 w-10 rounded-full object-cover ring-2 ring-[#E8809A]/60 shadow-sm"
           />
           <span className="font-serif text-sm font-bold tracking-tight text-[#2D2B2A] sm:text-base">
-            {dict.nav.brandName}{" "}
-            <span className="text-veranda-blue">{dict.nav.brandAccent}</span>
+            {nav.brandName}{" "}
+            <span className="text-veranda-blue">{nav.brandAccent}</span>
           </span>
         </Link>
 
@@ -98,10 +90,10 @@ export function Navbar() {
           </div>
 
           <Link
-            href="/auth/login"
+            href={nav.ctaHref || "/auth/login"}
             className="inline-flex items-center rounded-full bg-[#E8809A] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_rgba(232,128,154,0.35)] transition hover:brightness-105"
           >
-            {isEs ? "Empieza aquí" : "Start here"}
+            {nav.ctaText[locale]}
           </Link>
         </div>
       </div>

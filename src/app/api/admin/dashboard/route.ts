@@ -8,8 +8,10 @@ import { generatePonoExecutiveSummary } from "@/lib/gemini";
 import {
   sendAdminInvitationEmail,
   sendHealerInvitationEmail,
+  sendPlatformRegisterInvitationEmail,
 } from "@/lib/email";
 import { traducirBilingue } from "@/lib/traductor";
+import { validateEmail } from "@/lib/validation";
 
 async function resolveAdminUser(req: NextRequest) {
   const session = verifyRoleSessionFromCookies(req.cookies, "admin");
@@ -238,10 +240,62 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    // 2. Crear nuevo usuario (y ficha si es paciente) desde Admin para el Piloto V1
+    // 2. Crear nuevo usuario (sanador/admin con clave temporal) o invitar a registro (paciente/cuidador)
     if (action === "create_pilot_user") {
       const cleanEmail = (payload.correo || "").toLowerCase().trim();
       const targetRol = payload.rol || "paciente";
+      const cleanName = String(payload.nombre || "").trim();
+
+      const emailCheck = validateEmail(cleanEmail);
+      if (!emailCheck.valid) {
+        return NextResponse.json(
+          { ok: false, error: emailCheck.error || "Ingresa un correo electrónico válido" },
+          { status: 400 }
+        );
+      }
+
+      const { data: existing } = await supabaseAdmin
+        .from("usuarios")
+        .select("id")
+        .eq("correo", cleanEmail)
+        .maybeSingle();
+      if (existing) {
+        return NextResponse.json(
+          { ok: false, error: "Este correo ya está registrado en la plataforma." },
+          { status: 409 }
+        );
+      }
+
+      if (targetRol === "paciente" || targetRol === "cuidador") {
+        const origin =
+          req.headers.get("origin") ||
+          process.env.NEXT_PUBLIC_APP_URL ||
+          "http://localhost:3000";
+        const nameQuery = cleanName ? `&nombre=${encodeURIComponent(cleanName)}` : "";
+        const registerLink = `${origin}/auth/registro?rol=${targetRol}&correo=${encodeURIComponent(cleanEmail)}${nameQuery}`;
+
+        const mailRes = await sendPlatformRegisterInvitationEmail({
+          name: cleanName,
+          email: cleanEmail,
+          role: targetRol,
+          registerLink,
+        });
+
+        return NextResponse.json({
+          ok: true,
+          invitationOnly: true,
+          inviteLink: registerLink,
+          emailSent: mailRes.ok,
+        });
+      }
+
+      if (!cleanName) {
+        return NextResponse.json(
+          { ok: false, error: "El nombre completo es obligatorio" },
+          { status: 400 }
+        );
+      }
+
       const defaultPass =
         targetRol === "sanador"
           ? "Sanador123"
@@ -286,6 +340,7 @@ export async function PATCH(req: NextRequest) {
           correo_invitacion_paciente: newUser.correo,
           etapa_actual: payload.etapa_actual || "diagnostico",
           registrado_por: "paciente",
+          bienestar_diario: { [`_welcome_pending_${newUser.id}`]: true },
         });
       }
 
@@ -298,6 +353,7 @@ export async function PATCH(req: NextRequest) {
           short_bio_en: payload.bio || "Love Heals Effect specialist healer.",
           publico_objetivo: "ambos",
           es_gratuito: true,
+          disponibilidad_horaria: { [`_welcome_pending_${newUser.id}`]: true },
         });
 
         const origin =

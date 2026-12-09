@@ -13,6 +13,7 @@ import { EstudioPublicacionSanador } from "@/components/sanador/EstudioPublicaci
 import { mergeResourceCategories } from "@/lib/categorias-recursos";
 import {
   Bell,
+  BookOpen,
   Camera,
   Check,
   ChevronRight,
@@ -20,18 +21,24 @@ import {
   Download,
   Eye,
   Globe,
+  Headphones,
   Heart,
   LogOut,
+  Mic,
+  Music,
   Play,
   Plus,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Sun,
   Trash2,
   User,
   UserPlus,
   Users,
+  Utensils,
   Video,
+  Wind,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import {
@@ -49,6 +56,7 @@ import { DARK, ROLE_STYLE } from "./types";
 import { InicioSection } from "./InicioSection";
 import { FamiliasSection } from "./FamiliasSection";
 import { ContenidosSection } from "./ContenidosSection";
+import { SitioWebSection } from "./SitioWebSection";
 import { TicketsSection } from "./TicketsSection";
 import { PerfilSection } from "./PerfilSection";
 
@@ -254,7 +262,7 @@ function AdminDashboardInner() {
       subtitle: `${tk.rol_usuario || "usuario"} · ${String(tk.descripcion || "").slice(0, 70)}`,
       badge: t("Responder", "Reply"),
       urgent: true,
-      tabTarget: "soporte",
+      tabTarget: "alertas",
     });
   });
 
@@ -594,11 +602,22 @@ function AdminDashboardInner() {
             t={t}
             isEs={isEs}
             metrics={metrics}
-            pilotPct={pilotPct}
             goToTab={goToTab}
             familyCells={familyCells}
+            users={users}
+            contents={contents}
+            sessions={sessions}
+            tickets={tickets}
+            payments={data?.payments || []}
+            circleRegistrations={data?.circleRegistrations || []}
             setSelectedId={setSelectedId}
             openSheet={openSheet}
+            onViewCircleAttendees={(circle) => {
+              setSelectedCircle(circle);
+              setExpandedChartId(null);
+              setSheet("circle-attendees");
+            }}
+            handleExport={handleExport}
           />
         )}
 
@@ -632,15 +651,18 @@ function AdminDashboardInner() {
           />
         )}
 
-        {/* ===================== TICKETS ===================== */}
+        {/* ===================== PÁGINA WEB Y LOGIN (CMS) ===================== */}
+        {activeTab === "sitio-web" && (
+          <SitioWebSection t={t} isEs={isEs} showToast={showToast} />
+        )}
+
+        {/* ===================== SOPORTE Y SUGERENCIAS ===================== */}
         {activeTab === "alertas" && (
           <TicketsSection
             t={t}
             isEs={isEs}
-            openTickets={openTickets}
-            ticketFilter={ticketFilter}
-            setTicketFilter={setTicketFilter}
-            shownTickets={shownTickets}
+            tickets={tickets}
+            users={users}
             setSelectedId={setSelectedId}
             openSheet={openSheet}
           />
@@ -954,36 +976,54 @@ function AdminDashboardInner() {
         )}
       </Sheet>
 
-      {/* Nuevo usuario / Sanador */}
-      <Sheet open={sheet === "new-user"} onClose={() => setSheet(null)} title={fv("rol") === "sanador" ? t("Registrar nuevo Sanador", "Register new Healer") : t("Crear usuario", "Create user")}>
+      {/* Nuevo usuario / Invitación */}
+      <Sheet
+        open={sheet === "new-user"}
+        onClose={() => setSheet(null)}
+        title={
+          fv("rol", "paciente") === "sanador"
+            ? t("Registrar nuevo Sanador", "Register new Healer")
+            : fv("rol", "paciente") === "admin"
+              ? t("Registrar nuevo Administrador", "Register new Admin")
+              : fv("rol", "paciente") === "cuidador"
+                ? t("Invitar Cuidador a registrarse", "Invite Caregiver to register")
+                : t("Invitar Paciente a registrarse", "Invite Patient to register")
+        }
+      >
         <form
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
             const rolSel = fv("rol", "paciente");
-            const defaultPass =
-              rolSel === "sanador" ? "Sanador123" : rolSel === "admin" ? "admin321" : "Love2026";
+            const isDirectAccount = rolSel === "sanador" || rolSel === "admin";
+            const defaultPass = rolSel === "sanador" ? "Sanador123" : "admin321";
+
+            const payload: Record<string, any> = {
+              nombre: fv("nombre"),
+              correo: fv("correo"),
+              rol: rolSel,
+            };
+            if (isDirectAccount) {
+              payload.password = fv("pass", defaultPass);
+              if (rolSel === "sanador") {
+                payload.especialidad = fv("especialidad");
+              }
+            }
+
             const res = await runAction(
               "create_pilot_user",
-              {
-                nombre: fv("nombre"),
-                correo: fv("correo"),
-                rol: rolSel,
-                nivel_suscripcion: fv("plan", "gratuita"),
-                password: fv("pass", defaultPass),
-                especialidad: fv("especialidad"),
-              },
+              payload,
               rolSel === "sanador"
-                ? t("Sanador registrado e invitación generada", "Healer registered & invitation ready")
+                ? t("Sanador registrado e invitación enviada", "Healer registered & invitation sent")
                 : rolSel === "admin"
-                  ? t("Administrador registrado e invitación generada", "Admin registered & invitation ready")
-                  : t("Usuario creado", "User created")
+                  ? t("Administrador registrado e invitación enviada", "Admin registered & invitation sent")
+                  : t("Invitación de registro enviada al correo", "Registration invite sent to email")
             );
             if (res?.inviteLink) {
               setForm((p) => ({
                 ...p,
                 _inviteLink: res.inviteLink,
-                _tempPass: res.tempPassword || defaultPass,
+                _tempPass: isDirectAccount ? res.tempPassword || defaultPass : "",
                 _emailSent: res.emailSent ? "1" : "0",
               }));
             } else if (res) {
@@ -991,83 +1031,119 @@ function AdminDashboardInner() {
             }
           }}
         >
-          <Field label={t("Nombre completo", "Full name")}>
-            <input required className={inputCls} value={fv("nombre")} onChange={fs("nombre")} placeholder={fv("rol") === "sanador" ? "Ej: Dra. Sofía Morales" : ""} />
-          </Field>
-          <Field label={t("Correo", "Email")}>
-            <input required type="email" className={inputCls} value={fv("correo")} onChange={fs("correo")} placeholder="correo@ejemplo.com" />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <Field label={t("Rol", "Role")}>
               <select
                 className={inputCls}
                 value={fv("rol", "paciente")}
                 onChange={(e) => {
                   const nextRol = e.target.value;
-                  const nextDefault =
-                    nextRol === "sanador" ? "Sanador123" : nextRol === "admin" ? "admin321" : "Love2026";
-                  setForm((p) => ({ ...p, rol: nextRol, pass: nextDefault }));
+                  const nextPass =
+                    nextRol === "sanador" ? "Sanador123" : nextRol === "admin" ? "admin321" : "";
+                  setForm((p) => ({
+                    ...p,
+                    rol: nextRol,
+                    pass: nextPass,
+                    _inviteLink: "",
+                    _tempPass: "",
+                    _emailSent: "",
+                  }));
                 }}
               >
-                <option value="paciente">Paciente</option>
-                <option value="cuidador">Cuidador</option>
-                <option value="sanador">Sanador</option>
-                <option value="admin">Admin</option>
-              </select>
-            </Field>
-            <Field label={t("Plan", "Plan")}>
-              <select className={inputCls} value={fv("plan", "gratuita")} onChange={fs("plan")}>
-                <option value="gratuita">{t("Gratuita", "Free")}</option>
-                <option value="pagada">{t("Pagada $10", "Paid $10")}</option>
+                <option value="paciente">{t("Paciente (enviar invitación a registro)", "Patient (send signup invite)")}</option>
+                <option value="cuidador">{t("Cuidador (enviar invitación a registro)", "Caregiver (send signup invite)")}</option>
+                <option value="sanador">{t("Sanador (crear con clave temporal)", "Healer (create with temp password)")}</option>
+                <option value="admin">{t("Admin (crear con clave temporal)", "Admin (create with temp password)")}</option>
               </select>
             </Field>
           </div>
+
+          <Field label={t("Correo electrónico", "Email address")}>
+            <input required type="email" className={inputCls} value={fv("correo")} onChange={fs("correo")} placeholder="correo@ejemplo.com" />
+          </Field>
+
+          <Field
+            label={
+              fv("rol", "paciente") === "sanador" || fv("rol", "paciente") === "admin"
+                ? t("Nombre completo", "Full name")
+                : t("Nombre (opcional, para personalizar el correo)", "Name (optional, to personalize email)")
+            }
+          >
+            <input
+              required={fv("rol", "paciente") === "sanador" || fv("rol", "paciente") === "admin"}
+              className={inputCls}
+              value={fv("nombre")}
+              onChange={fs("nombre")}
+              placeholder={fv("rol") === "sanador" ? "Ej: Dra. Sofía Morales" : "Ej: Erika Pesca"}
+            />
+          </Field>
+
           {fv("rol") === "sanador" && (
             <Field label={t("Especialidad del sanador (opcional)", "Healer specialty (optional)")}>
               <input className={inputCls} value={fv("especialidad")} onChange={fs("especialidad")} placeholder={t("Ej: Cuencos tibetanos, Meditación, Nutrición", "E.g. Sound healing, Meditation, Nutrition")} />
             </Field>
           )}
-          <Field label={t("Contraseña temporal (se le pedirá cambiarla al entrar)", "Temporary password (must be changed on first login)")}>
-            <input
-              className={inputCls}
-              value={fv("pass", fv("rol") === "sanador" ? "Sanador123" : fv("rol") === "admin" ? "admin321" : "Love2026")}
-              onChange={fs("pass")}
-            />
-          </Field>
-          {(fv("rol") === "sanador" || fv("rol") === "admin") && (
-            <p className="rounded-2xl bg-[#EAF6F4] p-3 text-xs leading-relaxed text-[#1A6B70]">
-              {fv("rol") === "admin"
-                ? t(
-                    `Al guardar, el administrador entra en /auth/login?tipo=admin con su correo y la clave temporal ${fv("pass", "admin321")}. Apenas ingrese, la plataforma le pedirá crear su contraseña personal.`,
-                    `Once saved, the admin signs in at /auth/login?tipo=admin with their email and temporary password ${fv("pass", "admin321")}, and will immediately be prompted to set a personal password.`
-                  )
-                : t(
-                    `Al guardar, el sanador entra en /auth/login?tipo=sanador con su correo y la clave temporal ${fv("pass", "Sanador123")}. Apenas ingrese, la plataforma le pedirá crear su contraseña personal.`,
-                    `Once saved, the healer signs in at /auth/login?tipo=sanador with their email and temporary password ${fv("pass", "Sanador123")}, and will immediately be prompted to set a personal password.`
-                  )}
+
+          {(fv("rol") === "sanador" || fv("rol") === "admin") ? (
+            <>
+              <Field label={t("Contraseña temporal (se le pedirá cambiarla al entrar)", "Temporary password (must be changed on first login)")}>
+                <input
+                  className={inputCls}
+                  value={fv("pass", fv("rol") === "sanador" ? "Sanador123" : "admin321")}
+                  onChange={fs("pass")}
+                />
+              </Field>
+              <p className="rounded-2xl bg-[#EAF6F4] p-3 text-xs leading-relaxed text-[#1A6B70]">
+                {fv("rol") === "admin"
+                  ? t(
+                      `Al guardar, el administrador entra en /auth/login?tipo=admin con su correo y la clave temporal ${fv("pass", "admin321")}. Apenas ingrese, la plataforma le pedirá crear su contraseña personal.`,
+                      `Once saved, the admin signs in at /auth/login?tipo=admin with their email and temporary password ${fv("pass", "admin321")}, and will immediately be prompted to set a personal password.`
+                    )
+                  : t(
+                      `Al guardar, el sanador entra en /auth/login?tipo=sanador con su correo y la clave temporal ${fv("pass", "Sanador123")}. Apenas ingrese, la plataforma le pedirá crear su contraseña personal.`,
+                      `Once saved, the healer signs in at /auth/login?tipo=sanador with their email and temporary password ${fv("pass", "Sanador123")}, and will immediately be prompted to set a personal password.`
+                    )}
+              </p>
+            </>
+          ) : (
+            <p className="rounded-2xl bg-[#FFF6E8] p-3 text-xs leading-relaxed text-[#7A5410]">
+              {t(
+                "Como Paciente y Cuidador completan su etapa, vinculación familiar y contraseña propia, se enviará una invitación por correo con el enlace directo a /auth/registro.",
+                "Since Patients and Caregivers choose their stage, family link and personal password during signup, an email invitation will be sent directly to /auth/registro."
+              )}
             </p>
           )}
+
           <PrimaryButton type="submit" color={DARK}>
             {fv("rol") === "sanador" || fv("rol") === "admin"
               ? t("Registrar y enviar invitación por correo", "Register & send email invitation")
-              : t("Crear usuario", "Create user")}
+              : t("Enviar invitación de registro por correo", "Send registration invite by email")}
           </PrimaryButton>
 
           {fv("_inviteLink") && (() => {
-            const isAdm = fv("rol") === "admin";
+            const rolCur = fv("rol", "paciente");
+            const isAdm = rolCur === "admin";
+            const isSan = rolCur === "sanador";
+            const isRegInvite = !isAdm && !isSan;
             const tempP = fv("_tempPass", isAdm ? "admin321" : "Sanador123");
-            const inviteMsg = isEs
-              ? isAdm
-                ? `Hola ${fv("nombre") || "Administrador/a"} 🤍 Te agregamos como Administrador/a en Love Heals Effect. Ingresa aquí: ${fv("_inviteLink")} con tu correo (${fv("correo")}) y contraseña temporal: ${tempP}. Al entrar te pedirá actualizar tu contraseña.`
-                : `Hola ${fv("nombre") || "Sanador/a"} 🤍 Te invitamos a unirte como Sanador/a en Love Heals Effect. Ingresa aquí: ${fv("_inviteLink")} con tu correo (${fv("correo")}) y contraseña temporal: ${tempP}. Al entrar te pedirá actualizar tu contraseña.`
-              : isAdm
-                ? `Hi ${fv("nombre") || "Admin"} 🤍 You have been added as an Admin on Love Heals Effect. Sign in here: ${fv("_inviteLink")} using your email (${fv("correo")}) and temporary password: ${tempP}.`
-                : `Hi ${fv("nombre") || "Healer"} 🤍 You are invited as a Healer on Love Heals Effect. Sign in here: ${fv("_inviteLink")} using your email (${fv("correo")}) and temporary password: ${tempP}.`;
+            const inviteMsg = isRegInvite
+              ? isEs
+                ? `Hola ${fv("nombre") || ""} 🤍 Te invitamos a completar tu registro como ${rolCur === "cuidador" ? "Cuidador" : "Paciente"} en Love Heals Effect. Ingresa aquí para crear tu cuenta y completar tus datos: ${fv("_inviteLink")}`
+                : `Hi ${fv("nombre") || ""} 🤍 You're invited to complete your registration as a ${rolCur === "cuidador" ? "Caregiver" : "Patient"} on Love Heals Effect: ${fv("_inviteLink")}`
+              : isEs
+                ? isAdm
+                  ? `Hola ${fv("nombre") || "Administrador/a"} 🤍 Te agregamos como Administrador/a en Love Heals Effect. Ingresa aquí: ${fv("_inviteLink")} con tu correo (${fv("correo")}) y contraseña temporal: ${tempP}. Al entrar te pedirá actualizar tu contraseña.`
+                  : `Hola ${fv("nombre") || "Sanador/a"} 🤍 Te invitamos a unirte como Sanador/a en Love Heals Effect. Ingresa aquí: ${fv("_inviteLink")} con tu correo (${fv("correo")}) y contraseña temporal: ${tempP}. Al entrar te pedirá actualizar tu contraseña.`
+                : isAdm
+                  ? `Hi ${fv("nombre") || "Admin"} 🤍 You have been added as an Admin on Love Heals Effect. Sign in here: ${fv("_inviteLink")} using your email (${fv("correo")}) and temporary password: ${tempP}.`
+                  : `Hi ${fv("nombre") || "Healer"} 🤍 You are invited as a Healer on Love Heals Effect. Sign in here: ${fv("_inviteLink")} using your email (${fv("correo")}) and temporary password: ${tempP}.`;
             return (
               <div className="space-y-2.5 rounded-2xl border border-[#25D366]/30 bg-[#F2FBF5] p-3.5">
                 <p className="text-xs font-bold text-[#1B6B38]">
                   {fv("_emailSent") === "1"
-                    ? t("✓ Correo enviado con sus credenciales. También puedes copiar el enlace o enviarlo por WhatsApp:", "✓ Email sent with credentials. You can also copy the link or send via WhatsApp:")
+                    ? isRegInvite
+                      ? t("✓ Invitación enviada por correo a /auth/registro. También puedes copiar el enlace o enviarlo por WhatsApp:", "✓ Registration invite emailed. You can also copy the link or send via WhatsApp:")
+                      : t("✓ Correo enviado con sus credenciales. También puedes copiar el enlace o enviarlo por WhatsApp:", "✓ Email sent with credentials. You can also copy the link or send via WhatsApp:")
                     : t("✓ Invitación generada. Copia el enlace o envíalo por WhatsApp:", "✓ Invitation ready. Copy the link or send via WhatsApp:")}
                 </p>
                 <p className="rounded-xl bg-white/80 p-2.5 text-[11px] leading-relaxed text-espresso/80 ring-1 ring-espresso/10">
@@ -1220,28 +1296,43 @@ function AdminDashboardInner() {
               />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-4">
               <Field label={t("Icono de la tarjeta", "Card icon")}>
-                <select
-                  className={inputCls}
-                  value={fv("iconKey", "sparkles")}
-                  onChange={fs("iconKey")}
-                >
-                  <option value="headphones">{t("Audífonos", "Headphones")}</option>
-                  <option value="wind">{t("Respiración / Calma", "Breath / Calm")}</option>
-                  <option value="video">{t("Video / Movimiento", "Video / Movement")}</option>
-                  <option value="book">{t("Libro / Lectura", "Book / Reading")}</option>
-                  <option value="mic">{t("Micrófono / Podcast", "Mic / Podcast")}</option>
-                  <option value="music">{t("Música / Frecuencias", "Music / Frequencies")}</option>
-                  <option value="sparkles">{t("Estrellas / Tapping", "Sparkles / Tapping")}</option>
-                  <option value="utensils">{t("Cocina / Nutrición", "Kitchen / Nutrition")}</option>
-                  <option value="heart">{t("Corazón / Cuidado", "Heart / Care")}</option>
-                  <option value="sun">{t("Sol / Energía", "Sun / Energy")}</option>
-                </select>
+                <div className="grid grid-cols-5 gap-2 pt-1">
+                  {([
+                    { key: "headphones", label: t("Audífonos", "Audio"), Icon: Headphones },
+                    { key: "wind", label: t("Calma", "Calm"), Icon: Wind },
+                    { key: "video", label: t("Video", "Video"), Icon: Video },
+                    { key: "book", label: t("Libro", "Book"), Icon: BookOpen },
+                    { key: "mic", label: t("Podcast", "Podcast"), Icon: Mic },
+                    { key: "music", label: t("Música", "Music"), Icon: Music },
+                    { key: "sparkles", label: t("Estrellas", "Sparkles"), Icon: Sparkles },
+                    { key: "utensils", label: t("Cocina", "Kitchen"), Icon: Utensils },
+                    { key: "heart", label: t("Corazón", "Heart"), Icon: Heart },
+                    { key: "sun", label: t("Sol", "Sun"), Icon: Sun },
+                  ] as const).map(({ key, label, Icon }) => {
+                    const selected = fv("iconKey", "sparkles") === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, iconKey: key }))}
+                        className={`flex flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-[10px] font-bold transition ${
+                          selected
+                            ? "border-[#261C14] bg-[#261C14] text-white shadow-xs"
+                            : "border-espresso/10 bg-[#FAF7F2] text-espresso/70 hover:bg-white hover:text-espresso"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span className="truncate max-w-full">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </Field>
 
               <Field label={t("Color del icono", "Icon color")}>
-                <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   {["#239BA2", "#7A4FD1", "#DC5678", "#B98A00", "#C94A6A", "#5C8D67", "#262322"].map((hex) => (
                     <button
                       key={hex}
@@ -1304,7 +1395,22 @@ function AdminDashboardInner() {
                   className="absolute left-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-md"
                   style={{ backgroundColor: fv("accent", "#239BA2") }}
                 >
-                  <Sparkles className="h-4 w-4" />
+                  {(() => {
+                    const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+                      headphones: Headphones,
+                      wind: Wind,
+                      video: Video,
+                      book: BookOpen,
+                      mic: Mic,
+                      music: Music,
+                      sparkles: Sparkles,
+                      utensils: Utensils,
+                      heart: Heart,
+                      sun: Sun,
+                    };
+                    const PreviewIcon = ICON_MAP[fv("iconKey", "sparkles")] || Sparkles;
+                    return <PreviewIcon className="h-4 w-4" />;
+                  })()}
                 </span>
                 <div className="absolute inset-x-4 bottom-4">
                   <p className="text-lg font-bold leading-tight text-white">
@@ -1320,42 +1426,147 @@ function AdminDashboardInner() {
         </form>
       </Sheet>
 
-      {/* Ticket */}
-      <Sheet open={sheet === "ticket" && !!selectedTicket} onClose={() => setSheet(null)} title={selectedTicket?.asunto}>
-        {selectedTicket && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-[#FFF1B8] px-2.5 py-1 text-[10px] font-extrabold uppercase text-[#8A6A00]">{selectedTicket.tipo}</span>
-              <span className="text-xs font-semibold text-espresso/55">{selectedTicket.rol_usuario}</span>
+      {/* Detalle y respuesta de Soporte y sugerencias */}
+      <Sheet
+        open={sheet === "ticket" && !!selectedTicket}
+        onClose={() => setSheet(null)}
+        title={selectedTicket?.asunto || t("Soporte y sugerencias", "Support & suggestions")}
+      >
+        {selectedTicket && (() => {
+          const sender = users.find((u: any) => Number(u.id) === Number(selectedTicket.usuario_id));
+          const senderRol = sender?.rol || selectedTicket.rol_usuario || "paciente";
+          const rs = ROLE_STYLE[senderRol] || ROLE_STYLE.paciente;
+          const quickReplies = isEs
+            ? [
+                "¡Muchas gracias por tu sugerencia! La tendremos muy en cuenta para mejorar la plataforma.",
+                "Recibimos tu solicitud. Ya estamos revisando tu caso y te avisaremos pronto.",
+                "¡Listo! Ya revisamos y solucionamos lo que nos comentaste. Gracias por avisarnos.",
+              ]
+            : [
+                "Thank you so much for your suggestion! We'll keep it in mind as we improve the platform.",
+                "We received your request and are reviewing it right away.",
+                "All set! We reviewed and resolved what you reported. Thank you for letting us know.",
+              ];
+
+          return (
+            <div className="space-y-4">
+              {/* Tarjeta del remitente */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-espresso/8 bg-[#FAF7F2] p-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${rs.bg} ${rs.fg} text-sm font-bold`}
+                  >
+                    {String(sender?.nombre || "U").charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-espresso">
+                      {sender?.nombre || t("Usuario de la plataforma", "Platform user")}
+                    </p>
+                    <p className="truncate text-xs text-espresso/60">
+                      {sender?.correo || ""}
+                      {sender?.telefono ? ` · ${sender.telefono}` : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${rs.bg} ${rs.fg}`}>
+                    {senderRol}
+                  </span>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-espresso/65 ring-1 ring-espresso/10">
+                    {selectedTicket.tipo === "bug"
+                      ? t("Falla", "Issue")
+                      : selectedTicket.tipo === "soporte"
+                        ? t("Soporte", "Support")
+                        : t("Sugerencia", "Suggestion")}
+                  </span>
+                </div>
+              </div>
+
+              {/* Mensaje enviado por el usuario */}
+              <div>
+                <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-espresso/50">
+                  {t("Mensaje recibido", "Received message")}
+                </p>
+                <p className="rounded-2xl bg-white p-4 text-sm leading-relaxed text-espresso ring-1 ring-espresso/10">
+                  {selectedTicket.descripcion}
+                </p>
+              </div>
+
+              {/* Respuesta del equipo */}
+              <Field label={t("Tu respuesta (la verá el usuario en su panel)", "Your reply (visible to the user in their panel)")}>
+                <textarea
+                  rows={3}
+                  className={`${inputCls} resize-y`}
+                  placeholder={t("Escribe una respuesta amable o nota de seguimiento…", "Write a helpful reply or follow-up note…")}
+                  value={fv("respuesta")}
+                  onChange={fs("respuesta")}
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {quickReplies.map((qr, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, respuesta: qr }))}
+                      className="rounded-full bg-[#FAF7F2] px-3 py-1 text-[11px] font-semibold text-espresso/70 ring-1 ring-espresso/10 transition hover:bg-espresso hover:text-white"
+                    >
+                      {idx === 0
+                        ? t("+ Agradecer sugerencia", "+ Thank suggestion")
+                        : idx === 1
+                          ? t("+ En revisión", "+ Reviewing")
+                          : t("+ Confirmar solución", "+ Confirm fix")}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={async () => {
+                    const ok = await runAction(
+                      "update_ticket",
+                      {
+                        ticketId: selectedTicket.id,
+                        estado: "en_revision",
+                        respuesta_admin: fv("respuesta"),
+                      },
+                      t("Respuesta guardada en revisión", "Saved as in review")
+                    );
+                    if (ok) setSheet(null);
+                  }}
+                  className="rounded-full border border-espresso/15 bg-white py-3 text-xs font-bold text-espresso/80 transition hover:bg-[#FAF7F2] disabled:opacity-50"
+                >
+                  {t("Guardar en revisión", "Save in review")}
+                </button>
+                <PrimaryButton
+                  color="from-[#239BA2] to-[#166064]"
+                  disabled={submitting}
+                  onClick={async () => {
+                    const ok = await runAction(
+                      "update_ticket",
+                      {
+                        ticketId: selectedTicket.id,
+                        estado: "resuelto",
+                        respuesta_admin:
+                          fv("respuesta") ||
+                          t(
+                            "¡Gracias por escribirnos! Ya atendimos tu mensaje.",
+                            "Thank you for reaching out! Your message has been addressed."
+                          ),
+                      },
+                      t("Mensaje respondido y marcado como resuelto", "Replied & marked resolved")
+                    );
+                    if (ok) setSheet(null);
+                  }}
+                >
+                  <Check className="h-4 w-4" />
+                  {t("Responder y resolver", "Reply & resolve")}
+                </PrimaryButton>
+              </div>
             </div>
-            <p className="rounded-2xl bg-[#FAF7F2] p-4 text-sm leading-relaxed text-espresso">{selectedTicket.descripcion}</p>
-            <Field label={t("Tu respuesta o nota de resolución", "Your reply or resolution note")}>
-              <textarea rows={3} className={inputCls} value={fv("respuesta")} onChange={fs("respuesta")} />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={async () => {
-                  const ok = await runAction("update_ticket", { ticketId: selectedTicket.id, estado: "en_revision", respuesta_admin: fv("respuesta") }, t("Marcado en revisión", "Marked in review"));
-                  if (ok) setSheet(null);
-                }}
-                className="rounded-full border border-espresso/15 py-3 text-sm font-bold text-espresso/70"
-              >
-                {t("En revisión", "In review")}
-              </button>
-              <PrimaryButton
-                color="from-[#6BB18A] to-[#3E8A5E]"
-                onClick={async () => {
-                  const ok = await runAction("update_ticket", { ticketId: selectedTicket.id, estado: "resuelto", respuesta_admin: fv("respuesta") || "Atendido por el equipo." }, t("Ticket resuelto", "Ticket resolved"));
-                  if (ok) setSheet(null);
-                }}
-              >
-                <Check className="h-4 w-4" />
-                {t("Resolver", "Resolve")}
-              </PrimaryButton>
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </Sheet>
 
       {/* ===================== PROGRAMAR O EDITAR HEALING CIRCLE ===================== */}

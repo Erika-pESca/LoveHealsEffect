@@ -33,8 +33,10 @@ import {
 type RegisterRole = "paciente" | "cuidador";
 
 export function RegisterWizard() {
-  const { locale } = useLanguage();
+  const { locale, webCms } = useLanguage();
   const t = authDictionary[locale].register;
+  const regCms = webCms.register;
+  const loginCms = webCms.login;
   const isEs = locale === "es";
   const searchParams = useSearchParams();
 
@@ -79,6 +81,11 @@ export function RegisterWizard() {
       setRole(rolParam);
       setStep(1);
     }
+
+    const correoParam = searchParams.get("correo");
+    const nombreParam = searchParams.get("nombre");
+    if (correoParam) setEmail((prev) => prev || correoParam.trim());
+    if (nombreParam) setFullName((prev) => prev || sanitizeNameInput(nombreParam));
 
     const tokenParam = searchParams.get("token");
     if (tokenParam) {
@@ -268,16 +275,31 @@ export function RegisterWizard() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 pt-24 pb-16 sm:pt-28">
-      {/* Video de fondo luminoso de olas en Hawái */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
-      >
-        <source src="/img/Waves_rolling_onto_beach_de41b66b.mp4" type="video/mp4" />
-      </video>
+      {/* Video o imagen de fondo configurable desde Admin */}
+      {loginCms.bgMediaType === "image" ? (
+        <img
+          src={loginCms.bgMediaUrl || "/img/header.jpg"}
+          alt="Love Heals Effect"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
+        />
+      ) : (
+        <video
+          key={loginCms.bgMediaUrl || "default-reg-video"}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
+        >
+          <source
+            src={
+              loginCms.bgMediaUrl ||
+              "/img/Waves_rolling_onto_beach_de41b66b.mp4"
+            }
+            type="video/mp4"
+          />
+        </video>
+      )}
 
       {/* Bruma clara y suave (idéntica al Login) */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-lychee/35" />
@@ -287,7 +309,7 @@ export function RegisterWizard() {
         {/* Cabecera de pasos y login toggle */}
         <div className="flex items-center justify-between">
           <span className="rounded-full bg-[#FCECEE] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
-            {step === 0 && (isEs ? "Paso 1 · Elige tu Rol" : "Step 1 · Choose Role")}
+            {step === 0 && regCms.badge[locale]}
             {step === 1 && (isEs ? "Paso 2 · Tus Datos" : "Step 2 · Your Info")}
             {step === 2 && (isEs ? "Paso 3 · Acompañamiento" : "Step 3 · Support")}
             {step === 3 && (isEs ? "Completado" : "Completed")}
@@ -309,12 +331,10 @@ export function RegisterWizard() {
         {step === 0 && (
           <div className="mt-5">
             <h1 className="text-2xl font-semibold tracking-[-0.025em] tracking-tight text-espresso sm:text-3xl">
-              {isEs ? "¿Cómo deseas unirte?" : "How would you like to join?"}
+              {regCms.title[locale]}
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-espresso/70">
-              {isEs
-                ? "Elige primero tu rol para personalizar tu registro y tu acompañamiento dentro de la comunidad:"
-                : "Choose your role first to personalize your registration and care within the community:"}
+              {regCms.subtitle[locale]}
             </p>
 
             <div className="mt-6 space-y-3.5">
@@ -333,19 +353,17 @@ export function RegisterWizard() {
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-espresso group-hover:text-[#E8809A]">
-                      {isEs ? "Soy la Paciente" : "I am the Patient"}
+                      {regCms.patientTitle[locale]}
                     </h3>
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FAF9F6] text-[#2D2B2A] transition group-hover:bg-[#E8809A] group-hover:text-white">
                       <ArrowRight className="h-3 w-3" />
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-espresso/70">
-                    {isEs
-                      ? "Estoy transitando un diagnóstico o tratamiento y busco acompañamiento médico integrativo, meditaciones y apoyo amoroso."
-                      : "Navigating diagnosis or cancer treatment and seeking holistic, compassionate care."}
+                    {regCms.patientDesc[locale]}
                   </p>
                   <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
-                    {isEs ? "Elegir esta opción →" : "Choose this option →"}
+                    {regCms.chooseRoleTitle[locale]}
                   </span>
                 </div>
               </button>
@@ -365,19 +383,17 @@ export function RegisterWizard() {
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-espresso group-hover:text-[#5C8D67]">
-                      {isEs ? "Soy Familiar o Cuidador" : "I am a Caregiver / Family"}
+                      {regCms.caregiverTitle[locale]}
                     </h3>
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FAF9F6] text-[#2D2B2A] transition group-hover:bg-[#5C8D67] group-hover:text-white">
                       <ArrowRight className="h-3 w-3" />
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-espresso/70">
-                    {isEs
-                      ? "Acompaño y sostengo a un ser querido. Busco soporte emocional, autorregulación y seguimiento compartido sin quemarme."
-                      : "Supporting a loved one through illness. Seeking grounding, self-regulation, and shared care."}
+                    {regCms.caregiverDesc[locale]}
                   </p>
                   <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#5C8D67]">
-                    {isEs ? "Elegir esta opción →" : "Choose this option →"}
+                    {regCms.chooseRoleTitle[locale]}
                   </span>
                 </div>
               </button>

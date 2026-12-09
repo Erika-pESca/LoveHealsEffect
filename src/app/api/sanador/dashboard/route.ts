@@ -58,7 +58,8 @@ export async function GET(req: NextRequest) {
     const allResources = allContents.filter(
       (c) =>
         (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
-        c.nivel !== "__CAT_RECURSO__"
+        c.nivel !== "__CAT_RECURSO__" &&
+        c.nivel !== "__WEB_CMS__"
     );
     const tickets = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
 
@@ -128,6 +129,7 @@ export async function GET(req: NextRequest) {
           short_bio_en: "",
           publico_objetivo: "ambos",
           es_gratuito: true,
+          disponibilidad_horaria: { [`_welcome_pending_${user.id}`]: true },
         })
         .select("*")
         .single();
@@ -578,6 +580,33 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, emailSent });
     }
 
+    if (action === "mark_welcome_seen") {
+      const { data: prof } = await supabaseAdmin
+        .from("sanadores_y_contenidos")
+        .select("id, disponibilidad_horaria")
+        .eq("tipo_registro", "perfil_sanador")
+        .eq("sanador_usuario_id", user.id)
+        .maybeSingle();
+
+      if (prof?.id) {
+        const curAvail =
+          prof.disponibilidad_horaria && typeof prof.disponibilidad_horaria === "object"
+            ? prof.disponibilidad_horaria
+            : {};
+        await supabaseAdmin
+          .from("sanadores_y_contenidos")
+          .update({
+            disponibilidad_horaria: {
+              ...curAvail,
+              [`_welcome_seen_${user.id}`]: true,
+              [`_welcome_pending_${user.id}`]: false,
+            },
+          })
+          .eq("id", prof.id);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     // 5. Actualizar Ficha Profesional y Foto de Perfil del Sanador (traducción automática EN ↔ ES)
     if (action === "update_healer_profile") {
       if (typeof payload.nombre === "string" && payload.nombre.trim()) {
@@ -590,15 +619,25 @@ export async function PATCH(req: NextRequest) {
       const rawBio = String(payload.bio || payload.short_bio_es || payload.short_bio_en || "").trim();
       const trBio = await traducirBilingue(rawBio);
 
+      const incomingAvail =
+        payload.disponibilidad_horaria &&
+        typeof payload.disponibilidad_horaria === "object"
+          ? payload.disponibilidad_horaria
+          : {
+              dias: "Lunes a Viernes",
+              horas: "9:00 AM - 5:00 PM HST",
+            };
+
       const updates: Record<string, any> = {
         especialidad: payload.especialidad || `${payload.nombre || user.nombre} · Especialista Love Heals`,
         short_bio_es: trBio.es,
         short_bio_en: trBio.en,
         tarifa_hora_usd: Number(payload.tarifa_hora_usd || 85),
         modalidades: payload.modalidades || "ambas",
-        disponibilidad_horaria: payload.disponibilidad_horaria || {
-          dias: "Lunes a Viernes",
-          horas: "9:00 AM - 5:00 PM HST",
+        disponibilidad_horaria: {
+          ...incomingAvail,
+          [`_welcome_seen_${user.id}`]: true,
+          [`_welcome_pending_${user.id}`]: false,
         },
       };
       if (payload.imagen_url !== undefined) {

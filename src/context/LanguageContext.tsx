@@ -1,18 +1,43 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { homeDictionary, Locale } from "@/data/homeDictionary";
+import { DEFAULT_WEB_CMS, type WebCmsConfig } from "@/lib/web-cms";
 
 interface LanguageContextValue {
   locale: Locale;
   setLocale: (lang: Locale) => void;
   dict: typeof homeDictionary.es;
+  webCms: WebCmsConfig;
+  refreshWebCms: () => Promise<void>;
 }
 
-const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
+const LanguageContext = createContext<LanguageContextValue | undefined>(
+  undefined
+);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("es");
+  const [webCms, setWebCms] = useState<WebCmsConfig>(DEFAULT_WEB_CMS);
+
+  const refreshWebCms = useCallback(async () => {
+    try {
+      const res = await fetch("/api/web-cms", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.ok && data.config) {
+        setWebCms(data.config);
+      }
+    } catch {
+      // Mantiene los valores por defecto si no hay conexión
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -21,7 +46,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         setLocaleState(saved);
       }
     } catch {}
-  }, []);
+    refreshWebCms();
+  }, [refreshWebCms]);
 
   const setLocale = (lang: Locale) => {
     setLocaleState(lang);
@@ -37,6 +63,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         locale,
         setLocale,
         dict: homeDictionary[locale],
+        webCms,
+        refreshWebCms,
       }}
     >
       {children}
@@ -51,4 +79,3 @@ export function useLanguage() {
   }
   return context;
 }
-

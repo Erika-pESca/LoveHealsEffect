@@ -643,7 +643,7 @@ async function resolvePatientAndFicha(req: NextRequest) {
         historia_medica: "",
         alergias: "",
         datos_nutricionales: "",
-        bienestar_diario: {},
+        bienestar_diario: { [`_welcome_pending_${user.id}`]: true },
         bitacora_clinica: [],
         suplementos: [],
         resultados_laboratorio: [],
@@ -780,6 +780,7 @@ export async function GET(req: NextRequest) {
         (r) =>
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
           r.nivel !== "__CAT_RECURSO__" &&
+          r.nivel !== "__WEB_CMS__" &&
           (r.publico_objetivo === "paciente" || r.publico_objetivo === "ambos") &&
           esRecursoVigenteParaUsuario(r)
       )
@@ -1138,8 +1139,10 @@ export async function PATCH(req: NextRequest) {
       }
       diary[date] = next;
 
-      // Conservar solo los últimos 120 días
-      const keys = Object.keys(diary).sort();
+      // Conservar solo los últimos 120 días (sin borrar claves de metadatos como _profile_avatar o _welcome_seen)
+      const keys = Object.keys(diary)
+        .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k))
+        .sort();
       if (keys.length > 120) {
         keys.slice(0, keys.length - 120).forEach((k) => delete diary[k]);
       }
@@ -1159,6 +1162,20 @@ export async function PATCH(req: NextRequest) {
           { status: 500 }
         );
       }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "mark_welcome_seen") {
+      const curDiary: Record<string, any> =
+        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
+          ? { ...ficha.bienestar_diario }
+          : {};
+      curDiary[`_welcome_seen_${user.id}`] = true;
+      curDiary[`_welcome_pending_${user.id}`] = false;
+      await supabaseAdmin
+        .from("ficha_paciente")
+        .update({ bienestar_diario: curDiary })
+        .eq("id", ficha.id);
       return NextResponse.json({ ok: true });
     }
 

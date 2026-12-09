@@ -178,6 +178,57 @@ export async function sendPatientInvitationEmail(params: {
 }
 
 /**
+ * 2a. Envía invitación desde Admin para que Paciente o Cuidador complete su registro completo en /auth/registro.
+ */
+export async function sendPlatformRegisterInvitationEmail(params: {
+  name?: string;
+  email: string;
+  role: "paciente" | "cuidador";
+  registerLink: string;
+}): Promise<SendMailResult> {
+  const { name = "", email, role, registerLink } = params;
+  const firstName = name.trim().split(" ")[0] || "";
+  const greeting = firstName ? `Hola ${firstName},` : "Hola,";
+  const isPaciente = role === "paciente";
+
+  const subject = isPaciente
+    ? "Te invitamos a crear tu espacio en Love Heals Effect"
+    : "Te invitamos a unirte como Cuidador en Love Heals Effect";
+
+  const contentHtml = `
+    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">${greeting}</h2>
+    <p style="margin: 0 0 14px 0;">
+      El equipo de <strong>Love Heals Effect</strong> te invita a completar tu registro como <strong style="color: #2D2B2A;">${isPaciente ? "Paciente" : "Cuidador"}</strong>.
+    </p>
+    <p style="margin: 0 0 18px 0; color: #6E6865;">
+      ${
+        isPaciente
+          ? "Desde el enlace de abajo podrás crear tu contraseña, elegir tu etapa actual y vincular si deseas a tu cuidador o familiar acompañante."
+          : "Desde el enlace de abajo podrás crear tu contraseña, indicar tu parentesco y vincular la ficha de la paciente que acompañas."
+      }
+    </p>
+
+    <div style="text-align: center; margin: 28px 0;">
+      <a href="${registerLink}" style="display: inline-block; background-color: ${isPaciente ? "#E8809A" : "#239BA2"}; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px;">
+        Completar mi registro →
+      </a>
+    </div>
+
+    <p style="margin: 20px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
+      Si el botón no abre automáticamente, copia este enlace en tu navegador:<br>
+      <a href="${registerLink}" style="color: #239BA2; word-break: break-all;">${registerLink}</a>
+    </p>
+  `;
+
+  return sendDirectEmail({
+    to: email,
+    subject,
+    html: wrapEmailTemplate(subject, contentHtml),
+    inviteLink: registerLink,
+  });
+}
+
+/**
  * 2b. Envía correo de invitación al Sanador creado desde el panel Admin.
  */
 export async function sendHealerInvitationEmail(params: {

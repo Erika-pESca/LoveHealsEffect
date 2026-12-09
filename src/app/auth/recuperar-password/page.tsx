@@ -9,7 +9,9 @@ import { validateEmail, validatePassword } from "@/lib/validation";
 import { PasswordStrengthIndicator } from "@/components/auth/PasswordStrengthIndicator";
 
 function RecuperarPasswordContent() {
-  const { locale } = useLanguage();
+  const { locale, webCms } = useLanguage();
+  const recCms = webCms.recover;
+  const loginCms = webCms.login;
   const isEs = locale === "es";
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -94,16 +96,31 @@ function RecuperarPasswordContent() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 pt-24 pb-16 sm:pt-28">
-      {/* Video de olas de fondo */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
-      >
-        <source src="/img/Waves_rolling_onto_beach_de41b66b.mp4" type="video/mp4" />
-      </video>
+      {/* Video o imagen de fondo configurable desde Admin */}
+      {loginCms.bgMediaType === "image" ? (
+        <img
+          src={loginCms.bgMediaUrl || "/img/header.jpg"}
+          alt="Love Heals Effect"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
+        />
+      ) : (
+        <video
+          key={loginCms.bgMediaUrl || "default-rec-video"}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
+        >
+          <source
+            src={
+              loginCms.bgMediaUrl ||
+              "/img/Waves_rolling_onto_beach_de41b66b.mp4"
+            }
+            type="video/mp4"
+          />
+        </video>
+      )}
 
       {/* Bruma suave */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-lychee/30" />
@@ -118,12 +135,10 @@ function RecuperarPasswordContent() {
                 <KeyRound className="h-6 w-6" />
               </span>
               <h1 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-espresso">
-                {isEs ? "Recuperar Contraseña" : "Reset Password"}
+                {recCms.title[locale]}
               </h1>
               <p className="mt-1 text-xs text-espresso/70 leading-relaxed">
-                {isEs
-                  ? "Ingresa el correo electrónico de tu cuenta. Te enviaremos un enlace seguro directo para definir una nueva contraseña."
-                  : "Enter your registered email. We'll send a direct secure link to set a new password."}
+                {recCms.subtitle[locale]}
               </p>
             </div>
 
@@ -184,9 +199,7 @@ function RecuperarPasswordContent() {
                       ? isEs
                         ? "Enviando..."
                         : "Sending..."
-                      : isEs
-                      ? "Enviar Enlace de Recuperación"
-                      : "Send Recovery Link"}
+                      : recCms.submitBtn[locale]}
                   </span>
                   <ArrowRight className="h-4 w-4" />
                 </button>

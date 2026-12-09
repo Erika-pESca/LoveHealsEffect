@@ -1,0 +1,773 @@
+export type WebCmsBlockKey =
+  | "hero"
+  | "marquee"
+  | "story"
+  | "team"
+  | "library"
+  | "bitacora"
+  | "login"
+  | "register"
+  | "recover"
+  | "navbar"
+  | "footer";
+
+export interface BilingualText {
+  es: string;
+  en: string;
+}
+
+export interface HeroCmsBlock {
+  visible: boolean;
+  image: string;
+  badge: BilingualText;
+  titleLine1: BilingualText;
+  titleLine2: BilingualText;
+  titleAccent: BilingualText;
+  titleLine4: BilingualText;
+  description: BilingualText;
+  primaryCtaText: BilingualText;
+  primaryCtaHref: string;
+  secondaryCtaText: BilingualText;
+  secondaryCtaHref: string;
+}
+
+export interface MarqueeCmsBlock {
+  visible: boolean;
+  wordsEs: string; // separated by " · "
+  wordsEn: string; // separated by " · "
+}
+
+export interface StorySlideItem {
+  id: string;
+  number: string;
+  image: string;
+  label: BilingualText;
+  title: BilingualText;
+  accent: BilingualText;
+  titleEnd: BilingualText;
+  text: BilingualText;
+  bullet1: BilingualText;
+  bullet2: BilingualText;
+  bullet3: BilingualText;
+  tag: BilingualText;
+}
+
+export interface StoryCmsBlock {
+  visible: boolean;
+  badge: BilingualText;
+  headingStart: BilingualText;
+  headingAccent: BilingualText;
+  ctaText: BilingualText;
+  ctaHref: string;
+  slides: StorySlideItem[];
+}
+
+export interface TeamPillarItem {
+  id: string;
+  visible: boolean;
+  iconKey: "sparkles" | "music" | "users" | "heart";
+  image: string;
+  tag: BilingualText;
+  team: BilingualText;
+  title: BilingualText;
+  desc: BilingualText;
+  certLabel: BilingualText;
+}
+
+export interface TeamCmsBlock {
+  visible: boolean;
+  badge: BilingualText;
+  headingStart: BilingualText;
+  headingAccent: BilingualText;
+  description: BilingualText;
+  items: TeamPillarItem[];
+}
+
+export interface LibraryShowcaseItem {
+  id: string;
+  image: string;
+  mediaKind: "audio" | "video";
+  badge: BilingualText;
+  title: BilingualText;
+  meta: BilingualText;
+}
+
+export interface LibraryCmsBlock {
+  visible: boolean;
+  badge: BilingualText;
+  headingStart: BilingualText;
+  headingAccent: BilingualText;
+  description: BilingualText;
+  items: LibraryShowcaseItem[];
+}
+
+export interface BitacoraFeatureCard {
+  title: BilingualText;
+  desc: BilingualText;
+}
+
+export interface BitacoraCmsBlock {
+  visible: boolean;
+  badge: BilingualText;
+  headingStart: BilingualText;
+  headingAccent: BilingualText;
+  description: BilingualText;
+  cards: [BitacoraFeatureCard, BitacoraFeatureCard, BitacoraFeatureCard];
+  quoteBadge: BilingualText;
+  quoteStart: BilingualText;
+  quoteAccent: BilingualText;
+  quoteAuthor: BilingualText;
+  ctaText: BilingualText;
+  ctaHref: string;
+}
+
+export interface LoginCmsBlock {
+  bgMediaUrl: string;
+  bgMediaType: "video" | "image";
+  badge: BilingualText;
+  title: BilingualText;
+  subtitle: BilingualText;
+  patientTab: BilingualText;
+  caregiverTab: BilingualText;
+  emailPlaceholder: BilingualText;
+  submitBtn: BilingualText;
+  noAccountText: BilingualText;
+  createAccountText: BilingualText;
+  healerBadge: BilingualText;
+  healerTitle: BilingualText;
+  healerSubtitle: BilingualText;
+  adminBadge: BilingualText;
+  adminTitle: BilingualText;
+  adminSubtitle: BilingualText;
+}
+
+export interface RegisterCmsBlock {
+  badge: BilingualText;
+  title: BilingualText;
+  subtitle: BilingualText;
+  chooseRoleTitle: BilingualText;
+  patientTag: BilingualText;
+  patientTitle: BilingualText;
+  patientDesc: BilingualText;
+  caregiverTag: BilingualText;
+  caregiverTitle: BilingualText;
+  caregiverDesc: BilingualText;
+}
+
+export interface RecoverCmsBlock {
+  title: BilingualText;
+  subtitle: BilingualText;
+  submitBtn: BilingualText;
+}
+
+export interface NavbarCmsBlock {
+  logoUrl: string;
+  brandName: string;
+  brandAccent: string;
+  ctaText: BilingualText;
+  ctaHref: string;
+  link1: BilingualText;
+  link2: BilingualText;
+  link3: BilingualText;
+  link4: BilingualText;
+  link5: BilingualText;
+}
+
+export interface FooterCmsBlock {
+  visible: boolean;
+  subtitle: BilingualText;
+  copyright: BilingualText;
+}
+
+export interface WebCmsConfig {
+  hero: HeroCmsBlock;
+  marquee: MarqueeCmsBlock;
+  story: StoryCmsBlock;
+  team: TeamCmsBlock;
+  library: LibraryCmsBlock;
+  bitacora: BitacoraCmsBlock;
+  login: LoginCmsBlock;
+  register: RegisterCmsBlock;
+  recover: RecoverCmsBlock;
+  navbar: NavbarCmsBlock;
+  footer: FooterCmsBlock;
+}
+
+export const DEFAULT_WEB_CMS: WebCmsConfig = {
+  hero: {
+    visible: true,
+    image: "/img/header.jpg",
+    badge: {
+      es: "O'AHU · MAUI · HAWÁI · PILOTO V1.0",
+      en: "O'AHU · MAUI · HAWAI'I ISLAND",
+    },
+    titleLine1: {
+      es: "Uniendo cuidado",
+      en: "Bridging clinical",
+    },
+    titleLine2: {
+      es: "clínico y",
+      en: "care and",
+    },
+    titleAccent: {
+      es: "bienestar holístico",
+      en: "holistic wellness",
+    },
+    titleLine4: {
+      es: "en Hawái.",
+      en: "in Hawaii.",
+    },
+    description: {
+      es: "Meditaciones guiadas, prácticas suaves y una comunidad cercana para personas que viven una enfermedad — y para quienes los aman y cuidan 1:1.",
+      en: "Guided meditations, gentle practices and caring community for people living with illness — and for the ones who love them.",
+    },
+    primaryCtaText: {
+      es: "Registrarme gratis",
+      en: "Explore Free Resources",
+    },
+    primaryCtaHref: "/auth/registro",
+    secondaryCtaText: {
+      es: "Ya tengo cuenta",
+      en: "Sign in to my space",
+    },
+    secondaryCtaHref: "/auth/login",
+  },
+
+  marquee: {
+    visible: true,
+    wordsEs:
+      "Acompañamiento Compasivo · Célula Paciente y Cuidador · Sanación Holística · Trazabilidad Compartida · Círculos de Apoyo · Honolulu Global",
+    wordsEn:
+      "Compassionate Care · Patient & Caregiver Cell · Holistic Healing · Shared Traceability · Support Circles · Honolulu Global",
+  },
+
+  story: {
+    visible: true,
+    badge: {
+      es: "Nuestra esencia",
+      en: "Our essence",
+    },
+    headingStart: {
+      es: "Cuidado que sana el cuerpo",
+      en: "Care that heals the body",
+    },
+    headingAccent: {
+      es: "y el corazón.",
+      en: "and the heart.",
+    },
+    ctaText: {
+      es: "Empieza aquí",
+      en: "Start here",
+    },
+    ctaHref: "/auth/login",
+    slides: [
+      {
+        id: "quienes-somos",
+        number: "01",
+        image: "/img/quienes-somos.jpg",
+        label: { es: "Quiénes somos", en: "Who we are" },
+        title: { es: "Una comunidad que", en: "A community that" },
+        accent: { es: "abraza", en: "embraces" },
+        titleEnd: { es: "cuando más se necesita.", en: "when it matters most." },
+        text: {
+          es: "Love Heals Effect nació en Hawái de la mano de Omar Melero Barchi y Kelsie para que ningún paciente oncológico ni su familia atraviesen el proceso en soledad. Unimos el cuidado clínico con la sanación espiritual.",
+          en: "Love Heals Effect was born in Hawaii with Omar Melero Barchi and Kelsie so no cancer patient or family has to go through the journey alone. We unite clinical care with spiritual healing.",
+        },
+        bullet1: { es: "Nacidos en Honolulu, Hawái", en: "Born in Honolulu, Hawaii" },
+        bullet2: { es: "Sanación integral y humana", en: "Whole, human healing" },
+        bullet3: { es: "Comunidad cercana y gratuita", en: "Close and free community" },
+        tag: { es: "Love Circles · Hawái", en: "Love Circles · Hawaii" },
+      },
+      {
+        id: "que-hacemos",
+        number: "02",
+        image: "/img/que-hacemos.jpg",
+        label: { es: "Qué hacemos", en: "What we do" },
+        title: { es: "Acompañamos con", en: "We support with" },
+        accent: { es: "presencia real", en: "real presence" },
+        titleEnd: { es: "y herramientas simples.", en: "and simple tools." },
+        text: {
+          es: "Círculos de apoyo en vivo, sesiones holísticas y de coaching, música curativa, podcasts y meditaciones guiadas. Todo desde tu celular, en el momento exacto de tu proceso.",
+          en: "Live support circles, holistic and coaching sessions, healing music, podcasts and guided meditations. Everything on your phone, right when you need it.",
+        },
+        bullet1: { es: "Círculos de apoyo gratuitos", en: "Free support circles" },
+        bullet2: { es: "Sesiones con sanadores", en: "Sessions with healers" },
+        bullet3: { es: "Música, podcasts y meditaciones", en: "Music, podcasts and meditations" },
+        tag: { es: "Sesiones 1:1", en: "1:1 Sessions" },
+      },
+      {
+        id: "nuestro-objetivo",
+        number: "03",
+        image: "/img/nuestro-objetivo.jpg",
+        label: { es: "Nuestro objetivo", en: "Our goal" },
+        title: { es: "Que nadie camine", en: "That no one walks" },
+        accent: { es: "solo", en: "alone" },
+        titleEnd: { es: "en este camino.", en: "on this path." },
+        text: {
+          es: "Conectamos a cada paciente con su cuidador principal en una célula familiar 1:1, para que ambos reciban apoyo emocional, seguimiento compartido y acompañamiento durante todo el proceso.",
+          en: "We connect each patient with their primary caregiver in a 1:1 family cell, so both receive emotional support, shared follow-up and companionship throughout the process.",
+        },
+        bullet1: { es: "Célula familiar Paciente ↔ Cuidador", en: "Patient ↔ Caregiver family cell" },
+        bullet2: { es: "Seguimiento compartido", en: "Shared follow-up" },
+        bullet3: { es: "Apoyo para quien cuida también", en: "Support for the caregiver too" },
+        tag: { es: "Paciente & Cuidador", en: "Patient & Caregiver" },
+      },
+    ],
+  },
+
+  team: {
+    visible: true,
+    badge: {
+      es: "Acompañamiento Especializado",
+      en: "Specialized Care Team",
+    },
+    headingStart: {
+      es: "No estás solo en una pantalla.",
+      en: "You're not alone on a screen.",
+    },
+    headingAccent: {
+      es: "Tienes a un equipo detrás.",
+      en: "You have a team beside you.",
+    },
+    description: {
+      es: "En Love Heals Effect no navegas en una página fría: cuentas con un equipo humano multidisciplinario especializado en oncología integrativa, sonoterapia, coaching emocional y nutrición para acompañarte a ti y a tu cuidador.",
+      en: "At Love Heals Effect you aren't browsing a cold website: you are supported by an integrative multidisciplinary team of sound therapists, emotional coaches, and health guides walking with you and your caregiver.",
+    },
+    items: [
+      {
+        id: "p1",
+        visible: true,
+        iconKey: "sparkles",
+        image:
+          "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=700&q=80",
+        tag: { es: "Soporte Emocional", en: "Emotional Support" },
+        team: {
+          es: "Guiado por Coaches y Terapeutas",
+          en: "Guided by Holistic Coaches & Therapists",
+        },
+        title: {
+          es: "Terapia Emocional & Presencia",
+          en: "Emotional Therapy & Presence",
+        },
+        desc: {
+          es: "Contención humana para procesar el diagnóstico, disipar el miedo y fortalecer el ánimo de la paciente.",
+          en: "Warm emotional guidance to process diagnosis, ease anxiety, and nurture inner strength.",
+        },
+        certLabel: { es: "Certificado", en: "Certified" },
+      },
+      {
+        id: "p2",
+        visible: true,
+        iconKey: "music",
+        image:
+          "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=700&q=80",
+        tag: { es: "Frecuencias & Sonido", en: "Sound & Frequencies" },
+        team: {
+          es: "Kelsie y Sonoterapeutas Especializados",
+          en: "Kelsie & Sound Therapy Specialists",
+        },
+        title: {
+          es: "Sonoterapia & Música Curativa",
+          en: "Sound Healing & Curative Music",
+        },
+        desc: {
+          es: "Cuencos tibetanos, frecuencias sonoras y música meditativa para aliviar el dolor y calmar el sistema nervioso.",
+          en: "Tibetan sound bowls, vibrational frequencies, and healing music to soothe pain and nervous tension.",
+        },
+        certLabel: { es: "Certificado", en: "Certified" },
+      },
+      {
+        id: "p3",
+        visible: true,
+        iconKey: "users",
+        image:
+          "https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=700&q=80",
+        tag: { es: "Acompañamiento Humano", en: "Human Guidance" },
+        team: {
+          es: "Omar Melero Barchi & Kelsie",
+          en: "Omar Melero Barchi & Kelsie",
+        },
+        title: {
+          es: "Célula 1:1 & Círculos de Apoyo",
+          en: "1:1 Family Cell & Support Circles",
+        },
+        desc: {
+          es: "Encuentros semanales en vivo por Zoom y sesiones 1:1 para que el paciente y su cuidador siempre tengan a quién acudir.",
+          en: "Weekly live Zoom circles and 1:1 guidance ensuring neither patient nor caregiver ever walks alone.",
+        },
+        certLabel: { es: "Certificado", en: "Certified" },
+      },
+      {
+        id: "p4",
+        visible: true,
+        iconKey: "heart",
+        image:
+          "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=700&q=80",
+        tag: { es: "Cuerpo & Nutrición", en: "Body & Nutrition" },
+        team: {
+          es: "Especialistas en Salud Integrativa",
+          en: "Integrative Health Specialists",
+        },
+        title: {
+          es: "Liberación Somática & Nutrición",
+          en: "Somatic Release & Nutrition",
+        },
+        desc: {
+          es: "Técnicas de Tapping EFT, respiración profunda y cocina antiinflamatoria adaptada a tratamientos médicos.",
+          en: "EFT tapping, breathwork, and clean anti-inflammatory kitchen practices tailored to medical stages.",
+        },
+        certLabel: { es: "Certificado", en: "Certified" },
+      },
+    ],
+  },
+
+  library: {
+    visible: true,
+    badge: {
+      es: "Biblioteca Activa",
+      en: "Active Library",
+    },
+    headingStart: {
+      es: "Prácticas a las que",
+      en: "Practices you can",
+    },
+    headingAccent: {
+      es: "puedes volver cuando quieras.",
+      en: "return to whenever you want.",
+    },
+    description: {
+      es: "Herramientas creadas por profesionales clínicos radicados en Hawái para hacer más llevaderos los días difíciles durante el tratamiento y el cuidado de personas dependientes.",
+      en: "Practices created by clinical professionals based in Hawaii to soothe hard days during medical treatment and caregiving.",
+    },
+    items: [
+      {
+        id: "meditaciones",
+        mediaKind: "audio",
+        image:
+          "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80",
+        badge: { es: "PARA PACIENTES", en: "FOR PATIENTS" },
+        title: {
+          es: "Meditaciones de autosanación para pacientes",
+          en: "Self-healing meditations for patients",
+        },
+        meta: {
+          es: "8 audios guiados · 10–25 min",
+          en: "8 guided audios · 10–25 min",
+        },
+      },
+      {
+        id: "cuidador",
+        mediaKind: "audio",
+        image:
+          "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
+        badge: { es: "PARA CUIDADORES", en: "FOR CAREGIVERS" },
+        title: {
+          es: "Autorregulación del cuidador",
+          en: "Caregiver self-regulation",
+        },
+        meta: {
+          es: "6 meditaciones · 8–15 min",
+          en: "6 meditations · 8–15 min",
+        },
+      },
+      {
+        id: "respiracion",
+        mediaKind: "video",
+        image:
+          "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=800&q=80",
+        badge: { es: "VÍDEO", en: "VIDEO" },
+        title: {
+          es: "Respiración consciente",
+          en: "Mindful breathing",
+        },
+        meta: {
+          es: "Práctica en vídeo · 12 min",
+          en: "Video practice · 12 min",
+        },
+      },
+      {
+        id: "tapping",
+        mediaKind: "video",
+        image:
+          "https://images.unsplash.com/photo-1534885320675-b08ab1322a99?auto=format&fit=crop&w=800&q=80",
+        badge: { es: "VÍDEO", en: "VIDEO" },
+        title: {
+          es: "Tapping (EFT)",
+          en: "Tapping (EFT)",
+        },
+        meta: {
+          es: "Práctica en vídeo · 9 min",
+          en: "Video practice · 9 min",
+        },
+      },
+      {
+        id: "cocina",
+        mediaKind: "video",
+        image:
+          "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80",
+        badge: { es: "VÍDEO", en: "VIDEO" },
+        title: {
+          es: "Cocina saludable",
+          en: "Healthy cooking",
+        },
+        meta: {
+          es: "Serie de vídeos · 4 episodios",
+          en: "Video series · 4 episodes",
+        },
+      },
+    ],
+  },
+
+  bitacora: {
+    visible: true,
+    badge: {
+      es: "Bitácora Médica & Trazabilidad Compartida",
+      en: "Shared Medical Log & Tracking",
+    },
+    headingStart: {
+      es: "Sabemos lo tedioso que es llevar citas, medicamentos y",
+      en: "We know how exhausting it is tracking meds, appointments and",
+    },
+    headingAccent: {
+      es: "repetir tu historia a todo el mundo.",
+      en: "repeating your story to everyone.",
+    },
+    description: {
+      es: "Al registrarte en Love Heals Effect, tú y tu cuidador cuentan con una plataforma privada para organizar el día a día: registro de dosis, calendario de consultas y una bitácora unificada que puedes compartir con tus médicos o familiares sin agotarte explicando lo mismo una y otra vez.",
+      en: "When registering on Love Heals Effect, you and your caregiver get a private space to organize daily treatment: doses, appointment schedules, and a unified log you can share with physicians or family without having to explain the journey repeatedly.",
+    },
+    cards: [
+      {
+        title: { es: "Control de Medicamentos", en: "Medication Tracker" },
+        desc: {
+          es: "Dosis, horarios y recordatorios para que nunca se pase una toma.",
+          en: "Doses, schedules and reminders so no intake is forgotten.",
+        },
+      },
+      {
+        title: { es: "Citas, Fechas & Quimios", en: "Appointments & Dates" },
+        desc: {
+          es: "Calendario unificado con consultas, exámenes y notas de preparación.",
+          en: "Unified calendar with medical consults, labs and prep notes.",
+        },
+      },
+      {
+        title: { es: "Trazabilidad Sin Repetir", en: "No Repeating Your Story" },
+        desc: {
+          es: "Bitácora compartida Paciente ↔ Cuidador para mostrar en 1 clic.",
+          en: "Shared patient-caregiver log ready to share in 1 click.",
+        },
+      },
+    ],
+    quoteBadge: {
+      es: "Acompañamiento Humano en Hawái",
+      en: "Human Care in Hawaii",
+    },
+    quoteStart: {
+      es: "Saber que detrás de cada meditación y cada círculo hay personas reales cuidando de nosotros",
+      en: "Knowing that behind every meditation and circle there are real caring people",
+    },
+    quoteAccent: {
+      es: "nos quitó el miedo a caminar solos",
+      en: "took away the fear of walking alone",
+    },
+    quoteAuthor: {
+      es: "Equipo de Terapeutas, Sonoterapeutas y Coaches · Love Heals Effect",
+      en: "Team of Therapists, Sound Guides & Coaches · Love Heals Effect",
+    },
+    ctaText: {
+      es: "Empieza aquí — Es gratis",
+      en: "Start here — It's free",
+    },
+    ctaHref: "/auth/login",
+  },
+
+  login: {
+    bgMediaUrl: "/img/Waves_rolling_onto_beach_de41b66b.mp4",
+    bgMediaType: "video",
+    badge: {
+      es: "Honolulu · Acceso QR Eventos",
+      en: "Honolulu · QR Event Access",
+    },
+    title: {
+      es: "Bienvenida de nuevo a tu espacio",
+      en: "Welcome back to your care space",
+    },
+    subtitle: {
+      es: "Ingresa con tus credenciales personales. Pacientes y Cuidadores entran a su espacio compartido.",
+      en: "Sign in with your personal credentials. Patients and Caregivers enter their shared care space.",
+    },
+    patientTab: {
+      es: "Soy la Paciente",
+      en: "I am Patient",
+    },
+    caregiverTab: {
+      es: "Soy Cuidador",
+      en: "I am Caregiver",
+    },
+    emailPlaceholder: {
+      es: "tu@correo.com",
+      en: "you@example.com",
+    },
+    submitBtn: {
+      es: "Iniciar Sesión",
+      en: "Sign In",
+    },
+    noAccountText: {
+      es: "¿Primera vez en Love Heals Effect?",
+      en: "First time in Love Heals Effect?",
+    },
+    createAccountText: {
+      es: "Crear tu Célula Familiar →",
+      en: "Create your Family Cell →",
+    },
+    healerBadge: {
+      es: "Portal Sanadores",
+      en: "Healers Portal",
+    },
+    healerTitle: {
+      es: "Acceso Sanadores",
+      en: "Healer Sign In",
+    },
+    healerSubtitle: {
+      es: "Ingresa con las credenciales asignadas por el administrador para gestionar tus sesiones y recursos.",
+      en: "Sign in with the credentials assigned by the administrator to manage sessions and resources.",
+    },
+    adminBadge: {
+      es: "Portal Admin",
+      en: "Admin Portal",
+    },
+    adminTitle: {
+      es: "Panel Administrador",
+      en: "Admin Sign In",
+    },
+    adminSubtitle: {
+      es: "Ingresa con tu cuenta de administración para gestionar usuarios, sanadores y contenidos.",
+      en: "Sign in with your administrator account to manage users, healers, and content.",
+    },
+  },
+
+  register: {
+    badge: {
+      es: "Paso 1 · Elige tu Rol",
+      en: "Step 1 · Choose Role",
+    },
+    title: {
+      es: "¿Cómo deseas unirte?",
+      en: "How would you like to join?",
+    },
+    subtitle: {
+      es: "Elige primero tu rol para personalizar tu registro y tu acompañamiento dentro de la comunidad:",
+      en: "Choose your role first to personalize your registration and care within the community:",
+    },
+    chooseRoleTitle: {
+      es: "Elegir esta opción →",
+      en: "Choose this option →",
+    },
+    patientTag: {
+      es: "Camino Personal",
+      en: "Personal Path",
+    },
+    patientTitle: {
+      es: "Soy la Paciente",
+      en: "I am the Patient",
+    },
+    patientDesc: {
+      es: "Estoy transitando un diagnóstico o tratamiento y busco acompañamiento médico integrativo, meditaciones y apoyo amoroso.",
+      en: "Navigating diagnosis or cancer treatment and seeking holistic, compassionate care.",
+    },
+    caregiverTag: {
+      es: "Familia y Apoyo",
+      en: "Family & Support",
+    },
+    caregiverTitle: {
+      es: "Soy Familiar o Cuidador",
+      en: "I am a Caregiver / Family",
+    },
+    caregiverDesc: {
+      es: "Acompaño y sostengo a un ser querido. Busco soporte emocional, autorregulación y seguimiento compartido sin quemarme.",
+      en: "Supporting a loved one through illness. Seeking grounding, self-regulation, and shared care.",
+    },
+  },
+
+  recover: {
+    title: {
+      es: "Recuperar Contraseña",
+      en: "Reset Password",
+    },
+    subtitle: {
+      es: "Ingresa el correo electrónico de tu cuenta. Te enviaremos un enlace seguro directo para definir una nueva contraseña.",
+      en: "Enter your registered email. We'll send a direct secure link to set a new password.",
+    },
+    submitBtn: {
+      es: "Enviar Enlace de Recuperación",
+      en: "Send Recovery Link",
+    },
+  },
+
+  navbar: {
+    logoUrl: "/img/logo.jpg",
+    brandName: "Love Heals",
+    brandAccent: "· Effect",
+    ctaText: { es: "Empieza aquí", en: "Start here" },
+    ctaHref: "/auth/login",
+    link1: { es: "Inicio", en: "Home" },
+    link2: { es: "Quiénes somos", en: "About us" },
+    link3: { es: "Equipo", en: "Care Team" },
+    link4: { es: "Prácticas", en: "Practices" },
+    link5: { es: "Bitácora", en: "Medical Log" },
+  },
+
+  footer: {
+    visible: true,
+    subtitle: {
+      es: "Comunidad Integrativa de Acompañamiento",
+      en: "Compassionate Integrative Community",
+    },
+    copyright: {
+      es: "© 2026 Love Heals Effect. Todos los derechos reservados.",
+      en: "© 2026 Love Heals Effect. All rights reserved.",
+    },
+  },
+};
+
+function deepMerge<T>(target: T, source: any): T {
+  if (source === null || source === undefined) return target;
+  if (Array.isArray(target)) {
+    return (Array.isArray(source) && source.length > 0 ? source : target) as unknown as T;
+  }
+  if (typeof target === "object" && typeof source === "object") {
+    const out: Record<string, any> = { ...(target as Record<string, any>) };
+    for (const k of Object.keys(source)) {
+      if (k in out) {
+        out[k] = deepMerge(out[k], source[k]);
+      } else {
+        out[k] = source[k];
+      }
+    }
+    return out as T;
+  }
+  if (typeof target === "string") {
+    return (typeof source === "string" ? source : target) as unknown as T;
+  }
+  if (typeof target === "boolean") {
+    return (typeof source === "boolean" ? source : target) as unknown as T;
+  }
+  return (source ?? target) as T;
+}
+
+export function mergeWebCmsConfig(rows: any[]): WebCmsConfig {
+  const merged: WebCmsConfig = JSON.parse(JSON.stringify(DEFAULT_WEB_CMS));
+  if (!Array.isArray(rows)) return merged;
+
+  for (const row of rows) {
+    if (row?.nivel !== "__WEB_CMS__") continue;
+    const payload = row?.disponibilidad_horaria;
+    const blockKey = (payload?.blockKey || row?.titulo_es || "") as WebCmsBlockKey;
+    const blockData = payload?.data;
+    if (blockKey && blockKey in merged && blockData && typeof blockData === "object") {
+      (merged as any)[blockKey] = deepMerge((merged as any)[blockKey], blockData);
+    }
+  }
+  return merged;
+}

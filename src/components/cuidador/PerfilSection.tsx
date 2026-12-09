@@ -144,8 +144,12 @@ export function PerfilSection({
           },
           {
             icon: HelpCircle,
-            label: t("Ayuda y comentarios", "Help & feedback"),
-            hint: data.tickets?.length ? `${data.tickets.length}` : "",
+            label: t("Soporte y sugerencias", "Support & suggestions"),
+            hint: (data.tickets || []).some((tk: any) => tk.respuesta_admin)
+              ? t("Con respuesta", "Replied")
+              : data.tickets?.length
+                ? `${data.tickets.length}`
+                : "",
             action: () => openSheet("help", { tipo: "feedback" }),
           },
         ].map((row, i) => (

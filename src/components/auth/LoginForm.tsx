@@ -18,8 +18,9 @@ import { authDictionary } from "@/data/authDictionary";
 import { validateEmail, validatePassword } from "@/lib/validation";
 
 export function LoginForm() {
-  const { locale } = useLanguage();
+  const { locale, webCms } = useLanguage();
   const t = authDictionary[locale].login;
+  const loginCms = webCms.login;
   const router = useRouter();
   const searchParams = useSearchParams();
   const tipo = searchParams.get("tipo");
@@ -177,16 +178,31 @@ export function LoginForm() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 pt-24 pb-16 sm:pt-28">
-      {/* Video de fondo luminoso de olas en Hawái */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
-      >
-        <source src="/img/Waves_rolling_onto_beach_de41b66b.mp4" type="video/mp4" />
-      </video>
+      {/* Video o imagen de fondo configurable desde Admin */}
+      {loginCms.bgMediaType === "image" ? (
+        <img
+          src={loginCms.bgMediaUrl || "/img/header.jpg"}
+          alt="Love Heals Effect"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
+        />
+      ) : (
+        <video
+          key={loginCms.bgMediaUrl || "default-login-video"}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
+        >
+          <source
+            src={
+              loginCms.bgMediaUrl ||
+              "/img/Waves_rolling_onto_beach_de41b66b.mp4"
+            }
+            type="video/mp4"
+          />
+        </video>
+      )}
 
       {/* Bruma clara y suave (sin oscurecer el video) */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-lychee/35" />
@@ -196,14 +212,10 @@ export function LoginForm() {
         <div className="flex items-center justify-between">
           <span className="rounded-full bg-[#E5F2F1] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-veranda-blue">
             {isSanadorPortal
-              ? locale === "es"
-                ? "Portal Sanadores"
-                : "Healers Portal"
+              ? loginCms.healerBadge[locale]
               : isAdminPortal
-                ? locale === "es"
-                  ? "Portal Admin"
-                  : "Admin Portal"
-                : t.badge}
+                ? loginCms.adminBadge[locale]
+                : loginCms.badge[locale]}
           </span>
           {!isStaffPortal ? (
             <div className="flex gap-1 rounded-full bg-white/80 p-1 text-[11px] font-semibold shadow-sm">
@@ -229,25 +241,17 @@ export function LoginForm() {
 
         <h1 className="mt-5 text-3xl font-semibold tracking-[-0.025em] tracking-tight text-espresso">
           {isSanadorPortal
-            ? locale === "es"
-              ? "Acceso Sanadores"
-              : "Healer Sign In"
+            ? loginCms.healerTitle[locale]
             : isAdminPortal
-              ? locale === "es"
-                ? "Panel Administrador"
-                : "Admin Sign In"
-              : t.title}
+              ? loginCms.adminTitle[locale]
+              : loginCms.title[locale]}
         </h1>
         <p className="mt-1.5 text-xs leading-relaxed text-espresso/70">
           {isSanadorPortal
-            ? locale === "es"
-              ? "Ingresa con las credenciales asignadas por el administrador para gestionar tus sesiones y recursos."
-              : "Sign in with the credentials assigned by the administrator to manage sessions and resources."
+            ? loginCms.healerSubtitle[locale]
             : isAdminPortal
-              ? locale === "es"
-                ? "Ingresa con tu cuenta de administración para gestionar usuarios, sanadores y contenidos."
-                : "Sign in with your administrator account to manage users, healers, and content."
-              : t.subtitle}
+              ? loginCms.adminSubtitle[locale]
+              : loginCms.subtitle[locale]}
         </p>
 
         {pendingRedirect ? (
@@ -318,7 +322,7 @@ export function LoginForm() {
                 }`}
               >
                 <Heart className="h-3.5 w-3.5" />
-                <span>{locale === "es" ? "Soy la Paciente" : "I am Patient"}</span>
+                <span>{loginCms.patientTab[locale]}</span>
               </button>
               <button
                 type="button"
@@ -333,7 +337,7 @@ export function LoginForm() {
                 }`}
               >
                 <Users className="h-3.5 w-3.5" />
-                <span>{locale === "es" ? "Soy Cuidador" : "I am Caregiver"}</span>
+                <span>{loginCms.caregiverTab[locale]}</span>
               </button>
             </div>
           ) : (
@@ -362,7 +366,7 @@ export function LoginForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={t.emailPlaceholder}
+              placeholder={loginCms.emailPlaceholder[locale] || t.emailPlaceholder}
               className="w-full rounded-2xl border border-sky-cloud/35 bg-white/80 py-3.5 pl-4 pr-11 text-sm text-espresso placeholder:text-espresso/45 transition focus:border-veranda-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-veranda-blue/15"
             />
             <Mail className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-veranda-blue" />
@@ -433,7 +437,7 @@ export function LoginForm() {
                 ? locale === "es"
                   ? "Iniciando sesión..."
                   : "Signing in..."
-                : t.submitBtn}
+                : loginCms.submitBtn[locale]}
             </span>
             <ArrowRight className="h-4 w-4" />
           </button>
@@ -442,12 +446,12 @@ export function LoginForm() {
 
         {!isStaffPortal && (
           <p className="mt-4 text-center text-xs text-espresso/75">
-            {t.noAccount}{" "}
+            {loginCms.noAccountText[locale]}{" "}
             <Link
               href="/auth/registro"
               className="font-bold text-cupid-pink hover:underline"
             >
-              {t.createAccountLink}
+              {loginCms.createAccountText[locale]}
             </Link>
           </p>
         )}

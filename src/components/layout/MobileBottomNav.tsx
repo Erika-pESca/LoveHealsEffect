@@ -10,6 +10,7 @@ import React, {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
+  Globe,
   HeartPulse,
   Home,
   Layers,
@@ -161,32 +162,38 @@ const ROLE_TABS: Record<RoleKey, NavTabItem[]> = {
     {
       id: "contenidos",
       icon: Layers,
-      labelEs: "Web EN/ES",
-      labelEn: "Web CMS",
+      labelEs: "Recursos",
+      labelEn: "Resources",
     },
     {
       id: "familias",
       icon: Users,
-      labelEs: "Familias 1 a 1",
-      labelEn: "Family Cells",
+      labelEs: "Familias",
+      labelEn: "Families",
     },
     {
       id: "inicio",
       icon: Home,
-      labelEs: "Centro y PONO",
-      labelEn: "Control & AI",
+      labelEs: "Inicio",
+      labelEn: "Home",
+    },
+    {
+      id: "sitio-web",
+      icon: Globe,
+      labelEs: "Página Web",
+      labelEn: "Website",
     },
     {
       id: "alertas",
       icon: Bell,
-      labelEs: "Tickets",
-      labelEn: "Tickets",
+      labelEs: "Soporte",
+      labelEn: "Support",
     },
     {
       id: "perfil",
       icon: User,
-      labelEs: "Cuenta Admin",
-      labelEn: "Admin Account",
+      labelEs: "Mi Perfil",
+      labelEn: "My Profile",
     },
   ],
 };
@@ -253,16 +260,21 @@ function MobileBottomNavInner() {
 
   const role = resolveCurrentRole(pathname || "");
   const tabs = role ? ROLE_TABS[role] : null;
+  const tabCount = tabs?.length || 5;
+  const cradleHalf = tabCount > 5 ? 48 : HALF;
 
-  // Tab activo según query param ?tab= (por defecto "inicio", índice 2)
+  // Tab activo según query param ?tab= (por defecto "inicio")
   const rawTabParam = searchParams.get("tab") || "inicio";
   const currentTabParam = rawTabParam === "practicas" ? "recursos" : rawTabParam;
+  const defaultHomeIdx = tabs
+    ? Math.max(0, tabs.findIndex((t) => t.id === "inicio"))
+    : 2;
   const targetActiveIndex = tabs
     ? Math.max(
         0,
         tabs.findIndex((t) => t.id === currentTabParam) !== -1
           ? tabs.findIndex((t) => t.id === currentTabParam)
-          : 2
+          : defaultHomeIdx
       )
     : 2;
 
@@ -347,7 +359,7 @@ function MobileBottomNavInner() {
     for (let x = CORNER_R; x <= w - CORNER_R; x += STEP) {
       const xx = Math.min(x, w - CORNER_R);
       // Fórmula del coseno elevado de liquid-tab-bar (1).html
-      const u = Math.abs(xx - nx) / HALF;
+      const u = Math.abs(xx - nx) / cradleHalf;
       let y = TOP + (u < 1 ? dp * 0.5 * (1 + Math.cos(Math.PI * u)) : 0);
 
       // Ondas dinámicas sutiles en la superficie
@@ -361,7 +373,7 @@ function MobileBottomNavInner() {
 
     d += ` L ${w - CORNER_R} ${TOP} Q ${w} ${TOP} ${w} ${TOP + CORNER_R} L ${w} ${H - CORNER_R} Q ${w} ${H} ${w - CORNER_R} ${H} L ${CORNER_R} ${H} Q 0 ${H} 0 ${H - CORNER_R} Z`;
     return d;
-  }, []);
+  }, [cradleHalf]);
 
   // Medición geométrica de la barra y centros de cada pestaña
   const measure = useCallback(() => {
@@ -378,15 +390,12 @@ function MobileBottomNavInner() {
       centers.push(bRect.left - rect.left + bRect.width / 2);
     });
 
-    const fallbackCenters = [
-      w * 0.1,
-      w * 0.3,
-      w * 0.5,
-      w * 0.7,
-      w * 0.9,
-    ];
+    const fallbackCenters = Array.from(
+      { length: tabCount },
+      (_, i) => (w * (i * 2 + 1)) / (tabCount * 2)
+    );
 
-    const finalCenters = centers.length === 5 ? centers : fallbackCenters;
+    const finalCenters = centers.length === tabCount ? centers : fallbackCenters;
     const p = physicsRef.current;
     p.w = w;
     p.centers = finalCenters;
@@ -404,7 +413,7 @@ function MobileBottomNavInner() {
         bubbleRef.current.style.transform = `translate3d(${currentX - R}px, ${p.by}px, 0) scale(1, 1)`;
       }
     }
-  }, [generatePathD]);
+  }, [generatePathD, tabCount]);
 
   // Dibujo cuadro a cuadro del motor físico
   const draw = useCallback(() => {
@@ -635,7 +644,9 @@ function MobileBottomNavInner() {
       <nav
         ref={navRef}
         aria-label={isEs ? "Navegación del panel" : "Panel navigation"}
-        className="pointer-events-auto relative w-full max-w-[560px] select-none"
+        className={`pointer-events-auto relative w-full ${
+          tabs.length > 5 ? "max-w-[640px]" : "max-w-[560px]"
+        } select-none`}
         style={{ height: `${H}px` }}
       >
         {/* 1. Fondo de la barra con la curva en coseno elevado de liquid-tab-bar (1).html */}
@@ -678,7 +689,7 @@ function MobileBottomNavInner() {
             left: 0,
             width: `${R * 2}px`,
             height: `${R * 2}px`,
-            transform: `translate3d(${(physicsRef.current.centers[activeIdx] ?? (barWidth * (activeIdx * 2 + 1)) / 10) - R}px, 0px, 0)`,
+            transform: `translate3d(${(physicsRef.current.centers[activeIdx] ?? (barWidth * (activeIdx * 2 + 1)) / (tabs.length * 2)) - R}px, 0px, 0)`,
             background:
               "linear-gradient(135deg, #F48EA6 0%, #DC5678 50%, #B03052 100%)",
             boxShadow:
@@ -694,12 +705,13 @@ function MobileBottomNavInner() {
           </span>
         </div>
 
-        {/* 3. Botones interactivos distribuidos exactamente en los 5 slots */}
+        {/* 3. Botones interactivos distribuidos dinámicamente en los slots */}
         <div
-          className="absolute inset-x-0 grid grid-cols-5"
+          className="absolute inset-x-0 grid"
           style={{
             top: `${TOP + 4}px`,
             height: `${BAR_H - 10}px`,
+            gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
           }}
         >
           {tabs.map((tab, idx) => {
