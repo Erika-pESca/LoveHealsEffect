@@ -110,30 +110,51 @@ export function RegisterWizard() {
     setStep1Error("");
 
     // 1. Validar nombre completo (sin números)
-    const nameCheck = validateName(fullName, isEs ? "nombre completo" : "full name");
+    const nameCheck = validateName(
+      fullName,
+      isEs ? "nombre completo" : "full name",
+      isEs
+    );
     if (!nameCheck.valid) {
-      setStep1Error(nameCheck.error || "Nombre inválido.");
+      setStep1Error(
+        nameCheck.error || (isEs ? "Nombre inválido." : "Invalid name.")
+      );
       return;
     }
 
     // 2. Validar correo (debe tener @ y dominio)
-    const emailCheck = validateEmail(email);
+    const emailCheck = validateEmail(email, isEs);
     if (!emailCheck.valid) {
-      setStep1Error(emailCheck.error || "El correo debe incluir @ y un formato válido.");
+      setStep1Error(
+        emailCheck.error ||
+          (isEs
+            ? "El correo debe incluir @ y un formato válido."
+            : "Please enter a valid email address.")
+      );
       return;
     }
 
     // 3. Validar celular (sin letras)
-    const phoneCheck = validatePhone(phone);
+    const phoneCheck = validatePhone(phone, isEs);
     if (!phoneCheck.valid) {
-      setStep1Error(phoneCheck.error || "El celular no debe contener letras.");
+      setStep1Error(
+        phoneCheck.error ||
+          (isEs
+            ? "El celular no debe contener letras."
+            : "Phone number cannot contain letters.")
+      );
       return;
     }
 
     // 4. Validar contraseña (al menos 1 mayúscula y 1 número)
-    const passCheck = validatePassword(password);
+    const passCheck = validatePassword(password, isEs);
     if (!passCheck.valid) {
-      setStep1Error(passCheck.error || "La contraseña debe incluir al menos una mayúscula y un número.");
+      setStep1Error(
+        passCheck.error ||
+          (isEs
+            ? "La contraseña debe incluir al menos una mayúscula y un número."
+            : "Password must include at least one uppercase letter and one number.")
+      );
       return;
     }
 
@@ -146,30 +167,54 @@ export function RegisterWizard() {
 
     // Validaciones de datos del Paso 2
     if (role === "cuidador" && !invitationInfo) {
-      const patientCheck = validateName(patientName, isEs ? "nombre de la paciente" : "patient name");
+      const patientCheck = validateName(
+        patientName,
+        isEs ? "nombre de la paciente" : "patient's name",
+        isEs
+      );
       if (!patientCheck.valid) {
-        setRegisterError(patientCheck.error || "Nombre de paciente inválido.");
+        setRegisterError(
+          patientCheck.error ||
+            (isEs ? "Nombre de paciente inválido." : "Invalid patient name.")
+        );
         return;
       }
       if (patientEmail) {
-        const patientEmailCheck = validateEmail(patientEmail);
+        const patientEmailCheck = validateEmail(patientEmail, isEs);
         if (!patientEmailCheck.valid) {
-          setRegisterError(patientEmailCheck.error || "Correo de paciente inválido.");
+          setRegisterError(
+            patientEmailCheck.error ||
+              (isEs ? "Correo de paciente inválido." : "Invalid patient email.")
+          );
           return;
         }
       }
     } else if (role === "paciente" && inviteCaregiver && !invitationInfo) {
       if (caregiverName) {
-        const caregiverCheck = validateName(caregiverName, isEs ? "nombre del cuidador" : "caregiver name");
+        const caregiverCheck = validateName(
+          caregiverName,
+          isEs ? "nombre del cuidador" : "caregiver's name",
+          isEs
+        );
         if (!caregiverCheck.valid) {
-          setRegisterError(caregiverCheck.error || "Nombre del cuidador inválido.");
+          setRegisterError(
+            caregiverCheck.error ||
+              (isEs
+                ? "Nombre del cuidador inválido."
+                : "Invalid caregiver name.")
+          );
           return;
         }
       }
       if (caregiverEmail) {
-        const caregiverEmailCheck = validateEmail(caregiverEmail);
+        const caregiverEmailCheck = validateEmail(caregiverEmail, isEs);
         if (!caregiverEmailCheck.valid) {
-          setRegisterError(caregiverEmailCheck.error || "Correo del cuidador inválido.");
+          setRegisterError(
+            caregiverEmailCheck.error ||
+              (isEs
+                ? "Correo del cuidador inválido."
+                : "Invalid caregiver email.")
+          );
           return;
         }
       }
@@ -196,13 +241,19 @@ export function RegisterWizard() {
           patientEmail,
           caregiverSchedule: availability,
           invitationToken: searchParams.get("token") || undefined,
+          lang: locale,
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
-        setRegisterError(data.error || "Error al completar el registro.");
+        setRegisterError(
+          data.error ||
+            (isEs
+              ? "Error al completar el registro."
+              : "Could not complete registration.")
+        );
         setLoading(false);
         return;
       }
@@ -219,7 +270,11 @@ export function RegisterWizard() {
 
       setStep(3);
     } catch {
-      setRegisterError("Error de conexión al servidor. Inténtalo de nuevo.");
+      setRegisterError(
+        isEs
+          ? "Error de conexión al servidor. Inténtalo de nuevo."
+          : "Connection error. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -251,7 +306,9 @@ export function RegisterWizard() {
 
   const getWhatsAppInviteHref = () => {
     const url = getInviteUrl();
-    const targetName = isPatient ? caregiverName || "familiar" : patientName || "querida";
+    const targetName = isPatient
+      ? caregiverName || (isEs ? "familiar" : "family")
+      : patientName || (isEs ? "querida" : "dear");
     const text = isEs
       ? `Hola ${targetName} 🤍 Te invito a unirte a nuestro espacio familiar en Love Heals Effect para acompañarnos en este camino. Regístrate aquí: ${url}`
       : `Hi ${targetName} 🤍 I'm inviting you to join our family space on Love Heals Effect. Register here: ${url}`;

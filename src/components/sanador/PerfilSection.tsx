@@ -52,7 +52,11 @@ export function PerfilSection({
       : myProfile.especialidad
     : t("Especialista Love Heals", "Love Heals Specialist");
   const avail = parseHealerAvailability(myProfile?.disponibilidad_horaria);
-  const availSummary = formatAvailabilitySummary(avail, isEs);
+  const availSummary = formatAvailabilitySummary(
+    avail,
+    isEs,
+    myProfile?.modalidades || "ambas"
+  );
 
   return (
     <main className="mt-6 space-y-6">

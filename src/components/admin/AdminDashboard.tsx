@@ -45,6 +45,8 @@ import {
   Wind,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAutoTranslateDashboardData } from "@/lib/use-auto-translate";
+import { buildBilingualPairClient } from "@/lib/cliente-traductor";
 import {
   Card,
   Field,
@@ -78,7 +80,8 @@ function AdminDashboardInner() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [data, setData] = useState<any>(null);
+  const [rawData, setData] = useState<any>(null);
+  const data = useAutoTranslateDashboardData(rawData, locale);
   const [sheet, setSheet] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [circlePreviewTab, setCirclePreviewTab] = useState<"card" | "video">("card");
@@ -774,7 +777,7 @@ function AdminDashboardInner() {
               disabled={regenerating}
               onClick={async () => {
                 setRegenerating(true);
-                const res = await runAction("regenerate_pono_summary", { fichaId: selectedCell.id }, t("Resumen regenerado desde la ficha", "Summary regenerated from chart"));
+                const res = await runAction("regenerate_pono_summary", { fichaId: selectedCell.id, lang: isEs ? "es" : "en" }, t("Resumen regenerado desde la ficha", "Summary regenerated from chart"));
                 if (res?.summary) setForm((p) => ({ ...p, resumen: res.summary }));
                 setRegenerating(false);
               }}
@@ -1254,13 +1257,21 @@ function AdminDashboardInner() {
                   .map((s) => s.trim())
                   .filter(Boolean)
               : [];
+            const [biTitle, biDesc] = await Promise.all([
+              buildBilingualPairClient(fv("titulo")),
+              buildBilingualPairClient(fv("descripcion")),
+            ]);
             const res = await runAction(
               "save_resource_category",
               {
                 categoryId: fv("categoryId") || undefined,
                 dbId: fv("dbId") ? Number(fv("dbId")) : undefined,
                 titulo: fv("titulo"),
+                titulo_es: biTitle.es,
+                titulo_en: biTitle.en,
                 descripcion: fv("descripcion"),
+                descripcion_es: biDesc.es,
+                descripcion_en: biDesc.en,
                 imagen_url: fv("imagen_url") || "/img/meditation-calm.jpg",
                 iconKey: fv("iconKey", "sparkles"),
                 accent: fv("accent", "#239BA2"),
@@ -1602,6 +1613,10 @@ function AdminDashboardInner() {
           onSubmit={async (e) => {
             e.preventDefault();
             const isEdit = Boolean(fv("editId"));
+            const [biTitle, biDesc] = await Promise.all([
+              buildBilingualPairClient(fv("tituloEs")),
+              buildBilingualPairClient(fv("descEs")),
+            ]);
             const res = await runAction(
               isEdit ? "update_cms_content" : "create_cms_content",
               {
@@ -1610,7 +1625,11 @@ function AdminDashboardInner() {
                 publico_objetivo: fv("publico", "ambos"),
                 nivel: fv("nivel").trim(),
                 titulo: fv("tituloEs"),
+                titulo_es: biTitle.es,
+                titulo_en: biTitle.en,
                 descripcion: fv("descEs"),
+                descripcion_es: biDesc.es,
+                descripcion_en: biDesc.en,
                 fecha_evento: fv("fecha") || null,
                 duracion: fv("duracion", "60 min"),
                 anfitrion: fv("anfitrion", "Kelsie & Omar"),

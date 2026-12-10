@@ -374,6 +374,7 @@ export function CuadernoMiCamino({
         xhrRef.current = xhr;
         const fd = new FormData();
         fd.append("file", file);
+        fd.append("lang", isEs ? "es" : "en");
         xhr.open("POST", "/api/documentos/upload");
         xhr.upload.onprogress = (ev) => {
           if (ev.lengthComputable) setUploadPct(Math.min(88, Math.max(8, Math.round((ev.loaded / ev.total) * 85))));

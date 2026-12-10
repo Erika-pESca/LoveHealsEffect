@@ -68,7 +68,17 @@ export interface StoryCmsBlock {
 export interface TeamPillarItem {
   id: string;
   visible: boolean;
-  iconKey: "sparkles" | "music" | "users" | "heart";
+  iconKey:
+    | "sparkles"
+    | "music"
+    | "users"
+    | "heart"
+    | "wind"
+    | "utensils"
+    | "headphones"
+    | "sun"
+    | "book"
+    | "mic";
   image: string;
   tag: BilingualText;
   team: BilingualText;

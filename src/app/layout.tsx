@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { TraductorGlobalPagina } from "@/components/compartido/TraductorGlobalPagina";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -11,11 +12,11 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const webCms = await obtenerConfigWebCmsServidor();
   const title =
-    webCms.seo?.siteTitle?.es ||
-    "Love Heals Effect | Comunidad Integrativa y Acompañamiento";
+    webCms.seo?.siteTitle?.en ||
+    "Love Heals Effect | Integrative Community & Accompaniment";
   const description =
-    webCms.seo?.siteDescription?.es ||
-    "Acompañamiento emocional, holístico y práctico conectando Pacientes, Cuidadores y Sanadores en Honolulu y más allá.";
+    webCms.seo?.siteDescription?.en ||
+    "Comprehensive emotional, holistic, and practical accompaniment connecting Patients, Caregivers, and Healers in Honolulu and beyond.";
   const ogImage = webCms.seo?.ogImageUrl || "/img/hero-healing.png";
 
   return {
@@ -37,12 +38,13 @@ export default async function RootLayout({
   const initialWebCms = await obtenerConfigWebCmsServidor();
 
   return (
-    <html lang="es" className="scroll-smooth" suppressHydrationWarning>
+    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
       <body
         suppressHydrationWarning
         className="flex min-h-screen flex-col bg-[#F9F8F3] text-espresso antialiased"
       >
         <LanguageProvider initialWebCms={initialWebCms}>
+          <TraductorGlobalPagina />
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />

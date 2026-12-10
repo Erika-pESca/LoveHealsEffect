@@ -64,11 +64,14 @@ export function Navbar() {
 
         {/* IDIOMA + INICIAR SESIÓN */}
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center rounded-full border border-[#E8809A]/25 bg-white p-0.5 text-[11px] font-bold">
+          <div
+            data-no-auto-translate="true"
+            className="inline-flex items-center rounded-full border border-[#E8809A]/25 bg-white p-0.5 text-[11px] font-bold"
+          >
             <button
               type="button"
               onClick={() => setLocale("en")}
-              className={`rounded-full px-2.5 py-1 transition ${
+              className={`cursor-pointer rounded-full px-2.5 py-1 transition ${
                 locale === "en"
                   ? "bg-[#2D2B2A] text-white"
                   : "text-[#2D2B2A]/60 hover:text-[#2D2B2A]"
@@ -79,7 +82,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setLocale("es")}
-              className={`rounded-full px-2.5 py-1 transition ${
+              className={`cursor-pointer rounded-full px-2.5 py-1 transition ${
                 locale === "es"
                   ? "bg-[#2D2B2A] text-white"
                   : "text-[#2D2B2A]/60 hover:text-[#2D2B2A]"

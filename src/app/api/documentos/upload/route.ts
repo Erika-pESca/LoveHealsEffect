@@ -171,10 +171,20 @@ export async function POST(req: NextRequest) {
 
     const formData = await req.formData();
     const file = formData.get("file");
+    const rawLang = String(
+      formData.get("lang") || req.nextUrl.searchParams.get("lang") || "en"
+    ).trim();
+    const lang: "en" | "es" = rawLang === "es" ? "es" : "en";
+    const isEs = lang === "es";
 
     if (!(file instanceof File)) {
       return NextResponse.json(
-        { ok: false, error: "Debes adjuntar un archivo válido." },
+        {
+          ok: false,
+          error: isEs
+            ? "Debes adjuntar un archivo válido."
+            : "Please attach a valid file.",
+        },
         { status: 400 }
       );
     }
@@ -183,8 +193,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error:
-            "Formato no permitido. Usa PDF, Word (.doc, .docx) o imagen (.jpg, .png, .webp).",
+          error: isEs
+            ? "Formato no permitido. Usa PDF, Word (.doc, .docx) o imagen (.jpg, .png, .webp)."
+            : "Unsupported format. Use PDF, Word (.doc, .docx), or image (.jpg, .png, .webp).",
         },
         { status: 400 }
       );
@@ -192,7 +203,12 @@ export async function POST(req: NextRequest) {
 
     if (file.size <= 0 || file.size > MAX_DOC_SIZE_BYTES) {
       return NextResponse.json(
-        { ok: false, error: "El archivo debe pesar entre 1 byte y 10 MB." },
+        {
+          ok: false,
+          error: isEs
+            ? "El archivo debe pesar entre 1 byte y 10 MB."
+            : "File size must be between 1 byte and 10 MB.",
+        },
         { status: 400 }
       );
     }
@@ -204,7 +220,8 @@ export async function POST(req: NextRequest) {
       analyzeUploadedDocument(
         buffer,
         file.name,
-        file.type || getMimeTypeFromFilename(file.name)
+        file.type || getMimeTypeFromFilename(file.name),
+        lang
       ),
       (async () => {
         const r2Res = await tryUploadPatientDocToR2(fichaId, file, buffer);

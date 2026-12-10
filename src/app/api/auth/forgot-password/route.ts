@@ -6,16 +6,22 @@ import { validateEmail } from "@/lib/validation";
 
 export async function POST(req: NextRequest) {
   try {
-    const { email } = await req.json();
+    const { email, lang } = await req.json();
+    const isEs = lang === "es";
 
     if (!email) {
       return NextResponse.json(
-        { ok: false, error: "Ingresa tu correo electrónico" },
+        {
+          ok: false,
+          error: isEs
+            ? "Ingresa tu correo electrónico"
+            : "Please enter your email address.",
+        },
         { status: 400 }
       );
     }
 
-    const emailCheck = validateEmail(email);
+    const emailCheck = validateEmail(email, isEs);
     if (!emailCheck.valid) {
       return NextResponse.json({ ok: false, error: emailCheck.error }, { status: 400 });
     }
@@ -34,8 +40,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error:
-            "Este correo no se encuentra registrado en la plataforma. Si crees que es un error o necesitas ayuda, comunícate con los administradores del equipo al correo app@lovehealscoaching.com.",
+          error: isEs
+            ? "Este correo no se encuentra registrado en la plataforma. Si crees que es un error o necesitas ayuda, comunícate con los administradores del equipo al correo app@lovehealscoaching.com."
+            : "This email is not registered on the platform. If you need assistance, please reach out to our team at app@lovehealscoaching.com.",
         },
         { status: 404 }
       );

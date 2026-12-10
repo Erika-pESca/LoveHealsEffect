@@ -89,6 +89,7 @@ export function InicioSection({
   const [agendaFilter, setAgendaFilter] = useState<AgendaFilter>("proximas");
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
   const [resourceIdx, setResourceIdx] = useState(0);
+  const [scheduleViewMod, setScheduleViewMod] = useState<"online" | "presencial">("online");
 
   const openPatient = (fichaId: number) => {
     setPatientId(fichaId);
@@ -767,111 +768,159 @@ export function InicioSection({
               </div>
             </div>
 
-            {/* Bloque B: Sub-panel de Horario y Disponibilidad (análogo visual a Hidratación en Paciente) */}
-            <div className="rounded-[24px] bg-gradient-to-br from-[#EAF6FF] via-[#EAF7F5] to-[#E2F4EF] p-4 ring-1 ring-[#239BA2]/20 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-[#166064] shadow-2xs">
-                    <Clock className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h4 className="text-sm font-bold text-[#134E52]">
-                      {t(
-                        "Tu horario visible para pacientes",
-                        "Your schedule visible to patients"
-                      )}
-                    </h4>
-                    <p className="text-xs font-medium text-[#134E52]/80">
-                      {availability && hasSchedule ? (
-                        <>
-                          <strong>{availability.dias.length}/7</strong>{" "}
-                          {t("días activos", "active days")} ·{" "}
-                          <strong className="text-[#166064]">
-                            {availability.franjas.length}{" "}
-                            {t("horarios", "time slots")}
-                          </strong>{" "}
-                          · {modalityLabel}
-                        </>
-                      ) : (
-                        t(
-                          "Aún no has personalizado tus días y horas de atención",
-                          "You haven't customized your working days and hours yet"
-                        )
-                      )}
-                    </p>
-                  </div>
-                </div>
+            {/* Bloque B: Sub-panel de Horario y Disponibilidad (con vista Online / Presencial) */}
+            {(() => {
+              const profMod = String(profile?.modalidades || "ambas").toLowerCase();
+              const hasSeparateDual =
+                Boolean(availability) &&
+                profMod === "ambas" &&
+                !availability?.usarMismoHorario;
+              const effectiveViewMod: "online" | "presencial" =
+                profMod === "presencial"
+                  ? "presencial"
+                  : profMod === "online"
+                    ? "online"
+                    : scheduleViewMod;
+              const shownSched = availability
+                ? effectiveViewMod === "presencial" && !availability.usarMismoHorario
+                  ? availability.presencial
+                  : availability.online
+                : null;
 
-                <button
-                  type="button"
-                  onClick={handleEditSchedule}
-                  className="rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#166064] shadow-2xs transition hover:bg-[#166064] hover:text-white"
-                >
-                  {hasSchedule
-                    ? t("Editar horario", "Edit hours")
-                    : t("Configurar", "Set hours")}
-                </button>
-              </div>
-
-              {availability && (
-                <>
-                  {/* Tira de los 7 días de atención */}
-                  <div className="mt-3.5 flex justify-between gap-1.5 sm:gap-2">
-                    {WEEKDAYS_META.map((w) => {
-                      const active = availability.dias.includes(w.id);
-                      return (
-                        <button
-                          key={w.id}
-                          type="button"
-                          onClick={handleEditSchedule}
-                          className={`flex h-11 flex-1 flex-col items-center justify-center rounded-2xl text-xs font-bold transition ${active
-                            ? "bg-gradient-to-t from-[#166064] to-[#239BA2] text-white shadow-2xs"
-                            : "bg-white/75 text-[#134E52]/45 hover:bg-white"
-                            }`}
-                        >
-                          <span>{isEs ? w.shortEs : w.shortEn}</span>
-                          <span className="mt-0.5 text-[9px] font-semibold opacity-80">
-                            {active ? "✓" : "—"}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Franjas configuradas */}
-                  {availability.franjas.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#166064]/12 pt-2.5">
-                      <span className="text-[11px] font-semibold text-[#134E52]/75">
-                        {t("Franjas:", "Slots:")}{" "}
-                        <strong className="text-[#134E52]">
-                          {availability.franjas[0]} –{" "}
-                          {
-                            availability.franjas[
-                            availability.franjas.length - 1
-                            ]
-                          }
-                        </strong>
+              return (
+                <div className="rounded-[24px] bg-gradient-to-br from-[#EAF6FF] via-[#EAF7F5] to-[#E2F4EF] p-4 ring-1 ring-[#239BA2]/20 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-[#166064] shadow-2xs">
+                        <Clock className="h-4 w-4" />
                       </span>
-                      <div className="flex flex-wrap items-center gap-1">
-                        {availability.franjas.slice(0, 5).map((slot) => (
-                          <span
-                            key={slot}
-                            className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#166064]"
-                          >
-                            {slot}
-                          </span>
-                        ))}
-                        {availability.franjas.length > 5 && (
-                          <span className="px-1 text-[10px] font-bold text-[#134E52]/60">
-                            +{availability.franjas.length - 5}
-                          </span>
-                        )}
+                      <div>
+                        <h4 className="text-sm font-bold text-[#134E52]">
+                          {t(
+                            "Tu horario visible para pacientes",
+                            "Your schedule visible to patients"
+                          )}
+                        </h4>
+                        <p className="text-xs font-medium text-[#134E52]/80">
+                          {shownSched && hasSchedule ? (
+                            <>
+                              <strong>{shownSched.dias.length}/7</strong>{" "}
+                              {t("días activos", "active days")} ·{" "}
+                              <strong className="text-[#166064]">
+                                {shownSched.franjas.length}{" "}
+                                {t("horarios", "time slots")}
+                              </strong>{" "}
+                              · {modalityLabel}
+                            </>
+                          ) : (
+                            t(
+                              "Aún no has personalizado tus días y horas de atención",
+                              "You haven't customized your working days and hours yet"
+                            )
+                          )}
+                        </p>
                       </div>
                     </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {hasSeparateDual && (
+                        <div className="inline-flex rounded-full bg-white/90 p-0.5 text-[11px] font-bold shadow-2xs">
+                          <button
+                            type="button"
+                            onClick={() => setScheduleViewMod("online")}
+                            className={`rounded-full px-2.5 py-1 transition ${
+                              effectiveViewMod === "online"
+                                ? "bg-[#166064] text-white"
+                                : "text-[#134E52]/65"
+                            }`}
+                          >
+                            Online
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setScheduleViewMod("presencial")}
+                            className={`rounded-full px-2.5 py-1 transition ${
+                              effectiveViewMod === "presencial"
+                                ? "bg-[#C94A6A] text-white"
+                                : "text-[#134E52]/65"
+                            }`}
+                          >
+                            {t("Presencial", "In person")}
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleEditSchedule}
+                        className="rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#166064] shadow-2xs transition hover:bg-[#166064] hover:text-white"
+                      >
+                        {hasSchedule
+                          ? t("Editar horario", "Edit hours")
+                          : t("Configurar", "Set hours")}
+                      </button>
+                    </div>
+                  </div>
+
+                  {shownSched && (
+                    <>
+                      {/* Tira de los 7 días de atención */}
+                      <div className="mt-3.5 flex justify-between gap-1.5 sm:gap-2">
+                        {WEEKDAYS_META.map((w) => {
+                          const active = shownSched.dias.includes(w.id);
+                          return (
+                            <button
+                              key={w.id}
+                              type="button"
+                              onClick={handleEditSchedule}
+                              className={`flex h-11 flex-1 flex-col items-center justify-center rounded-2xl text-xs font-bold transition ${
+                                active
+                                  ? effectiveViewMod === "presencial" && hasSeparateDual
+                                    ? "bg-gradient-to-t from-[#B03052] to-[#D85678] text-white shadow-2xs"
+                                    : "bg-gradient-to-t from-[#166064] to-[#239BA2] text-white shadow-2xs"
+                                  : "bg-white/75 text-[#134E52]/45 hover:bg-white"
+                              }`}
+                            >
+                              <span>{isEs ? w.shortEs : w.shortEn}</span>
+                              <span className="mt-0.5 text-[9px] font-semibold opacity-80">
+                                {active ? "✓" : "—"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Franjas configuradas */}
+                      {shownSched.franjas.length > 0 && (
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#166064]/12 pt-2.5">
+                          <span className="text-[11px] font-semibold text-[#134E52]/75">
+                            {t("Franjas:", "Slots:")}{" "}
+                            <strong className="text-[#134E52]">
+                              {shownSched.franjas[0]} –{" "}
+                              {shownSched.franjas[shownSched.franjas.length - 1]}
+                            </strong>
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1">
+                            {shownSched.franjas.slice(0, 5).map((slot) => (
+                              <span
+                                key={slot}
+                                className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#166064]"
+                              >
+                                {slot}
+                              </span>
+                            ))}
+                            {shownSched.franjas.length > 5 && (
+                              <span className="px-1 text-[10px] font-bold text-[#134E52]/60">
+                                +{shownSched.franjas.length - 5}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
-                </>
-              )}
-            </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
 
@@ -891,9 +940,9 @@ export function InicioSection({
             <h3 className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.025em]">
               {stats.today.length > 0
                 ? t(
-                    `${stats.today.length} sesión${stats.today.length > 1 ? "es" : ""} hoy`,
-                    `${stats.today.length} session${stats.today.length > 1 ? "s" : ""} today`
-                  )
+                  `${stats.today.length} sesión${stats.today.length > 1 ? "es" : ""} hoy`,
+                  `${stats.today.length} session${stats.today.length > 1 ? "s" : ""} today`
+                )
                 : t("Hoy sin sesiones", "No sessions today")}
             </h3>
             <p className="mt-1 text-xs font-semibold text-white/85">

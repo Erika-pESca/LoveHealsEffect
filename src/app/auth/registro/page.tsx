@@ -6,7 +6,7 @@ export default function RegistroPage() {
     <Suspense
       fallback={
         <div className="flex min-h-[60vh] items-center justify-center text-sm text-espresso/70">
-          Cargando registro...
+          Loading registration...
         </div>
       }
     >

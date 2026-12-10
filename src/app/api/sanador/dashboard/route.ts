@@ -287,18 +287,23 @@ export async function PATCH(req: NextRequest) {
         )
         : [];
 
+      const isEs = payload.lang === "es";
       const { synthesis, updatedDiary } = await generateAndPersistQuincenalSynthesis({
         ficha,
         timeline: Array.isArray(ficha.bitacora_clinica) ? ficha.bitacora_clinica : [],
         healerSessions: Array.isArray(logs) ? logs : [],
         resources: cleanResources,
         audience: "sanador",
-        isEs: true,
+        isEs,
         forceRefresh: true,
       });
 
-      const summary = `${synthesis.executiveSummary}\n\n• Comparativa frente a los 15 días anteriores: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
-        ? `\n• Puntos clave:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
+      const summary = `${synthesis.executiveSummary}\n\n• ${
+        isEs
+          ? "Comparativa frente a los 15 días anteriores"
+          : "Comparison with previous 15 days"
+      }: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
+        ? `\n• ${isEs ? "Puntos clave" : "Key highlights"}:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
         : ""
         }`;
 
@@ -351,9 +356,27 @@ export async function PATCH(req: NextRequest) {
 
       const rawTitle = String(payload.titulo || payload.titulo_es || payload.titulo_en || "").trim();
       const rawDesc = String(payload.descripcion || payload.descripcion_es || payload.descripcion_en || "").trim();
+      const hasPreTitle =
+        payload.titulo_es &&
+        payload.titulo_en &&
+        String(payload.titulo_es).trim() !== String(payload.titulo_en).trim();
+      const hasPreDesc =
+        payload.descripcion_es &&
+        payload.descripcion_en &&
+        String(payload.descripcion_es).trim() !== String(payload.descripcion_en).trim();
       const [trTitle, trDesc] = await Promise.all([
-        traducirBilingue(rawTitle),
-        traducirBilingue(rawDesc),
+        hasPreTitle
+          ? Promise.resolve({
+              es: String(payload.titulo_es).trim(),
+              en: String(payload.titulo_en).trim(),
+            })
+          : traducirBilingue(rawTitle),
+        hasPreDesc
+          ? Promise.resolve({
+              es: String(payload.descripcion_es).trim(),
+              en: String(payload.descripcion_en).trim(),
+            })
+          : traducirBilingue(rawDesc),
       ]);
 
       const esGratuito =
@@ -401,9 +424,27 @@ export async function PATCH(req: NextRequest) {
         payload.tipo_contenido === "love_circle";
       const rawTitle = String(payload.titulo || payload.titulo_es || payload.titulo_en || "").trim();
       const rawDesc = String(payload.descripcion || payload.descripcion_es || payload.descripcion_en || "").trim();
+      const hasPreTitle =
+        payload.titulo_es &&
+        payload.titulo_en &&
+        String(payload.titulo_es).trim() !== String(payload.titulo_en).trim();
+      const hasPreDesc =
+        payload.descripcion_es &&
+        payload.descripcion_en &&
+        String(payload.descripcion_es).trim() !== String(payload.descripcion_en).trim();
       const [trTitle, trDesc] = await Promise.all([
-        traducirBilingue(rawTitle),
-        traducirBilingue(rawDesc),
+        hasPreTitle
+          ? Promise.resolve({
+              es: String(payload.titulo_es).trim(),
+              en: String(payload.titulo_en).trim(),
+            })
+          : traducirBilingue(rawTitle),
+        hasPreDesc
+          ? Promise.resolve({
+              es: String(payload.descripcion_es).trim(),
+              en: String(payload.descripcion_en).trim(),
+            })
+          : traducirBilingue(rawDesc),
       ]);
       const esGratuito =
         payload.es_gratuito !== false && payload.es_gratuito !== "false";

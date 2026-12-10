@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import type { SessionChatMessage } from "@/lib/session-chat";
+import { useAutoTranslateChatMessages } from "@/lib/use-auto-translate";
 
 interface SessionChatModalProps {
   open: boolean;
@@ -43,7 +44,8 @@ export function SessionChatModal({
   t,
   isEs,
 }: SessionChatModalProps) {
-  const [messages, setMessages] = useState<SessionChatMessage[]>([]);
+  const [rawMessages, setMessages] = useState<SessionChatMessage[]>([]);
+  const messages = useAutoTranslateChatMessages(rawMessages, isEs ? "es" : "en");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [text, setText] = useState("");

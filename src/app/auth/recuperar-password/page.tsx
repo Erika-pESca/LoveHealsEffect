@@ -34,9 +34,14 @@ function RecuperarPasswordContent() {
     e.preventDefault();
     setRequestError("");
 
-    const emailCheck = validateEmail(email);
+    const emailCheck = validateEmail(email, isEs);
     if (!emailCheck.valid) {
-      setRequestError(emailCheck.error || "El correo debe incluir @ y un formato válido.");
+      setRequestError(
+        emailCheck.error ||
+          (isEs
+            ? "El correo debe incluir @ y un formato válido."
+            : "Please enter a valid email address.")
+      );
       return;
     }
 
@@ -46,16 +51,25 @@ function RecuperarPasswordContent() {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, lang: locale }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setRequestError(data.error || "Ocurrió un error al enviar el correo.");
+        setRequestError(
+          data.error ||
+            (isEs
+              ? "Ocurrió un error al enviar el correo."
+              : "Could not send recovery email.")
+        );
       } else {
         setEmailSent(true);
       }
     } catch {
-      setRequestError("Error de conexión al servidor.");
+      setRequestError(
+        isEs
+          ? "Error de conexión al servidor."
+          : "Connection error. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -65,13 +79,20 @@ function RecuperarPasswordContent() {
     e.preventDefault();
     setResetError("");
 
-    const passCheck = validatePassword(newPassword);
+    const passCheck = validatePassword(newPassword, isEs);
     if (!passCheck.valid) {
-      setResetError(passCheck.error || "La contraseña debe incluir al menos una mayúscula y un número.");
+      setResetError(
+        passCheck.error ||
+          (isEs
+            ? "La contraseña debe incluir al menos una mayúscula y un número."
+            : "Password must include at least one uppercase letter and one number.")
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
-      setResetError("Las contraseñas no coinciden.");
+      setResetError(
+        isEs ? "Las contraseñas no coinciden." : "Passwords do not match."
+      );
       return;
     }
 
@@ -80,16 +101,25 @@ function RecuperarPasswordContent() {
       const res = await fetch("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, newPassword }),
+        body: JSON.stringify({ token, newPassword, lang: locale }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setResetError(data.error || "No se pudo actualizar la contraseña.");
+        setResetError(
+          data.error ||
+            (isEs
+              ? "No se pudo actualizar la contraseña."
+              : "Could not update password.")
+        );
       } else {
         setResetSuccess(true);
       }
     } catch {
-      setResetError("Error de conexión al servidor.");
+      setResetError(
+        isEs
+          ? "Error de conexión al servidor."
+          : "Connection error. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -313,7 +343,7 @@ export default function RecuperarPasswordPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center text-sm text-espresso/70">
-          Cargando...
+          Loading...
         </div>
       }
     >

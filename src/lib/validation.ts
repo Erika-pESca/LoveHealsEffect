@@ -1,10 +1,6 @@
 /**
- * Utilidades y reglas de validación para Formularios de Autenticación y Registro.
- * Reglas solicitadas:
- * 1. Nombres: No pueden contener números.
- * 2. Celular: No puede contener letras.
- * 3. Contraseña: Mínimo 6 caracteres, al menos 1 mayúscula y al menos 1 número.
- * 4. Correo: Debe contener '@' y formato de dominio válido.
+ * Validation utilities for Authentication and Registration forms.
+ * Defaults to US English (`isEs = false`) and returns Spanish when `isEs = true`.
  */
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,110 +11,142 @@ export const HAS_LETTER_IN_PHONE_REGEX = /[a-zA-Z]/;
 
 export function validateName(
   name: string,
-  fieldName = "nombre"
+  fieldName?: string,
+  isEs = false
 ): { valid: boolean; error?: string } {
-  const trimmed = name.trim();
+  const trimmed = (name || "").trim();
+  const label = fieldName || (isEs ? "nombre" : "name");
   if (!trimmed) {
-    return { valid: false, error: `El ${fieldName} es obligatorio.` };
+    return {
+      valid: false,
+      error: isEs
+        ? `El ${label} es obligatorio.`
+        : `Please enter the ${label}.`,
+    };
   }
   if (HAS_NUMBER_IN_TEXT_REGEX.test(trimmed)) {
     return {
       valid: false,
-      error: `El ${fieldName} no puede contener números, solo letras.`,
+      error: isEs
+        ? `El ${label} no puede contener números, solo letras.`
+        : `The ${label} cannot contain numbers — letters only.`,
     };
   }
   if (trimmed.length < 2) {
     return {
       valid: false,
-      error: `El ${fieldName} debe tener al menos 2 caracteres.`,
+      error: isEs
+        ? `El ${label} debe tener al menos 2 caracteres.`
+        : `The ${label} must be at least 2 characters long.`,
     };
   }
   return { valid: true };
 }
 
-export function validateEmail(email: string): { valid: boolean; error?: string } {
-  const trimmed = email.trim();
+export function validateEmail(
+  email: string,
+  isEs = false
+): { valid: boolean; error?: string } {
+  const trimmed = (email || "").trim();
   if (!trimmed) {
-    return { valid: false, error: "El correo electrónico es obligatorio." };
+    return {
+      valid: false,
+      error: isEs
+        ? "El correo electrónico es obligatorio."
+        : "Email address is required.",
+    };
   }
   if (!trimmed.includes("@")) {
     return {
       valid: false,
-      error: "El correo debe incluir el símbolo '@' (ejemplo: nombre@gmail.com).",
+      error: isEs
+        ? "El correo debe incluir el símbolo '@' (ejemplo: nombre@gmail.com)."
+        : "Email must include '@' (e.g., name@gmail.com).",
     };
   }
   if (!EMAIL_REGEX.test(trimmed)) {
     return {
       valid: false,
-      error:
-        "Ingresa un correo electrónico válido con dominio (ejemplo: usuario@gmail.com).",
+      error: isEs
+        ? "Ingresa un correo electrónico válido con dominio (ejemplo: usuario@gmail.com)."
+        : "Please enter a valid email address with a domain (e.g., user@gmail.com).",
     };
   }
   return { valid: true };
 }
 
-export function validatePhone(phone: string): { valid: boolean; error?: string } {
-  const trimmed = phone.trim();
+export function validatePhone(
+  phone: string,
+  isEs = false
+): { valid: boolean; error?: string } {
+  const trimmed = (phone || "").trim();
   if (!trimmed) {
-    return { valid: true }; // Teléfono opcional
+    return { valid: true };
   }
   if (HAS_LETTER_IN_PHONE_REGEX.test(trimmed)) {
     return {
       valid: false,
-      error: "El número de celular no puede contener letras, solo dígitos.",
+      error: isEs
+        ? "El número de celular no puede contener letras, solo dígitos."
+        : "Phone number cannot contain letters — digits only.",
     };
   }
   const digitsOnly = trimmed.replace(/[^0-9]/g, "");
   if (digitsOnly.length < 7) {
     return {
       valid: false,
-      error: "El número de celular debe tener al menos 7 dígitos.",
+      error: isEs
+        ? "El número de celular debe tener al menos 7 dígitos."
+        : "Phone number must contain at least 7 digits.",
     };
   }
   return { valid: true };
 }
 
-export function validatePassword(password: string): {
+export function validatePassword(
+  password: string,
+  isEs = false
+): {
   valid: boolean;
   error?: string;
 } {
   if (!password) {
-    return { valid: false, error: "La contraseña es obligatoria." };
+    return {
+      valid: false,
+      error: isEs ? "La contraseña es obligatoria." : "Password is required.",
+    };
   }
   if (password.length < 6) {
     return {
       valid: false,
-      error: "La contraseña debe tener al menos 6 caracteres.",
+      error: isEs
+        ? "La contraseña debe tener al menos 6 caracteres."
+        : "Password must be at least 6 characters long.",
     };
   }
   if (!HAS_UPPERCASE_REGEX.test(password)) {
     return {
       valid: false,
-      error:
-        "La contraseña debe tener al menos una letra mayúscula (ej: A, B, C...).",
+      error: isEs
+        ? "La contraseña debe tener al menos una letra mayúscula (ej: A, B, C...)."
+        : "Password must include at least one uppercase letter (A–Z).",
     };
   }
   if (!HAS_NUMBER_REGEX.test(password)) {
     return {
       valid: false,
-      error: "La contraseña debe tener al menos un número (ej: 1, 2, 3...).",
+      error: isEs
+        ? "La contraseña debe tener al menos un número (ej: 1, 2, 3...)."
+        : "Password must include at least one number (0–9).",
     };
   }
   return { valid: true };
 }
 
-/**
- * Filtro en tiempo real para inputs de nombres:
- * Elimina cualquier número que el usuario intente escribir o pegar.
- */
 export function sanitizeNameInput(val: string): string {
   return val.replace(/[0-9]/g, "");
 }
 
-/**
- * Filtro en tiempo real para inputs de celular:
- * Elimina cualquier letra (a-z, A-Z) que el usuario intente escribir o pegar.
- */
 export function sanitizePhoneInput(val: string): string {
   return val.replace(/[a-zA-Z]/g, "");
 }

@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const audience: "medico" | "sanador" =
       body.audience === "sanador" ? "sanador" : "medico";
-    const isEs = body.lang !== "en";
+    const isEs = body.lang === "es";
     const forceRefresh = Boolean(body.forceRefresh);
 
     let fichaId: number | null = null;
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
         .from("ficha_paciente")
         .update({
           bienestar_diario: updatedDiary,
-          resumen_ia_pono: `${synthesis.executiveSummary}\n\nComparativa 15 días: ${synthesis.comparisonWithPrevious}`,
+          resumen_ia_pono: `${synthesis.executiveSummary}\n\n${isEs ? "Comparativa 15 días" : "15-day comparison"}: ${synthesis.comparisonWithPrevious}`,
           resumen_ia_actualizado_en: new Date().toISOString(),
         })
         .eq("id", ficha.id);

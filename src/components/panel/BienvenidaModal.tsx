@@ -42,10 +42,12 @@ export function WelcomeGuideModal({
         {
           icon: Calendar,
           bg: "bg-[#CFEDE8] text-[#166064]",
-          title: isEs ? "Tus horarios de atención" : "Your available schedule",
+          title: isEs
+            ? "Horarios Online y Presenciales"
+            : "Online & In-person schedules",
           desc: isEs
-            ? "Elige los días y horas en los que estás disponible para que las pacientes reserven contigo."
-            : "Choose the days and times you are available so patients can book with you.",
+            ? "Configura días, rangos automáticos de horas y tu enlace o consultorio por separado para citas Online y Presenciales."
+            : "Set separate days, automatic hour ranges, and your default link or office for Online and In-person bookings.",
         },
         {
           icon: Sparkles,

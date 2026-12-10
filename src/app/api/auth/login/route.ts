@@ -12,16 +12,22 @@ import { validateEmail } from "@/lib/validation";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { email, password, role } = body;
+    const { email, password, role, lang } = body;
+    const isEs = lang === "es";
 
     if (!email || !password) {
       return NextResponse.json(
-        { ok: false, error: "Ingresa correo y contraseña" },
+        {
+          ok: false,
+          error: isEs
+            ? "Ingresa correo y contraseña"
+            : "Please enter your email and password.",
+        },
         { status: 400 }
       );
     }
 
-    const emailCheck = validateEmail(email);
+    const emailCheck = validateEmail(email, isEs);
     if (!emailCheck.valid) {
       return NextResponse.json({ ok: false, error: emailCheck.error }, { status: 400 });
     }
@@ -37,7 +43,12 @@ export async function POST(req: NextRequest) {
 
     if (userErr || !user) {
       return NextResponse.json(
-        { ok: false, error: "Credenciales inválidas. Verifica tu correo y contraseña." },
+        {
+          ok: false,
+          error: isEs
+            ? "Credenciales inválidas. Verifica tu correo y contraseña."
+            : "Invalid credentials. Please check your email and password.",
+        },
         { status: 401 }
       );
     }
@@ -46,7 +57,12 @@ export async function POST(req: NextRequest) {
     const passwordMatch = await comparePassword(password, user.password_hash);
     if (!passwordMatch) {
       return NextResponse.json(
-        { ok: false, error: "Credenciales inválidas. Verifica tu correo y contraseña." },
+        {
+          ok: false,
+          error: isEs
+            ? "Credenciales inválidas. Verifica tu correo y contraseña."
+            : "Invalid credentials. Please check your email and password.",
+        },
         { status: 401 }
       );
     }
@@ -54,7 +70,12 @@ export async function POST(req: NextRequest) {
     // 2.5 Verificar estado activo
     if (user.estado === "inactivo") {
       return NextResponse.json(
-        { ok: false, error: "Tu cuenta está inactiva. Contacta a soporte." },
+        {
+          ok: false,
+          error: isEs
+            ? "Tu cuenta está inactiva. Contacta a soporte."
+            : "Your account is currently inactive. Please contact support.",
+        },
         { status: 403 }
       );
     }
@@ -64,7 +85,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error: "Esta cuenta no pertenece al portal de Sanadores.",
+          error: isEs
+            ? "Esta cuenta no pertenece al portal de Sanadores."
+            : "This account does not belong to the Healers portal.",
         },
         { status: 403 }
       );
@@ -74,7 +97,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error: "Esta cuenta no tiene permisos de Administrador.",
+          error: isEs
+            ? "Esta cuenta no tiene permisos de Administrador."
+            : "This account does not have Administrator permissions.",
         },
         { status: 403 }
       );
@@ -82,24 +107,32 @@ export async function POST(req: NextRequest) {
 
     if (role === "paciente" || role === "cuidador") {
       if (user.rol === "sanador" || user.rol === "admin") {
-        const portal = user.rol === "sanador" ? "Sanadores" : "Admin";
+        const portalEs = user.rol === "sanador" ? "Sanadores" : "Admin";
+        const portalEn = user.rol === "sanador" ? "Healers" : "Admin";
         return NextResponse.json(
           {
             ok: false,
-            error: `Esta cuenta es de ${portal}. Ingresa desde el enlace "${portal}" en la barra superior.`,
+            error: isEs
+              ? `Esta cuenta es de ${portalEs}. Ingresa desde el enlace "${portalEs}" en el pie de página.`
+              : `This is a ${portalEn} account. Please sign in through the "${portalEn}" portal link.`,
           },
           { status: 403 }
         );
       }
 
       if (user.rol !== role) {
-        const rolActual = user.rol === "paciente" ? "Paciente" : "Cuidador";
-        const botonCorrecto =
+        const rolActualEs = user.rol === "paciente" ? "Paciente" : "Cuidador";
+        const botonCorrectoEs =
           user.rol === "paciente" ? "Soy la Paciente" : "Soy Cuidador";
+        const rolActualEn = user.rol === "paciente" ? "Patient" : "Caregiver";
+        const botonCorrectoEn =
+          user.rol === "paciente" ? "I'm the Patient" : "I'm the Caregiver";
         return NextResponse.json(
           {
             ok: false,
-            error: `Tu cuenta está registrada como ${rolActual}. Selecciona "${botonCorrecto}" arriba para ingresar.`,
+            error: isEs
+              ? `Tu cuenta está registrada como ${rolActualEs}. Selecciona "${botonCorrectoEs}" arriba para ingresar.`
+              : `Your account is registered as ${rolActualEn}. Please select "${botonCorrectoEn}" above to sign in.`,
           },
           { status: 403 }
         );

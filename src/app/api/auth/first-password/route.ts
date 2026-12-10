@@ -12,15 +12,22 @@ export async function POST(req: NextRequest) {
     const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
     const session = token ? verifySessionToken(token) : null;
 
+    const { newPassword, lang } = await req.json();
+    const isEs = lang === "es";
+
     if (!session) {
       return NextResponse.json(
-        { ok: false, error: "Sesión expirada. Inicia sesión nuevamente." },
+        {
+          ok: false,
+          error: isEs
+            ? "Sesión expirada. Inicia sesión nuevamente."
+            : "Session expired. Please sign in again.",
+        },
         { status: 401 }
       );
     }
 
-    const { newPassword } = await req.json();
-    const passCheck = validatePassword(String(newPassword || ""));
+    const passCheck = validatePassword(String(newPassword || ""), isEs);
     if (!passCheck.valid) {
       return NextResponse.json(
         { ok: false, error: passCheck.error },
@@ -39,7 +46,14 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       return NextResponse.json(
-        { ok: false, error: error.message || "No se pudo actualizar la contraseña." },
+        {
+          ok: false,
+          error:
+            error.message ||
+            (isEs
+              ? "No se pudo actualizar la contraseña."
+              : "Could not update password."),
+        },
         { status: 500 }
       );
     }

@@ -47,6 +47,7 @@ import {
   Wind,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAutoTranslateDashboardData } from "@/lib/use-auto-translate";
 import {
   Card,
   Field,
@@ -91,7 +92,8 @@ function CuidadorDashboardInner() {
 
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
-  const [data, setData] = useState<any>(null);
+  const [rawData, setData] = useState<any>(null);
+  const data = useAutoTranslateDashboardData(rawData, locale);
   const [diary, setDiary] = useState<Record<string, any>>({});
   const [patientDiary, setPatientDiary] = useState<Record<string, any>>({});
   const [sheet, setSheet] = useState<string | null>(null);
@@ -1747,6 +1749,7 @@ function CuidadorDashboardInner() {
             try {
               const fd = new FormData();
               fd.append("file", docFile);
+              fd.append("lang", isEs ? "es" : "en");
               const upRes = await fetch("/api/documentos/upload", { method: "POST", body: fd });
               const upData = await upRes.json();
               if (!upRes.ok || !upData.ok) {

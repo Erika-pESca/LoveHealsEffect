@@ -4,25 +4,36 @@ import React from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  BookOpen,
   Calendar,
   CheckCircle2,
   FileText,
   Headphones,
   Heart,
+  Mic,
   Music,
   Pill,
   Play,
   ShieldCheck,
   Sparkles,
+  Sun,
   Users,
+  Utensils,
+  Wind,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
-const PILLAR_ICONS = {
+const PILLAR_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   sparkles: Sparkles,
   music: Music,
   users: Users,
   heart: Heart,
+  wind: Wind,
+  utensils: Utensils,
+  headphones: Headphones,
+  sun: Sun,
+  book: BookOpen,
+  mic: Mic,
 };
 
 export function CommunityBenefitsSection() {
@@ -203,10 +214,14 @@ export function CommunityBenefitsSection() {
                       </div>
 
                       <div className="mt-4 flex items-center justify-between border-t border-espresso/10 px-2 pt-3 text-[11px] font-semibold text-[#2D2B2A]/70">
-                        <div className="flex items-center gap-1.5">
-                          <ShieldCheck className="h-3.5 w-3.5 text-[#5C8D67]" />
-                          <span>{pillar.certLabel[locale]}</span>
-                        </div>
+                        {pillar.certLabel[locale]?.trim() ? (
+                          <div className="flex items-center gap-1.5">
+                            <ShieldCheck className="h-3.5 w-3.5 text-[#5C8D67]" />
+                            <span>{pillar.certLabel[locale]}</span>
+                          </div>
+                        ) : (
+                          <span />
+                        )}
                         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FAF9F6] text-[#2D2B2A] transition group-hover:bg-[#E8809A] group-hover:text-white">
                           <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>

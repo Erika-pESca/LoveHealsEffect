@@ -226,46 +226,60 @@ const MEDICAL_KEYWORDS = [
   "findings",
 ];
 
-const LAB_VALUE_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+const LAB_VALUE_PATTERNS: Array<{
+  labelEn: string;
+  labelEs: string;
+  regex: RegExp;
+}> = [
   {
-    label: "Hemoglobina",
-    regex: /\b(?:hemoglobina|hgb|hb)\b[\s:=.-]*(\d{1,2}(?:[.,]\d{1,2})?\s*(?:g\/dl|g\/l)?)/i,
+    labelEn: "Hemoglobin",
+    labelEs: "Hemoglobina",
+    regex: /\b(?:hemoglobin|hemoglobina|hgb|hb)\b[\s:=.-]*(\d{1,2}(?:[.,]\d{1,2})?\s*(?:g\/dl|g\/l)?)/i,
   },
   {
-    label: "Leucocitos",
-    regex: /\b(?:leucocitos|glóbulos blancos|wbc)\b[\s:=.-]*(\d{1,3}(?:[.,]\d{1,3})?\s*(?:\/mm3|x10\^3|k\/ul|mil)?)/i,
+    labelEn: "Leukocytes (WBC)",
+    labelEs: "Leucocitos",
+    regex: /\b(?:leukocytes|leucocitos|white\s*blood\s*cells|glóbulos blancos|wbc)\b[\s:=.-]*(\d{1,3}(?:[.,]\d{1,3})?\s*(?:\/mm3|x10\^3|k\/ul|mil)?)/i,
   },
   {
-    label: "Neutrófilos",
-    regex: /\b(?:neutrófilos|neutrofilos|anc)\b[\s:=.-]*(\d{1,3}(?:[.,]\d{1,2})?\s*(?:%|\/mm3|x10\^3)?)/i,
+    labelEn: "Neutrophils",
+    labelEs: "Neutrófilos",
+    regex: /\b(?:neutrophils|neutrófilos|neutrofilos|anc)\b[\s:=.-]*(\d{1,3}(?:[.,]\d{1,2})?\s*(?:%|\/mm3|x10\^3)?)/i,
   },
   {
-    label: "Plaquetas",
-    regex: /\b(?:plaquetas|plt)\b[\s:=.-]*(\d{2,3}(?:[.,]\d{1,3})?\s*(?:\/mm3|x10\^3|mil)?)/i,
+    labelEn: "Platelets",
+    labelEs: "Plaquetas",
+    regex: /\b(?:platelets|plaquetas|plt)\b[\s:=.-]*(\d{2,3}(?:[.,]\d{1,3})?\s*(?:\/mm3|x10\^3|mil)?)/i,
   },
   {
-    label: "Glucosa",
-    regex: /\b(?:glucosa|glicemia)\b[\s:=.-]*(\d{2,3}(?:[.,]\d{1,2})?\s*(?:mg\/dl)?)/i,
+    labelEn: "Glucose",
+    labelEs: "Glucosa",
+    regex: /\b(?:glucose|glucosa|glicemia)\b[\s:=.-]*(\d{2,3}(?:[.,]\d{1,2})?\s*(?:mg\/dl)?)/i,
   },
   {
-    label: "Creatinina",
-    regex: /\b(?:creatinina)\b[\s:=.-]*(\d{1,2}(?:[.,]\d{1,2})?\s*(?:mg\/dl)?)/i,
+    labelEn: "Creatinine",
+    labelEs: "Creatinina",
+    regex: /\b(?:creatinine|creatinina)\b[\s:=.-]*(\d{1,2}(?:[.,]\d{1,2})?\s*(?:mg\/dl)?)/i,
   },
   {
-    label: "CA 15-3",
+    labelEn: "CA 15-3",
+    labelEs: "CA 15-3",
     regex: /\b(?:ca\s*15-?3)\b[\s:=.-]*(\d{1,4}(?:[.,]\d{1,2})?\s*(?:u\/ml)?)/i,
   },
   {
-    label: "Ki-67",
+    labelEn: "Ki-67",
+    labelEs: "Ki-67",
     regex: /\b(?:ki-?67)\b[\s:=.-]*(\d{1,3}\s*%)/i,
   },
   {
-    label: "Adherencia",
-    regex: /\b(?:adherencia(?:\s+a\s+la\s+\w+)?)[\s:=.-]*(\d{1,2}\s*de\s*\d{1,2}\s*d[ií]as|\d{1,3}\s*%)/i,
+    labelEn: "Adherence",
+    labelEs: "Adherencia",
+    regex: /\b(?:adherence|adherencia(?:\s+a\s+la\s+\w+)?)[\s:=.-]*(\d{1,2}\s*(?:of|de)\s*\d{1,2}\s*(?:days|d[ií]as)|\d{1,3}\s*%)/i,
   },
   {
-    label: "Hidratación",
-    regex: /\b(?:hidrataci[oó]n(?:\s+sobre|\s+promedio)?)[\s:=.-]*(\d+(?:[.,]\d+)?\s*(?:l\/d[ií]a|litros|vasos))/i,
+    labelEn: "Hydration",
+    labelEs: "Hidratación",
+    regex: /\b(?:hydration|hidrataci[oó]n(?:\s+sobre|\s+promedio)?)[\s:=.-]*(\d+(?:[.,]\d+)?\s*(?:l\/day|l\/d[ií]a|liters|litros|glasses|vasos))/i,
   },
 ];
 
@@ -526,7 +540,8 @@ function extractTextFromPdfBuffer(buffer: Buffer): string {
 async function extractWithPonoVision(
   buffer: Buffer,
   filename: string,
-  mimeType?: string
+  mimeType?: string,
+  lang: "en" | "es" = "en"
 ): Promise<{
   resumenExtraido: string;
   hallazgosClave: string[];
@@ -556,14 +571,25 @@ async function extractWithPonoVision(
     return null;
   }
 
-  const prompt = `Eres PONO, el asistente inteligente de Love Heals Effect.
+  const isEs = lang === "es";
+  const prompt = isEs
+    ? `Eres PONO, el asistente inteligente de Love Heals Effect.
 Lee este archivo subido por la paciente o su cuidador (foto de receta médica, resultado de laboratorio, orden oncológica, biopsia, PDF escaneado o guía de sanador).
 NUNCA inventes valores ilegibles ni emitas diagnósticos propios; extrae únicamente lo escrito con exactitud (incluyendo fechas, nombres de médicos, medicamentos con dosis y cifras exactas).
-Responde ESTRICTAMENTE en JSON válido:
+Responde en Español ESTRICTAMENTE en JSON válido:
 {
   "categoriaOrigen": "medico" o "sanador",
-  "resumenExtraido": "Script compacto y exacto (máximo 300 caracteres) con fecha del estudio si aparece, tipo de documento, valores/fármacos clave y conclusión literal.",
-  "hallazgosClave": ["máximo 6 etiquetas cortas como valores de laboratorio, fármacos o hallazgos"]
+  "resumenExtraido": "Script compacto y exacto en español (máximo 300 caracteres) con fecha del estudio si aparece, tipo de documento, valores/fármacos clave y conclusión literal.",
+  "hallazgosClave": ["máximo 6 etiquetas cortas en español como valores de laboratorio, fármacos o hallazgos"]
+}`
+    : `You are PONO, the smart clinical-holistic assistant for Love Heals Effect.
+Read this uploaded file from a patient or caregiver (photo of prescription, lab results, oncology order, biopsy, scanned PDF, or healer guide), regardless of whether the original file is in English or Spanish.
+NEVER invent unreadable values or issue medical diagnoses; extract only what is explicitly written (including dates, doctor names, medications with dosages, and exact lab numbers).
+Respond in US English STRICTLY as valid JSON:
+{
+  "categoriaOrigen": "medico" or "sanador",
+  "resumenExtraido": "Compact, accurate summary in English (max 300 chars) with study date if shown, document type, key values/medications, and literal conclusion.",
+  "hallazgosClave": ["up to 6 short tags in English such as lab values, medications, or key findings"]
 }`;
 
   try {
@@ -640,13 +666,15 @@ Responde ESTRICTAMENTE en JSON válido:
 export async function analyzeUploadedDocument(
   buffer: Buffer,
   filename: string,
-  mimeType?: string
+  mimeType?: string,
+  lang: "en" | "es" = "en"
 ): Promise<{
   textoExtraido: string;
   resumenExtraido: string;
   hallazgosClave: string[];
   categoriaOrigen: "medico" | "sanador";
 }> {
+  const isEs = lang === "es";
   const lower = filename.toLowerCase();
   let rawText = "";
 
@@ -664,7 +692,12 @@ export async function analyzeUploadedDocument(
 
   // Si es una imagen o un PDF escaneado sin capa de texto -> usar visión multimodal de PONO una sola vez
   if (!rawText || rawText.length < 20) {
-    const visionResult = await extractWithPonoVision(buffer, filename, mimeType);
+    const visionResult = await extractWithPonoVision(
+      buffer,
+      filename,
+      mimeType,
+      lang
+    );
     if (visionResult) {
       return {
         textoExtraido: visionResult.resumenExtraido,
@@ -683,10 +716,10 @@ export async function analyzeUploadedDocument(
 
   const lowerText = rawText.toLowerCase();
   const isHolisticDoc =
-    /(sanador|sanadora|meditaci|coaching|respiraci|cuencos|c[ií]rculo de sanaci)/i.test(
+    /(sanador|sanadora|healer|meditaci|meditation|coaching|respiraci|breathwork|cuencos|sound\s*bowl|c[ií]rculo de sanaci|healing\s*circle)/i.test(
       rawText
     ) &&
-    !/(hemoglobina|leucocitos|plaquetas|biopsia|patolog|receta|f[oó]rmula m[eé]dica)/i.test(
+    !/(hemoglobina|hemoglobin|leucocitos|leukocytes|plaquetas|platelets|biopsia|biopsy|patolog|pathology|receta|prescription|f[oó]rmula m[eé]dica)/i.test(
       rawText
     );
   const categoriaOrigen: "medico" | "sanador" = isHolisticDoc ? "sanador" : "medico";
@@ -696,7 +729,8 @@ export async function analyzeUploadedDocument(
   for (const item of LAB_VALUE_PATTERNS) {
     const match = rawText.match(item.regex);
     if (match && match[1]) {
-      structuredValues.push(`${item.label}: ${match[1].trim()}`);
+      const label = isEs ? item.labelEs : item.labelEn;
+      structuredValues.push(`${label}: ${match[1].trim()}`);
     }
   }
 

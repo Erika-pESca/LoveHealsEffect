@@ -33,6 +33,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAutoTranslateDashboardData } from "@/lib/use-auto-translate";
 import {
   Card,
   Field,
@@ -46,11 +47,12 @@ import { STAGES, todayKey, TYPE_META } from "@/components/paciente/PacienteDashb
 import { buildPono15DayReport } from "@/lib/pono-resumen-15d";
 import { WelcomeGuideModal } from "@/components/panel/BienvenidaModal";
 import {
-  ALL_HALF_HOUR_SLOTS,
+  DEFAULT_ONLINE_SCHEDULE,
+  DEFAULT_PRESENCIAL_SCHEDULE,
+  type ModalitySchedule,
   parseHealerAvailability,
+  sortDayIds,
   sortHourSlots,
-  STANDARD_HOUR_SLOTS,
-  WEEKDAYS_META,
 } from "@/lib/horarios-sanador";
 
 import { CORAL } from "./types";
@@ -59,6 +61,7 @@ import { PacientesSection } from "./PacientesSection";
 import { ContenidosSection } from "./ContenidosSection";
 import { AgendaSection } from "./AgendaSection";
 import { PerfilSection } from "./PerfilSection";
+import { ConfiguradorHorariosSanador } from "./ConfiguradorHorariosSanador";
 
 function SanadorDashboardInner() {
   const router = useRouter();
@@ -72,7 +75,8 @@ function SanadorDashboardInner() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [data, setData] = useState<any>(null);
+  const [rawData, setData] = useState<any>(null);
+  const data = useAutoTranslateDashboardData(rawData, locale);
   const [sheet, setSheet] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<any>(null);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -81,11 +85,14 @@ function SanadorDashboardInner() {
   const [recording, setRecording] = useState(false);
   const [bookingFilter, setBookingFilter] = useState<"programada" | "completada" | "todas">("programada");
   const [showWelcome, setShowWelcome] = useState(false);
-  const [availDays, setAvailDays] = useState<string[]>(["lun", "mar", "mie", "jue", "vie"]);
-  const [availSlots, setAvailSlots] = useState<string[]>([
-    "09:00 AM", "10:00 AM", "11:00 AM", "03:00 PM", "04:00 PM", "05:00 PM",
-  ]);
-  const [customSlotToAdd, setCustomSlotToAdd] = useState("09:30 AM");
+  const [isOnboardingSetup, setIsOnboardingSetup] = useState(false);
+  const [usarMismoHorario, setUsarMismoHorario] = useState(false);
+  const [onlineSchedule, setOnlineSchedule] = useState<ModalitySchedule>(
+    DEFAULT_ONLINE_SCHEDULE
+  );
+  const [presencialSchedule, setPresencialSchedule] = useState<ModalitySchedule>(
+    DEFAULT_PRESENCIAL_SCHEDULE
+  );
 
   const fv = (k: string, d = "") => form[k] ?? d;
   const fs =
@@ -378,10 +385,12 @@ function SanadorDashboardInner() {
     setShowWelcome(false);
   };
 
-  const openEditProfile = () => {
+  const openEditProfile = (fromOnboarding = false) => {
     const parsedAvail = parseHealerAvailability(myProfile?.disponibilidad_horaria);
-    setAvailDays(parsedAvail.dias);
-    setAvailSlots(parsedAvail.franjas);
+    setUsarMismoHorario(parsedAvail.usarMismoHorario);
+    setOnlineSchedule(parsedAvail.online);
+    setPresencialSchedule(parsedAvail.presencial);
+    setIsOnboardingSetup(Boolean(fromOnboarding));
     openSheet("profile", {
       id: myProfile?.id ? String(myProfile.id) : "",
       nombre: userName,
@@ -760,6 +769,7 @@ function SanadorDashboardInner() {
             openLog={openLog}
             runAction={runAction}
             onRefresh={fetchDashboard}
+            profile={myProfile}
           />
         )}
 
@@ -906,7 +916,7 @@ function SanadorDashboardInner() {
                         setRegenerating(true);
                         await runAction(
                           "regenerate_pono_summary",
-                          { ficha_paciente_id: activePatient.id },
+                          { ficha_paciente_id: activePatient.id, lang: isEs ? "es" : "en" },
                           t("Informe actualizado", "Report updated")
                         );
                         setRegenerating(false);
@@ -1417,18 +1427,83 @@ function SanadorDashboardInner() {
         {previewItem && <ReproductorPropio item={previewItem} isEs={isEs} />}
       </Sheet>
 
-      {/* Ficha pública, Foto de Perfil y Horarios */}
+      {/* Ficha pública, Foto de Perfil y Horarios (también paso inicial al primer ingreso) */}
       <Sheet
         open={sheet === "profile"}
-        onClose={() => setSheet(null)}
+        onClose={() => {
+          setSheet(null);
+          setIsOnboardingSetup(false);
+        }}
         maxWidth="max-w-xl"
-        title={t("Mi perfil, especialidad y horarios", "My profile, specialty & schedule")}
+        title={
+          isOnboardingSetup
+            ? t(
+                "Configuración inicial · Tu perfil y horarios",
+                "Initial setup · Your profile & schedules"
+              )
+            : t(
+                "Mi perfil, especialidad y horarios",
+                "My profile, specialty & schedule"
+              )
+        }
       >
         <form
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const finalSlots = sortHourSlots(availSlots);
+            const chosenMod = (fv("modalidades", "ambas") || "ambas") as
+              | "ambas"
+              | "online"
+              | "presencial";
+            const cleanOnline: ModalitySchedule = {
+              dias:
+                onlineSchedule.dias.length > 0
+                  ? sortDayIds(onlineSchedule.dias)
+                  : DEFAULT_ONLINE_SCHEDULE.dias,
+              franjas:
+                onlineSchedule.franjas.length > 0
+                  ? sortHourSlots(onlineSchedule.franjas)
+                  : DEFAULT_ONLINE_SCHEDULE.franjas,
+              enlace_o_direccion: (onlineSchedule.enlace_o_direccion || "").trim(),
+            };
+            const cleanPresencial: ModalitySchedule = usarMismoHorario
+              ? {
+                  dias: [...cleanOnline.dias],
+                  franjas: [...cleanOnline.franjas],
+                  enlace_o_direccion: (
+                    presencialSchedule.enlace_o_direccion || ""
+                  ).trim(),
+                }
+              : {
+                  dias:
+                    presencialSchedule.dias.length > 0
+                      ? sortDayIds(presencialSchedule.dias)
+                      : DEFAULT_PRESENCIAL_SCHEDULE.dias,
+                  franjas:
+                    presencialSchedule.franjas.length > 0
+                      ? sortHourSlots(presencialSchedule.franjas)
+                      : DEFAULT_PRESENCIAL_SCHEDULE.franjas,
+                  enlace_o_direccion: (
+                    presencialSchedule.enlace_o_direccion || ""
+                  ).trim(),
+                };
+
+            const summaryDias =
+              chosenMod === "online"
+                ? cleanOnline.dias
+                : chosenMod === "presencial"
+                  ? cleanPresencial.dias
+                  : sortDayIds([...cleanOnline.dias, ...cleanPresencial.dias]);
+            const summaryFranjas =
+              chosenMod === "online"
+                ? cleanOnline.franjas
+                : chosenMod === "presencial"
+                  ? cleanPresencial.franjas
+                  : sortHourSlots([
+                      ...cleanOnline.franjas,
+                      ...cleanPresencial.franjas,
+                    ]);
+
             const ok = await runAction(
               "update_healer_profile",
               {
@@ -1437,18 +1512,50 @@ function SanadorDashboardInner() {
                 especialidad: fv("especialidad"),
                 bio: fv("bio"),
                 tarifa_hora_usd: 0,
-                modalidades: fv("modalidades", "ambas"),
+                modalidades: chosenMod,
                 imagen_url: fv("imagenUrl", avatarUrl),
                 disponibilidad_horaria: {
-                  dias: availDays.length > 0 ? availDays : ["lun", "mar", "mie", "jue", "vie"],
-                  franjas: finalSlots.length > 0 ? finalSlots : ["09:00 AM", "10:00 AM", "03:00 PM"],
+                  usarMismoHorario:
+                    chosenMod === "ambas" ? usarMismoHorario : false,
+                  online: cleanOnline,
+                  presencial: cleanPresencial,
+                  dias: summaryDias,
+                  franjas: summaryFranjas,
                 },
               },
-              t("Perfil y horarios actualizados", "Profile & schedule updated")
+              isOnboardingSetup
+                ? t(
+                    "¡Bienvenido/a! Tu perfil y horarios quedaron listos ✨",
+                    "Welcome! Your profile & schedules are ready ✨"
+                  )
+                : t(
+                    "Perfil y horarios actualizados",
+                    "Profile & schedules updated"
+                  )
             );
-            if (ok) setSheet(null);
+            if (ok) {
+              setSheet(null);
+              setIsOnboardingSetup(false);
+            }
           }}
         >
+          {isOnboardingSetup && (
+            <div className="rounded-2xl bg-gradient-to-r from-[#FFF1E6] via-[#FFF8FA] to-[#EAF6F4] p-3.5 ring-1 ring-[#239BA2]/20">
+              <p className="text-xs font-extrabold text-[#166064]">
+                ✨{" "}
+                {t(
+                  "Primer ingreso · Deja listo tu espacio en 1 minuto",
+                  "First sign-in · Set up your space in 1 minute"
+                )}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[#261C14]/70">
+                {t(
+                  "Confirma tu nombre, especialidad y configura por separado tus horarios Online y Presenciales. Todo aparecerá de inmediato a las pacientes.",
+                  "Confirm your name, specialty, and set separate Online and In-person schedules. Patients will see them right away."
+                )}
+              </p>
+            </div>
+          )}
           {/* Selector y subida de Foto de Perfil */}
           <div className="space-y-3 rounded-3xl bg-[#FAF7F2] p-4">
             <div className="flex items-center gap-3.5">
@@ -1552,106 +1659,23 @@ function SanadorDashboardInner() {
             </div>
           </Field>
 
-          {/* Configuración de días y horarios disponibles para las pacientes */}
-          <div className="space-y-3 rounded-3xl bg-[#F4FAF9] p-4 ring-1 ring-[#239BA2]/15">
-            <div>
-              <p className="text-xs font-extrabold text-[#166064]">
-                {t("Tus días y horarios de atención", "Your available days & hours")}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#261C14]/60">
-                {t(
-                  "Estos horarios se mostrarán directamente a las pacientes cuando reserven contigo.",
-                  "These slots are shown directly to patients when they book with you."
-                )}
-              </p>
-            </div>
-
-            <div>
-              <p className="mb-1.5 text-[11px] font-bold text-[#261C14]/70">
-                {t("Días disponibles", "Available days")}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {WEEKDAYS_META.map((d) => {
-                  const active = availDays.includes(d.id);
-                  return (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() =>
-                        setAvailDays((prev) =>
-                          prev.includes(d.id)
-                            ? prev.filter((x) => x !== d.id)
-                            : [...prev, d.id]
-                        )
-                      }
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${active
-                        ? "bg-[#239BA2] text-white shadow-2xs"
-                        : "bg-white text-[#261C14]/65 ring-1 ring-[#261C14]/10 hover:text-[#261C14]"
-                        }`}
-                    >
-                      {isEs ? d.shortEs : d.shortEn}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <p className="mb-1.5 text-[11px] font-bold text-[#261C14]/70">
-                {t("Horas disponibles (toca para activar o quitar)", "Available hours (tap to toggle)")}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {sortHourSlots([...STANDARD_HOUR_SLOTS, ...availSlots]).map((slot) => {
-                  const active = availSlots.includes(slot);
-                  return (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() =>
-                        setAvailSlots((prev) =>
-                          prev.includes(slot)
-                            ? prev.filter((x) => x !== slot)
-                            : sortHourSlots([...prev, slot])
-                        )
-                      }
-                      className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${active
-                        ? "bg-[#C94A6A] text-white shadow-2xs"
-                        : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10 hover:text-[#261C14]"
-                        }`}
-                    >
-                      {slot}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-2.5 flex items-center gap-2">
-                <select
-                  className="flex-1 rounded-full border border-[#261C14]/10 bg-white px-3 py-1.5 text-xs font-semibold text-[#261C14]"
-                  value={customSlotToAdd}
-                  onChange={(e) => setCustomSlotToAdd(e.target.value)}
-                >
-                  {ALL_HALF_HOUR_SLOTS.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!availSlots.includes(customSlotToAdd)) {
-                      setAvailSlots((prev) => sortHourSlots([...prev, customSlotToAdd]));
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#261C14] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#239BA2]"
-                >
-                  <Plus className="h-3 w-3" />
-                  {t("Añadir hora", "Add hour")}
-                </button>
-              </div>
-            </div>
-          </div>
+          {/* Configuración inteligente de horarios Online y Presencial */}
+          <ConfiguradorHorariosSanador
+            t={t}
+            isEs={isEs}
+            modalidades={
+              (fv("modalidades", "ambas") || "ambas") as
+                | "ambas"
+                | "online"
+                | "presencial"
+            }
+            usarMismoHorario={usarMismoHorario}
+            onChangeUsarMismoHorario={setUsarMismoHorario}
+            onlineSchedule={onlineSchedule}
+            onChangeOnline={setOnlineSchedule}
+            presencialSchedule={presencialSchedule}
+            onChangePresencial={setPresencialSchedule}
+          />
 
           <Field label={t("Biografía corta (traducción automática EN ↔ ES)", "Short bio (auto-translated EN ↔ ES)")}>
             <textarea
@@ -1667,7 +1691,12 @@ function SanadorDashboardInner() {
           </Field>
 
           <PrimaryButton type="submit" color={CORAL}>
-            {t("Guardar cambios", "Save changes")}
+            {isOnboardingSetup
+              ? t(
+                  "Guardar mi perfil y activar horarios →",
+                  "Save my profile & activate schedules →"
+                )
+              : t("Guardar cambios", "Save changes")}
           </PrimaryButton>
         </form>
       </Sheet>
@@ -1695,7 +1724,7 @@ function SanadorDashboardInner() {
         role="sanador"
         userName={userName}
         isEs={isEs}
-        onPrimaryAction={() => openEditProfile()}
+        onPrimaryAction={() => openEditProfile(true)}
       />
 
       {/* Ventana emergente obligatoria en Inicio para el sanador 30 min después de la hora acordada */}

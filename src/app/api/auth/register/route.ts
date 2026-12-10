@@ -42,61 +42,80 @@ export async function POST(req: NextRequest) {
       caregiverSchedule = "",
       // Token opcional si viene de una invitación
       invitationToken,
+      lang,
     } = body;
+    const isEs = lang === "es";
 
     if (!role || !fullName || !email || !password) {
       return NextResponse.json(
-        { ok: false, error: "Faltan campos obligatorios para el registro" },
+        {
+          ok: false,
+          error: isEs
+            ? "Faltan campos obligatorios para el registro"
+            : "Missing required registration fields.",
+        },
         { status: 400 }
       );
     }
 
     // Validaciones estrictas solicitadas:
     // 1. Nombre: sin números
-    const nameCheck = validateName(fullName, "nombre completo");
+    const nameCheck = validateName(
+      fullName,
+      isEs ? "nombre completo" : "full name",
+      isEs
+    );
     if (!nameCheck.valid) {
       return NextResponse.json({ ok: false, error: nameCheck.error }, { status: 400 });
     }
 
     // 2. Correo: formato válido y con @
-    const emailCheck = validateEmail(email);
+    const emailCheck = validateEmail(email, isEs);
     if (!emailCheck.valid) {
       return NextResponse.json({ ok: false, error: emailCheck.error }, { status: 400 });
     }
 
     // 3. Teléfono: sin letras
-    const phoneCheck = validatePhone(phone);
+    const phoneCheck = validatePhone(phone, isEs);
     if (!phoneCheck.valid) {
       return NextResponse.json({ ok: false, error: phoneCheck.error }, { status: 400 });
     }
 
     // 4. Contraseña: mayúscula y número
-    const passCheck = validatePassword(password);
+    const passCheck = validatePassword(password, isEs);
     if (!passCheck.valid) {
       return NextResponse.json({ ok: false, error: passCheck.error }, { status: 400 });
     }
 
     // Validación de nombres y correos adicionales según rol
     if (role === "cuidador" && patientName) {
-      const patientCheck = validateName(patientName, "nombre de la paciente");
+      const patientCheck = validateName(
+        patientName,
+        isEs ? "nombre de la paciente" : "patient's name",
+        isEs
+      );
       if (!patientCheck.valid) {
         return NextResponse.json({ ok: false, error: patientCheck.error }, { status: 400 });
       }
       if (patientEmail) {
-        const patientEmailCheck = validateEmail(patientEmail);
+        const patientEmailCheck = validateEmail(patientEmail, isEs);
         if (!patientEmailCheck.valid) {
           return NextResponse.json({ ok: false, error: patientEmailCheck.error }, { status: 400 });
         }
       }
     } else if (role === "paciente" && inviteCaregiver) {
       if (caregiverName) {
-        const caregiverCheck = validateName(caregiverName, "nombre del cuidador");
+        const caregiverCheck = validateName(
+          caregiverName,
+          isEs ? "nombre del cuidador" : "caregiver's name",
+          isEs
+        );
         if (!caregiverCheck.valid) {
           return NextResponse.json({ ok: false, error: caregiverCheck.error }, { status: 400 });
         }
       }
       if (caregiverEmail) {
-        const caregiverEmailCheck = validateEmail(caregiverEmail);
+        const caregiverEmailCheck = validateEmail(caregiverEmail, isEs);
         if (!caregiverEmailCheck.valid) {
           return NextResponse.json({ ok: false, error: caregiverEmailCheck.error }, { status: 400 });
         }
@@ -116,8 +135,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error:
-            "Este correo ya se encuentra registrado. Por favor inicia sesión.",
+          error: isEs
+            ? "Este correo ya se encuentra registrado. Por favor inicia sesión."
+            : "This email is already registered. Please sign in.",
         },
         { status: 409 }
       );
@@ -136,7 +156,7 @@ export async function POST(req: NextRequest) {
         telefono: phone.trim(),
         rol: role,
         nivel_suscripcion: "gratuita",
-        idioma_preferido: "es",
+        idioma_preferido: isEs ? "es" : "en",
         estado: "activo",
       })
       .select("id, nombre, correo, rol")
@@ -145,7 +165,12 @@ export async function POST(req: NextRequest) {
     if (userError || !newUser) {
       console.error("Error creando usuario en Supabase:", userError);
       return NextResponse.json(
-        { ok: false, error: userError?.message || "Error al crear la cuenta" },
+        {
+          ok: false,
+          error:
+            userError?.message ||
+            (isEs ? "Error al crear la cuenta" : "Error creating account."),
+        },
         { status: 500 }
       );
     }

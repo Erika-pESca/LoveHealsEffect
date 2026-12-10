@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
+import { buildBilingualPairClient } from "@/lib/cliente-traductor";
 import {
   getResourcePhotoUrl,
   ReproductorPropio,
@@ -357,12 +358,21 @@ export function EstudioPublicacionSanador({
       const finalNivel = layout === "books" ? autor.trim() : finalTags.join(" · ");
       const parsedCost = esGratuito ? 0 : Math.max(0, Number(costoUsd || 0));
 
+      const [biTitle, biDesc] = await Promise.all([
+        buildBilingualPairClient(titulo.trim()),
+        buildBilingualPairClient(descripcion.trim()),
+      ]);
+
       const ok = await onSave(isEdit, {
         ...(isEdit ? { id: Number(initialValues.editId) } : {}),
         tipo_contenido: tipo,
         publico_objetivo: publico,
         titulo: titulo.trim(),
+        titulo_es: biTitle.es,
+        titulo_en: biTitle.en,
         descripcion: descripcion.trim(),
+        descripcion_es: biDesc.es,
+        descripcion_en: biDesc.en,
         media_url: mediaUrl.trim(),
         imagen_url: effectiveImagenUrl,
         duracion: duracion.trim() || defaultDurationPlaceholder,

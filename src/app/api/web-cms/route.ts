@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyRoleSessionFromCookies } from "@/lib/auth";
-import { traducirBilingue } from "@/lib/traductor";
+import { looksEnglish, looksSpanish, traducirLista } from "@/lib/traductor";
 import {
   DEFAULT_WEB_CMS,
   mergeWebCmsConfig,
@@ -37,92 +37,125 @@ function isBilingualPair(val: any): val is { es: string; en: string } {
 }
 
 /**
- * Traduce de forma incremental únicamente los campos cuyo idioma origen cambió
- * respecto a la versión guardada previamente (o cuando el idioma destino está vacío).
- * Así el guardado es casi instantáneo y nunca pisa ediciones manuales en el otro idioma.
+ * Traduce por lote en una sola operación todos los campos del bloque desde `sourceLang`
+ * hacia el otro idioma cuando el modo Auto-traducir está activo, garantizando que nunca
+ * quede un texto antiguo o por defecto sin actualizar en el otro idioma.
  */
 async function autoTranslateBlockData(
-  node: any,
-  prevNode: any,
+  rootNode: any,
+  _rootPrevNode: any,
   sourceLang: "es" | "en"
 ): Promise<any> {
-  if (node === null || node === undefined) return node;
-  if (Array.isArray(node)) {
-    const prevArr = Array.isArray(prevNode) ? prevNode : [];
-    return Promise.all(
-      node.map((item, idx) =>
-        autoTranslateBlockData(item, prevArr[idx], sourceLang)
-      )
-    );
-  }
-  if (isBilingualPair(node)) {
-    const targetLang = sourceLang === "es" ? "en" : "es";
-    const srcText = (node[sourceLang] || "").trim();
-    if (!srcText) {
-      return { es: "", en: "" };
+  const targetLang = sourceLang === "es" ? "en" : "es";
+  const cloned = JSON.parse(JSON.stringify(rootNode));
+  const queue: Array<{ text: string; apply: (translated: string) => void }> = [];
+
+  function walk(node: any) {
+    if (node === null || node === undefined) return;
+    if (Array.isArray(node)) {
+      node.forEach((item) => walk(item));
+      return;
     }
-    const prevSrc = isBilingualPair(prevNode)
-      ? (prevNode[sourceLang] || "").trim()
-      : "";
-    const currentTarget = (node[targetLang] || "").trim();
-
-    if (srcText === prevSrc && currentTarget) {
-      return node;
-    }
-
-    const tr = await traducirBilingue(srcText);
-    return sourceLang === "es"
-      ? { es: node.es, en: tr.en || node.en }
-      : { es: tr.es || node.es, en: node.en };
-  }
-  if (typeof node === "object") {
-    // Caso especial: cinta Marquee (wordsEs / wordsEn)
-    if (
-      typeof node.wordsEs === "string" &&
-      typeof node.wordsEn === "string"
-    ) {
-      const srcStr = (sourceLang === "es" ? node.wordsEs : node.wordsEn).trim();
-      const prevSrcStr =
-        prevNode && typeof prevNode === "object"
-          ? String(
-              (sourceLang === "es" ? prevNode.wordsEs : prevNode.wordsEn) || ""
-            ).trim()
-          : "";
-      const targetStr = (
-        sourceLang === "es" ? node.wordsEn : node.wordsEs
-      ).trim();
-
-      if (srcStr === prevSrcStr && targetStr) {
-        return node;
+    if (isBilingualPair(node)) {
+      const srcText = (node[sourceLang] || "").trim();
+      if (!srcText) {
+        node.es = "";
+        node.en = "";
+        return;
       }
 
-      const parts = srcStr
-        .split("·")
-        .map((w: string) => w.trim())
-        .filter(Boolean);
-      const translatedParts = await Promise.all(
-        parts.map(async (w: string) => {
-          const tr = await traducirBilingue(w);
-          return sourceLang === "es" ? tr.en || w : tr.es || w;
-        })
-      );
-      const joined = translatedParts.join(" · ");
-      return {
-        ...node,
-        wordsEs: sourceLang === "es" ? node.wordsEs : joined,
-        wordsEn: sourceLang === "en" ? node.wordsEn : joined,
-      };
+      queue.push({
+        text: srcText,
+        apply: (translated) => {
+          const cleanTr = (translated || "").trim();
+          const existingTarget = (node[targetLang] || "").trim();
+          if (
+            cleanTr &&
+            cleanTr.toLowerCase() !== srcText.toLowerCase()
+          ) {
+            node[targetLang] = cleanTr;
+          } else if (
+            existingTarget &&
+            existingTarget.toLowerCase() !== srcText.toLowerCase()
+          ) {
+            // Preserva la traducción válida enviada por el navegador si el servidor no pudo traducir
+            node[targetLang] = existingTarget;
+          } else {
+            node[targetLang] = cleanTr || existingTarget || srcText;
+          }
+        },
+      });
+      return;
     }
+    if (typeof node === "object") {
+      if (
+        typeof node.wordsEs === "string" &&
+        typeof node.wordsEn === "string"
+      ) {
+        const srcStr = (
+          sourceLang === "es" ? node.wordsEs : node.wordsEn
+        ).trim();
 
-    const entries = await Promise.all(
-      Object.entries(node).map(async ([k, v]) => [
-        k,
-        await autoTranslateBlockData(v, prevNode?.[k], sourceLang),
-      ])
-    );
-    return Object.fromEntries(entries);
+        const parts = srcStr
+          .split("·")
+          .map((w: string) => w.trim())
+          .filter(Boolean);
+
+        if (parts.length > 0) {
+          const translatedParts: string[] = [...parts];
+          parts.forEach((part: string, idx: number) => {
+            queue.push({
+              text: part,
+              apply: (translated) => {
+                const cleanTr = (translated || "").trim();
+                translatedParts[idx] = cleanTr || part;
+                const joined = translatedParts.join(" · ");
+                const existingOpposite = (
+                  sourceLang === "es" ? node.wordsEn : node.wordsEs
+                ).trim();
+                if (
+                  cleanTr &&
+                  cleanTr.toLowerCase() === part.toLowerCase() &&
+                  existingOpposite &&
+                  existingOpposite.toLowerCase() !== srcStr.toLowerCase()
+                ) {
+                  return;
+                }
+                if (sourceLang === "es") {
+                  node.wordsEn = joined;
+                } else {
+                  node.wordsEs = joined;
+                }
+              },
+            });
+          });
+        } else {
+          node.wordsEs = "";
+          node.wordsEn = "";
+        }
+        return;
+      }
+
+      Object.keys(node).forEach((k) => {
+        walk(node[k]);
+      });
+    }
   }
-  return node;
+
+  walk(cloned);
+
+  if (queue.length > 0) {
+    const translated = await traducirLista(
+      queue.map((q) => q.text),
+      sourceLang,
+      targetLang
+    );
+    queue.forEach((q, idx) => {
+      q.apply(translated[idx] ?? q.text);
+    });
+  }
+
+  return cloned;
 }
 
 export async function GET() {
@@ -256,7 +289,15 @@ export async function PUT(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ ok: true, blockKey, data: blockData });
+    const normalizedBlock = mergeWebCmsConfig([
+      {
+        nivel: "__WEB_CMS__",
+        titulo_es: blockKey,
+        disponibilidad_horaria: { blockKey, data: blockData },
+      },
+    ])[blockKey];
+
+    return NextResponse.json({ ok: true, blockKey, data: normalizedBlock });
   } catch (err: any) {
     return NextResponse.json(
       { ok: false, error: err?.message || "Error guardando configuración web." },

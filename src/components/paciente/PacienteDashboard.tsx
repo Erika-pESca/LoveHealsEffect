@@ -61,6 +61,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAutoTranslateDashboardData } from "@/lib/use-auto-translate";
 import {
   Card,
   Field,
@@ -78,9 +79,13 @@ import { parseSessionChat } from "@/lib/session-chat";
 import {
   ALL_HALF_HOUR_SLOTS,
   formatAvailabilityDays,
+  formatAvailabilitySummary,
   getNextAvailableDateForHealer,
+  getScheduleForModality,
+  getUpcomingAvailableDatesForModality,
   isDateAvailableForHealer,
   parseHealerAvailability,
+  slotToMinutes,
 } from "@/lib/horarios-sanador";
 import {
   evaluarRitmoHidratacion,
@@ -801,7 +806,8 @@ function PacienteDashboardInner() {
 
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
-  const [data, setData] = useState<any>(null);
+  const [rawData, setData] = useState<any>(null);
+  const data = useAutoTranslateDashboardData(rawData, locale);
   const [diary, setDiary] = useState<Record<string, any>>({});
 
   const [sheet, setSheet] = useState<string | null>(null);
@@ -3048,6 +3054,7 @@ function PacienteDashboardInner() {
             try {
               const fd = new FormData();
               fd.append("file", docFile);
+              fd.append("lang", isEs ? "es" : "en");
               const upRes = await fetch("/api/documentos/upload", { method: "POST", body: fd });
               const upData = await upRes.json();
               if (!upRes.ok || !upData.ok) {
@@ -3357,31 +3364,72 @@ function PacienteDashboardInner() {
           const healerAvail = parseHealerAvailability(
             selectedHealer?.disponibilidad_horaria
           );
-          const healerSlots =
-            healerAvail.franjas.length > 0
-              ? healerAvail.franjas
-              : ALL_HALF_HOUR_SLOTS;
-          const datePicked = fv("fecha", todayKey());
-          const dayIsAvailable = isDateAvailableForHealer(datePicked, healerAvail);
-          const nextAvailableDate = getNextAvailableDateForHealer(
-            healerAvail,
-            datePicked
-          );
-          const currentHourVal = healerSlots.includes(fv("hora"))
-            ? fv("hora")
-            : healerSlots[0];
           const healerMod = String(
             selectedHealer?.modalidades || "ambas"
           ).toLowerCase();
           const allowsOnline = healerMod !== "presencial";
           const allowsPresencial = healerMod !== "online";
-          const currentMod =
+          const currentMod: "online" | "presencial" =
             fv("modalidad", allowsOnline ? "online" : "presencial") === "presencial" &&
               allowsPresencial
               ? "presencial"
               : allowsOnline
                 ? "online"
                 : "presencial";
+
+          const modSchedule = getScheduleForModality(healerAvail, currentMod);
+          const healerSlots =
+            modSchedule.franjas.length > 0
+              ? modSchedule.franjas
+              : ALL_HALF_HOUR_SLOTS;
+
+          const defaultBookDate = getNextAvailableDateForHealer(
+            healerAvail,
+            todayKey(),
+            currentMod
+          );
+          const datePicked = fv("fecha") || defaultBookDate;
+          const dayIsAvailable = isDateAvailableForHealer(
+            datePicked,
+            healerAvail,
+            currentMod
+          );
+          const nextAvailableDate = getNextAvailableDateForHealer(
+            healerAvail,
+            datePicked,
+            currentMod
+          );
+          const upcomingValidDates = getUpcomingAvailableDatesForModality(
+            healerAvail,
+            currentMod,
+            5,
+            todayKey()
+          );
+
+          // Calcular cupos ya reservados con este sanador en la fecha elegida
+          const occupiedMinutesOnDate = new Set<number>();
+          (data?.occupiedHealerSlots || []).forEach((occ: any) => {
+            if (
+              Number(occ?.sanador_usuario_id) !==
+              Number(selectedHealer?.sanador_usuario_id)
+            ) {
+              return;
+            }
+            const dt = new Date(occ.fecha_sesion);
+            if (Number.isNaN(dt.getTime())) return;
+            if (dt.toLocaleDateString("en-CA") === datePicked) {
+              occupiedMinutesOnDate.add(dt.getHours() * 60 + dt.getMinutes());
+            }
+          });
+
+          const isSlotOccupied = (slot: string) =>
+            occupiedMinutesOnDate.has(slotToMinutes(slot));
+
+          const freeHealerSlots = healerSlots.filter((s) => !isSlotOccupied(s));
+          const currentHourVal =
+            healerSlots.includes(fv("hora")) && !isSlotOccupied(fv("hora"))
+              ? fv("hora")
+              : freeHealerSlots[0] || "";
 
           return (
             <form
@@ -3392,8 +3440,17 @@ function PacienteDashboardInner() {
                 if (!dayIsAvailable) {
                   setToast(
                     t(
-                      `Este sanador atiende: ${formatAvailabilityDays(healerAvail, true)}. Elige un día disponible.`,
-                      `This healer is available: ${formatAvailabilityDays(healerAvail, false)}. Please pick an available day.`
+                      `En modalidad ${currentMod === "presencial" ? "Presencial" : "Online"} atiende: ${formatAvailabilityDays(healerAvail, true, currentMod)}. Elige un día disponible.`,
+                      `For ${currentMod === "presencial" ? "In-person" : "Online"} sessions, available on: ${formatAvailabilityDays(healerAvail, false, currentMod)}.`
+                    )
+                  );
+                  return;
+                }
+                if (!currentHourVal) {
+                  setToast(
+                    t(
+                      "Todos los horarios de este día ya están reservados. Elige otra fecha.",
+                      "All slots on this day are already booked. Please choose another date."
                     )
                   );
                   return;
@@ -3462,28 +3519,32 @@ function PacienteDashboardInner() {
                       ? rawSpec
                       : "";
                   const cardAvail = parseHealerAvailability(h.disponibilidad_horaria);
+                  const hModRaw = String(h.modalidades || "ambas").toLowerCase();
                   return (
                     <button
                       key={h.id}
                       type="button"
                       onClick={() => {
-                        const nextMod =
-                          String(h.modalidades || "ambas").toLowerCase() ===
-                            "presencial"
-                            ? "presencial"
-                            : "online";
+                        const nextMod: "online" | "presencial" =
+                          hModRaw === "presencial" ? "presencial" : "online";
+                        const targetSched = getScheduleForModality(cardAvail, nextMod);
                         const curFecha = fv("fecha", todayKey());
                         const nextFecha = isDateAvailableForHealer(
                           curFecha,
-                          cardAvail
+                          cardAvail,
+                          nextMod
                         )
                           ? curFecha
-                          : getNextAvailableDateForHealer(cardAvail, curFecha);
+                          : getNextAvailableDateForHealer(
+                              cardAvail,
+                              curFecha,
+                              nextMod
+                            );
                         setForm((p) => ({
                           ...p,
                           healer: String(h.id),
                           fecha: nextFecha,
-                          hora: cardAvail.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
+                          hora: targetSched.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
                           modalidad: nextMod,
                         }));
                       }}
@@ -3518,10 +3579,10 @@ function PacienteDashboardInner() {
                           {isEs ? h.short_bio_es : h.short_bio_en || h.short_bio_es}
                         </span>
                         <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-espresso/70">
-                          <Clock className="h-3 w-3 text-[#D85678]" />
-                          {formatAvailabilityDays(cardAvail, isEs)} ·{" "}
-                          {cardAvail.franjas.length}{" "}
-                          {t("horarios", "slots")}
+                          <Clock className="h-3 w-3 shrink-0 text-[#D85678]" />
+                          <span className="truncate">
+                            {formatAvailabilitySummary(cardAvail, isEs, hModRaw)}
+                          </span>
                         </span>
                       </span>
                       <span className="shrink-0 rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[11px] font-bold text-[#166064]">
@@ -3532,6 +3593,7 @@ function PacienteDashboardInner() {
                 })}
               </div>
 
+              {/* Selector de modalidad con cambio automático de fecha y horarios */}
               <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
                 {([
                   ["online", "Online", allowsOnline],
@@ -3541,7 +3603,27 @@ function PacienteDashboardInner() {
                     key={id}
                     type="button"
                     disabled={!enabled}
-                    onClick={() => setForm((p) => ({ ...p, modalidad: id }))}
+                    onClick={() => {
+                      const nextSched = getScheduleForModality(healerAvail, id);
+                      const curFecha = fv("fecha", todayKey());
+                      const validFecha = isDateAvailableForHealer(
+                        curFecha,
+                        healerAvail,
+                        id
+                      )
+                        ? curFecha
+                        : getNextAvailableDateForHealer(
+                            healerAvail,
+                            todayKey(),
+                            id
+                          );
+                      setForm((p) => ({
+                        ...p,
+                        modalidad: id,
+                        fecha: validFecha,
+                        hora: nextSched.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
+                      }));
+                    }}
                     className={`rounded-full py-2 text-xs font-bold transition ${currentMod === id
                       ? "bg-espresso text-white"
                       : enabled
@@ -3556,8 +3638,8 @@ function PacienteDashboardInner() {
 
               <Field
                 label={t(
-                  `Fecha (atiende: ${formatAvailabilityDays(healerAvail, true)})`,
-                  `Date (available: ${formatAvailabilityDays(healerAvail, false)})`
+                  `Fecha ${currentMod === "presencial" ? "Presencial" : "Online"} (atiende: ${formatAvailabilityDays(healerAvail, true, currentMod)})`,
+                  `${currentMod === "presencial" ? "In-person" : "Online"} date (available: ${formatAvailabilityDays(healerAvail, false, currentMod)})`
                 )}
               >
                 <input
@@ -3568,12 +3650,45 @@ function PacienteDashboardInner() {
                   value={datePicked}
                   onChange={fs("fecha")}
                 />
+
+                {/* Atajos rápidos en 1 clic a los próximos días válidos de esta modalidad */}
+                {upcomingValidDates.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-espresso/45">
+                      {t("Próximos días:", "Upcoming days:")}
+                    </span>
+                    {upcomingValidDates.map((dKey) => {
+                      const activeDay = dKey === datePicked;
+                      const lbl = new Date(`${dKey}T12:00:00`).toLocaleDateString(
+                        isEs ? "es-ES" : "en-US",
+                        { weekday: "short", day: "numeric", month: "short" }
+                      );
+                      return (
+                        <button
+                          key={dKey}
+                          type="button"
+                          onClick={() =>
+                            setForm((p) => ({ ...p, fecha: dKey }))
+                          }
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize transition ${
+                            activeDay
+                              ? "bg-[#239BA2] text-white shadow-2xs"
+                              : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#EAF6F4]"
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {!dayIsAvailable && (
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3 py-2 text-xs text-espresso/80">
                     <span>
                       {t(
-                        "Este sanador no atiende el día seleccionado.",
-                        "This healer is not available on the selected day."
+                        `En modalidad ${currentMod === "presencial" ? "Presencial" : "Online"} no atiende el día seleccionado.`,
+                        `Not available for ${currentMod === "presencial" ? "In-person" : "Online"} sessions on this day.`
                       )}
                     </span>
                     <button
@@ -3591,24 +3706,30 @@ function PacienteDashboardInner() {
 
               <Field
                 label={t(
-                  "Horarios disponibles de este sanador",
-                  "Available times for this healer"
+                  `Horarios ${currentMod === "presencial" ? "Presenciales" : "Online"} disponibles`,
+                  `Available ${currentMod === "presencial" ? "In-person" : "Online"} times`
                 )}
               >
                 <div className="flex flex-wrap gap-2">
                   {healerSlots.map((slot) => {
-                    const active = currentHourVal === slot;
+                    const occupied = isSlotOccupied(slot);
+                    const active = !occupied && currentHourVal === slot;
                     return (
                       <button
                         key={slot}
                         type="button"
+                        disabled={occupied}
                         onClick={() => setForm((p) => ({ ...p, hora: slot }))}
-                        className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${active
-                          ? "bg-gradient-to-r from-[#D85678] to-[#C84A6B] text-white shadow-sm"
-                          : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#F3ECE2]"
-                          }`}
+                        className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                          occupied
+                            ? "cursor-not-allowed bg-[#FAF7F2] text-espresso/35 line-through ring-1 ring-espresso/8"
+                            : active
+                              ? "bg-gradient-to-r from-[#D85678] to-[#C84A6B] text-white shadow-sm"
+                              : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#F3ECE2]"
+                        }`}
                       >
                         {slot}
+                        {occupied ? ` · ${t("Ocupado", "Booked")}` : ""}
                       </button>
                     );
                   })}
@@ -3648,7 +3769,10 @@ function PacienteDashboardInner() {
                 />
               </Field>
 
-              <PrimaryButton type="submit" disabled={submittingAction || !dayIsAvailable}>
+              <PrimaryButton
+                type="submit"
+                disabled={submittingAction || !dayIsAvailable || !currentHourVal}
+              >
                 {submittingAction
                   ? t("Reservando cita...", "Booking session...")
                   : t("Confirmar reserva gratuita", "Confirm free booking")}

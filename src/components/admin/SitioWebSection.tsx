@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
   Calendar,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   ExternalLink,
   Eye,
@@ -26,8 +28,11 @@ import {
   Mail,
   Maximize2,
   MessageCircle,
+  Mic,
   Monitor,
   Music,
+  PanelLeftClose,
+  PanelLeftOpen,
   Phone,
   Pill,
   Play,
@@ -38,12 +43,16 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Sun,
   Trash2,
   Type,
   Users,
+  Utensils,
+  Wind,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { translateTextsHybrid } from "@/lib/cliente-traductor";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
 import { FondoMultimedia } from "@/components/compartido/FondoMultimedia";
 import { VistaPreviaEnVivo } from "@/components/admin/VistaPreviaEnVivo";
@@ -364,7 +373,7 @@ function BiTextField({
         label={label}
         hint={hint}
         value={safePair[editLang] || ""}
-        onChange={(v) => onChange({ ...safePair, [editLang]: v })}
+        onChange={(v) => onChange({ es: v, en: v })}
         multiline={multiline}
         rows={rows}
         maxLength={maxLength}
@@ -422,10 +431,60 @@ function LinkDestinationField({
   allowEmpty?: boolean;
   hint?: string;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const cleanVal = value || "";
-  const isPreset = LINK_PRESETS.some((p) => p.value === cleanVal);
+  const matchedPreset = LINK_PRESETS.find((p) => p.value === cleanVal);
+  const isPreset = Boolean(matchedPreset);
   const selectVal =
     allowEmpty && !cleanVal ? "__EMPTY__" : isPreset ? cleanVal : "__CUSTOM__";
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocDown = (ev: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(ev.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocDown);
+    return () => document.removeEventListener("mousedown", onDocDown);
+  }, [menuOpen]);
+
+  const currentLabel =
+    selectVal === "__EMPTY__"
+      ? isEs
+        ? "Sin enlace (solo tarjeta visual)"
+        : "No link (visual card only)"
+      : matchedPreset
+        ? isEs
+          ? matchedPreset.es
+          : matchedPreset.en
+        : isEs
+          ? "Enlace personalizado / URL externa…"
+          : "Custom link / External URL…";
+
+  const options = [
+    ...(allowEmpty
+      ? [
+          {
+            val: "__EMPTY__",
+            label: isEs
+              ? "Sin enlace (solo tarjeta visual)"
+              : "No link (visual card only)",
+          },
+        ]
+      : []),
+    ...LINK_PRESETS.map((p) => ({
+      val: p.value,
+      label: isEs ? p.es : p.en,
+    })),
+    {
+      val: "__CUSTOM__",
+      label: isEs
+        ? "Enlace personalizado / URL externa…"
+        : "Custom link / External URL…",
+    },
+  ];
 
   return (
     <div className="space-y-2">
@@ -434,36 +493,52 @@ function LinkDestinationField({
         {label}
       </span>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <select
-          className={inputClass}
-          value={selectVal}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === "__EMPTY__") {
-              onChange("");
-            } else if (v === "__CUSTOM__") {
-              if (isPreset || !cleanVal) onChange("https://");
-            } else {
-              onChange(v);
-            }
-          }}
-        >
-          {allowEmpty && (
-            <option value="__EMPTY__">
-              {isEs ? "Sin enlace (solo tarjeta visual)" : "No link (visual card only)"}
-            </option>
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            className={`${inputClass} flex cursor-pointer items-center justify-between gap-2 text-left`}
+          >
+            <span className="truncate">{currentLabel}</span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-[#261C14]/55 transition-transform ${
+                menuOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          {menuOpen && (
+            <div className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-[#261C14]/12 bg-white p-1.5 shadow-[0_14px_34px_rgba(38,28,20,0.14)]">
+              {options.map((opt) => {
+                const active = selectVal === opt.val;
+                return (
+                  <button
+                    key={opt.val}
+                    type="button"
+                    onClick={() => {
+                      if (opt.val === "__EMPTY__") {
+                        onChange("");
+                      } else if (opt.val === "__CUSTOM__") {
+                        if (isPreset || !cleanVal) onChange("https://");
+                      } else {
+                        onChange(opt.val);
+                      }
+                      setMenuOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
+                      active
+                        ? "bg-[#FCECEE] text-[#C94A6A]"
+                        : "text-[#261C14]/80 hover:bg-[#FAF8F5] hover:text-[#261C14]"
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
           )}
-          {LINK_PRESETS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {isEs ? p.es : p.en}
-            </option>
-          ))}
-          <option value="__CUSTOM__">
-            {isEs
-              ? "Enlace personalizado / URL externa…"
-              : "Custom link / External URL…"}
-          </option>
-        </select>
+        </div>
 
         <input
           type="text"
@@ -841,19 +916,124 @@ function CollectionManager({
 /*  SECCIÓN PRINCIPAL: EDITOR DE CONTENIDO WEB Y LOGIN ESTILO NARA           */
 /* ========================================================================= */
 
+function stableStringify(val: unknown): string {
+  if (val === null || typeof val !== "object") {
+    return JSON.stringify(val);
+  }
+  if (Array.isArray(val)) {
+    return `[${val.map((item) => stableStringify(item)).join(",")}]`;
+  }
+  const obj = val as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys
+    .map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`)
+    .join(",")}}`;
+}
+
+function isBiPairObj(v: any): v is { es: string; en: string } {
+  return (
+    v &&
+    typeof v === "object" &&
+    !Array.isArray(v) &&
+    Object.keys(v).length === 2 &&
+    typeof v.es === "string" &&
+    typeof v.en === "string"
+  );
+}
+
+async function translateCmsBlockClient<T>(
+  blockData: T,
+  sourceLang: "es" | "en"
+): Promise<T> {
+  const targetLang: "es" | "en" = sourceLang === "es" ? "en" : "es";
+  const cloned: any = JSON.parse(JSON.stringify(blockData));
+  const queue: Array<{ text: string; apply: (tr: string) => void }> = [];
+
+  function walk(node: any) {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      node.forEach((it) => walk(it));
+      return;
+    }
+    if (isBiPairObj(node)) {
+      const srcText = (node[sourceLang] || "").trim();
+      if (!srcText) {
+        node.es = "";
+        node.en = "";
+        return;
+      }
+      queue.push({
+        text: srcText,
+        apply: (tr) => {
+          node[targetLang] = tr || node[targetLang] || srcText;
+        },
+      });
+      return;
+    }
+    if (typeof node.wordsEs === "string" && typeof node.wordsEn === "string") {
+      const srcStr = (sourceLang === "es" ? node.wordsEs : node.wordsEn).trim();
+      const parts = srcStr
+        .split("·")
+        .map((p: string) => p.trim())
+        .filter(Boolean);
+      if (parts.length > 0) {
+        const out = [...parts];
+        parts.forEach((p: string, idx: number) => {
+          queue.push({
+            text: p,
+            apply: (tr) => {
+              out[idx] = tr || p;
+              const joined = out.join(" · ");
+              if (sourceLang === "es") node.wordsEn = joined;
+              else node.wordsEs = joined;
+            },
+          });
+        });
+      } else {
+        node.wordsEs = "";
+        node.wordsEn = "";
+      }
+      return;
+    }
+    Object.keys(node).forEach((k) => walk(node[k]));
+  }
+
+  walk(cloned);
+
+  if (queue.length > 0) {
+    const solved = await translateTextsHybrid(
+      queue.map((q) => q.text),
+      targetLang,
+      sourceLang
+    );
+    queue.forEach((q, idx) => q.apply(solved[idx] ?? q.text));
+  }
+
+  return cloned as T;
+}
+
 export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
   const { webCms, refreshWebCms } = useLanguage();
   const { pedirConfirmacion, modalProps } = useModalConfirmacion();
 
   const [area, setArea] = useState<SiteArea>("home");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [blockKey, setBlockKey] = useState<WebCmsBlockKey>("hero");
   const [editLang, setEditLang] = useState<"es" | "en">(isEs ? "es" : "en");
+  const userPickedEditLangRef = useRef(false);
   const [dualLang, setDualLang] = useState(false);
   const [autoTranslate, setAutoTranslate] = useState(true);
+
+  useEffect(() => {
+    if (!userPickedEditLangRef.current) {
+      setEditLang(isEs ? "es" : "en");
+    }
+  }, [isEs]);
 
   const [savedConfig, setSavedConfig] = useState<WebCmsConfig>(() =>
     JSON.parse(JSON.stringify(webCms))
   );
+  const savedConfigRef = useRef<WebCmsConfig>(savedConfig);
   const [draftConfig, setDraftConfig] = useState<WebCmsConfig>(() =>
     JSON.parse(JSON.stringify(webCms))
   );
@@ -876,14 +1056,20 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
     text: string;
   } | null>(null);
 
-  /* Sincronizar al recibir datos actualizados desde el contexto */
+  /* Sincronizar al recibir datos actualizados desde el contexto sin pisar ediciones locales en curso */
   useEffect(() => {
-    setSavedConfig(JSON.parse(JSON.stringify(webCms)));
-    setDraftConfig((prev) => {
-      if (JSON.stringify(prev) === JSON.stringify(DEFAULT_WEB_CMS)) {
-        return JSON.parse(JSON.stringify(webCms));
-      }
-      return prev;
+    const incoming: WebCmsConfig = JSON.parse(JSON.stringify(webCms));
+    const prevSaved = savedConfigRef.current;
+    savedConfigRef.current = incoming;
+    setSavedConfig(incoming);
+    setDraftConfig((prevDraft) => {
+      const nextDraft = { ...prevDraft };
+      (Object.keys(DEFAULT_WEB_CMS) as WebCmsBlockKey[]).forEach((k) => {
+        if (stableStringify(prevDraft[k]) === stableStringify(prevSaved[k])) {
+          (nextDraft as any)[k] = JSON.parse(JSON.stringify(incoming[k]));
+        }
+      });
+      return nextDraft;
     });
   }, [webCms]);
 
@@ -892,13 +1078,13 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
 
   const dirty = useMemo(
     () =>
-      JSON.stringify(currentBlockDraft) !== JSON.stringify(currentBlockSaved),
+      stableStringify(currentBlockDraft) !== stableStringify(currentBlockSaved),
     [currentBlockDraft, currentBlockSaved]
   );
 
   const isBlockCustomized = useCallback(
     (k: WebCmsBlockKey) =>
-      JSON.stringify(savedConfig[k]) !== JSON.stringify(DEFAULT_WEB_CMS[k]),
+      stableStringify(savedConfig[k]) !== stableStringify(DEFAULT_WEB_CMS[k]),
     [savedConfig]
   );
 
@@ -971,12 +1157,16 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
     setSaving(true);
     setMessage(null);
     try {
+      const payloadData = shouldAutoTranslate
+        ? await translateCmsBlockClient(draftConfig[blockKey], editLang)
+        : draftConfig[blockKey];
+
       const res = await fetch("/api/web-cms", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           blockKey,
-          data: draftConfig[blockKey],
+          data: payloadData,
           autoTranslateFrom: shouldAutoTranslate ? editLang : undefined,
         }),
       });
@@ -984,17 +1174,22 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
       if (!res.ok || !data?.ok) {
         throw new Error(data?.error || t("Error al guardar", "Error saving"));
       }
-      const nextBlockData = data.data || draftConfig[blockKey];
+      const nextBlockData = JSON.parse(
+        JSON.stringify(data.data || payloadData)
+      );
+      savedConfigRef.current = {
+        ...savedConfigRef.current,
+        [blockKey]: nextBlockData,
+      };
       setSavedConfig((prev) => ({
         ...prev,
-        [blockKey]: JSON.parse(JSON.stringify(nextBlockData)),
+        [blockKey]: nextBlockData,
       }));
       setDraftConfig((prev) => ({
         ...prev,
         [blockKey]: JSON.parse(JSON.stringify(nextBlockData)),
       }));
       await refreshWebCms();
-      setSiteModalNonce((n) => n + 1);
       const okMsg = shouldAutoTranslate
         ? t(
             "✓ Cambios guardados y traducidos automáticamente",
@@ -1046,11 +1241,17 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
         throw new Error(data?.error || "Error");
       }
       const defData = JSON.parse(JSON.stringify(DEFAULT_WEB_CMS[blockKey]));
+      savedConfigRef.current = {
+        ...savedConfigRef.current,
+        [blockKey]: defData,
+      };
       setSavedConfig((prev) => ({ ...prev, [blockKey]: defData }));
-      setDraftConfig((prev) => ({ ...prev, [blockKey]: defData }));
+      setDraftConfig((prev) => ({
+        ...prev,
+        [blockKey]: JSON.parse(JSON.stringify(defData)),
+      }));
       setItemIdx(0);
       await refreshWebCms();
-      setSiteModalNonce((n) => n + 1);
       const msg = t(
         "✓ Bloque restaurado al diseño original",
         "✓ Block restored to original defaults"
@@ -1084,124 +1285,253 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
       ? Boolean((currentBlockDraft as any).visible)
       : undefined;
 
+  const navAreas = [
+    {
+      id: "home" as SiteArea,
+      label: t("Página de Inicio", "Home Page"),
+      sub: t("6 secciones", "6 sections"),
+      icon: LayoutTemplate,
+      tileTone: "bg-[#FCECEE] text-[#D85678]",
+      activeRing: "ring-2 ring-[#C94A6A] shadow-[0_4px_12px_rgba(201,74,106,0.18)]",
+    },
+    {
+      id: "auth" as SiteArea,
+      label: t("Login y Registro", "Login & Sign Up"),
+      sub: t("Accesos y video", "Auth & video"),
+      icon: Lock,
+      tileTone: "bg-[#EAF6F4] text-[#239BA2]",
+      activeRing: "ring-2 ring-[#239BA2] shadow-[0_4px_12px_rgba(35,155,162,0.18)]",
+    },
+    {
+      id: "layout" as SiteArea,
+      label: t("Menú, Pie y SEO", "Nav, Footer & SEO"),
+      sub: t("Marca, redes y Google", "Brand, social & SEO"),
+      icon: Sparkles,
+      tileTone: "bg-[#FDF5E4] text-[#B87D14]",
+      activeRing: "ring-2 ring-[#D49B2A] shadow-[0_4px_12px_rgba(212,155,42,0.18)]",
+    },
+  ] as const;
+
+  const railCardClass =
+    "rounded-[24px] bg-white shadow-[0_1px_2px_rgba(38,28,20,0.04),0_8px_24px_rgba(38,28,20,0.05)] ring-1 ring-[#261C14]/[0.07]";
+
   return (
     <main className="mt-6 pb-24 text-[#261C14]">
-      <div className="flex flex-col overflow-hidden rounded-[30px] border border-[#261C14]/10 bg-[#FAF8F5] shadow-[0_12px_36px_rgba(38,35,34,0.05)] lg:flex-row">
-        {/* ================================================================= */}
-        {/* SIDEBAR IZQUIERDO ESTILO NARA                                     */}
-        {/* ================================================================= */}
-        <aside className="flex shrink-0 flex-col justify-between border-b border-[#261C14]/10 bg-white/90 p-4 backdrop-blur-md lg:w-60 lg:border-b-0 lg:border-r">
-          <div>
-            <div className="mb-4 flex items-center gap-2.5 border-b border-[#261C14]/10 px-1.5 pb-3.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCECEE] text-[#C94A6A]">
-                <Globe className="h-4 w-4" />
-              </span>
-              <div className="leading-tight">
-                <span className="block text-sm font-extrabold text-[#261C14]">
-                  {t("Estudio Web", "Website Studio")}
-                </span>
-                <span className="block font-serif text-xs italic text-[#239BA2]">
-                  {t("100% autogestionable", "100% self-managed")}
-                </span>
-              </div>
-            </div>
+      {/* Selector compacto para pantallas móviles (estilo Bitácora) */}
+      <div className="mb-3 flex items-center gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-sm ring-1 ring-[#261C14]/[0.08] lg:hidden">
+        {navAreas.map((navItem) => {
+          const Icon = navItem.icon;
+          const active = area === navItem.id;
+          return (
+            <button
+              key={navItem.id}
+              type="button"
+              onClick={() => handleSelectArea(navItem.id)}
+              className={`flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition ${
+                active
+                  ? "bg-[#FCECEE] text-[#C94A6A]"
+                  : "text-[#261C14]/70 hover:bg-[#FAF8F5] hover:text-[#261C14]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{navItem.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setSiteModalOpen(true)}
+          title={t("Vista completa en vivo", "Full live preview")}
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#EAF6F4] text-[#1E747A]"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
 
-            <nav className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col">
-              {(
-                [
-                  {
-                    id: "home" as SiteArea,
-                    label: t("Página de Inicio", "Home Page"),
-                    sub: t("6 secciones", "6 sections"),
-                    icon: LayoutTemplate,
-                  },
-                  {
-                    id: "auth" as SiteArea,
-                    label: t("Login y Registro", "Login & Sign Up"),
-                    sub: t("Accesos y video", "Auth & video"),
-                    icon: Lock,
-                  },
-                  {
-                    id: "layout" as SiteArea,
-                    label: t("Menú, Pie y SEO", "Nav, Footer & SEO"),
-                    sub: t("Marca, redes y Google", "Brand, social & SEO"),
-                    icon: Sparkles,
-                  },
-                ] as const
-              ).map((navItem) => {
+      <div className="flex flex-col gap-3 lg:flex-row">
+        {/* ================================================================= */}
+        {/* BARRA LATERAL RETRÁCTIL ESTILO BITÁCORA                           */}
+        {/* ================================================================= */}
+        {!sidebarOpen ? (
+          <aside
+            className={`${railCardClass} hidden w-[56px] shrink-0 flex-col items-center py-3 lg:flex`}
+          >
+            <div className="sticky top-4 flex flex-col items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                title={t("Expandir Estudio Web", "Expand Website Studio")}
+                aria-label={t("Expandir Estudio Web", "Expand Website Studio")}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-[#261C14]/50 transition hover:bg-[#F4F1EC] hover:text-[#261C14]"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+
+              {navAreas.map((navItem) => {
                 const Icon = navItem.icon;
                 const active = area === navItem.id;
-                const areaCustomCount = AREA_BLOCKS[navItem.id].filter((b) =>
-                  isBlockCustomized(b.id)
-                ).length;
-
                 return (
                   <button
                     key={navItem.id}
                     type="button"
                     onClick={() => handleSelectArea(navItem.id)}
-                    className={`flex shrink-0 cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition ${
+                    title={`${navItem.label} (${navItem.sub})`}
+                    aria-label={navItem.label}
+                    className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition ${navItem.tileTone} ${
                       active
-                        ? "bg-[#FCECEE] text-[#C94A6A]"
-                        : "text-[#261C14]/75 hover:bg-[#261C14]/5 hover:text-[#261C14]"
+                        ? navItem.activeRing
+                        : "opacity-80 hover:opacity-100 hover:brightness-95"
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <div className="leading-tight">
-                        <span className="block text-xs font-extrabold">
-                          {navItem.label}
-                        </span>
-                        <span className="hidden text-[10px] opacity-65 lg:block">
-                          {navItem.sub}
-                        </span>
-                      </div>
-                    </div>
-                    {areaCustomCount > 0 && (
-                      <span className="hidden rounded-full bg-[#5C8D67]/15 px-1.5 py-0.5 text-[9px] font-extrabold text-[#3F6B49] lg:inline-block">
-                        {areaCustomCount}
-                      </span>
-                    )}
+                    <Icon className="h-4 w-4" />
                   </button>
                 );
               })}
-            </nav>
-          </div>
 
-          <div className="mt-4 hidden space-y-1.5 border-t border-[#261C14]/10 pt-3 lg:block">
-            <button
-              type="button"
-              onClick={() => setSiteModalOpen(true)}
-              className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-[#EAF6F4] px-3 py-2 text-xs font-extrabold text-[#1E747A] transition hover:bg-[#d7efeb]"
-            >
-              <span>{t("Vista completa en vivo", "Full live preview")}</span>
-              <Maximize2 className="h-3.5 w-3.5" />
-            </button>
-            <a
-              href="/"
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#261C14]/5 hover:text-[#261C14]"
-            >
-              <span>{t("Abrir página principal", "Open home page")}</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-            <a
-              href="/auth/login"
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#261C14]/5 hover:text-[#261C14]"
-            >
-              <span>{t("Abrir pantalla de Login", "Open Login page")}</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </div>
-        </aside>
+              <div className="my-1 h-px w-6 bg-[#261C14]/[0.08]" />
+
+              <button
+                type="button"
+                onClick={() => setSiteModalOpen(true)}
+                title={t("Vista completa en vivo", "Full live preview")}
+                aria-label={t("Vista completa en vivo", "Full live preview")}
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-[#F6F4F0] text-[#261C14]/65 transition hover:bg-[#EAF6F4] hover:text-[#1E747A]"
+              >
+                <Maximize2 className="h-4 w-4" />
+              </button>
+
+              <a
+                href={area === "auth" ? "/auth/login" : "/"}
+                target="_blank"
+                rel="noreferrer"
+                title={
+                  area === "auth"
+                    ? t("Abrir pantalla de Login", "Open Login page")
+                    : t("Abrir página principal", "Open home page")
+                }
+                aria-label={
+                  area === "auth"
+                    ? t("Abrir pantalla de Login", "Open Login page")
+                    : t("Abrir página principal", "Open home page")
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#261C14]/45 transition hover:bg-[#F4F1EC] hover:text-[#261C14]"
+              >
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            </div>
+          </aside>
+        ) : (
+          <aside
+            className={`${railCardClass} hidden w-60 shrink-0 flex-col justify-between p-4 lg:flex`}
+          >
+            <div className="sticky top-4 flex flex-col gap-5">
+              <div>
+                <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#261C14]/[0.08] px-1 pb-3.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+                      <Globe className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <span className="block truncate text-sm font-extrabold text-[#261C14]">
+                        {t("Estudio Web", "Website Studio")}
+                      </span>
+                      <span className="block truncate font-serif text-xs italic text-[#239BA2]">
+                        {t("100% autogestionable", "100% self-managed")}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(false)}
+                    title={t("Contraer menú", "Collapse menu")}
+                    aria-label={t("Contraer menú", "Collapse menu")}
+                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#261C14]/50 transition hover:bg-[#F4F1EC] hover:text-[#261C14]"
+                  >
+                    <PanelLeftClose className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <nav className="flex flex-col gap-1.5">
+                  {navAreas.map((navItem) => {
+                    const Icon = navItem.icon;
+                    const active = area === navItem.id;
+                    const areaCustomCount = AREA_BLOCKS[navItem.id].filter(
+                      (b) => isBlockCustomized(b.id)
+                    ).length;
+
+                    return (
+                      <button
+                        key={navItem.id}
+                        type="button"
+                        onClick={() => handleSelectArea(navItem.id)}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition ${
+                          active
+                            ? "bg-[#FCECEE] text-[#C94A6A]"
+                            : "text-[#261C14]/75 hover:bg-[#261C14]/5 hover:text-[#261C14]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${navItem.tileTone}`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <div className="leading-tight">
+                            <span className="block text-xs font-extrabold">
+                              {navItem.label}
+                            </span>
+                            <span className="block text-[10px] opacity-65">
+                              {navItem.sub}
+                            </span>
+                          </div>
+                        </div>
+                        {areaCustomCount > 0 && (
+                          <span className="rounded-full bg-[#5C8D67]/15 px-1.5 py-0.5 text-[9px] font-extrabold text-[#3F6B49]">
+                            {areaCustomCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              <div className="space-y-1.5 border-t border-[#261C14]/[0.08] pt-3">
+                <button
+                  type="button"
+                  onClick={() => setSiteModalOpen(true)}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-[#EAF6F4] px-3 py-2 text-xs font-extrabold text-[#1E747A] transition hover:bg-[#d7efeb]"
+                >
+                  <span>{t("Vista completa en vivo", "Full live preview")}</span>
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#261C14]/5 hover:text-[#261C14]"
+                >
+                  <span>{t("Abrir página principal", "Open home page")}</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href="/auth/login"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#261C14]/5 hover:text-[#261C14]"
+                >
+                  <span>{t("Abrir pantalla de Login", "Open Login page")}</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          </aside>
+        )}
 
         {/* ================================================================= */}
-        {/* PANEL DE EDICIÓN DE BLOQUES + VISTA PREVIA EN VIVO (NARA STYLE)   */}
+        {/* PANEL DE EDICIÓN DE BLOQUES + VISTA PREVIA EN VIVO                */}
         {/* ================================================================= */}
-        <div className="min-w-0 flex-1 p-5 sm:p-7 lg:p-8">
+        <div className="min-w-0 flex-1 rounded-[30px] border border-[#261C14]/10 bg-[#FAF8F5] p-5 shadow-[0_12px_36px_rgba(38,35,34,0.05)] sm:p-7 lg:p-8">
           {/* Barra superior: Pestañas de bloques del área seleccionada + Selector de idioma */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#261C14]/10 bg-white p-1.5 shadow-sm">
@@ -1242,6 +1572,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               <button
                 type="button"
                 onClick={() => {
+                  userPickedEditLangRef.current = true;
                   setDualLang(false);
                   setEditLang("es");
                 }}
@@ -1256,6 +1587,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               <button
                 type="button"
                 onClick={() => {
+                  userPickedEditLangRef.current = true;
                   setDualLang(false);
                   setEditLang("en");
                 }}
@@ -1317,6 +1649,20 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {dirty && (
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94A6A] px-4 py-2 text-xs font-extrabold text-white shadow-[0_4px_12px_rgba(201,74,106,0.28)] transition hover:bg-[#b23d5b] disabled:cursor-not-allowed"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  {saving
+                    ? t("Publicando…", "Publishing…")
+                    : t("Guardar y publicar", "Save & publish")}
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={handleRestoreDefault}
@@ -1352,7 +1698,10 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
           {/* CONTENIDO DEL BLOQUE (IZQUIERDA FORMULARIO + DERECHA PREVIEW)   */}
           {/* =============================================================== */}
           <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-            <div className="min-w-0 space-y-5 xl:col-span-5">
+            <div
+              data-no-auto-translate="true"
+              className="min-w-0 space-y-5 xl:col-span-5"
+            >
 
           {/* 1. HERO */}
           {blockKey === "hero" && (
@@ -1620,11 +1969,11 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                           : draftConfig.marquee.wordsEn
                       }
                       onChange={(v) =>
-                        updateBlock("marquee", (p) =>
-                          editLang === "es"
-                            ? { ...p, wordsEs: v }
-                            : { ...p, wordsEn: v }
-                        )
+                        updateBlock("marquee", (p) => ({
+                          ...p,
+                          wordsEs: v,
+                          wordsEn: v,
+                        }))
                       }
                     />
                   )}
@@ -2150,47 +2499,109 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                             }
                           />
 
-                          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                            <label className="block">
-                              <span className="mb-1.5 block text-xs font-bold text-[#261C14]">
-                                {t("Icono circular rosado", "Pink circle icon")}
-                              </span>
-                              <select
-                                className={inputClass}
-                                value={cur.iconKey}
-                                onChange={(e) =>
-                                  updateCard((c) => ({
-                                    ...c,
-                                    iconKey: e.target
-                                      .value as TeamPillarItem["iconKey"],
-                                  }))
-                                }
-                              >
-                                <option value="sparkles">
-                                  ✨ {t("Destellos / Bienestar", "Sparkles / Wellness")}
-                                </option>
-                                <option value="music">
-                                  🎵 {t("Música / Sonoterapia", "Music / Sound")}
-                                </option>
-                                <option value="users">
-                                  👥 {t("Comunidad / Familia", "Community / Family")}
-                                </option>
-                                <option value="heart">
-                                  💗 {t("Corazón / Salud", "Heart / Care")}
-                                </option>
-                              </select>
-                            </label>
-
-                            <BiTextField
-                              label={t("Sello inferior (✓)", "Bottom seal (✓)")}
-                              pair={cur.certLabel}
-                              editLang={editLang}
-                              dualLang={dualLang}
-                              onChange={(next) =>
-                                updateCard((c) => ({ ...c, certLabel: next }))
-                              }
-                            />
+                          <div>
+                            <span className="mb-2 block text-xs font-bold text-[#261C14]">
+                              {t("Icono circular rosado", "Pink circle icon")}
+                            </span>
+                            <div className="grid grid-cols-5 gap-2">
+                              {(
+                                [
+                                  {
+                                    key: "sparkles",
+                                    label: t("Destellos", "Sparkles"),
+                                    Icon: Sparkles,
+                                  },
+                                  {
+                                    key: "music",
+                                    label: t("Música", "Music"),
+                                    Icon: Music,
+                                  },
+                                  {
+                                    key: "users",
+                                    label: t("Comunidad", "Community"),
+                                    Icon: Users,
+                                  },
+                                  {
+                                    key: "heart",
+                                    label: t("Corazón", "Heart"),
+                                    Icon: Heart,
+                                  },
+                                  {
+                                    key: "wind",
+                                    label: t("Calma", "Calm"),
+                                    Icon: Wind,
+                                  },
+                                  {
+                                    key: "utensils",
+                                    label: t("Nutrición", "Nutrition"),
+                                    Icon: Utensils,
+                                  },
+                                  {
+                                    key: "headphones",
+                                    label: t("Audio", "Audio"),
+                                    Icon: Headphones,
+                                  },
+                                  {
+                                    key: "sun",
+                                    label: t("Energía", "Energy"),
+                                    Icon: Sun,
+                                  },
+                                  {
+                                    key: "book",
+                                    label: t("Lectura", "Reading"),
+                                    Icon: BookOpen,
+                                  },
+                                  {
+                                    key: "mic",
+                                    label: t("Voz", "Voice"),
+                                    Icon: Mic,
+                                  },
+                                ] as const
+                              ).map(({ key, label, Icon }) => {
+                                const selected = cur.iconKey === key;
+                                return (
+                                  <button
+                                    key={key}
+                                    type="button"
+                                    onClick={() =>
+                                      updateCard((c) => ({
+                                        ...c,
+                                        iconKey: key,
+                                      }))
+                                    }
+                                    className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-[10px] font-bold transition ${
+                                      selected
+                                        ? "border-[#E8809A] bg-[#FCECEE] text-[#C94A6A] ring-2 ring-[#E8809A]/30"
+                                        : "border-[#261C14]/10 bg-[#FAF8F5] text-[#261C14]/70 hover:border-[#E8809A]/40 hover:bg-white hover:text-[#261C14]"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                                        selected
+                                          ? "bg-[#E8809A] text-white shadow-sm"
+                                          : "bg-white text-[#E8809A] ring-1 ring-[#261C14]/10"
+                                      }`}
+                                    >
+                                      <Icon className="h-4 w-4" />
+                                    </span>
+                                    <span className="max-w-full truncate">
+                                      {label}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
+
+                          <BiTextField
+                            label={t("Sello inferior (✓)", "Bottom seal (✓)")}
+                            pair={cur.certLabel}
+                            editLang={editLang}
+                            dualLang={dualLang}
+                            onChange={(next) =>
+                              updateCard((c) => ({ ...c, certLabel: next }))
+                            }
+                          />
 
                           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                             <BiTextField
@@ -2471,30 +2882,47 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                                 updateCard((c) => ({ ...c, badge: next }))
                               }
                             />
-                            <label className="block">
+                            <div>
                               <span className="mb-1.5 block text-xs font-bold text-[#261C14]">
                                 {t("Icono de formato", "Format icon")}
                               </span>
-                              <select
-                                className={inputClass}
-                                value={cur.mediaKind}
-                                onChange={(e) =>
-                                  updateCard((c) => ({
-                                    ...c,
-                                    mediaKind: e.target.value as
-                                      | "audio"
-                                      | "video",
-                                  }))
-                                }
-                              >
-                                <option value="audio">
-                                  {t("Audio / Audífonos", "Audio / Headphones")}
-                                </option>
-                                <option value="video">
-                                  {t("Video / Play", "Video / Play")}
-                                </option>
-                              </select>
-                            </label>
+                              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#261C14]/12">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateCard((c) => ({
+                                      ...c,
+                                      mediaKind: "audio",
+                                    }))
+                                  }
+                                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                                    cur.mediaKind === "audio"
+                                      ? "bg-[#261C14] text-white shadow-xs"
+                                      : "text-[#261C14]/65 hover:text-[#261C14]"
+                                  }`}
+                                >
+                                  <Headphones className="h-3.5 w-3.5" />
+                                  <span>{t("Audio", "Audio")}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateCard((c) => ({
+                                      ...c,
+                                      mediaKind: "video",
+                                    }))
+                                  }
+                                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                                    cur.mediaKind === "video"
+                                      ? "bg-[#261C14] text-white shadow-xs"
+                                      : "text-[#261C14]/65 hover:text-[#261C14]"
+                                  }`}
+                                >
+                                  <Play className="h-3.5 w-3.5" />
+                                  <span>{t("Video", "Video")}</span>
+                                </button>
+                              </div>
+                            </div>
                           </div>
                           <BiTextField
                             label={t("Título de la tarjeta", "Card title")}
@@ -3923,40 +4351,41 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
           </div>
 
           {/* =============================================================== */}
-          {/* SAVEBAR INFERIOR FIJA ESTILO NARA                               */}
+          {/* BARRA INFERIOR DE GUARDADO (EN FLUJO NORMAL, SIN TAPAR NADA)    */}
           {/* =============================================================== */}
-          <div className="sticky bottom-24 z-20 mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#261C14]/10 bg-white/95 px-5 py-3.5 shadow-[0_10px_30px_rgba(38,35,34,0.1)] backdrop-blur-md">
-            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#261C14]/15 bg-white px-5 py-4 shadow-sm">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
               {message ? (
                 <span
-                  className={
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold ${
                     message.type === "success"
-                      ? "font-bold text-[#3F6B49]"
-                      : "font-bold text-[#C94A6A]"
-                  }
+                      ? "bg-[#EEF6F0] text-[#2F5E39]"
+                      : "bg-[#FCECEE] text-[#C94A6A]"
+                  }`}
                 >
                   {message.text}
                 </span>
               ) : dirty ? (
-                <span className="inline-flex items-center gap-1.5 font-bold text-[#C94A6A]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1 font-bold text-[#C94A6A]">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-[#C94A6A]" />
                   {t("Cambios sin guardar", "Unsaved changes")}
                 </span>
               ) : (
-                <span className="text-[#261C14]/50">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF6F0] px-3 py-1 font-bold text-[#2F5E39]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
                   {t("Todos los cambios guardados", "All changes saved")}
                 </span>
               )}
 
               {dualLang ? (
-                <span className="rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[11px] font-bold text-[#1E747A]">
+                <span className="rounded-full bg-[#EAF6F4] px-3 py-1 text-[11px] font-bold text-[#1E747A]">
                   {t(
                     "Modo manual ES + EN activo (se guardan ambos idiomas tal cual)",
                     "Manual ES + EN mode active (both languages saved verbatim)"
                   )}
                 </span>
               ) : (
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[#261C14]/70">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#261C14]/12 bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#261C14]/80 transition hover:border-[#239BA2]/40">
                   <input
                     type="checkbox"
                     checked={autoTranslate}
@@ -3978,21 +4407,26 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleDiscard}
                 disabled={!dirty || saving}
-                className="cursor-pointer rounded-full px-4 py-2 text-xs font-bold text-[#261C14]/80 transition hover:bg-[#261C14]/5 disabled:cursor-not-allowed disabled:opacity-40"
+                className={`cursor-pointer rounded-full border px-4 py-2.5 text-xs font-extrabold transition ${
+                  dirty && !saving
+                    ? "border-[#261C14]/25 bg-[#FAF8F5] text-[#261C14] hover:border-[#C94A6A]/40 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                    : "cursor-not-allowed border-[#261C14]/15 bg-[#F4F1EC] text-[#261C14]/55"
+                }`}
               >
                 {t("Descartar", "Discard")}
               </button>
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={!dirty || saving}
-                className="cursor-pointer rounded-full bg-[#C94A6A] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#b23d5b] disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={saving}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94A6A] px-5 py-2.5 text-xs font-extrabold text-white shadow-[0_4px_12px_rgba(201,74,106,0.28)] transition hover:bg-[#b23d5b] disabled:cursor-not-allowed"
               >
+                <Check className="h-3.5 w-3.5" />
                 {saving
                   ? t("Publicando…", "Publishing…")
                   : t("Guardar y publicar", "Save & publish")}

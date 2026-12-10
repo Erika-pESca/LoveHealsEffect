@@ -702,6 +702,7 @@ export async function GET(req: NextRequest) {
       healerUsersRes,
       sessionsDataRes,
       ticketsDataRes,
+      occupiedSessionsRes,
     ] = await Promise.all([
       ficha.cuidador_usuario_id
         ? supabaseAdmin
@@ -730,6 +731,10 @@ export async function GET(req: NextRequest) {
         .from("tickets_feedback")
         .select("*")
         .eq("usuario_id", user.id),
+      supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .select("sanador_usuario_id, fecha_sesion, estado_cita, enlace_o_lugar")
+        .in("estado_cita", ["programada", "reprogramada"]),
     ]);
 
     let caregiver = {
@@ -800,6 +805,19 @@ export async function GET(req: NextRequest) {
       (r) => r.nivel === "__CAT_RECURSO__" || r.tipo_registro === "categoria_recurso"
     );
 
+    // Cupos 1 a 1 ya ocupados de los sanadores (sin exponer datos de otros pacientes)
+    const occupiedHealerSlots = (Array.isArray(occupiedSessionsRes?.data)
+      ? occupiedSessionsRes.data
+      : []
+    )
+      .filter(
+        (s: any) => !/\[CIRCLE:\d+\]/i.test(String(s?.enlace_o_lugar || ""))
+      )
+      .map((s: any) => ({
+        sanador_usuario_id: Number(s.sanador_usuario_id),
+        fecha_sesion: s.fecha_sesion,
+      }));
+
     // Citas con sanadores (citas_y_bitacora_sanador)
     const sessionsData = sessionsDataRes?.data;
     const healerSessions = Array.isArray(sessionsData) ? sessionsData : [];
@@ -855,6 +873,7 @@ export async function GET(req: NextRequest) {
       resources,
       resourceCategories,
       healerSessions,
+      occupiedHealerSlots,
       tickets,
     });
   } catch (error) {
@@ -1655,23 +1674,40 @@ export async function PATCH(req: NextRequest) {
           ? `${baseLugar} · ${rawHora}`
           : baseLugar;
 
-      const { data: existingDup } = await supabaseAdmin
+      const { data: conflictingRows } = await supabaseAdmin
         .from("citas_y_bitacora_sanador")
         .select("*")
-        .eq("ficha_paciente_id", ficha.id)
         .eq("sanador_usuario_id", healerUserId)
         .eq("fecha_sesion", payload.fecha_sesion)
-        .eq("estado_cita", "programada")
-        .limit(1)
-        .maybeSingle();
+        .in("estado_cita", ["programada", "reprogramada"]);
 
-      if (existingDup) {
-        const createdMs = existingDup.creado_en ? new Date(existingDup.creado_en).getTime() : 0;
-        if (createdMs && Date.now() - createdMs < 20_000) {
-          return NextResponse.json({ ok: true, session: existingDup, deduplicated: true });
+      const realConflict = (conflictingRows || []).find(
+        (r: any) => !/\[CIRCLE:\d+\]/i.test(String(r.enlace_o_lugar || ""))
+      );
+
+      if (realConflict) {
+        if (Number(realConflict.ficha_paciente_id) === Number(ficha.id)) {
+          const createdMs = realConflict.creado_en
+            ? new Date(realConflict.creado_en).getTime()
+            : 0;
+          if (createdMs && Date.now() - createdMs < 20_000) {
+            return NextResponse.json({
+              ok: true,
+              session: realConflict,
+              deduplicated: true,
+            });
+          }
+          return NextResponse.json(
+            { ok: false, error: "Ya tienes una cita reservada en esa misma fecha y hora." },
+            { status: 409 }
+          );
         }
         return NextResponse.json(
-          { ok: false, error: "Ya tienes una cita reservada en esa misma fecha y hora." },
+          {
+            ok: false,
+            error:
+              "Ese horario ya está reservado con este sanador. Por favor elige otra hora disponible.",
+          },
           { status: 409 }
         );
       }

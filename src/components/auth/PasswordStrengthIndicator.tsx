@@ -8,7 +8,7 @@ interface PasswordStrengthProps {
 
 export function PasswordStrengthIndicator({
   password,
-  isEs = true,
+  isEs = false,
 }: PasswordStrengthProps) {
   const hasMinLength = password.length >= 6;
   const hasUppercase = /[A-ZÁÉÍÓÚÑ]/.test(password);

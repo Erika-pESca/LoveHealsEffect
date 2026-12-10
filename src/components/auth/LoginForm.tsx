@@ -55,15 +55,22 @@ export function LoginForm() {
     setErrorMsg("");
     setSuccessMsg("");
 
+    const isEs = locale === "es";
+
     // Validaciones de entrada para login
-    const emailCheck = validateEmail(email);
+    const emailCheck = validateEmail(email, isEs);
     if (!emailCheck.valid) {
-      setErrorMsg(emailCheck.error || "El correo debe incluir @ y un formato válido.");
+      setErrorMsg(
+        emailCheck.error ||
+          (isEs
+            ? "El correo debe incluir @ y un formato válido."
+            : "Please enter a valid email address.")
+      );
       return;
     }
 
     if (!password.trim()) {
-      setErrorMsg(locale === "es" ? "Ingresa tu contraseña." : "Please enter your password.");
+      setErrorMsg(isEs ? "Ingresa tu contraseña." : "Please enter your password.");
       return;
     }
 
@@ -83,13 +90,17 @@ export function LoginForm() {
           email,
           password,
           role: effectiveRole,
+          lang: locale,
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
-        setErrorMsg(data.error || "Error al iniciar sesión.");
+        setErrorMsg(
+          data.error ||
+            (isEs ? "Error al iniciar sesión." : "Unable to sign in.")
+        );
         setLoading(false);
         return;
       }
@@ -131,15 +142,21 @@ export function LoginForm() {
     e.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
+    const isEs = locale === "es";
 
-    const passCheck = validatePassword(newPassword);
+    const passCheck = validatePassword(newPassword, isEs);
     if (!passCheck.valid) {
-      setErrorMsg(passCheck.error || "La contraseña debe tener al menos 6 caracteres, una mayúscula y un número.");
+      setErrorMsg(
+        passCheck.error ||
+          (isEs
+            ? "La contraseña debe tener al menos 6 caracteres, una mayúscula y un número."
+            : "Password must be at least 6 characters with one uppercase letter and one number.")
+      );
       return;
     }
 
     if (newPassword !== confirmNewPassword) {
-      setErrorMsg(locale === "es" ? "Las contraseñas no coinciden." : "Passwords do not match.");
+      setErrorMsg(isEs ? "Las contraseñas no coinciden." : "Passwords do not match.");
       return;
     }
 
@@ -148,11 +165,16 @@ export function LoginForm() {
       const res = await fetch("/api/auth/first-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newPassword }),
+        body: JSON.stringify({ newPassword, lang: locale }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setErrorMsg(data.error || "No se pudo actualizar la contraseña.");
+        setErrorMsg(
+          data.error ||
+            (isEs
+              ? "No se pudo actualizar la contraseña."
+              : "Could not update password.")
+        );
         setLoading(false);
         return;
       }

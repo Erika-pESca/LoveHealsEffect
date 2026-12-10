@@ -19,6 +19,7 @@ import {
 import { STAGES } from "@/components/paciente/PacienteDashboard";
 import { SessionChatModal } from "@/components/compartido/SessionChatModal";
 import { parseSessionChat } from "@/lib/session-chat";
+import { parseHealerAvailability } from "@/lib/horarios-sanador";
 
 interface AgendaSectionProps {
   t: (es: string, en: string) => string;
@@ -33,6 +34,7 @@ interface AgendaSectionProps {
   openLog: (patientId?: number, sessionId?: number) => void;
   runAction: (action: string, payload: Record<string, any>, message: string) => Promise<boolean>;
   onRefresh?: () => void;
+  profile?: any;
 }
 
 function toDayKey(raw: string): string {
@@ -70,6 +72,7 @@ export function AgendaSection({
   openLog,
   runAction,
   onRefresh,
+  profile,
 }: AgendaSectionProps) {
   const todayStr = new Date().toLocaleDateString("en-CA");
   const [calMonth, setCalMonth] = useState(() => {
@@ -86,8 +89,13 @@ export function AgendaSection({
   const openAcceptModal = (s: any) => {
     const raw = String(s.enlace_o_lugar || "");
     const existingLink = raw.split(" | ")[1]?.trim() || "";
+    const parsedAvail = parseHealerAvailability(profile?.disponibilidad_horaria);
+    const defaultForMod =
+      s.modalidad === "presencial"
+        ? parsedAvail.presencial.enlace_o_direccion || ""
+        : parsedAvail.online.enlace_o_direccion || "";
     setAcceptSession(s);
-    setAcceptLink(existingLink);
+    setAcceptLink(existingLink || defaultForMod);
     setAcceptMsg("");
   };
 

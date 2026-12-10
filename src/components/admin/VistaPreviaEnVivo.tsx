@@ -31,6 +31,10 @@ export function VistaPreviaEnVivo({
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [loaded, setLoaded] = useState(false);
 
+  const hashIndex = src.indexOf("#");
+  const cleanSrc = hashIndex >= 0 ? src.slice(0, hashIndex) || "/" : src;
+  const scrollToId = hashIndex >= 0 ? src.slice(hashIndex + 1) : "";
+
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
@@ -49,16 +53,54 @@ export function VistaPreviaEnVivo({
     if (!win) return;
     try {
       win.postMessage(
-        { type: "lhe-cms-preview", config, locale },
+        { type: "lhe-cms-preview", config },
         window.location.origin
       );
     } catch {}
-  }, [config, locale]);
+  }, [config]);
 
-  // Reenviar el borrador en cada cambio
+  const sendLocale = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(
+        { type: "lhe-cms-set-locale", locale },
+        window.location.origin
+      );
+    } catch {}
+  }, [locale]);
+
+  const sendScroll = useCallback(() => {
+    if (!scrollToId) return;
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(
+        { type: "lhe-cms-scroll", scrollToId },
+        window.location.origin
+      );
+    } catch {}
+  }, [scrollToId]);
+
+  // Reenviar el borrador en cada cambio (sin sobrescribir el botón EN | ES interno del preview)
   useEffect(() => {
     send();
   }, [send]);
+
+  // Sincronizar idioma inicial o cuando el Admin cambia el selector ES | EN en Estudio Web
+  useEffect(() => {
+    if (!loaded) return;
+    sendLocale();
+  }, [loaded, sendLocale]);
+
+  // Desplazar únicamente dentro del iframe (sin mover el scroll de la página del Admin)
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = window.setTimeout(() => {
+      sendScroll();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [loaded, sendScroll]);
 
   // La página interna avisa cuando está lista para recibir el borrador
   useEffect(() => {
@@ -75,7 +117,7 @@ export function VistaPreviaEnVivo({
 
   useEffect(() => {
     setLoaded(false);
-  }, [src, reloadKey]);
+  }, [cleanSrc, reloadKey]);
 
   const baseW = BASE_WIDTH[device];
   const padding = device === "mobile" ? 24 : 0;
@@ -104,18 +146,21 @@ export function VistaPreviaEnVivo({
         }}
       >
         <iframe
-          key={`${src}-${reloadKey}`}
+          key={`${cleanSrc}-${reloadKey}`}
           ref={iframeRef}
-          src={src}
-          title="Vista previa en vivo"
-          onLoad={send}
+          src={cleanSrc}
+          title={locale === "es" ? "Vista previa en vivo" : "Live preview"}
+          onLoad={() => {
+            setLoaded(true);
+            send();
+          }}
           className="h-full w-full border-0"
         />
       </div>
 
       {!loaded && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#FAF8F5]/70 text-xs font-bold text-[#261C14]/60">
-          Cargando vista previa…
+          {locale === "es" ? "Cargando vista previa…" : "Loading preview…"}
         </div>
       )}
     </div>

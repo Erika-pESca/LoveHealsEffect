@@ -435,6 +435,7 @@ export async function PATCH(req: NextRequest) {
         const generated = await generatePonoExecutiveSummary({
           ficha,
           bitacoras: Array.isArray(logs) ? logs : [],
+          isEs: payload.lang === "es",
         });
 
         await supabaseAdmin
@@ -470,9 +471,27 @@ export async function PATCH(req: NextRequest) {
     if (action === "create_cms_content" || action === "update_cms_content") {
       const rawTitle = String(payload.titulo || payload.titulo_es || payload.titulo_en || "").trim();
       const rawDesc = String(payload.descripcion || payload.descripcion_es || payload.descripcion_en || "").trim();
+      const hasPreTitle =
+        payload.titulo_es &&
+        payload.titulo_en &&
+        String(payload.titulo_es).trim() !== String(payload.titulo_en).trim();
+      const hasPreDesc =
+        payload.descripcion_es &&
+        payload.descripcion_en &&
+        String(payload.descripcion_es).trim() !== String(payload.descripcion_en).trim();
       const [trTitle, trDesc] = await Promise.all([
-        traducirBilingue(rawTitle),
-        traducirBilingue(rawDesc),
+        hasPreTitle
+          ? Promise.resolve({
+              es: String(payload.titulo_es).trim(),
+              en: String(payload.titulo_en).trim(),
+            })
+          : traducirBilingue(rawTitle),
+        hasPreDesc
+          ? Promise.resolve({
+              es: String(payload.descripcion_es).trim(),
+              en: String(payload.descripcion_en).trim(),
+            })
+          : traducirBilingue(rawDesc),
       ]);
       const isCircle =
         payload.tipo_contenido === "workshop" ||
@@ -543,9 +562,27 @@ export async function PATCH(req: NextRequest) {
       if (!rawTitle) {
         return NextResponse.json({ ok: false, error: "El título es obligatorio" }, { status: 400 });
       }
+      const hasPreTitle =
+        payload.titulo_es &&
+        payload.titulo_en &&
+        String(payload.titulo_es).trim() !== String(payload.titulo_en).trim();
+      const hasPreDesc =
+        payload.descripcion_es &&
+        payload.descripcion_en &&
+        String(payload.descripcion_es).trim() !== String(payload.descripcion_en).trim();
       const [trTitle, trDesc] = await Promise.all([
-        traducirBilingue(rawTitle),
-        traducirBilingue(rawDesc),
+        hasPreTitle
+          ? Promise.resolve({
+              es: String(payload.titulo_es).trim(),
+              en: String(payload.titulo_en).trim(),
+            })
+          : traducirBilingue(rawTitle),
+        hasPreDesc
+          ? Promise.resolve({
+              es: String(payload.descripcion_es).trim(),
+              en: String(payload.descripcion_en).trim(),
+            })
+          : traducirBilingue(rawDesc),
       ]);
 
       const catKey =

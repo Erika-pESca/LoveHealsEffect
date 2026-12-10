@@ -5,16 +5,22 @@ import { validatePassword } from "@/lib/validation";
 
 export async function POST(req: NextRequest) {
   try {
-    const { token, newPassword } = await req.json();
+    const { token, newPassword, lang } = await req.json();
+    const isEs = lang === "es";
 
     if (!token || !newPassword) {
       return NextResponse.json(
-        { ok: false, error: "Datos incompletos para restablecer contraseña" },
+        {
+          ok: false,
+          error: isEs
+            ? "Datos incompletos para restablecer contraseña"
+            : "Incomplete data to reset password.",
+        },
         { status: 400 }
       );
     }
 
-    const passCheck = validatePassword(newPassword);
+    const passCheck = validatePassword(newPassword, isEs);
     if (!passCheck.valid) {
       return NextResponse.json({ ok: false, error: passCheck.error }, { status: 400 });
     }
@@ -25,8 +31,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error:
-            "El enlace de recuperación es inválido o ha expirado. Por favor solicita uno nuevo.",
+          error: isEs
+            ? "El enlace de recuperación es inválido o ha expirado. Por favor solicita uno nuevo."
+            : "This password reset link is invalid or has expired. Please request a new one.",
         },
         { status: 400 }
       );
@@ -43,19 +50,26 @@ export async function POST(req: NextRequest) {
 
     if (updateErr) {
       return NextResponse.json(
-        { ok: false, error: "Error al actualizar la contraseña" },
+        {
+          ok: false,
+          error: isEs
+            ? "Error al actualizar la contraseña"
+            : "Error updating password.",
+        },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
       ok: true,
-      message: "Tu contraseña ha sido actualizada exitosamente. Ya puedes iniciar sesión.",
+      message: isEs
+        ? "Tu contraseña ha sido actualizada exitosamente. Ya puedes iniciar sesión."
+        : "Your password has been updated successfully. You can now sign in.",
     });
   } catch (error) {
     console.error("Error en /api/auth/reset-password:", error);
     return NextResponse.json(
-      { ok: false, error: "Error del servidor" },
+      { ok: false, error: "Server error" },
       { status: 500 }
     );
   }

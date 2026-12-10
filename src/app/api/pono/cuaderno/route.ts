@@ -33,13 +33,19 @@ async function loadAuthorizedFicha(req: NextRequest, requestedFichaId?: number) 
 
 export async function GET(req: NextRequest) {
   try {
-    const isEs = req.nextUrl.searchParams.get("lang") !== "en";
+    const isEs = req.nextUrl.searchParams.get("lang") === "es";
     const { session, ficha } = await loadAuthorizedFicha(req);
     if (!session) {
-      return NextResponse.json({ ok: false, error: "Sesión no iniciada" }, { status: 401 });
+      return NextResponse.json(
+        { ok: false, error: isEs ? "Sesión no iniciada" : "Not signed in" },
+        { status: 401 }
+      );
     }
     if (!ficha) {
-      return NextResponse.json({ ok: false, error: "Ficha no encontrada" }, { status: 404 });
+      return NextResponse.json(
+        { ok: false, error: isEs ? "Ficha no encontrada" : "Patient chart not found" },
+        { status: 404 }
+      );
     }
 
     const notebook = getInitialNotebookState(ficha, isEs);
@@ -56,7 +62,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "chat");
-    const isEs = body.lang !== "en";
+    const isEs = body.lang === "es";
     const today =
       typeof body.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.today)
         ? body.today
