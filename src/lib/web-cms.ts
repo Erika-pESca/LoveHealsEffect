@@ -9,7 +9,8 @@ export type WebCmsBlockKey =
   | "register"
   | "recover"
   | "navbar"
-  | "footer";
+  | "footer"
+  | "seo";
 
 export interface BilingualText {
   es: string;
@@ -18,6 +19,7 @@ export interface BilingualText {
 
 export interface HeroCmsBlock {
   visible: boolean;
+  mediaType: "image" | "video";
   image: string;
   badge: BilingualText;
   titleLine1: BilingualText;
@@ -39,6 +41,7 @@ export interface MarqueeCmsBlock {
 
 export interface StorySlideItem {
   id: string;
+  visible?: boolean;
   number: string;
   image: string;
   label: BilingualText;
@@ -72,6 +75,7 @@ export interface TeamPillarItem {
   title: BilingualText;
   desc: BilingualText;
   certLabel: BilingualText;
+  href?: string;
 }
 
 export interface TeamCmsBlock {
@@ -85,11 +89,13 @@ export interface TeamCmsBlock {
 
 export interface LibraryShowcaseItem {
   id: string;
+  visible?: boolean;
   image: string;
   mediaKind: "audio" | "video";
   badge: BilingualText;
   title: BilingualText;
   meta: BilingualText;
+  href?: string;
 }
 
 export interface LibraryCmsBlock {
@@ -113,6 +119,19 @@ export interface BitacoraCmsBlock {
   headingAccent: BilingualText;
   description: BilingualText;
   cards: [BitacoraFeatureCard, BitacoraFeatureCard, BitacoraFeatureCard];
+  mockupCustomImage: string; // si se sube una imagen aquí, reemplaza la tarjeta interactiva derecha
+  mockupTitle: BilingualText;
+  mockupSubtitle: BilingualText;
+  mockupStatus: BilingualText;
+  mockupMedTitle: BilingualText;
+  mockupMedSub: BilingualText;
+  mockupMedBadge: BilingualText;
+  mockupVisitTitle: BilingualText;
+  mockupVisitSub: BilingualText;
+  mockupVisitBadge: BilingualText;
+  mockupNoteTitle: BilingualText;
+  mockupNoteSub: BilingualText;
+  mockupFooterText: BilingualText;
   quoteBadge: BilingualText;
   quoteStart: BilingualText;
   quoteAccent: BilingualText;
@@ -167,16 +186,37 @@ export interface NavbarCmsBlock {
   ctaText: BilingualText;
   ctaHref: string;
   link1: BilingualText;
+  link1Href: string;
   link2: BilingualText;
+  link2Href: string;
   link3: BilingualText;
+  link3Href: string;
   link4: BilingualText;
+  link4Href: string;
   link5: BilingualText;
+  link5Href: string;
 }
 
 export interface FooterCmsBlock {
   visible: boolean;
   subtitle: BilingualText;
   copyright: BilingualText;
+  homeLabel: BilingualText;
+  loginLabel: BilingualText;
+  registerLabel: BilingualText;
+  healersLabel: BilingualText;
+  adminLabel: BilingualText;
+  showStaffLinks: boolean;
+  contactEmail: string;
+  contactPhone: string;
+  whatsappUrl: string;
+  instagramUrl: string;
+}
+
+export interface SeoCmsBlock {
+  siteTitle: BilingualText;
+  siteDescription: BilingualText;
+  ogImageUrl: string;
 }
 
 export interface WebCmsConfig {
@@ -191,11 +231,13 @@ export interface WebCmsConfig {
   recover: RecoverCmsBlock;
   navbar: NavbarCmsBlock;
   footer: FooterCmsBlock;
+  seo: SeoCmsBlock;
 }
 
 export const DEFAULT_WEB_CMS: WebCmsConfig = {
   hero: {
     visible: true,
+    mediaType: "image",
     image: "/img/header.jpg",
     badge: {
       es: "O'AHU · MAUI · HAWÁI · PILOTO V1.0",
@@ -263,6 +305,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
     slides: [
       {
         id: "quienes-somos",
+        visible: true,
         number: "01",
         image: "/img/quienes-somos.jpg",
         label: { es: "Quiénes somos", en: "Who we are" },
@@ -280,6 +323,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
       },
       {
         id: "que-hacemos",
+        visible: true,
         number: "02",
         image: "/img/que-hacemos.jpg",
         label: { es: "Qué hacemos", en: "What we do" },
@@ -297,6 +341,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
       },
       {
         id: "nuestro-objetivo",
+        visible: true,
         number: "03",
         image: "/img/nuestro-objetivo.jpg",
         label: { es: "Nuestro objetivo", en: "Our goal" },
@@ -354,6 +399,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           en: "Warm emotional guidance to process diagnosis, ease anxiety, and nurture inner strength.",
         },
         certLabel: { es: "Certificado", en: "Certified" },
+        href: "",
       },
       {
         id: "p2",
@@ -375,6 +421,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           en: "Tibetan sound bowls, vibrational frequencies, and healing music to soothe pain and nervous tension.",
         },
         certLabel: { es: "Certificado", en: "Certified" },
+        href: "",
       },
       {
         id: "p3",
@@ -396,6 +443,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           en: "Weekly live Zoom circles and 1:1 guidance ensuring neither patient nor caregiver ever walks alone.",
         },
         certLabel: { es: "Certificado", en: "Certified" },
+        href: "",
       },
       {
         id: "p4",
@@ -417,6 +465,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           en: "EFT tapping, breathwork, and clean anti-inflammatory kitchen practices tailored to medical stages.",
         },
         certLabel: { es: "Certificado", en: "Certified" },
+        href: "",
       },
     ],
   },
@@ -442,6 +491,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
     items: [
       {
         id: "meditaciones",
+        visible: true,
         mediaKind: "audio",
         image:
           "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80",
@@ -454,9 +504,11 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           es: "8 audios guiados · 10–25 min",
           en: "8 guided audios · 10–25 min",
         },
+        href: "/auth/registro",
       },
       {
         id: "cuidador",
+        visible: true,
         mediaKind: "audio",
         image:
           "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
@@ -469,9 +521,11 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           es: "6 meditaciones · 8–15 min",
           en: "6 meditations · 8–15 min",
         },
+        href: "/auth/registro",
       },
       {
         id: "respiracion",
+        visible: true,
         mediaKind: "video",
         image:
           "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=800&q=80",
@@ -484,9 +538,11 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           es: "Práctica en vídeo · 12 min",
           en: "Video practice · 12 min",
         },
+        href: "/auth/registro",
       },
       {
         id: "tapping",
+        visible: true,
         mediaKind: "video",
         image:
           "https://images.unsplash.com/photo-1534885320675-b08ab1322a99?auto=format&fit=crop&w=800&q=80",
@@ -499,9 +555,11 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           es: "Práctica en vídeo · 9 min",
           en: "Video practice · 9 min",
         },
+        href: "/auth/registro",
       },
       {
         id: "cocina",
+        visible: true,
         mediaKind: "video",
         image:
           "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80",
@@ -514,6 +572,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
           es: "Serie de vídeos · 4 episodios",
           en: "Video series · 4 episodes",
         },
+        href: "/auth/registro",
       },
     ],
   },
@@ -559,6 +618,55 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
         },
       },
     ],
+    mockupCustomImage: "",
+    mockupTitle: {
+      es: "Bitácora Médica de la Célula",
+      en: "Cell's Medical Log",
+    },
+    mockupSubtitle: {
+      es: "Paciente & Cuidador 1:1",
+      en: "Patient & Caregiver 1:1",
+    },
+    mockupStatus: {
+      es: "Sincronizado",
+      en: "Synced",
+    },
+    mockupMedTitle: {
+      es: "Medicamento de la mañana",
+      en: "Morning medication",
+    },
+    mockupMedSub: {
+      es: "1 comprimido con alimentos",
+      en: "1 tablet with food",
+    },
+    mockupMedBadge: {
+      es: "Tomado 9:00 AM",
+      en: "Taken 9:00 AM",
+    },
+    mockupVisitTitle: {
+      es: "Consulta Oncológica · Dr. Kawika",
+      en: "Oncology Visit · Dr. Kawika",
+    },
+    mockupVisitSub: {
+      es: "Jueves · 10:30 AM · Hospital O'ahu",
+      en: "Thursday · 10:30 AM · O'ahu",
+    },
+    mockupVisitBadge: {
+      es: "En 2 días",
+      en: "In 2 days",
+    },
+    mockupNoteTitle: {
+      es: "📋 Historial y notas listos para llevar al médico",
+      en: "📋 Log & notes ready to show your physician",
+    },
+    mockupNoteSub: {
+      es: "Trazabilidad compartida en 1 clic · Sin repetir tu historia",
+      en: "Shared log in 1 click · No repeating your history",
+    },
+    mockupFooterText: {
+      es: "✓ Acceso completo e inmediato al registrarte",
+      en: "✓ Full immediate access upon registration",
+    },
     quoteBadge: {
       es: "Acompañamiento Humano en Hawái",
       en: "Human Care in Hawaii",
@@ -712,10 +820,15 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
     ctaText: { es: "Empieza aquí", en: "Start here" },
     ctaHref: "/auth/login",
     link1: { es: "Inicio", en: "Home" },
+    link1Href: "/#inicio",
     link2: { es: "Quiénes somos", en: "About us" },
+    link2Href: "/#que-brindamos",
     link3: { es: "Equipo", en: "Care Team" },
+    link3Href: "/#equipo-especializado",
     link4: { es: "Prácticas", en: "Practices" },
+    link4Href: "/#que-encuentras",
     link5: { es: "Bitácora", en: "Medical Log" },
+    link5Href: "/#bitacora-trazabilidad",
   },
 
   footer: {
@@ -728,6 +841,28 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
       es: "© 2026 Love Heals Effect. Todos los derechos reservados.",
       en: "© 2026 Love Heals Effect. All rights reserved.",
     },
+    homeLabel: { es: "Inicio", en: "Home" },
+    loginLabel: { es: "Entrar", en: "Login" },
+    registerLabel: { es: "Registro", en: "Sign up" },
+    healersLabel: { es: "Sanadores", en: "Healers" },
+    adminLabel: { es: "Admin", en: "Admin" },
+    showStaffLinks: true,
+    contactEmail: "",
+    contactPhone: "",
+    whatsappUrl: "",
+    instagramUrl: "",
+  },
+
+  seo: {
+    siteTitle: {
+      es: "Love Heals Effect | Comunidad Integrativa y Acompañamiento",
+      en: "Love Heals Effect | Integrative Community & Accompaniment",
+    },
+    siteDescription: {
+      es: "Acompañamiento emocional, holístico y práctico que conecta a Pacientes, Cuidadores y Sanadores en Honolulu y más allá.",
+      en: "Comprehensive emotional, holistic, and practical accompaniment connecting Patients, Caregivers, and Healers in Honolulu and beyond.",
+    },
+    ogImageUrl: "/img/header.jpg",
   },
 };
 

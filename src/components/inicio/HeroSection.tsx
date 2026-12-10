@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { MarqueeRibbon } from "@/components/inicio/MarqueeRibbon";
 import { StorySection } from "@/components/inicio/StorySection";
+import { FondoMultimedia } from "@/components/compartido/FondoMultimedia";
 
 export function HeroSection() {
   const { locale, webCms } = useLanguage();
@@ -18,10 +19,12 @@ export function HeroSection() {
           id="inicio"
           className="relative -mt-14 flex min-h-[540px] items-center overflow-hidden bg-[#F9F8F3] pb-16 pt-28 text-[#2D2B2A] sm:min-h-[600px] sm:pt-32"
         >
-          {/* Imagen a la derecha con desvanecido suave hacia #F9F8F3 */}
+          {/* Imagen o video a la derecha con desvanecido suave hacia #F9F8F3 */}
           <div className="pointer-events-none absolute inset-y-0 right-0 w-full lg:w-[62%]">
-            <img
+            <FondoMultimedia
+              type={hero.mediaType === "video" ? "video" : "image"}
               src={hero.image || "/img/header.jpg"}
+              fallbackSrc="/img/header.jpg"
               alt="Love Heals Effect"
               className="h-full w-full object-cover object-center brightness-[1.18] saturate-[0.92]"
             />

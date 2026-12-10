@@ -11,7 +11,7 @@ export function StorySection() {
   const INTERVAL = 5000;
 
   const story = webCms.story;
-  const blocks = story.slides || [];
+  const blocks = (story.slides || []).filter((s) => s.visible !== false);
 
   useEffect(() => {
     if (!story.visible || blocks.length <= 1) return;

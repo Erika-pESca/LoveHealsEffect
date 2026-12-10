@@ -16,6 +16,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { authDictionary } from "@/data/authDictionary";
 import { validateEmail, validatePassword } from "@/lib/validation";
+import { FondoMultimedia } from "@/components/compartido/FondoMultimedia";
 
 export function LoginForm() {
   const { locale, webCms } = useLanguage();
@@ -179,30 +180,18 @@ export function LoginForm() {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 pt-24 pb-16 sm:pt-28">
       {/* Video o imagen de fondo configurable desde Admin */}
-      {loginCms.bgMediaType === "image" ? (
-        <img
-          src={loginCms.bgMediaUrl || "/img/header.jpg"}
-          alt="Love Heals Effect"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
-        />
-      ) : (
-        <video
-          key={loginCms.bgMediaUrl || "default-login-video"}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
-        >
-          <source
-            src={
-              loginCms.bgMediaUrl ||
-              "/img/Waves_rolling_onto_beach_de41b66b.mp4"
-            }
-            type="video/mp4"
-          />
-        </video>
-      )}
+      <FondoMultimedia
+        type={loginCms.bgMediaType === "image" ? "image" : "video"}
+        src={
+          loginCms.bgMediaUrl ||
+          (loginCms.bgMediaType === "image"
+            ? "/img/header.jpg"
+            : "/img/Waves_rolling_onto_beach_de41b66b.mp4")
+        }
+        fallbackSrc="/img/Waves_rolling_onto_beach_de41b66b.mp4"
+        alt="Love Heals Effect"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
+      />
 
       {/* Bruma clara y suave (sin oscurecer el video) */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-lychee/35" />

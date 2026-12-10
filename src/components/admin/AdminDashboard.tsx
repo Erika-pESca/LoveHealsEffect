@@ -8,6 +8,10 @@ import {
   type NotificacionItem,
 } from "@/components/compartido/CentroNotificaciones";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
+import {
+  ModalConfirmacion,
+  useModalConfirmacion,
+} from "@/components/compartido/ModalConfirmacion";
 import { resolveEmbedVideoUrl } from "@/components/compartido/ReproductorRecursos";
 import { EstudioPublicacionSanador } from "@/components/sanador/EstudioPublicacionSanador";
 import { mergeResourceCategories } from "@/lib/categorias-recursos";
@@ -68,6 +72,7 @@ function AdminDashboardInner() {
   const t = (es: string, en: string) => (isEs ? es : en);
 
   const activeTab = searchParams.get("tab") || "inicio";
+  const { pedirConfirmacion, modalProps: adminConfirmProps } = useModalConfirmacion();
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -350,7 +355,13 @@ function AdminDashboardInner() {
     <div className="min-h-screen bg-gradient-to-b from-[#EFEAE2] via-[#F9F7F3] to-[#EAF1F4] pb-44">
       <Toast message={toast} />
 
-      <div className="mx-auto w-full max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 transition-all">
+      <div
+        className={`mx-auto w-full px-4 sm:px-6 lg:px-8 transition-all ${
+          activeTab === "sitio-web"
+            ? "max-w-full xl:max-w-[1620px]"
+            : "max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl"
+        }`}
+      >
         {/* ENCABEZADO CON NOTIFICACIONES Y VENTANA DE PERFIL */}
         <header className="flex items-center justify-between pt-7">
           <div className="flex items-center gap-3">
@@ -952,10 +963,16 @@ function AdminDashboardInner() {
               <button
                 type="button"
                 onClick={async () => {
-                  const msg = isEs
-                    ? `¿Seguro que deseas eliminar a ${selectedUser.nombre}? Esta acción no se puede deshacer.`
-                    : `Are you sure you want to delete ${selectedUser.nombre}?`;
-                  if (typeof window !== "undefined" && !window.confirm(msg)) return;
+                  const ok = await pedirConfirmacion({
+                    tone: "danger",
+                    title: t("¿Eliminar usuario permanentemente?", "Delete user permanently?"),
+                    description: isEs
+                      ? `Estás por eliminar la cuenta de ${selectedUser.nombre}. Esta acción es permanente y no se puede deshacer.`
+                      : `You are about to permanently delete ${selectedUser.nombre}'s account. This action cannot be undone.`,
+                    confirmLabel: t("Sí, eliminar usuario", "Yes, delete user"),
+                    cancelLabel: t("Cancelar", "Cancel"),
+                  });
+                  if (!ok) return;
                   const res = await runAction(
                     "delete_user",
                     { userId: selectedUser.id },
@@ -2127,6 +2144,8 @@ function AdminDashboardInner() {
           );
         })()}
       </Sheet>
+
+      <ModalConfirmacion {...adminConfirmProps} />
     </div>
   );
 }

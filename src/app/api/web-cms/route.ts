@@ -36,19 +36,40 @@ function isBilingualPair(val: any): val is { es: string; en: string } {
   );
 }
 
+/**
+ * Traduce de forma incremental únicamente los campos cuyo idioma origen cambió
+ * respecto a la versión guardada previamente (o cuando el idioma destino está vacío).
+ * Así el guardado es casi instantáneo y nunca pisa ediciones manuales en el otro idioma.
+ */
 async function autoTranslateBlockData(
   node: any,
+  prevNode: any,
   sourceLang: "es" | "en"
 ): Promise<any> {
   if (node === null || node === undefined) return node;
   if (Array.isArray(node)) {
+    const prevArr = Array.isArray(prevNode) ? prevNode : [];
     return Promise.all(
-      node.map((item) => autoTranslateBlockData(item, sourceLang))
+      node.map((item, idx) =>
+        autoTranslateBlockData(item, prevArr[idx], sourceLang)
+      )
     );
   }
   if (isBilingualPair(node)) {
+    const targetLang = sourceLang === "es" ? "en" : "es";
     const srcText = (node[sourceLang] || "").trim();
-    if (!srcText) return node;
+    if (!srcText) {
+      return { es: "", en: "" };
+    }
+    const prevSrc = isBilingualPair(prevNode)
+      ? (prevNode[sourceLang] || "").trim()
+      : "";
+    const currentTarget = (node[targetLang] || "").trim();
+
+    if (srcText === prevSrc && currentTarget) {
+      return node;
+    }
+
     const tr = await traducirBilingue(srcText);
     return sourceLang === "es"
       ? { es: node.es, en: tr.en || node.en }
@@ -60,7 +81,21 @@ async function autoTranslateBlockData(
       typeof node.wordsEs === "string" &&
       typeof node.wordsEn === "string"
     ) {
-      const srcStr = sourceLang === "es" ? node.wordsEs : node.wordsEn;
+      const srcStr = (sourceLang === "es" ? node.wordsEs : node.wordsEn).trim();
+      const prevSrcStr =
+        prevNode && typeof prevNode === "object"
+          ? String(
+              (sourceLang === "es" ? prevNode.wordsEs : prevNode.wordsEn) || ""
+            ).trim()
+          : "";
+      const targetStr = (
+        sourceLang === "es" ? node.wordsEn : node.wordsEs
+      ).trim();
+
+      if (srcStr === prevSrcStr && targetStr) {
+        return node;
+      }
+
       const parts = srcStr
         .split("·")
         .map((w: string) => w.trim())
@@ -82,7 +117,7 @@ async function autoTranslateBlockData(
     const entries = await Promise.all(
       Object.entries(node).map(async ([k, v]) => [
         k,
-        await autoTranslateBlockData(v, sourceLang),
+        await autoTranslateBlockData(v, prevNode?.[k], sourceLang),
       ])
     );
     return Object.fromEntries(entries);
@@ -101,18 +136,29 @@ export async function GET() {
       return NextResponse.json({
         ok: true,
         config: DEFAULT_WEB_CMS,
+        customizedBlocks: [],
       });
     }
 
     const activeRows = (rows || []).filter((r: any) => r.estado !== "inactivo");
     const config = mergeWebCmsConfig(activeRows);
+    const customizedBlocks = activeRows
+      .map(
+        (r: any) =>
+          (r.disponibilidad_horaria?.blockKey || r.titulo_es) as WebCmsBlockKey
+      )
+      .filter((k: WebCmsBlockKey) => VALID_BLOCKS.has(k));
 
     return NextResponse.json(
-      { ok: true, config },
+      { ok: true, config, customizedBlocks },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch {
-    return NextResponse.json({ ok: true, config: DEFAULT_WEB_CMS });
+    return NextResponse.json({
+      ok: true,
+      config: DEFAULT_WEB_CMS,
+      customizedBlocks: [],
+    });
   }
 }
 
@@ -143,10 +189,6 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    if (body.autoTranslateFrom === "es" || body.autoTranslateFrom === "en") {
-      blockData = await autoTranslateBlockData(blockData, body.autoTranslateFrom);
-    }
-
     const { data: existingRows } = await supabaseAdmin
       .from("sanadores_y_contenidos")
       .select("id, titulo_es, disponibilidad_horaria")
@@ -156,6 +198,17 @@ export async function PUT(req: NextRequest) {
       (r: any) =>
         r.disponibilidad_horaria?.blockKey === blockKey || r.titulo_es === blockKey
     );
+
+    const prevBlockData =
+      existing?.disponibilidad_horaria?.data ?? DEFAULT_WEB_CMS[blockKey];
+
+    if (body.autoTranslateFrom === "es" || body.autoTranslateFrom === "en") {
+      blockData = await autoTranslateBlockData(
+        blockData,
+        prevBlockData,
+        body.autoTranslateFrom
+      );
+    }
 
     const rowPayload = {
       tipo_registro: "contenido",

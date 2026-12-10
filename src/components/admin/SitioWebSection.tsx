@@ -2,8 +2,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
+  Calendar,
   Check,
+  CheckCircle2,
+  Copy,
   ExternalLink,
   Eye,
   EyeOff,
@@ -12,24 +17,46 @@ import {
   Headphones,
   Heart,
   Image as ImageIcon,
+  Instagram,
   KeyRound,
   Languages,
   LayoutTemplate,
+  Link2,
   Lock,
   Mail,
+  Maximize2,
+  MessageCircle,
+  Monitor,
   Music,
+  Phone,
+  Pill,
   Play,
+  Plus,
+  RefreshCw,
   RotateCcw,
+  Search,
   ShieldCheck,
+  Smartphone,
   Sparkles,
+  Trash2,
   Type,
   Users,
+  X,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
+import { FondoMultimedia } from "@/components/compartido/FondoMultimedia";
+import { VistaPreviaEnVivo } from "@/components/admin/VistaPreviaEnVivo";
+import {
+  ModalConfirmacion,
+  useModalConfirmacion,
+} from "@/components/compartido/ModalConfirmacion";
 import {
   DEFAULT_WEB_CMS,
   type BilingualText,
+  type LibraryShowcaseItem,
+  type StorySlideItem,
+  type TeamPillarItem,
   type WebCmsBlockKey,
   type WebCmsConfig,
 } from "@/lib/web-cms";
@@ -59,9 +86,9 @@ const AREA_BLOCKS: Record<
       es: "Hero (Portada)",
       en: "Hero",
       descEs:
-        "La primera sección que ven los visitantes: etiqueta superior, título principal, descripción, botones e imagen de portada.",
+        "La primera sección que ven los visitantes: etiqueta superior, título principal, descripción, botones con sus destinos e imagen o video de portada.",
       descEn:
-        "The first section visitors see: top badge, main title, description, buttons and hero image.",
+        "The first section visitors see: top badge, main title, description, buttons with destinations, and hero image or video.",
       viewHref: "/#inicio",
     },
     {
@@ -78,9 +105,9 @@ const AREA_BLOCKS: Record<
       es: "Quiénes somos",
       en: "About us",
       descEs:
-        "Las 3 pestañas interactivas de Nuestra Esencia (Quiénes somos, Qué hacemos, Nuestro objetivo) con sus textos e imágenes.",
+        "Pestañas interactivas de Nuestra Esencia: agrega, oculta, duplica o reordena diapositivas, textos, fotos y botón.",
       descEn:
-        "The 3 interactive Our Essence tabs (Who we are, What we do, Our goal) with their texts and photos.",
+        "Interactive Our Essence tabs: add, hide, duplicate or reorder slides, texts, photos and button.",
       viewHref: "/#que-brindamos",
     },
     {
@@ -88,8 +115,9 @@ const AREA_BLOCKS: Record<
       es: "Equipo humano",
       en: "Care team",
       descEs:
-        "Encabezado y las 4 tarjetas fotográficas de acompañamiento especializado.",
-      descEn: "Section header and the 4 specialized care team cards.",
+        "Encabezado y tarjetas fotográficas de acompañamiento especializado (agrega, oculta, cambia iconos, fotos o enlaces).",
+      descEn:
+        "Section header and specialized care team cards (add, hide, change icons, photos or links).",
       viewHref: "/#equipo-especializado",
     },
     {
@@ -97,8 +125,9 @@ const AREA_BLOCKS: Record<
       es: "Prácticas (Bento)",
       en: "Practices showcase",
       descEs:
-        "Mosaico fotográfico de 5 tarjetas que muestra lo que encontrarán al registrarse.",
-      descEn: "5-card Bento photo showcase of practices available inside.",
+        "Mosaico fotográfico de prácticas disponibles: agrega, duplica, oculta o cambia el orden, fotos y enlaces.",
+      descEn:
+        "Bento photo showcase of practices: add, duplicate, hide or reorder cards, photos and links.",
       viewHref: "/#que-encuentras",
     },
     {
@@ -106,9 +135,9 @@ const AREA_BLOCKS: Record<
       es: "Bitácora y Testimonio",
       en: "Medical log & Quote",
       descEs:
-        "Sección de trazabilidad médica compartida, frase testimonial y botón final de registro.",
+        "Sección de trazabilidad médica, tarjeta mockup derecha (editable texto por texto o con imagen propia), testimonio y botón final.",
       descEn:
-        "Shared medical tracking section, testimonial quote and final CTA.",
+        "Shared medical tracking section, right mockup card (editable text or custom image), quote and final CTA.",
       viewHref: "/#bitacora-trazabilidad",
     },
   ],
@@ -118,9 +147,9 @@ const AREA_BLOCKS: Record<
       es: "Iniciar sesión (Login)",
       en: "Sign in (Login)",
       descEs:
-        "Configura el video o imagen de fondo y todos los textos del Login (Familias, Sanadores y Administradores).",
+        "Configura el video (.mp4 directo en nube) o imagen de fondo y todos los textos del Login (Familias, Sanadores y Administradores).",
       descEn:
-        "Configure background video or image and all Sign-In texts (Families, Healers & Admins).",
+        "Configure background video (.mp4) or image and all Sign-In texts (Families, Healers & Admins).",
       viewHref: "/auth/login",
     },
     {
@@ -128,9 +157,9 @@ const AREA_BLOCKS: Record<
       es: "Crear cuenta (Registro)",
       en: "Sign up (Register)",
       descEs:
-        "Textos de bienvenida y tarjetas de elección de rol (Paciente / Cuidador) al registrarse.",
+        "Textos de bienvenida, etiquetas y tarjetas de elección de rol (Paciente / Cuidador) al registrarse.",
       descEn:
-        "Welcome texts and role selection cards (Patient / Caregiver) on the registration page.",
+        "Welcome texts, tags and role selection cards (Patient / Caregiver) on the registration page.",
       viewHref: "/auth/registro",
     },
     {
@@ -149,8 +178,9 @@ const AREA_BLOCKS: Record<
       es: "Barra superior (Menú)",
       en: "Top Navbar",
       descEs:
-        "Logo, nombre de la marca, nombres de los enlaces de navegación y botón principal.",
-      descEn: "Brand logo, name, navigation link labels and main CTA button.",
+        "Logo, nombre de la marca, nombres y destinos de los enlaces del menú (deja un nombre vacío para ocultarlo) y botón derecho.",
+      descEn:
+        "Brand logo, name, menu link labels & destinations (leave label blank to hide) and right CTA button.",
       viewHref: "/",
     },
     {
@@ -158,15 +188,62 @@ const AREA_BLOCKS: Record<
       es: "Pie de página (Footer)",
       en: "Footer",
       descEs:
-        "Visibilidad, lema junto al logo y texto de derechos reservados en la parte inferior.",
-      descEn: "Visibility, tagline next to logo and copyright notice.",
+        "Visibilidad, enlaces inferiores, accesos de Sanadores/Admin, correo, teléfono, WhatsApp, Instagram y derechos reservados.",
+      descEn:
+        "Visibility, bottom links, staff portals, email, phone, WhatsApp, Instagram and copyright.",
+      viewHref: "/",
+    },
+    {
+      id: "seo",
+      es: "Google y Redes (SEO)",
+      en: "Google & Social (SEO)",
+      descEs:
+        "Título de la pestaña del navegador, descripción en buscadores (Google) e imagen al compartir el enlace por WhatsApp o redes.",
+      descEn:
+        "Browser tab title, Google search description, and preview image when sharing on WhatsApp or social media.",
       viewHref: "/",
     },
   ],
 };
 
+const LINK_PRESETS: Array<{ value: string; es: string; en: string }> = [
+  { value: "/auth/registro", es: "Crear cuenta / Registro", en: "Sign up / Register" },
+  { value: "/auth/login", es: "Iniciar sesión (Familias)", en: "Sign in (Families)" },
+  {
+    value: "/auth/login?tipo=sanador",
+    es: "Portal de Sanadores",
+    en: "Healers Portal",
+  },
+  {
+    value: "/auth/login?tipo=admin",
+    es: "Portal de Administrador",
+    en: "Admin Portal",
+  },
+  { value: "/#inicio", es: "Inicio · Portada", en: "Home · Hero" },
+  {
+    value: "/#que-brindamos",
+    es: "Inicio · Quiénes somos",
+    en: "Home · About us",
+  },
+  {
+    value: "/#equipo-especializado",
+    es: "Inicio · Equipo humano",
+    en: "Home · Care team",
+  },
+  {
+    value: "/#que-encuentras",
+    es: "Inicio · Prácticas (Bento)",
+    en: "Home · Practices",
+  },
+  {
+    value: "/#bitacora-trazabilidad",
+    es: "Inicio · Bitácora médica",
+    en: "Home · Medical log",
+  },
+];
+
 /* ========================================================================= */
-/*  COMPONENTES REUTILIZABLES ESTILO NARA (BlockHeader, FieldCard, SaveBar…) */
+/*  COMPONENTES REUTILIZABLES ESTILO NARA                                    */
 /* ========================================================================= */
 
 const inputClass =
@@ -175,18 +252,23 @@ const inputClass =
 function FieldCard({
   title,
   icon,
+  action,
   children,
 }: {
   title: string;
   icon?: React.ReactNode;
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="rounded-2xl border border-[#261C14]/10 bg-white p-5 shadow-[0_4px_20px_rgba(38,35,34,0.04)] sm:p-6">
-      <h3 className="mb-4 flex items-center gap-2 text-sm font-extrabold text-[#261C14]">
-        {icon && <span className="text-[#C94A6A]">{icon}</span>}
-        {title}
-      </h3>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#261C14]">
+          {icon && <span className="text-[#C94A6A]">{icon}</span>}
+          {title}
+        </h3>
+        {action}
+      </div>
       <div className="space-y-4">{children}</div>
     </section>
   );
@@ -247,6 +329,163 @@ function TextField({
   );
 }
 
+/**
+ * Campo bilingüe inteligente:
+ * - En modo normal edita el idioma activo (ES o EN) y traduce el otro al guardar.
+ * - En modo dual ("ES + EN") muestra ambos idiomas lado a lado para control manual total.
+ */
+function BiTextField({
+  label,
+  hint,
+  pair,
+  onChange,
+  editLang,
+  dualLang,
+  multiline,
+  rows = 3,
+  maxLength,
+  placeholder,
+}: {
+  label: string;
+  hint?: string;
+  pair: BilingualText;
+  onChange: (next: BilingualText) => void;
+  editLang: "es" | "en";
+  dualLang: boolean;
+  multiline?: boolean;
+  rows?: number;
+  maxLength?: number;
+  placeholder?: string;
+}) {
+  const safePair = pair || { es: "", en: "" };
+  if (!dualLang) {
+    return (
+      <TextField
+        label={label}
+        hint={hint}
+        value={safePair[editLang] || ""}
+        onChange={(v) => onChange({ ...safePair, [editLang]: v })}
+        multiline={multiline}
+        rows={rows}
+        maxLength={maxLength}
+        placeholder={placeholder}
+      />
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-[#261C14]/10 bg-[#FAF8F5]/60 p-3">
+      <span className="mb-2 block text-xs font-extrabold text-[#261C14]">
+        {label}
+      </span>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <TextField
+          label="🇪🇸 Español"
+          value={safePair.es || ""}
+          onChange={(v) => onChange({ ...safePair, es: v })}
+          multiline={multiline}
+          rows={rows}
+          maxLength={maxLength}
+          placeholder={placeholder}
+        />
+        <TextField
+          label="🇺🇸 English"
+          value={safePair.en || ""}
+          onChange={(v) => onChange({ ...safePair, en: v })}
+          multiline={multiline}
+          rows={rows}
+          maxLength={maxLength}
+          placeholder={placeholder}
+        />
+      </div>
+      {hint && (
+        <span className="mt-1.5 block text-[11px] text-[#261C14]/50">
+          {hint}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function LinkDestinationField({
+  label,
+  value,
+  onChange,
+  isEs,
+  allowEmpty = false,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  isEs: boolean;
+  allowEmpty?: boolean;
+  hint?: string;
+}) {
+  const cleanVal = value || "";
+  const isPreset = LINK_PRESETS.some((p) => p.value === cleanVal);
+  const selectVal =
+    allowEmpty && !cleanVal ? "__EMPTY__" : isPreset ? cleanVal : "__CUSTOM__";
+
+  return (
+    <div className="space-y-2">
+      <span className="flex items-center gap-1.5 text-xs font-bold text-[#261C14]">
+        <Link2 className="h-3.5 w-3.5 text-[#239BA2]" />
+        {label}
+      </span>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <select
+          className={inputClass}
+          value={selectVal}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === "__EMPTY__") {
+              onChange("");
+            } else if (v === "__CUSTOM__") {
+              if (isPreset || !cleanVal) onChange("https://");
+            } else {
+              onChange(v);
+            }
+          }}
+        >
+          {allowEmpty && (
+            <option value="__EMPTY__">
+              {isEs ? "Sin enlace (solo tarjeta visual)" : "No link (visual card only)"}
+            </option>
+          )}
+          {LINK_PRESETS.map((p) => (
+            <option key={p.value} value={p.value}>
+              {isEs ? p.es : p.en}
+            </option>
+          ))}
+          <option value="__CUSTOM__">
+            {isEs
+              ? "Enlace personalizado / URL externa…"
+              : "Custom link / External URL…"}
+          </option>
+        </select>
+
+        <input
+          type="text"
+          className={inputClass}
+          value={cleanVal}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={
+            allowEmpty
+              ? isEs
+                ? "Opcional: /auth/registro o https://..."
+                : "Optional: /auth/registro or https://..."
+              : "/auth/registro o https://..."
+          }
+        />
+      </div>
+      {hint && (
+        <span className="block text-[11px] text-[#261C14]/50">{hint}</span>
+      )}
+    </div>
+  );
+}
+
 function MediaField({
   label,
   hint,
@@ -267,6 +506,9 @@ function MediaField({
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [value]);
 
+  const trimmed = (value || "").trim();
+  const isBunnyEmbed = trimmed.includes("iframe.mediadelivery.net/embed/");
+
   return (
     <div className="space-y-3">
       <SubirArchivoCloudinary
@@ -275,6 +517,7 @@ function MediaField({
         folder="love-heals-effect/web-cms"
         label={label}
         currentUrl={value}
+        preferDirectFile={isVideo}
         onUploaded={({ url }) => onChange(url)}
       />
       <TextField
@@ -284,22 +527,31 @@ function MediaField({
         onChange={onChange}
         placeholder="https://... o /img/..."
       />
-      <div className="relative flex aspect-16/7 items-center justify-center overflow-hidden rounded-xl border border-[#261C14]/10 bg-[#FAF8F5]">
-        {value?.trim() && !broken ? (
+      <div className="relative flex aspect-[16/7] items-center justify-center overflow-hidden rounded-xl border border-[#261C14]/10 bg-[#FAF8F5]">
+        {trimmed && !broken ? (
           isVideo ? (
-            <video
-              key={value.trim()}
-              src={value.trim()}
-              muted
-              loop
-              autoPlay
-              playsInline
-              className="h-full w-full object-cover"
-              onError={() => setBroken(true)}
-            />
+            isBunnyEmbed ? (
+              <FondoMultimedia
+                type="video"
+                src={trimmed}
+                alt="Video preview"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <video
+                key={trimmed}
+                src={trimmed}
+                muted
+                loop
+                autoPlay
+                playsInline
+                className="h-full w-full object-cover"
+                onError={() => setBroken(true)}
+              />
+            )
           ) : (
             <img
-              src={value.trim()}
+              src={trimmed}
               alt="Preview"
               className="h-full w-full object-cover"
               onError={() => setBroken(true)}
@@ -309,8 +561,8 @@ function MediaField({
           <span className="text-xs font-semibold text-[#261C14]/45">
             {broken
               ? isEs
-                ? "No se pudo cargar el archivo"
-                : "Could not load media"
+                ? "No se pudo cargar la vista previa del archivo"
+                : "Could not load file preview"
               : isEs
                 ? "Sin archivo seleccionado"
                 : "No media selected"}
@@ -472,35 +724,115 @@ function WordsField({
   );
 }
 
-function ItemTabs({
+/**
+ * Barra de colección estilo NARA: Pestañas de ítems + botones Agregar, Mover ‹/›, Duplicar y Eliminar
+ */
+function CollectionManager({
   items,
   activeIndex,
   onSelect,
+  onAdd,
+  onDuplicate,
+  onMove,
+  onDelete,
+  addLabel,
+  isEs,
 }: {
   items: Array<{ id: string; label: string; hidden?: boolean }>;
   activeIndex: number;
   onSelect: (idx: number) => void;
+  onAdd: () => void;
+  onDuplicate: () => void;
+  onMove: (dir: -1 | 1) => void;
+  onDelete: () => void;
+  addLabel: string;
+  isEs: boolean;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-1.5">
-      {items.map((it, idx) => {
-        const isActive = idx === activeIndex;
-        return (
+    <div className="mb-5 space-y-2.5 rounded-2xl border border-[#261C14]/10 bg-white p-3.5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {items.map((it, idx) => {
+            const isActive = idx === activeIndex;
+            return (
+              <button
+                key={it.id || idx}
+                type="button"
+                onClick={() => onSelect(idx)}
+                className={`inline-flex max-w-[230px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  isActive
+                    ? "border-[#C94A6A]/40 bg-[#FCECEE] text-[#C94A6A] shadow-sm"
+                    : "border-[#261C14]/10 bg-[#FAF8F5] text-[#261C14]/80 hover:border-[#C94A6A]/30 hover:text-[#C94A6A]"
+                }`}
+              >
+                {it.hidden && (
+                  <EyeOff className="h-3.5 w-3.5 shrink-0 text-[#261C14]/45" />
+                )}
+                <span className="truncate">{it.label}</span>
+              </button>
+            );
+          })}
+
           <button
-            key={it.id || idx}
             type="button"
-            onClick={() => onSelect(idx)}
-            className={`inline-flex max-w-[240px] cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-              isActive
-                ? "border-[#C94A6A]/35 bg-[#FCECEE] text-[#C94A6A]"
-                : "border-[#261C14]/10 bg-white text-[#261C14]/80 hover:border-[#C94A6A]/30 hover:text-[#C94A6A]"
-            }`}
+            onClick={onAdd}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#239BA2] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1c8288]"
           >
-            {it.hidden && <EyeOff className="h-3.5 w-3.5 text-[#261C14]/40" />}
-            <span className="truncate">{it.label}</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span>{addLabel}</span>
           </button>
-        );
-      })}
+        </div>
+
+        {items.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onMove(-1)}
+              disabled={activeIndex <= 0}
+              title={isEs ? "Mover antes" : "Move earlier"}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#261C14]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#261C14]/75 transition hover:border-[#261C14]/30 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ArrowLeft className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onMove(1)}
+              disabled={activeIndex >= items.length - 1}
+              title={isEs ? "Mover después" : "Move later"}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#261C14]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#261C14]/75 transition hover:border-[#261C14]/30 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ArrowRight className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={onDuplicate}
+              title={isEs ? "Duplicar elemento" : "Duplicate item"}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#261C14]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#261C14]/75 transition hover:border-[#239BA2] hover:text-[#239BA2]"
+            >
+              <Copy className="h-3 w-3" />
+              <span>{isEs ? "Duplicar" : "Duplicate"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={items.length <= 1}
+              title={
+                items.length <= 1
+                  ? isEs
+                    ? "Debe quedar al menos 1 elemento (puedes ocultarlo si quieres)"
+                    : "Keep at least 1 item (you can hide it)"
+                  : isEs
+                    ? "Eliminar elemento"
+                    : "Delete item"
+              }
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#C94A6A]/25 bg-[#FCECEE]/60 px-2.5 py-1.5 text-[11px] font-bold text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>{isEs ? "Eliminar" : "Delete"}</span>
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -511,10 +843,12 @@ function ItemTabs({
 
 export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
   const { webCms, refreshWebCms } = useLanguage();
+  const { pedirConfirmacion, modalProps } = useModalConfirmacion();
 
   const [area, setArea] = useState<SiteArea>("home");
   const [blockKey, setBlockKey] = useState<WebCmsBlockKey>("hero");
   const [editLang, setEditLang] = useState<"es" | "en">(isEs ? "es" : "en");
+  const [dualLang, setDualLang] = useState(false);
   const [autoTranslate, setAutoTranslate] = useState(true);
 
   const [savedConfig, setSavedConfig] = useState<WebCmsConfig>(() =>
@@ -528,17 +862,24 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
   const [loginPreviewMode, setLoginPreviewMode] = useState<
     "familia" | "sanador" | "admin"
   >("familia");
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">(
+    "desktop"
+  );
+  const [siteModalOpen, setSiteModalOpen] = useState(false);
+  const [siteModalDevice, setSiteModalDevice] = useState<"desktop" | "mobile">(
+    "desktop"
+  );
+  const [siteModalNonce, setSiteModalNonce] = useState(0);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
 
-  /* Sincronizar al recibir datos iniciales desde el contexto */
+  /* Sincronizar al recibir datos actualizados desde el contexto */
   useEffect(() => {
     setSavedConfig(JSON.parse(JSON.stringify(webCms)));
     setDraftConfig((prev) => {
-      // Solo sobrescribir si el usuario no ha tocado aún el borrador actual
       if (JSON.stringify(prev) === JSON.stringify(DEFAULT_WEB_CMS)) {
         return JSON.parse(JSON.stringify(webCms));
       }
@@ -555,20 +896,26 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
     [currentBlockDraft, currentBlockSaved]
   );
 
-  const handleSelectArea = (nextArea: SiteArea) => {
+  const isBlockCustomized = useCallback(
+    (k: WebCmsBlockKey) =>
+      JSON.stringify(savedConfig[k]) !== JSON.stringify(DEFAULT_WEB_CMS[k]),
+    [savedConfig]
+  );
+
+  const handleSelectArea = async (nextArea: SiteArea) => {
     if (nextArea === area) return;
-    if (
-      dirty &&
-      !window.confirm(
-        t(
-          "Tienes cambios sin guardar en este bloque. ¿Deseas descartarlos?",
-          "You have unsaved changes in this block. Discard them?"
-        )
-      )
-    ) {
-      return;
-    }
     if (dirty) {
+      const ok = await pedirConfirmacion({
+        tone: "warning",
+        title: t("Cambios sin guardar", "Unsaved changes"),
+        description: t(
+          "Tienes cambios pendientes en esta sección. ¿Deseas descartarlos para cambiar de módulo?",
+          "You have unsaved changes in this section. Discard them and switch areas?"
+        ),
+        confirmLabel: t("Sí, descartar cambios", "Yes, discard changes"),
+        cancelLabel: t("Seguir editando", "Keep editing"),
+      });
+      if (!ok) return;
       setDraftConfig((prev) => ({
         ...prev,
         [blockKey]: JSON.parse(JSON.stringify(savedConfig[blockKey])),
@@ -580,20 +927,20 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
     setMessage(null);
   };
 
-  const handleSelectBlock = (nextBlock: WebCmsBlockKey) => {
+  const handleSelectBlock = async (nextBlock: WebCmsBlockKey) => {
     if (nextBlock === blockKey) return;
-    if (
-      dirty &&
-      !window.confirm(
-        t(
-          "Tienes cambios sin guardar en este bloque. ¿Deseas descartarlos?",
-          "You have unsaved changes in this block. Discard them?"
-        )
-      )
-    ) {
-      return;
-    }
     if (dirty) {
+      const ok = await pedirConfirmacion({
+        tone: "warning",
+        title: t("Cambios sin guardar", "Unsaved changes"),
+        description: t(
+          "Tienes cambios pendientes en este bloque. ¿Deseas descartarlos para abrir otra pestaña?",
+          "You have unsaved changes in this block. Discard them and open another tab?"
+        ),
+        confirmLabel: t("Sí, descartar cambios", "Yes, discard changes"),
+        cancelLabel: t("Seguir editando", "Keep editing"),
+      });
+      if (!ok) return;
       setDraftConfig((prev) => ({
         ...prev,
         [blockKey]: JSON.parse(JSON.stringify(savedConfig[blockKey])),
@@ -618,10 +965,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
     []
   );
 
-  const setBi = (pair: BilingualText, val: string): BilingualText => ({
-    ...pair,
-    [editLang]: val,
-  });
+  const shouldAutoTranslate = autoTranslate && !dualLang;
 
   const handleSave = async () => {
     setSaving(true);
@@ -633,7 +977,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
         body: JSON.stringify({
           blockKey,
           data: draftConfig[blockKey],
-          autoTranslateFrom: autoTranslate ? editLang : undefined,
+          autoTranslateFrom: shouldAutoTranslate ? editLang : undefined,
         }),
       });
       const data = await res.json();
@@ -650,12 +994,13 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
         [blockKey]: JSON.parse(JSON.stringify(nextBlockData)),
       }));
       await refreshWebCms();
-      const okMsg = autoTranslate
+      setSiteModalNonce((n) => n + 1);
+      const okMsg = shouldAutoTranslate
         ? t(
             "✓ Cambios guardados y traducidos automáticamente",
             "✓ Changes saved and auto-translated"
           )
-        : t("✓ Cambios guardados en el sitio web", "✓ Website changes saved");
+        : t("✓ Cambios publicados en el sitio web", "✓ Website changes published");
       setMessage({ type: "success", text: okMsg });
       showToast?.(okMsg);
     } catch (err: any) {
@@ -677,14 +1022,17 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
   };
 
   const handleRestoreDefault = async () => {
-    if (
-      !window.confirm(
-        t(
-          "¿Restaurar este bloque a sus textos e imágenes originales de fábrica?",
-          "Restore this block to its original factory texts and images?"
-        )
-      )
-    ) {
+    const ok = await pedirConfirmacion({
+      tone: "restore",
+      title: t("¿Restaurar diseño original?", "Restore factory defaults?"),
+      description: t(
+        "Esta sección volverá a sus textos, enlaces e imágenes predeterminados de Love Heals Effect.",
+        "This section will be reset to its original factory texts, links and images."
+      ),
+      confirmLabel: t("Sí, restaurar original", "Yes, restore defaults"),
+      cancelLabel: t("Cancelar", "Cancel"),
+    });
+    if (!ok) {
       return;
     }
     setSaving(true);
@@ -700,7 +1048,9 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
       const defData = JSON.parse(JSON.stringify(DEFAULT_WEB_CMS[blockKey]));
       setSavedConfig((prev) => ({ ...prev, [blockKey]: defData }));
       setDraftConfig((prev) => ({ ...prev, [blockKey]: defData }));
+      setItemIdx(0);
       await refreshWebCms();
+      setSiteModalNonce((n) => n + 1);
       const msg = t(
         "✓ Bloque restaurado al diseño original",
         "✓ Block restored to original defaults"
@@ -720,6 +1070,15 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
   const blockMeta =
     AREA_BLOCKS[area].find((b) => b.id === blockKey) || AREA_BLOCKS[area][0];
 
+  const effectivePreviewHref =
+    blockKey === "login"
+      ? loginPreviewMode === "sanador"
+        ? "/auth/login?tipo=sanador"
+        : loginPreviewMode === "admin"
+          ? "/auth/login?tipo=admin"
+          : "/auth/login"
+      : blockMeta.viewHref;
+
   const isBlockVisible =
     "visible" in (currentBlockDraft as any)
       ? Boolean((currentBlockDraft as any).visible)
@@ -731,18 +1090,18 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
         {/* ================================================================= */}
         {/* SIDEBAR IZQUIERDO ESTILO NARA                                     */}
         {/* ================================================================= */}
-        <aside className="flex shrink-0 flex-col justify-between border-b border-[#261C14]/8 bg-white/85 p-4 backdrop-blur-md lg:w-60 lg:border-b-0 lg:border-r">
+        <aside className="flex shrink-0 flex-col justify-between border-b border-[#261C14]/10 bg-white/90 p-4 backdrop-blur-md lg:w-60 lg:border-b-0 lg:border-r">
           <div>
-            <div className="mb-4 flex items-center gap-2.5 border-b border-[#261C14]/8 pb-3.5 px-1.5">
+            <div className="mb-4 flex items-center gap-2.5 border-b border-[#261C14]/10 px-1.5 pb-3.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCECEE] text-[#C94A6A]">
                 <Globe className="h-4 w-4" />
               </span>
               <div className="leading-tight">
                 <span className="block text-sm font-extrabold text-[#261C14]">
-                  {t("Editor Web", "Website CMS")}
+                  {t("Estudio Web", "Website Studio")}
                 </span>
                 <span className="block font-serif text-xs italic text-[#239BA2]">
-                  {t("Textos, fotos y login", "Texts, media & login")}
+                  {t("100% autogestionable", "100% self-managed")}
                 </span>
               </div>
             </div>
@@ -753,59 +1112,78 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   {
                     id: "home" as SiteArea,
                     label: t("Página de Inicio", "Home Page"),
-                    sub: t("6 bloques", "6 blocks"),
+                    sub: t("6 secciones", "6 sections"),
                     icon: LayoutTemplate,
                   },
                   {
                     id: "auth" as SiteArea,
                     label: t("Login y Registro", "Login & Sign Up"),
-                    sub: t("Acceso y fondo", "Auth & media"),
+                    sub: t("Accesos y video", "Auth & video"),
                     icon: Lock,
                   },
                   {
                     id: "layout" as SiteArea,
-                    label: t("Menú y Pie", "Navbar & Footer"),
-                    sub: t("Logo y enlaces", "Logo & links"),
+                    label: t("Menú, Pie y SEO", "Nav, Footer & SEO"),
+                    sub: t("Marca, redes y Google", "Brand, social & SEO"),
                     icon: Sparkles,
                   },
                 ] as const
               ).map((navItem) => {
                 const Icon = navItem.icon;
                 const active = area === navItem.id;
+                const areaCustomCount = AREA_BLOCKS[navItem.id].filter((b) =>
+                  isBlockCustomized(b.id)
+                ).length;
+
                 return (
                   <button
                     key={navItem.id}
                     type="button"
                     onClick={() => handleSelectArea(navItem.id)}
-                    className={`flex shrink-0 cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition ${
+                    className={`flex shrink-0 cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition ${
                       active
                         ? "bg-[#FCECEE] text-[#C94A6A]"
                         : "text-[#261C14]/75 hover:bg-[#261C14]/5 hover:text-[#261C14]"
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <div className="leading-tight">
-                      <span className="block text-xs font-extrabold">
-                        {navItem.label}
-                      </span>
-                      <span className="hidden text-[10px] opacity-65 lg:block">
-                        {navItem.sub}
-                      </span>
+                    <div className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <div className="leading-tight">
+                        <span className="block text-xs font-extrabold">
+                          {navItem.label}
+                        </span>
+                        <span className="hidden text-[10px] opacity-65 lg:block">
+                          {navItem.sub}
+                        </span>
+                      </div>
                     </div>
+                    {areaCustomCount > 0 && (
+                      <span className="hidden rounded-full bg-[#5C8D67]/15 px-1.5 py-0.5 text-[9px] font-extrabold text-[#3F6B49] lg:inline-block">
+                        {areaCustomCount}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </nav>
           </div>
 
-          <div className="mt-4 hidden space-y-1.5 border-t border-[#261C14]/8 pt-3 lg:block">
+          <div className="mt-4 hidden space-y-1.5 border-t border-[#261C14]/10 pt-3 lg:block">
+            <button
+              type="button"
+              onClick={() => setSiteModalOpen(true)}
+              className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-[#EAF6F4] px-3 py-2 text-xs font-extrabold text-[#1E747A] transition hover:bg-[#d7efeb]"
+            >
+              <span>{t("Vista completa en vivo", "Full live preview")}</span>
+              <Maximize2 className="h-3.5 w-3.5" />
+            </button>
             <a
               href="/"
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#261C14]/5 hover:text-[#261C14]"
             >
-              <span>{t("Ver página principal", "View home page")}</span>
+              <span>{t("Abrir página principal", "Open home page")}</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
             <a
@@ -814,7 +1192,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               rel="noreferrer"
               className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#261C14]/5 hover:text-[#261C14]"
             >
-              <span>{t("Ver pantalla de Login", "View Login page")}</span>
+              <span>{t("Abrir pantalla de Login", "Open Login page")}</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
@@ -823,37 +1201,52 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
         {/* ================================================================= */}
         {/* PANEL DE EDICIÓN DE BLOQUES + VISTA PREVIA EN VIVO (NARA STYLE)   */}
         {/* ================================================================= */}
-        <div className="flex-1 p-5 sm:p-7 lg:p-8">
+        <div className="min-w-0 flex-1 p-5 sm:p-7 lg:p-8">
           {/* Barra superior: Pestañas de bloques del área seleccionada + Selector de idioma */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#261C14]/10 bg-white p-1.5 shadow-2xs">
+            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#261C14]/10 bg-white p-1.5 shadow-sm">
               {AREA_BLOCKS[area].map((b) => {
                 const active = blockKey === b.id;
+                const customized = isBlockCustomized(b.id);
                 return (
                   <button
                     key={b.id}
                     type="button"
                     onClick={() => handleSelectBlock(b.id)}
-                    className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                       active
                         ? "bg-[#FCECEE] text-[#C94A6A]"
                         : "text-[#261C14]/75 hover:bg-[#FCECEE]/50 hover:text-[#C94A6A]"
                     }`}
                   >
-                    {isEs ? b.es : b.en}
+                    <span>{isEs ? b.es : b.en}</span>
+                    {active && dirty ? (
+                      <span
+                        title={t("Cambios sin guardar", "Unsaved changes")}
+                        className="h-2 w-2 rounded-full bg-[#C94A6A]"
+                      />
+                    ) : customized ? (
+                      <span
+                        title={t("Personalizado", "Customized")}
+                        className="h-1.5 w-1.5 rounded-full bg-[#5C8D67]"
+                      />
+                    ) : null}
                   </button>
                 );
               })}
             </div>
 
-            {/* Selector de idioma a editar */}
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#261C14]/10 bg-white p-1 shadow-2xs">
+            {/* Selector de idioma a editar (ES | EN | ES+EN) */}
+            <div className="inline-flex items-center gap-1 rounded-full border border-[#261C14]/10 bg-white p-1 shadow-sm">
               <Languages className="ml-2 h-3.5 w-3.5 text-[#239BA2]" />
               <button
                 type="button"
-                onClick={() => setEditLang("es")}
+                onClick={() => {
+                  setDualLang(false);
+                  setEditLang("es");
+                }}
                 className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-                  editLang === "es"
+                  !dualLang && editLang === "es"
                     ? "bg-[#261C14] text-white"
                     : "text-[#261C14]/60 hover:text-[#261C14]"
                 }`}
@@ -862,21 +1255,39 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               </button>
               <button
                 type="button"
-                onClick={() => setEditLang("en")}
+                onClick={() => {
+                  setDualLang(false);
+                  setEditLang("en");
+                }}
                 className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-                  editLang === "en"
+                  !dualLang && editLang === "en"
                     ? "bg-[#261C14] text-white"
                     : "text-[#261C14]/60 hover:text-[#261C14]"
                 }`}
               >
                 English
               </button>
+              <button
+                type="button"
+                onClick={() => setDualLang((v) => !v)}
+                title={t(
+                  "Editar Español e Inglés lado a lado manualmente",
+                  "Edit Spanish & English side-by-side manually"
+                )}
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                  dualLang
+                    ? "bg-[#239BA2] text-white"
+                    : "text-[#239BA2] hover:bg-[#EAF6F4]"
+                }`}
+              >
+                ES + EN
+              </button>
             </div>
           </div>
 
           {/* BlockHeader estilo NARA */}
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-            <div>
+            <div className="max-w-2xl">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2 className="text-xl font-extrabold tracking-tight text-[#261C14]">
                   {isEs ? blockMeta.es : blockMeta.en}
@@ -894,6 +1305,11 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       : t("Oculto", "Hidden")}
                   </span>
                 )}
+                {isBlockCustomized(blockKey) && (
+                  <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E747A]">
+                    {t("Personalizado", "Customized")}
+                  </span>
+                )}
               </div>
               <p className="mt-1 text-sm text-[#261C14]/60">
                 {isEs ? blockMeta.descEs : blockMeta.descEn}
@@ -905,32 +1321,43 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 type="button"
                 onClick={handleRestoreDefault}
                 disabled={saving}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#261C14]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#261C14]/70 shadow-2xs transition hover:border-[#C94A6A] hover:text-[#C94A6A] disabled:opacity-40"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#261C14]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#261C14]/70 shadow-sm transition hover:border-[#C94A6A] hover:text-[#C94A6A] disabled:opacity-40"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 {t("Restaurar original", "Reset default")}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSiteModalOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#239BA2]/30 bg-[#EAF6F4] px-3.5 py-2 text-xs font-bold text-[#1E747A] shadow-sm transition hover:bg-[#239BA2] hover:text-white"
+              >
+                <Monitor className="h-3.5 w-3.5" />
+                {t("Vista completa", "Full view")}
               </button>
 
               <a
                 href={blockMeta.viewHref}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#261C14]/15 bg-white px-4 py-2 text-xs font-bold text-[#261C14] shadow-2xs transition hover:border-[#239BA2] hover:text-[#239BA2]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#261C14]/15 bg-white px-4 py-2 text-xs font-bold text-[#261C14] shadow-sm transition hover:border-[#239BA2] hover:text-[#239BA2]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                {t("Ver en el sitio", "View on site")}
+                {t("Abrir pestaña", "Open tab")}
               </a>
             </div>
           </div>
 
           {/* =============================================================== */}
-          {/* CONTENIDO DEL BLOQUE SELECCIONADO (3 COLS FORM + 2 COLS PREVIEW)*/}
+          {/* CONTENIDO DEL BLOQUE (IZQUIERDA FORMULARIO + DERECHA PREVIEW)   */}
           {/* =============================================================== */}
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+            <div className="min-w-0 space-y-5 xl:col-span-5">
 
           {/* 1. HERO */}
           {blockKey === "hero" && (
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-              <div className="space-y-5 xl:col-span-3">
+            <div className="space-y-5">
+              <div className="space-y-5">
                 <FieldCard
                   title={t("Textos principales", "Main texts")}
                   icon={<Type className="h-4 w-4" />}
@@ -942,113 +1369,188 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       updateBlock("hero", (p) => ({ ...p, visible: v }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Etiqueta superior (Badge)", "Top badge")}
-                    value={draftConfig.hero.badge[editLang]}
-                    onChange={(v) =>
-                      updateBlock("hero", (p) => ({
-                        ...p,
-                        badge: setBi(p.badge, v),
-                      }))
+                    pair={draftConfig.hero.badge}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("hero", (p) => ({ ...p, badge: next }))
                     }
                     maxLength={80}
                   />
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <TextField
+                    <BiTextField
                       label={t("Título · línea 1", "Title · line 1")}
-                      value={draftConfig.hero.titleLine1[editLang]}
-                      onChange={(v) =>
-                        updateBlock("hero", (p) => ({
-                          ...p,
-                          titleLine1: setBi(p.titleLine1, v),
-                        }))
+                      pair={draftConfig.hero.titleLine1}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("hero", (p) => ({ ...p, titleLine1: next }))
                       }
                       maxLength={45}
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Título · línea 2", "Title · line 2")}
-                      value={draftConfig.hero.titleLine2[editLang]}
-                      onChange={(v) =>
-                        updateBlock("hero", (p) => ({
-                          ...p,
-                          titleLine2: setBi(p.titleLine2, v),
-                        }))
+                      pair={draftConfig.hero.titleLine2}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("hero", (p) => ({ ...p, titleLine2: next }))
                       }
                       maxLength={45}
                     />
-                    <TextField
+                    <BiTextField
                       label={t(
                         "Título · línea 3 (cursiva rosada)",
                         "Title · line 3 (pink italic)"
                       )}
-                      value={draftConfig.hero.titleAccent[editLang]}
-                      onChange={(v) =>
-                        updateBlock("hero", (p) => ({
-                          ...p,
-                          titleAccent: setBi(p.titleAccent, v),
-                        }))
+                      pair={draftConfig.hero.titleAccent}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("hero", (p) => ({ ...p, titleAccent: next }))
                       }
                       maxLength={45}
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Título · línea 4", "Title · line 4")}
-                      value={draftConfig.hero.titleLine4[editLang]}
-                      onChange={(v) =>
-                        updateBlock("hero", (p) => ({
-                          ...p,
-                          titleLine4: setBi(p.titleLine4, v),
-                        }))
+                      pair={draftConfig.hero.titleLine4}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("hero", (p) => ({ ...p, titleLine4: next }))
                       }
                       maxLength={45}
                     />
                   </div>
-                  <TextField
+                  <BiTextField
                     label={t("Descripción", "Description")}
                     multiline
                     rows={3}
-                    maxLength={320}
-                    value={draftConfig.hero.description[editLang]}
-                    onChange={(v) =>
+                    maxLength={360}
+                    pair={draftConfig.hero.description}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("hero", (p) => ({ ...p, description: next }))
+                    }
+                  />
+                </FieldCard>
+
+                <FieldCard
+                  title={t("Botones y enlaces de acción", "Buttons & destinations")}
+                  icon={<Link2 className="h-4 w-4" />}
+                >
+                  <BiTextField
+                    label={t(
+                      "Texto del botón principal (deja vacío para ocultarlo)",
+                      "Primary button text (leave blank to hide)"
+                    )}
+                    pair={draftConfig.hero.primaryCtaText}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("hero", (p) => ({
                         ...p,
-                        description: setBi(p.description, v),
+                        primaryCtaText: next,
                       }))
                     }
                   />
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <TextField
-                      label={t("Botón principal", "Primary button")}
-                      value={draftConfig.hero.primaryCtaText[editLang]}
-                      onChange={(v) =>
+                  <LinkDestinationField
+                    isEs={isEs}
+                    label={t("Destino del botón principal", "Primary button destination")}
+                    value={draftConfig.hero.primaryCtaHref}
+                    onChange={(v) =>
+                      updateBlock("hero", (p) => ({ ...p, primaryCtaHref: v }))
+                    }
+                  />
+
+                  <div className="border-t border-[#261C14]/10 pt-3">
+                    <BiTextField
+                      label={t(
+                        "Texto del enlace secundario (deja vacío para ocultarlo)",
+                        "Secondary link text (leave blank to hide)"
+                      )}
+                      pair={draftConfig.hero.secondaryCtaText}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("hero", (p) => ({
                           ...p,
-                          primaryCtaText: setBi(p.primaryCtaText, v),
-                        }))
-                      }
-                    />
-                    <TextField
-                      label={t("Enlace secundario", "Secondary link")}
-                      value={draftConfig.hero.secondaryCtaText[editLang]}
-                      onChange={(v) =>
-                        updateBlock("hero", (p) => ({
-                          ...p,
-                          secondaryCtaText: setBi(p.secondaryCtaText, v),
+                          secondaryCtaText: next,
                         }))
                       }
                     />
                   </div>
+                  <LinkDestinationField
+                    isEs={isEs}
+                    label={t("Destino del enlace secundario", "Secondary link destination")}
+                    value={draftConfig.hero.secondaryCtaHref}
+                    onChange={(v) =>
+                      updateBlock("hero", (p) => ({
+                        ...p,
+                        secondaryCtaHref: v,
+                      }))
+                    }
+                  />
                 </FieldCard>
 
                 <FieldCard
-                  title={t("Imagen de portada", "Background image")}
+                  title={t("Imagen o video de portada", "Hero image or video")}
                   icon={<ImageIcon className="h-4 w-4" />}
                 >
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#261C14]/10">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateBlock("hero", (p) => ({
+                          ...p,
+                          mediaType: "image",
+                        }))
+                      }
+                      className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
+                        (draftConfig.hero.mediaType || "image") === "image"
+                          ? "bg-[#261C14] text-white"
+                          : "text-[#261C14]/65"
+                      }`}
+                    >
+                      {t("Fotografía", "Photograph")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateBlock("hero", (p) => ({
+                          ...p,
+                          mediaType: "video",
+                        }))
+                      }
+                      className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
+                        draftConfig.hero.mediaType === "video"
+                          ? "bg-[#261C14] text-white"
+                          : "text-[#261C14]/65"
+                      }`}
+                    >
+                      {t("Video en bucle (.mp4)", "Looping video (.mp4)")}
+                    </button>
+                  </div>
+
                   <MediaField
                     isEs={isEs}
-                    label={t("Subir imagen de portada", "Upload hero image")}
+                    isVideo={draftConfig.hero.mediaType === "video"}
+                    accept={
+                      draftConfig.hero.mediaType === "video"
+                        ? "video/*"
+                        : "image/*"
+                    }
+                    label={
+                      draftConfig.hero.mediaType === "video"
+                        ? t("Subir video de portada (.mp4)", "Upload hero video (.mp4)")
+                        : t("Subir imagen de portada", "Upload hero image")
+                    }
                     hint={t(
-                      "Recomendado: foto horizontal luminosa de alta resolución.",
-                      "Recommended: bright landscape high-resolution photo."
+                      "Recomendado: formato horizontal luminoso de alta resolución.",
+                      "Recommended: bright landscape high-resolution media."
                     )}
                     value={draftConfig.hero.image}
                     onChange={(v) =>
@@ -1059,210 +1561,259 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               </div>
 
               {/* Vista previa en vivo del Hero */}
-              <div className="xl:sticky xl:top-6 xl:col-span-2">
-                <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                  <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                  {t("Vista previa en vivo", "Live preview")} ({editLang.toUpperCase()})
-                </span>
-                <div className="relative aspect-4/3 overflow-hidden rounded-2xl border border-[#261C14]/10 bg-[#F9F8F3] shadow-[0_8px_28px_rgba(38,35,34,0.08)]">
-                  {draftConfig.hero.image && (
-                    <img
-                      src={draftConfig.hero.image}
-                      alt=""
-                      className="absolute inset-y-0 right-0 h-full w-[72%] object-cover brightness-110"
-                    />
-                  )}
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background:
-                        "linear-gradient(90deg, #F9F8F3 0%, #F9F8F3 42%, rgba(249,248,243,0.86) 62%, rgba(249,248,243,0.12) 90%)",
-                    }}
-                  />
-                  <div className="relative flex h-full max-w-[78%] flex-col justify-center space-y-2.5 p-5">
-                    {draftConfig.hero.badge[editLang] && (
-                      <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#261C14]/10 bg-white/90 px-2.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-[#261C14]/75">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#5C8D67]" />
-                        {draftConfig.hero.badge[editLang]}
-                      </span>
-                    )}
-                    <h3 className="text-lg font-bold leading-[1.08] tracking-tight text-[#2D2B2A]">
-                      <span className="block">
-                        {draftConfig.hero.titleLine1[editLang]}
-                      </span>
-                      <span className="block">
-                        {draftConfig.hero.titleLine2[editLang]}
-                      </span>
-                      <span className="block font-serif font-normal italic text-[#E8809A]">
-                        {draftConfig.hero.titleAccent[editLang]}
-                      </span>
-                      <span className="block">
-                        {draftConfig.hero.titleLine4[editLang]}
-                      </span>
-                    </h3>
-                    <p className="line-clamp-3 text-[10px] leading-relaxed text-[#2D2B2A]/75">
-                      {draftConfig.hero.description[editLang]}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8809A] py-1 pl-3 pr-1 text-[9px] font-bold text-white">
-                        {draftConfig.hero.primaryCtaText[editLang]}
-                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#2D2B2A] text-white">
-                          <ArrowUpRight className="h-2.5 w-2.5" />
-                        </span>
-                      </span>
-                      <span className="border-b border-[#E8809A] text-[9px] font-semibold text-[#2D2B2A]">
-                        {draftConfig.hero.secondaryCtaText[editLang]}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              
             </div>
           )}
 
           {/* 2. MARQUEE */}
           {blockKey === "marquee" && (
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-              <div className="space-y-5 xl:col-span-3">
+            <div className="space-y-5">
+              <div className="space-y-5">
                 <FieldCard
                   title={t("Frases de la cinta", "Marquee phrases")}
                   icon={<Sparkles className="h-4 w-4" />}
                 >
                   <ToggleField
-                    label={t("Mostrar cinta en movimiento", "Show marquee ribbon")}
+                    label={t(
+                      "Mostrar cinta en movimiento",
+                      "Show marquee ribbon"
+                    )}
                     checked={draftConfig.marquee.visible}
                     onChange={(v) =>
                       updateBlock("marquee", (p) => ({ ...p, visible: v }))
                     }
                   />
-                  <WordsField
-                    isEs={isEs}
-                    label={
-                      editLang === "es"
-                        ? "Frases en Español"
-                        : "Phrases in English"
-                    }
-                    hint={t(
-                      "Usa ‹ y › para cambiar el orden o ✕ para eliminar una frase.",
-                      "Use ‹ and › to reorder or ✕ to remove a phrase."
-                    )}
-                    value={
-                      editLang === "es"
-                        ? draftConfig.marquee.wordsEs
-                        : draftConfig.marquee.wordsEn
-                    }
-                    onChange={(v) =>
-                      updateBlock("marquee", (p) =>
+                  {dualLang ? (
+                    <div className="space-y-4">
+                      <WordsField
+                        isEs={isEs}
+                        label="🇪🇸 Frases en Español"
+                        value={draftConfig.marquee.wordsEs}
+                        onChange={(v) =>
+                          updateBlock("marquee", (p) => ({ ...p, wordsEs: v }))
+                        }
+                      />
+                      <WordsField
+                        isEs={isEs}
+                        label="🇺🇸 Phrases in English"
+                        value={draftConfig.marquee.wordsEn}
+                        onChange={(v) =>
+                          updateBlock("marquee", (p) => ({ ...p, wordsEn: v }))
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <WordsField
+                      isEs={isEs}
+                      label={
                         editLang === "es"
-                          ? { ...p, wordsEs: v }
-                          : { ...p, wordsEn: v }
-                      )
-                    }
-                  />
+                          ? "Frases en Español"
+                          : "Phrases in English"
+                      }
+                      hint={t(
+                        "Usa ‹ y › para cambiar el orden o ✕ para eliminar una frase.",
+                        "Use ‹ and › to reorder or ✕ to remove a phrase."
+                      )}
+                      value={
+                        editLang === "es"
+                          ? draftConfig.marquee.wordsEs
+                          : draftConfig.marquee.wordsEn
+                      }
+                      onChange={(v) =>
+                        updateBlock("marquee", (p) =>
+                          editLang === "es"
+                            ? { ...p, wordsEs: v }
+                            : { ...p, wordsEn: v }
+                        )
+                      }
+                    />
+                  )}
                 </FieldCard>
               </div>
 
-              <div className="xl:sticky xl:top-6 xl:col-span-2">
-                <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                  <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                  {t("Vista previa en vivo", "Live preview")}
-                </span>
-                <div className="overflow-hidden rounded-2xl border border-[#E8809A]/25 bg-[#F3E1DE] p-5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {(editLang === "es"
-                      ? draftConfig.marquee.wordsEs
-                      : draftConfig.marquee.wordsEn
-                    )
-                      .split("·")
-                      .map((w) => w.trim())
-                      .filter(Boolean)
-                      .map((word, idx) => (
-                        <React.Fragment key={idx}>
-                          <span
-                            className={`text-base ${
-                              idx % 2 === 1
-                                ? "font-serif italic text-[#C94A6A]"
-                                : "font-light text-[#2D2B2A]"
-                            }`}
-                          >
-                            {word}
-                          </span>
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#E8809A]" />
-                        </React.Fragment>
-                      ))}
-                  </div>
-                </div>
-              </div>
+              
             </div>
           )}
 
           {/* 3. STORY (QUIÉNES SOMOS) */}
           {blockKey === "story" && (() => {
-            const slides = draftConfig.story.slides;
+            const slides = draftConfig.story.slides || [];
             const safeIdx = Math.min(itemIdx, Math.max(0, slides.length - 1));
             const cur = slides[safeIdx];
-            const updateSlide = (
-              fn: (s: typeof cur) => typeof cur
-            ) => {
+
+            const updateSlide = (fn: (s: StorySlideItem) => StorySlideItem) => {
               updateBlock("story", (p) => ({
                 ...p,
                 slides: p.slides.map((s, idx) => (idx === safeIdx ? fn(s) : s)),
               }));
             };
 
+            const addSlide = () => {
+              const nextNum = String(slides.length + 1).padStart(2, "0");
+              const newSlide: StorySlideItem = {
+                id: `slide-${Date.now()}`,
+                visible: true,
+                number: nextNum,
+                image: "/img/quienes-somos.jpg",
+                label: { es: "Nueva pestaña", en: "New tab" },
+                title: { es: "Título de tu", en: "Title of your" },
+                accent: { es: "nueva sección", en: "new section" },
+                titleEnd: { es: "aquí.", en: "here." },
+                text: {
+                  es: "Escribe aquí el mensaje o descripción que quieres compartir con las familias.",
+                  en: "Write the message or description you want to share with families here.",
+                },
+                bullet1: { es: "Beneficio destacado 1", en: "Key highlight 1" },
+                bullet2: { es: "Beneficio destacado 2", en: "Key highlight 2" },
+                bullet3: { es: "", en: "" },
+                tag: { es: "Love Heals Effect", en: "Love Heals Effect" },
+              };
+              updateBlock("story", (p) => ({
+                ...p,
+                slides: [...p.slides, newSlide],
+              }));
+              setItemIdx(slides.length);
+            };
+
+            const duplicateSlide = () => {
+              if (!cur) return;
+              const copy: StorySlideItem = {
+                ...JSON.parse(JSON.stringify(cur)),
+                id: `slide-${Date.now()}`,
+                number: String(slides.length + 1).padStart(2, "0"),
+                label: {
+                  es: `${cur.label.es} (copia)`,
+                  en: `${cur.label.en} (copy)`,
+                },
+              };
+              const next = [...slides];
+              next.splice(safeIdx + 1, 0, copy);
+              updateBlock("story", (p) => ({ ...p, slides: next }));
+              setItemIdx(safeIdx + 1);
+            };
+
+            const moveSlide = (dir: -1 | 1) => {
+              const j = safeIdx + dir;
+              if (j < 0 || j >= slides.length) return;
+              const next = [...slides];
+              [next[safeIdx], next[j]] = [next[j], next[safeIdx]];
+              updateBlock("story", (p) => ({ ...p, slides: next }));
+              setItemIdx(j);
+            };
+
+            const deleteSlide = async () => {
+              if (slides.length <= 1) return;
+              const ok = await pedirConfirmacion({
+                tone: "danger",
+                title: t("¿Eliminar esta pestaña?", "Delete this tab?"),
+                description: t(
+                  `Se quitará la pestaña "${cur?.label?.[editLang] || ""}" de la sección Quiénes somos. Recuerda guardar para publicar el cambio.`,
+                  `This tab will be removed from About Us. Remember to save to publish.`
+                ),
+                confirmLabel: t("Sí, eliminar pestaña", "Yes, delete tab"),
+                cancelLabel: t("Cancelar", "Cancel"),
+              });
+              if (!ok) return;
+              const next = slides.filter((_, idx) => idx !== safeIdx);
+              updateBlock("story", (p) => ({ ...p, slides: next }));
+              setItemIdx(Math.max(0, safeIdx - 1));
+            };
+
             return (
               <div>
-                <ItemTabs
+                <CollectionManager
+                  isEs={isEs}
+                  addLabel={t("Nueva pestaña", "New tab")}
                   items={slides.map((s, idx) => ({
                     id: s.id,
-                    label: `${s.number || `0${idx + 1}`}. ${s.label[editLang]}`,
+                    label: `${s.number || `0${idx + 1}`}. ${s.label[editLang] || s.label.es}`,
+                    hidden: s.visible === false,
                   }))}
                   activeIndex={safeIdx}
                   onSelect={setItemIdx}
+                  onAdd={addSlide}
+                  onDuplicate={duplicateSlide}
+                  onMove={moveSlide}
+                  onDelete={deleteSlide}
                 />
 
-                <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-                  <div className="space-y-5 xl:col-span-3">
+                <div className="space-y-5">
+                  <div className="space-y-5">
                     <FieldCard
-                      title={t("Encabezado de la sección", "Section heading")}
+                      title={t(
+                        "Encabezado y botón de la sección",
+                        "Section heading & CTA"
+                      )}
                       icon={<Type className="h-4 w-4" />}
                     >
                       <ToggleField
-                        label={t("Mostrar sección Quiénes somos", "Show About section")}
+                        label={t(
+                          "Mostrar sección Quiénes somos",
+                          "Show About section"
+                        )}
                         checked={draftConfig.story.visible}
                         onChange={(v) =>
                           updateBlock("story", (p) => ({ ...p, visible: v }))
                         }
                       />
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                        <TextField
+                        <BiTextField
                           label={t("Etiqueta", "Badge")}
-                          value={draftConfig.story.badge[editLang]}
-                          onChange={(v) =>
-                            updateBlock("story", (p) => ({
-                              ...p,
-                              badge: setBi(p.badge, v),
-                            }))
+                          pair={draftConfig.story.badge}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("story", (p) => ({ ...p, badge: next }))
                           }
                         />
-                        <TextField
+                        <BiTextField
                           label={t("Título inicio", "Heading start")}
-                          value={draftConfig.story.headingStart[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.story.headingStart}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("story", (p) => ({
                               ...p,
-                              headingStart: setBi(p.headingStart, v),
+                              headingStart: next,
                             }))
                           }
                         />
-                        <TextField
+                        <BiTextField
                           label={t("Título cursiva", "Heading italic")}
-                          value={draftConfig.story.headingAccent[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.story.headingAccent}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("story", (p) => ({
                               ...p,
-                              headingAccent: setBi(p.headingAccent, v),
+                              headingAccent: next,
                             }))
+                          }
+                        />
+                      </div>
+
+                      <div className="border-t border-[#261C14]/10 pt-3 space-y-3">
+                        <BiTextField
+                          label={t(
+                            "Texto del botón inferior (vacío para ocultar)",
+                            "CTA button text (blank to hide)"
+                          )}
+                          pair={draftConfig.story.ctaText}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("story", (p) => ({
+                              ...p,
+                              ctaText: next,
+                            }))
+                          }
+                        />
+                        <LinkDestinationField
+                          isEs={isEs}
+                          label={t("Destino del botón", "Button destination")}
+                          value={draftConfig.story.ctaHref}
+                          onChange={(v) =>
+                            updateBlock("story", (p) => ({ ...p, ctaHref: v }))
                           }
                         />
                       </div>
@@ -1274,111 +1825,130 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                           title={`${t("Contenido de la pestaña", "Tab content")} · ${cur.label[editLang]}`}
                           icon={<FileText className="h-4 w-4" />}
                         >
-                          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                            <TextField
-                              label={t("Nombre del botón de pestaña", "Tab button label")}
-                              value={cur.label[editLang]}
-                              onChange={(v) =>
-                                updateSlide((s) => ({
-                                  ...s,
-                                  label: setBi(s.label, v),
-                                }))
-                              }
-                            />
-                            <TextField
-                              label={t("Etiqueta sobre la foto", "Photo badge")}
-                              value={cur.tag[editLang]}
-                              onChange={(v) =>
-                                updateSlide((s) => ({
-                                  ...s,
-                                  tag: setBi(s.tag, v),
-                                }))
-                              }
-                            />
-                          </div>
+                          <ToggleField
+                            label={t(
+                              "Mostrar esta pestaña al público",
+                              "Show this tab publicly"
+                            )}
+                            checked={cur.visible !== false}
+                            onChange={(v) =>
+                              updateSlide((s) => ({ ...s, visible: v }))
+                            }
+                          />
 
                           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                             <TextField
+                              label={t("Número decorativo", "Display number")}
+                              value={cur.number}
+                              onChange={(v) =>
+                                updateSlide((s) => ({ ...s, number: v }))
+                              }
+                              maxLength={6}
+                            />
+                            <div className="sm:col-span-2">
+                              <BiTextField
+                                label={t(
+                                  "Nombre del botón de pestaña",
+                                  "Tab button label"
+                                )}
+                                pair={cur.label}
+                                editLang={editLang}
+                                dualLang={dualLang}
+                                onChange={(next) =>
+                                  updateSlide((s) => ({ ...s, label: next }))
+                                }
+                              />
+                            </div>
+                          </div>
+
+                          <BiTextField
+                            label={t("Etiqueta sobre la foto", "Photo badge")}
+                            pair={cur.tag}
+                            editLang={editLang}
+                            dualLang={dualLang}
+                            onChange={(next) =>
+                              updateSlide((s) => ({ ...s, tag: next }))
+                            }
+                          />
+
+                          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                            <BiTextField
                               label={t("Título parte 1", "Title part 1")}
-                              value={cur.title[editLang]}
-                              onChange={(v) =>
-                                updateSlide((s) => ({
-                                  ...s,
-                                  title: setBi(s.title, v),
-                                }))
+                              pair={cur.title}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateSlide((s) => ({ ...s, title: next }))
                               }
                             />
-                            <TextField
+                            <BiTextField
                               label={t("Palabra en cursiva", "Highlighted italic")}
-                              value={cur.accent[editLang]}
-                              onChange={(v) =>
-                                updateSlide((s) => ({
-                                  ...s,
-                                  accent: setBi(s.accent, v),
-                                }))
+                              pair={cur.accent}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateSlide((s) => ({ ...s, accent: next }))
                               }
                             />
-                            <TextField
+                            <BiTextField
                               label={t("Cierre del título", "Title end")}
-                              value={cur.titleEnd[editLang]}
-                              onChange={(v) =>
-                                updateSlide((s) => ({
-                                  ...s,
-                                  titleEnd: setBi(s.titleEnd, v),
-                                }))
+                              pair={cur.titleEnd}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateSlide((s) => ({ ...s, titleEnd: next }))
                               }
                             />
                           </div>
 
-                          <TextField
+                          <BiTextField
                             label={t("Descripción", "Description")}
                             multiline
                             rows={3}
-                            value={cur.text[editLang]}
-                            onChange={(v) =>
-                              updateSlide((s) => ({
-                                ...s,
-                                text: setBi(s.text, v),
-                              }))
+                            pair={cur.text}
+                            editLang={editLang}
+                            dualLang={dualLang}
+                            onChange={(next) =>
+                              updateSlide((s) => ({ ...s, text: next }))
                             }
                           />
 
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            <TextField
+                            <BiTextField
                               label={t("Punto 1 (✓)", "Bullet 1 (✓)")}
-                              value={cur.bullet1[editLang]}
-                              onChange={(v) =>
-                                updateSlide((s) => ({
-                                  ...s,
-                                  bullet1: setBi(s.bullet1, v),
-                                }))
+                              pair={cur.bullet1}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateSlide((s) => ({ ...s, bullet1: next }))
                               }
                             />
-                            <TextField
+                            <BiTextField
                               label={t("Punto 2 (✓)", "Bullet 2 (✓)")}
-                              value={cur.bullet2[editLang]}
-                              onChange={(v) =>
-                                updateSlide((s) => ({
-                                  ...s,
-                                  bullet2: setBi(s.bullet2, v),
-                                }))
+                              pair={cur.bullet2}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateSlide((s) => ({ ...s, bullet2: next }))
                               }
                             />
-                            <TextField
+                            <BiTextField
                               label={t("Punto 3 (✓)", "Bullet 3 (✓)")}
-                              value={cur.bullet3[editLang]}
-                              onChange={(v) =>
-                                updateSlide((s) => ({
-                                  ...s,
-                                  bullet3: setBi(s.bullet3, v),
-                                }))
+                              pair={cur.bullet3}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateSlide((s) => ({ ...s, bullet3: next }))
                               }
                             />
                           </div>
                         </FieldCard>
 
                         <FieldCard
-                          title={t("Fotografía de esta pestaña", "Tab photograph")}
+                          title={t(
+                            "Fotografía de esta pestaña",
+                            "Tab photograph"
+                          )}
                           icon={<ImageIcon className="h-4 w-4" />}
                         >
                           <MediaField
@@ -1395,58 +1965,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   </div>
 
                   {/* Vista previa de la pestaña activa */}
-                  {cur && (
-                    <div className="xl:sticky xl:top-6 xl:col-span-2">
-                      <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                        <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                        {t("Vista previa en vivo", "Live preview")}
-                      </span>
-                      <div className="overflow-hidden rounded-3xl border border-[#261C14]/10 bg-[#FAF9F6] p-4 shadow-md">
-                        <div className="relative aspect-16/10 overflow-hidden rounded-2xl">
-                          <img
-                            src={cur.image}
-                            alt={cur.label[editLang]}
-                            className="h-full w-full object-cover"
-                          />
-                          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#2D2B2A] shadow">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#E8809A]" />
-                            {cur.tag[editLang]}
-                          </span>
-                        </div>
-                        <div className="mt-3.5 space-y-2">
-                          <span className="text-2xl font-light italic text-[#E8809A]">
-                            {cur.number}
-                          </span>
-                          <h4 className="text-base font-bold leading-snug text-[#2D2B2A]">
-                            {cur.title[editLang]}{" "}
-                            <span className="font-light italic text-[#E8809A]">
-                              {cur.accent[editLang]}
-                            </span>{" "}
-                            {cur.titleEnd[editLang]}
-                          </h4>
-                          <p className="line-clamp-3 text-xs leading-relaxed text-[#2D2B2A]/70">
-                            {cur.text[editLang]}
-                          </p>
-                          <ul className="space-y-1 pt-1">
-                            {[cur.bullet1, cur.bullet2, cur.bullet3].map(
-                              (b, idx) =>
-                                b[editLang] ? (
-                                  <li
-                                    key={idx}
-                                    className="flex items-center gap-2 text-[11px] font-semibold text-[#2D2B2A]"
-                                  >
-                                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#FCECEE] text-[#E8809A]">
-                                      <Check className="h-2.5 w-2.5" />
-                                    </span>
-                                    {b[editLang]}
-                                  </li>
-                                ) : null
-                            )}
-                          </ul>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  
                 </div>
               </div>
             );
@@ -1454,82 +1973,164 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
 
           {/* 4. TEAM (EQUIPO HUMANO) */}
           {blockKey === "team" && (() => {
-            const items = draftConfig.team.items;
+            const items = draftConfig.team.items || [];
             const safeIdx = Math.min(itemIdx, Math.max(0, items.length - 1));
             const cur = items[safeIdx];
-            const updateCard = (fn: (c: typeof cur) => typeof cur) => {
+
+            const updateCard = (fn: (c: TeamPillarItem) => TeamPillarItem) => {
               updateBlock("team", (p) => ({
                 ...p,
                 items: p.items.map((it, idx) => (idx === safeIdx ? fn(it) : it)),
               }));
             };
 
+            const addTeamCard = () => {
+              const newItem: TeamPillarItem = {
+                id: `team-${Date.now()}`,
+                visible: true,
+                iconKey: "sparkles",
+                image:
+                  "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=700&q=80",
+                tag: { es: "Nueva Especialidad", en: "New Specialty" },
+                team: { es: "Equipo Love Heals Effect", en: "Love Heals Effect Team" },
+                title: { es: "Acompañamiento Integral", en: "Integrative Support" },
+                desc: {
+                  es: "Describe aquí en qué consiste esta área de apoyo para pacientes y cuidadores.",
+                  en: "Describe how this area supports patients and caregivers.",
+                },
+                certLabel: { es: "Certificado", en: "Certified" },
+                href: "",
+              };
+              updateBlock("team", (p) => ({
+                ...p,
+                items: [...p.items, newItem],
+              }));
+              setItemIdx(items.length);
+            };
+
+            const duplicateTeamCard = () => {
+              if (!cur) return;
+              const copy: TeamPillarItem = {
+                ...JSON.parse(JSON.stringify(cur)),
+                id: `team-${Date.now()}`,
+                title: {
+                  es: `${cur.title.es} (copia)`,
+                  en: `${cur.title.en} (copy)`,
+                },
+              };
+              const next = [...items];
+              next.splice(safeIdx + 1, 0, copy);
+              updateBlock("team", (p) => ({ ...p, items: next }));
+              setItemIdx(safeIdx + 1);
+            };
+
+            const moveTeamCard = (dir: -1 | 1) => {
+              const j = safeIdx + dir;
+              if (j < 0 || j >= items.length) return;
+              const next = [...items];
+              [next[safeIdx], next[j]] = [next[j], next[safeIdx]];
+              updateBlock("team", (p) => ({ ...p, items: next }));
+              setItemIdx(j);
+            };
+
+            const deleteTeamCard = async () => {
+              if (items.length <= 1) return;
+              const ok = await pedirConfirmacion({
+                tone: "danger",
+                title: t("¿Eliminar tarjeta de Equipo?", "Delete Team card?"),
+                description: t(
+                  `Se eliminará "${cur?.title?.[editLang] || ""}" de la sección Equipo humano. También puedes ocultarla si prefieres conservarla.`,
+                  `This card will be removed from Care Team. You can also hide it if you prefer.`
+                ),
+                confirmLabel: t("Sí, eliminar tarjeta", "Yes, delete card"),
+                cancelLabel: t("Cancelar", "Cancel"),
+              });
+              if (!ok) return;
+              const next = items.filter((_, idx) => idx !== safeIdx);
+              updateBlock("team", (p) => ({ ...p, items: next }));
+              setItemIdx(Math.max(0, safeIdx - 1));
+            };
+
             return (
               <div>
-                <ItemTabs
+                <CollectionManager
+                  isEs={isEs}
+                  addLabel={t("Nueva tarjeta", "New card")}
                   items={items.map((it, idx) => ({
                     id: it.id,
-                    label: `${idx + 1}. ${it.title[editLang]}`,
+                    label: `${idx + 1}. ${it.title[editLang] || it.title.es}`,
                     hidden: !it.visible,
                   }))}
                   activeIndex={safeIdx}
                   onSelect={setItemIdx}
+                  onAdd={addTeamCard}
+                  onDuplicate={duplicateTeamCard}
+                  onMove={moveTeamCard}
+                  onDelete={deleteTeamCard}
                 />
 
-                <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-                  <div className="space-y-5 xl:col-span-3">
+                <div className="space-y-5">
+                  <div className="space-y-5">
                     <FieldCard
                       title={t("Encabezado de Equipo", "Team section header")}
                       icon={<Type className="h-4 w-4" />}
                     >
                       <ToggleField
-                        label={t("Mostrar sección Equipo en el sitio", "Show Care Team section")}
+                        label={t(
+                          "Mostrar sección Equipo en el sitio",
+                          "Show Care Team section"
+                        )}
                         checked={draftConfig.team.visible}
                         onChange={(v) =>
                           updateBlock("team", (p) => ({ ...p, visible: v }))
                         }
                       />
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                        <TextField
+                        <BiTextField
                           label={t("Etiqueta", "Badge")}
-                          value={draftConfig.team.badge[editLang]}
-                          onChange={(v) =>
-                            updateBlock("team", (p) => ({
-                              ...p,
-                              badge: setBi(p.badge, v),
-                            }))
+                          pair={draftConfig.team.badge}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("team", (p) => ({ ...p, badge: next }))
                           }
                         />
-                        <TextField
+                        <BiTextField
                           label={t("Título inicio", "Heading start")}
-                          value={draftConfig.team.headingStart[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.team.headingStart}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("team", (p) => ({
                               ...p,
-                              headingStart: setBi(p.headingStart, v),
+                              headingStart: next,
                             }))
                           }
                         />
-                        <TextField
+                        <BiTextField
                           label={t("Frase en cursiva", "Highlighted italic")}
-                          value={draftConfig.team.headingAccent[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.team.headingAccent}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("team", (p) => ({
                               ...p,
-                              headingAccent: setBi(p.headingAccent, v),
+                              headingAccent: next,
                             }))
                           }
                         />
                       </div>
-                      <TextField
+                      <BiTextField
                         label={t("Descripción general", "Section description")}
                         multiline
                         rows={3}
-                        value={draftConfig.team.description[editLang]}
-                        onChange={(v) =>
+                        pair={draftConfig.team.description}
+                        editLang={editLang}
+                        dualLang={dualLang}
+                        onChange={(next) =>
                           updateBlock("team", (p) => ({
                             ...p,
-                            description: setBi(p.description, v),
+                            description: next,
                           }))
                         }
                       />
@@ -1548,48 +2149,104 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                               updateCard((c) => ({ ...c, visible: v }))
                             }
                           />
+
                           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                            <TextField
-                              label={t("Etiqueta sobre foto", "Photo tag")}
-                              value={cur.tag[editLang]}
-                              onChange={(v) =>
-                                updateCard((c) => ({
-                                  ...c,
-                                  tag: setBi(c.tag, v),
-                                }))
-                              }
-                            />
-                            <TextField
-                              label={t("Subtítulo del equipo", "Team subtitle")}
-                              value={cur.team[editLang]}
-                              onChange={(v) =>
-                                updateCard((c) => ({
-                                  ...c,
-                                  team: setBi(c.team, v),
-                                }))
+                            <label className="block">
+                              <span className="mb-1.5 block text-xs font-bold text-[#261C14]">
+                                {t("Icono circular rosado", "Pink circle icon")}
+                              </span>
+                              <select
+                                className={inputClass}
+                                value={cur.iconKey}
+                                onChange={(e) =>
+                                  updateCard((c) => ({
+                                    ...c,
+                                    iconKey: e.target
+                                      .value as TeamPillarItem["iconKey"],
+                                  }))
+                                }
+                              >
+                                <option value="sparkles">
+                                  ✨ {t("Destellos / Bienestar", "Sparkles / Wellness")}
+                                </option>
+                                <option value="music">
+                                  🎵 {t("Música / Sonoterapia", "Music / Sound")}
+                                </option>
+                                <option value="users">
+                                  👥 {t("Comunidad / Familia", "Community / Family")}
+                                </option>
+                                <option value="heart">
+                                  💗 {t("Corazón / Salud", "Heart / Care")}
+                                </option>
+                              </select>
+                            </label>
+
+                            <BiTextField
+                              label={t("Sello inferior (✓)", "Bottom seal (✓)")}
+                              pair={cur.certLabel}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateCard((c) => ({ ...c, certLabel: next }))
                               }
                             />
                           </div>
-                          <TextField
-                            label={t("Título de la especialidad", "Specialty title")}
-                            value={cur.title[editLang]}
-                            onChange={(v) =>
-                              updateCard((c) => ({
-                                ...c,
-                                title: setBi(c.title, v),
-                              }))
+
+                          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                            <BiTextField
+                              label={t("Etiqueta sobre foto", "Photo tag")}
+                              pair={cur.tag}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateCard((c) => ({ ...c, tag: next }))
+                              }
+                            />
+                            <BiTextField
+                              label={t("Subtítulo del equipo", "Team subtitle")}
+                              pair={cur.team}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateCard((c) => ({ ...c, team: next }))
+                              }
+                            />
+                          </div>
+
+                          <BiTextField
+                            label={t(
+                              "Título de la especialidad",
+                              "Specialty title"
+                            )}
+                            pair={cur.title}
+                            editLang={editLang}
+                            dualLang={dualLang}
+                            onChange={(next) =>
+                              updateCard((c) => ({ ...c, title: next }))
                             }
                           />
-                          <TextField
+                          <BiTextField
                             label={t("Descripción", "Description")}
                             multiline
                             rows={3}
-                            value={cur.desc[editLang]}
+                            pair={cur.desc}
+                            editLang={editLang}
+                            dualLang={dualLang}
+                            onChange={(next) =>
+                              updateCard((c) => ({ ...c, desc: next }))
+                            }
+                          />
+
+                          <LinkDestinationField
+                            isEs={isEs}
+                            allowEmpty
+                            label={t(
+                              "Enlace al hacer clic en la tarjeta (opcional)",
+                              "Link when clicking card (optional)"
+                            )}
+                            value={cur.href || ""}
                             onChange={(v) =>
-                              updateCard((c) => ({
-                                ...c,
-                                desc: setBi(c.desc, v),
-                              }))
+                              updateCard((c) => ({ ...c, href: v }))
                             }
                           />
                         </FieldCard>
@@ -1611,59 +2268,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     )}
                   </div>
 
-                  {cur && (
-                    <div className="xl:sticky xl:top-6 xl:col-span-2">
-                      <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                        <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                        {t("Vista previa en vivo", "Live preview")}
-                      </span>
-                      <div className="rounded-[28px] bg-[#F3E1DE] p-5">
-                        <div className="mx-auto max-w-xs rounded-[26px] bg-white p-3.5 shadow-md">
-                          <div className="relative">
-                            <div className="relative h-44 w-full overflow-hidden rounded-[20px]">
-                              <img
-                                src={cur.image}
-                                alt={cur.title[editLang]}
-                                className="h-full w-full object-cover"
-                              />
-                              <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#2D2B2A] shadow-sm">
-                                {cur.tag[editLang]}
-                              </span>
-                            </div>
-                            <div className="absolute -bottom-5 left-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#E8809A] text-white shadow ring-4 ring-white">
-                              {cur.iconKey === "music" ? (
-                                <Music className="h-4 w-4" />
-                              ) : cur.iconKey === "users" ? (
-                                <Users className="h-4 w-4" />
-                              ) : cur.iconKey === "heart" ? (
-                                <Heart className="h-4 w-4" />
-                              ) : (
-                                <Sparkles className="h-4 w-4" />
-                              )}
-                            </div>
-                          </div>
-                          <div className="px-2 pb-2 pt-7">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
-                              {cur.team[editLang]}
-                            </p>
-                            <h4 className="mt-1 text-base font-bold text-[#2D2B2A]">
-                              {cur.title[editLang]}
-                            </h4>
-                            <p className="mt-1.5 text-xs leading-relaxed text-[#2D2B2A]/75">
-                              {cur.desc[editLang]}
-                            </p>
-                          </div>
-                          <div className="mt-3 flex items-center justify-between border-t border-[#261C14]/10 px-2 pt-2.5 text-[11px] font-semibold text-[#2D2B2A]/70">
-                            <span className="inline-flex items-center gap-1">
-                              <ShieldCheck className="h-3.5 w-3.5 text-[#5C8D67]" />
-                              {cur.certLabel[editLang]}
-                            </span>
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  
                 </div>
               </div>
             );
@@ -1671,81 +2276,167 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
 
           {/* 5. LIBRARY (BENTO PRÁCTICAS) */}
           {blockKey === "library" && (() => {
-            const items = draftConfig.library.items;
+            const items = draftConfig.library.items || [];
             const safeIdx = Math.min(itemIdx, Math.max(0, items.length - 1));
             const cur = items[safeIdx];
-            const updateCard = (fn: (c: typeof cur) => typeof cur) => {
+
+            const updateCard = (
+              fn: (c: LibraryShowcaseItem) => LibraryShowcaseItem
+            ) => {
               updateBlock("library", (p) => ({
                 ...p,
                 items: p.items.map((it, idx) => (idx === safeIdx ? fn(it) : it)),
               }));
             };
 
+            const addLibCard = () => {
+              const newItem: LibraryShowcaseItem = {
+                id: `lib-${Date.now()}`,
+                visible: true,
+                mediaKind: "video",
+                image:
+                  "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=800&q=80",
+                badge: { es: "NUEVA PRÁCTICA", en: "NEW PRACTICE" },
+                title: { es: "Nueva práctica guiada", en: "New guided practice" },
+                meta: { es: "Práctica en vídeo · 10 min", en: "Video practice · 10 min" },
+                href: "/auth/registro",
+              };
+              updateBlock("library", (p) => ({
+                ...p,
+                items: [...p.items, newItem],
+              }));
+              setItemIdx(items.length);
+            };
+
+            const duplicateLibCard = () => {
+              if (!cur) return;
+              const copy: LibraryShowcaseItem = {
+                ...JSON.parse(JSON.stringify(cur)),
+                id: `lib-${Date.now()}`,
+                title: {
+                  es: `${cur.title.es} (copia)`,
+                  en: `${cur.title.en} (copy)`,
+                },
+              };
+              const next = [...items];
+              next.splice(safeIdx + 1, 0, copy);
+              updateBlock("library", (p) => ({ ...p, items: next }));
+              setItemIdx(safeIdx + 1);
+            };
+
+            const moveLibCard = (dir: -1 | 1) => {
+              const j = safeIdx + dir;
+              if (j < 0 || j >= items.length) return;
+              const next = [...items];
+              [next[safeIdx], next[j]] = [next[j], next[safeIdx]];
+              updateBlock("library", (p) => ({ ...p, items: next }));
+              setItemIdx(j);
+            };
+
+            const deleteLibCard = async () => {
+              if (items.length <= 1) return;
+              const ok = await pedirConfirmacion({
+                tone: "danger",
+                title: t("¿Eliminar tarjeta de Prácticas?", "Delete Practice card?"),
+                description: t(
+                  `Se quitará "${cur?.title?.[editLang] || ""}" del mosaico de Prácticas. También puedes ocultarla si prefieres conservarla.`,
+                  `This card will be removed from the Practices showcase.`
+                ),
+                confirmLabel: t("Sí, eliminar práctica", "Yes, delete practice"),
+                cancelLabel: t("Cancelar", "Cancel"),
+              });
+              if (!ok) return;
+              const next = items.filter((_, idx) => idx !== safeIdx);
+              updateBlock("library", (p) => ({ ...p, items: next }));
+              setItemIdx(Math.max(0, safeIdx - 1));
+            };
+
             return (
               <div>
-                <ItemTabs
+                <CollectionManager
+                  isEs={isEs}
+                  addLabel={t("Nueva práctica", "New practice")}
                   items={items.map((it, idx) => ({
                     id: it.id,
-                    label: `${idx + 1}. ${it.title[editLang]}`,
+                    label: `${idx + 1}. ${it.title[editLang] || it.title.es}`,
+                    hidden: it.visible === false,
                   }))}
                   activeIndex={safeIdx}
                   onSelect={setItemIdx}
+                  onAdd={addLibCard}
+                  onDuplicate={duplicateLibCard}
+                  onMove={moveLibCard}
+                  onDelete={deleteLibCard}
                 />
 
-                <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-                  <div className="space-y-5 xl:col-span-3">
+                <div className="space-y-5">
+                  <div className="space-y-5">
                     <FieldCard
-                      title={t("Encabezado de Prácticas", "Practices section header")}
+                      title={t(
+                        "Encabezado de Prácticas",
+                        "Practices section header"
+                      )}
                       icon={<Type className="h-4 w-4" />}
                     >
                       <ToggleField
-                        label={t("Mostrar sección Prácticas", "Show Practices section")}
+                        label={t(
+                          "Mostrar sección Prácticas",
+                          "Show Practices section"
+                        )}
                         checked={draftConfig.library.visible}
                         onChange={(v) =>
                           updateBlock("library", (p) => ({ ...p, visible: v }))
                         }
                       />
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                        <TextField
+                        <BiTextField
                           label={t("Etiqueta", "Badge")}
-                          value={draftConfig.library.badge[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.library.badge}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("library", (p) => ({
                               ...p,
-                              badge: setBi(p.badge, v),
+                              badge: next,
                             }))
                           }
                         />
-                        <TextField
+                        <BiTextField
                           label={t("Título inicio", "Heading start")}
-                          value={draftConfig.library.headingStart[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.library.headingStart}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("library", (p) => ({
                               ...p,
-                              headingStart: setBi(p.headingStart, v),
+                              headingStart: next,
                             }))
                           }
                         />
-                        <TextField
+                        <BiTextField
                           label={t("Título en cursiva", "Heading italic")}
-                          value={draftConfig.library.headingAccent[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.library.headingAccent}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("library", (p) => ({
                               ...p,
-                              headingAccent: setBi(p.headingAccent, v),
+                              headingAccent: next,
                             }))
                           }
                         />
                       </div>
-                      <TextField
+                      <BiTextField
                         label={t("Descripción lateral", "Side description")}
                         multiline
                         rows={2}
-                        value={draftConfig.library.description[editLang]}
-                        onChange={(v) =>
+                        pair={draftConfig.library.description}
+                        editLang={editLang}
+                        dualLang={dualLang}
+                        onChange={(next) =>
                           updateBlock("library", (p) => ({
                             ...p,
-                            description: setBi(p.description, v),
+                            description: next,
                           }))
                         }
                       />
@@ -1757,15 +2448,27 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                           title={`${t("Tarjeta del mosaico", "Bento card")} ${safeIdx + 1}`}
                           icon={<Sparkles className="h-4 w-4" />}
                         >
+                          <ToggleField
+                            label={t(
+                              "Mostrar esta tarjeta en el mosaico",
+                              "Show this card in the showcase"
+                            )}
+                            checked={cur.visible !== false}
+                            onChange={(v) =>
+                              updateCard((c) => ({ ...c, visible: v }))
+                            }
+                          />
                           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                            <TextField
-                              label={t("Etiqueta verde superior", "Top green badge")}
-                              value={cur.badge[editLang]}
-                              onChange={(v) =>
-                                updateCard((c) => ({
-                                  ...c,
-                                  badge: setBi(c.badge, v),
-                                }))
+                            <BiTextField
+                              label={t(
+                                "Etiqueta verde superior",
+                                "Top green badge"
+                              )}
+                              pair={cur.badge}
+                              editLang={editLang}
+                              dualLang={dualLang}
+                              onChange={(next) =>
+                                updateCard((c) => ({ ...c, badge: next }))
                               }
                             />
                             <label className="block">
@@ -1778,7 +2481,9 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                                 onChange={(e) =>
                                   updateCard((c) => ({
                                     ...c,
-                                    mediaKind: e.target.value as "audio" | "video",
+                                    mediaKind: e.target.value as
+                                      | "audio"
+                                      | "video",
                                   }))
                                 }
                               >
@@ -1791,24 +2496,37 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                               </select>
                             </label>
                           </div>
-                          <TextField
+                          <BiTextField
                             label={t("Título de la tarjeta", "Card title")}
-                            value={cur.title[editLang]}
-                            onChange={(v) =>
-                              updateCard((c) => ({
-                                ...c,
-                                title: setBi(c.title, v),
-                              }))
+                            pair={cur.title}
+                            editLang={editLang}
+                            dualLang={dualLang}
+                            onChange={(next) =>
+                              updateCard((c) => ({ ...c, title: next }))
                             }
                           />
-                          <TextField
-                            label={t("Subtítulo / duración", "Subtitle / duration")}
-                            value={cur.meta[editLang]}
+                          <BiTextField
+                            label={t(
+                              "Subtítulo / duración",
+                              "Subtitle / duration"
+                            )}
+                            pair={cur.meta}
+                            editLang={editLang}
+                            dualLang={dualLang}
+                            onChange={(next) =>
+                              updateCard((c) => ({ ...c, meta: next }))
+                            }
+                          />
+                          <LinkDestinationField
+                            isEs={isEs}
+                            allowEmpty
+                            label={t(
+                              "Destino al hacer clic en la tarjeta",
+                              "Destination when clicking card"
+                            )}
+                            value={cur.href || ""}
                             onChange={(v) =>
-                              updateCard((c) => ({
-                                ...c,
-                                meta: setBi(c.meta, v),
-                              }))
+                              updateCard((c) => ({ ...c, href: v }))
                             }
                           />
                         </FieldCard>
@@ -1830,103 +2548,79 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     )}
                   </div>
 
-                  {cur && (
-                    <div className="xl:sticky xl:top-6 xl:col-span-2">
-                      <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                        <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                        {t("Vista previa en vivo", "Live preview")}
-                      </span>
-                      <div className="overflow-hidden rounded-[28px] border-[5px] border-[#DF9B80] bg-white shadow-md">
-                        <div className="relative h-64 w-full">
-                          <img
-                            src={cur.image}
-                            alt={cur.title[editLang]}
-                            className="h-full w-full object-cover"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-                          <span className="absolute left-4 top-4 rounded-full bg-[#5C8D67] px-3 py-1 text-[10px] font-bold uppercase text-white">
-                            {cur.badge[editLang]}
-                          </span>
-                          <span className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#2D2B2A] shadow">
-                            {cur.mediaKind === "audio" ? (
-                              <Headphones className="h-4 w-4" />
-                            ) : (
-                              <Play className="ml-0.5 h-4 w-4" />
-                            )}
-                          </span>
-                          <div className="absolute bottom-4 left-4 right-4 text-white">
-                            <h4 className="text-lg font-semibold leading-snug">
-                              {cur.title[editLang]}
-                            </h4>
-                            <p className="mt-1 text-xs text-white/85">
-                              {cur.meta[editLang]}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  
                 </div>
               </div>
             );
           })()}
 
-          {/* 6. BITÁCORA Y TESTIMONIO */}
+          {/* 6. BITÁCORA, MOCKUP Y TESTIMONIO */}
           {blockKey === "bitacora" && (
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-              <div className="space-y-5 xl:col-span-3">
+            <div className="space-y-5">
+              <div className="space-y-5">
                 <FieldCard
                   title={t("Bitácora médica compartida", "Shared medical log")}
                   icon={<FileText className="h-4 w-4" />}
                 >
                   <ToggleField
-                    label={t("Mostrar sección en el sitio", "Show section on site")}
+                    label={t(
+                      "Mostrar sección en el sitio",
+                      "Show section on site"
+                    )}
                     checked={draftConfig.bitacora.visible}
                     onChange={(v) =>
                       updateBlock("bitacora", (p) => ({ ...p, visible: v }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Etiqueta superior", "Top badge")}
-                    value={draftConfig.bitacora.badge[editLang]}
-                    onChange={(v) =>
-                      updateBlock("bitacora", (p) => ({
-                        ...p,
-                        badge: setBi(p.badge, v),
-                      }))
+                    pair={draftConfig.bitacora.badge}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("bitacora", (p) => ({ ...p, badge: next }))
                     }
                   />
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <TextField
+                    <BiTextField
                       label={t("Título inicio", "Heading start")}
-                      value={draftConfig.bitacora.headingStart[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.bitacora.headingStart}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("bitacora", (p) => ({
                           ...p,
-                          headingStart: setBi(p.headingStart, v),
+                          headingStart: next,
                         }))
                       }
                     />
-                    <TextField
-                      label={t("Frase destacada en cursiva", "Highlighted italic")}
-                      value={draftConfig.bitacora.headingAccent[editLang]}
-                      onChange={(v) =>
+                    <BiTextField
+                      label={t(
+                        "Frase destacada en cursiva",
+                        "Highlighted italic"
+                      )}
+                      pair={draftConfig.bitacora.headingAccent}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("bitacora", (p) => ({
                           ...p,
-                          headingAccent: setBi(p.headingAccent, v),
+                          headingAccent: next,
                         }))
                       }
                     />
                   </div>
-                  <TextField
+                  <BiTextField
                     label={t("Descripción", "Description")}
                     multiline
                     rows={3}
-                    value={draftConfig.bitacora.description[editLang]}
-                    onChange={(v) =>
+                    pair={draftConfig.bitacora.description}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("bitacora", (p) => ({
                         ...p,
-                        description: setBi(p.description, v),
+                        description: next,
                       }))
                     }
                   />
@@ -1935,33 +2629,37 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     {([0, 1, 2] as const).map((cIdx) => (
                       <div
                         key={cIdx}
-                        className="space-y-2 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#261C14]/8"
+                        className="space-y-2 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#261C14]/10"
                       >
-                        <TextField
+                        <BiTextField
                           label={`${t("Mini tarjeta", "Mini card")} ${cIdx + 1}`}
-                          value={draftConfig.bitacora.cards[cIdx].title[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.bitacora.cards[cIdx].title}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("bitacora", (p) => {
                               const nextCards = [...p.cards] as typeof p.cards;
                               nextCards[cIdx] = {
                                 ...nextCards[cIdx],
-                                title: setBi(nextCards[cIdx].title, v),
+                                title: next,
                               };
                               return { ...p, cards: nextCards };
                             })
                           }
                         />
-                        <TextField
+                        <BiTextField
                           label={t("Texto corto", "Short text")}
                           multiline
                           rows={2}
-                          value={draftConfig.bitacora.cards[cIdx].desc[editLang]}
-                          onChange={(v) =>
+                          pair={draftConfig.bitacora.cards[cIdx].desc}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
                             updateBlock("bitacora", (p) => {
                               const nextCards = [...p.cards] as typeof p.cards;
                               nextCards[cIdx] = {
                                 ...nextCards[cIdx],
-                                desc: setBi(nextCards[cIdx].desc, v),
+                                desc: next,
                               };
                               return { ...p, cards: nextCards };
                             })
@@ -1972,116 +2670,312 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   </div>
                 </FieldCard>
 
+                {/* TARJETA MOCKUP DERECHA (EDITABLE O IMAGEN PROPIA) */}
+                <FieldCard
+                  title={t(
+                    "Tarjeta visual derecha (Mockup de Bitácora o Imagen propia)",
+                    "Right visual card (Interactive Mockup or Custom Image)"
+                  )}
+                  icon={<Sparkles className="h-4 w-4" />}
+                >
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#261C14]/10">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateBlock("bitacora", (p) => ({
+                          ...p,
+                          mockupCustomImage: "",
+                        }))
+                      }
+                      className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
+                        !draftConfig.bitacora.mockupCustomImage?.trim()
+                          ? "bg-[#261C14] text-white"
+                          : "text-[#261C14]/65"
+                      }`}
+                    >
+                      {t("Tarjeta interactiva editable", "Editable interactive card")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateBlock("bitacora", (p) => ({
+                          ...p,
+                          mockupCustomImage:
+                            p.mockupCustomImage?.trim() || "/img/quienes-somos.jpg",
+                        }))
+                      }
+                      className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
+                        Boolean(draftConfig.bitacora.mockupCustomImage?.trim())
+                          ? "bg-[#261C14] text-white"
+                          : "text-[#261C14]/65"
+                      }`}
+                    >
+                      {t("Usar una imagen propia", "Use custom image")}
+                    </button>
+                  </div>
+
+                  {draftConfig.bitacora.mockupCustomImage?.trim() ? (
+                    <MediaField
+                      isEs={isEs}
+                      label={t(
+                        "Subir captura o fotografía para el lado derecho",
+                        "Upload screenshot or photo for right column"
+                      )}
+                      value={draftConfig.bitacora.mockupCustomImage}
+                      onChange={(v) =>
+                        updateBlock("bitacora", (p) => ({
+                          ...p,
+                          mockupCustomImage: v,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <BiTextField
+                          label={t("Título de tarjeta", "Card title")}
+                          pair={draftConfig.bitacora.mockupTitle}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupTitle: next,
+                            }))
+                          }
+                        />
+                        <BiTextField
+                          label={t("Subtítulo", "Subtitle")}
+                          pair={draftConfig.bitacora.mockupSubtitle}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupSubtitle: next,
+                            }))
+                          }
+                        />
+                        <BiTextField
+                          label={t("Estado verde", "Green status")}
+                          pair={draftConfig.bitacora.mockupStatus}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupStatus: next,
+                            }))
+                          }
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#261C14]/10 sm:grid-cols-3">
+                        <BiTextField
+                          label={t("Fila 1 · Medicamento", "Row 1 · Medication")}
+                          pair={draftConfig.bitacora.mockupMedTitle}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupMedTitle: next,
+                            }))
+                          }
+                        />
+                        <BiTextField
+                          label={t("Fila 1 · Detalle", "Row 1 · Detail")}
+                          pair={draftConfig.bitacora.mockupMedSub}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupMedSub: next,
+                            }))
+                          }
+                        />
+                        <BiTextField
+                          label={t("Fila 1 · Hora / Check", "Row 1 · Badge")}
+                          pair={draftConfig.bitacora.mockupMedBadge}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupMedBadge: next,
+                            }))
+                          }
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#261C14]/10 sm:grid-cols-3">
+                        <BiTextField
+                          label={t("Fila 2 · Consulta", "Row 2 · Visit")}
+                          pair={draftConfig.bitacora.mockupVisitTitle}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupVisitTitle: next,
+                            }))
+                          }
+                        />
+                        <BiTextField
+                          label={t("Fila 2 · Fecha/Lugar", "Row 2 · Date/Place")}
+                          pair={draftConfig.bitacora.mockupVisitSub}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupVisitSub: next,
+                            }))
+                          }
+                        />
+                        <BiTextField
+                          label={t("Fila 2 · Etiqueta", "Row 2 · Badge")}
+                          pair={draftConfig.bitacora.mockupVisitBadge}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupVisitBadge: next,
+                            }))
+                          }
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <BiTextField
+                          label={t("Recuadro punteado · Título", "Dashed box · Title")}
+                          pair={draftConfig.bitacora.mockupNoteTitle}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupNoteTitle: next,
+                            }))
+                          }
+                        />
+                        <BiTextField
+                          label={t("Recuadro punteado · Subtítulo", "Dashed box · Sub")}
+                          pair={draftConfig.bitacora.mockupNoteSub}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("bitacora", (p) => ({
+                              ...p,
+                              mockupNoteSub: next,
+                            }))
+                          }
+                        />
+                      </div>
+
+                      <BiTextField
+                        label={t("Pie rosado de la tarjeta", "Card pink footer")}
+                        pair={draftConfig.bitacora.mockupFooterText}
+                        editLang={editLang}
+                        dualLang={dualLang}
+                        onChange={(next) =>
+                          updateBlock("bitacora", (p) => ({
+                            ...p,
+                            mockupFooterText: next,
+                          }))
+                        }
+                      />
+                    </div>
+                  )}
+                </FieldCard>
+
                 <FieldCard
                   title={t("Testimonio y llamado final", "Testimonial & final CTA")}
                   icon={<Heart className="h-4 w-4" />}
                 >
-                  <TextField
+                  <BiTextField
                     label={t("Etiqueta del testimonio", "Quote badge")}
-                    value={draftConfig.bitacora.quoteBadge[editLang]}
-                    onChange={(v) =>
+                    pair={draftConfig.bitacora.quoteBadge}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("bitacora", (p) => ({
                         ...p,
-                        quoteBadge: setBi(p.quoteBadge, v),
+                        quoteBadge: next,
                       }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Cita · primera parte", "Quote · first part")}
                     multiline
                     rows={2}
-                    value={draftConfig.bitacora.quoteStart[editLang]}
-                    onChange={(v) =>
+                    pair={draftConfig.bitacora.quoteStart}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("bitacora", (p) => ({
                         ...p,
-                        quoteStart: setBi(p.quoteStart, v),
+                        quoteStart: next,
                       }))
                     }
                   />
-                  <TextField
-                    label={t("Cita · cierre en cursiva rosada", "Quote · pink italic")}
-                    value={draftConfig.bitacora.quoteAccent[editLang]}
-                    onChange={(v) =>
+                  <BiTextField
+                    label={t(
+                      "Cita · cierre en cursiva rosada",
+                      "Quote · pink italic"
+                    )}
+                    pair={draftConfig.bitacora.quoteAccent}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("bitacora", (p) => ({
                         ...p,
-                        quoteAccent: setBi(p.quoteAccent, v),
+                        quoteAccent: next,
                       }))
                     }
                   />
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <TextField
-                      label={t("Firma / autor", "Author / signature")}
-                      value={draftConfig.bitacora.quoteAuthor[editLang]}
-                      onChange={(v) =>
-                        updateBlock("bitacora", (p) => ({
-                          ...p,
-                          quoteAuthor: setBi(p.quoteAuthor, v),
-                        }))
-                      }
-                    />
-                    <TextField
-                      label={t("Texto del botón final", "Final button text")}
-                      value={draftConfig.bitacora.ctaText[editLang]}
-                      onChange={(v) =>
-                        updateBlock("bitacora", (p) => ({
-                          ...p,
-                          ctaText: setBi(p.ctaText, v),
-                        }))
-                      }
-                    />
-                  </div>
+                  <BiTextField
+                    label={t("Firma / autor", "Author / signature")}
+                    pair={draftConfig.bitacora.quoteAuthor}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("bitacora", (p) => ({
+                        ...p,
+                        quoteAuthor: next,
+                      }))
+                    }
+                  />
+                  <BiTextField
+                    label={t("Texto del botón final", "Final button text")}
+                    pair={draftConfig.bitacora.ctaText}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("bitacora", (p) => ({ ...p, ctaText: next }))
+                    }
+                  />
+                  <LinkDestinationField
+                    isEs={isEs}
+                    label={t("Destino del botón final", "Final button destination")}
+                    value={draftConfig.bitacora.ctaHref}
+                    onChange={(v) =>
+                      updateBlock("bitacora", (p) => ({ ...p, ctaHref: v }))
+                    }
+                  />
                 </FieldCard>
               </div>
 
-              <div className="xl:sticky xl:top-6 xl:col-span-2">
-                <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                  <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                  {t("Vista previa en vivo", "Live preview")}
-                </span>
-                <div className="space-y-4 rounded-[26px] bg-[#F3E1DE] p-5">
-                  <div>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[9px] font-bold uppercase text-[#2D2B2A]/75">
-                      {draftConfig.bitacora.badge[editLang]}
-                    </span>
-                    <h4 className="mt-2 text-base font-bold leading-snug text-[#2D2B2A]">
-                      {draftConfig.bitacora.headingStart[editLang]}{" "}
-                      <span className="font-light italic text-[#E8809A]">
-                        {draftConfig.bitacora.headingAccent[editLang]}
-                      </span>
-                    </h4>
-                    <p className="mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-[#2D2B2A]/75">
-                      {draftConfig.bitacora.description[editLang]}
-                    </p>
-                  </div>
-
-                  <div className="border-t border-[#2D2B2A]/10 pt-3.5 text-center">
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-[#E8809A]">
-                      {draftConfig.bitacora.quoteBadge[editLang]}
-                    </span>
-                    <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#2D2B2A]">
-                      “{draftConfig.bitacora.quoteStart[editLang]}{" "}
-                      <span className="italic text-[#E8809A]">
-                        {draftConfig.bitacora.quoteAccent[editLang]}
-                      </span>
-                      .”
-                    </p>
-                    <p className="mt-1 text-[10px] text-[#2D2B2A]/60">
-                      {draftConfig.bitacora.quoteAuthor[editLang]}
-                    </p>
-                    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#E8809A] px-4 py-1.5 text-[10px] font-bold text-white">
-                      {draftConfig.bitacora.ctaText[editLang]}
-                      <ArrowUpRight className="h-3 w-3" />
-                    </span>
-                  </div>
-                </div>
-              </div>
+              
             </div>
           )}
 
           {/* 7. LOGIN */}
           {blockKey === "login" && (
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-              <div className="space-y-5 xl:col-span-3">
+            <div className="space-y-5">
+              <div className="space-y-5">
                 <FieldCard
                   title={t(
                     "Fondo multimedia (Login, Registro y Recuperar clave)",
@@ -2104,7 +2998,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                           : "text-[#261C14]/65"
                       }`}
                     >
-                      {t("Video en bucle", "Looping video")}
+                      {t("Video en bucle (.mp4)", "Looping video (.mp4)")}
                     </button>
                     <button
                       type="button"
@@ -2134,7 +3028,10 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     }
                     label={
                       draftConfig.login.bgMediaType === "video"
-                        ? t("Subir video de fondo (.mp4)", "Upload background video (.mp4)")
+                        ? t(
+                            "Subir video de fondo (.mp4 directo a Cloudflare R2)",
+                            "Upload background video (.mp4 direct to Cloudflare R2)"
+                          )
                         : t("Subir imagen de fondo", "Upload background image")
                     }
                     value={draftConfig.login.bgMediaUrl}
@@ -2151,96 +3048,102 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   )}
                   icon={<Users className="h-4 w-4" />}
                 >
-                  <TextField
+                  <BiTextField
                     label={t("Etiqueta superior", "Top badge")}
-                    value={draftConfig.login.badge[editLang]}
-                    onChange={(v) =>
-                      updateBlock("login", (p) => ({
-                        ...p,
-                        badge: setBi(p.badge, v),
-                      }))
+                    pair={draftConfig.login.badge}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("login", (p) => ({ ...p, badge: next }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Título de bienvenida", "Welcome title")}
-                    value={draftConfig.login.title[editLang]}
-                    onChange={(v) =>
-                      updateBlock("login", (p) => ({
-                        ...p,
-                        title: setBi(p.title, v),
-                      }))
+                    pair={draftConfig.login.title}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("login", (p) => ({ ...p, title: next }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Subtítulo", "Subtitle")}
                     multiline
                     rows={2}
-                    value={draftConfig.login.subtitle[editLang]}
-                    onChange={(v) =>
-                      updateBlock("login", (p) => ({
-                        ...p,
-                        subtitle: setBi(p.subtitle, v),
-                      }))
+                    pair={draftConfig.login.subtitle}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("login", (p) => ({ ...p, subtitle: next }))
                     }
                   />
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <TextField
+                    <BiTextField
                       label={t("Botón rol Paciente", "Patient role tab")}
-                      value={draftConfig.login.patientTab[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.patientTab}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          patientTab: setBi(p.patientTab, v),
+                          patientTab: next,
                         }))
                       }
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Botón rol Cuidador", "Caregiver role tab")}
-                      value={draftConfig.login.caregiverTab[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.caregiverTab}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          caregiverTab: setBi(p.caregiverTab, v),
+                          caregiverTab: next,
                         }))
                       }
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Placeholder de correo", "Email placeholder")}
-                      value={draftConfig.login.emailPlaceholder[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.emailPlaceholder}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          emailPlaceholder: setBi(p.emailPlaceholder, v),
+                          emailPlaceholder: next,
                         }))
                       }
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Botón Iniciar sesión", "Submit button")}
-                      value={draftConfig.login.submitBtn[editLang]}
-                      onChange={(v) =>
-                        updateBlock("login", (p) => ({
-                          ...p,
-                          submitBtn: setBi(p.submitBtn, v),
-                        }))
+                      pair={draftConfig.login.submitBtn}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("login", (p) => ({ ...p, submitBtn: next }))
                       }
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Pregunta ¿Primera vez?", "First time prompt")}
-                      value={draftConfig.login.noAccountText[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.noAccountText}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          noAccountText: setBi(p.noAccountText, v),
+                          noAccountText: next,
                         }))
                       }
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Enlace a Registro", "Create account link")}
-                      value={draftConfig.login.createAccountText[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.createAccountText}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          createAccountText: setBi(p.createAccountText, v),
+                          createAccountText: next,
                         }))
                       }
                     />
@@ -2255,71 +3158,83 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   icon={<ShieldCheck className="h-4 w-4" />}
                 >
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <TextField
+                    <BiTextField
                       label={t("Etiqueta Sanadores", "Healer badge")}
-                      value={draftConfig.login.healerBadge[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.healerBadge}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          healerBadge: setBi(p.healerBadge, v),
+                          healerBadge: next,
                         }))
                       }
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Título Sanadores", "Healer title")}
-                      value={draftConfig.login.healerTitle[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.healerTitle}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          healerTitle: setBi(p.healerTitle, v),
+                          healerTitle: next,
                         }))
                       }
                     />
                   </div>
-                  <TextField
+                  <BiTextField
                     label={t("Subtítulo Sanadores", "Healer subtitle")}
                     multiline
                     rows={2}
-                    value={draftConfig.login.healerSubtitle[editLang]}
-                    onChange={(v) =>
+                    pair={draftConfig.login.healerSubtitle}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("login", (p) => ({
                         ...p,
-                        healerSubtitle: setBi(p.healerSubtitle, v),
+                        healerSubtitle: next,
                       }))
                     }
                   />
 
-                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#261C14]/8 pt-3 sm:grid-cols-2">
-                    <TextField
+                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#261C14]/10 pt-3 sm:grid-cols-2">
+                    <BiTextField
                       label={t("Etiqueta Admin", "Admin badge")}
-                      value={draftConfig.login.adminBadge[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.adminBadge}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          adminBadge: setBi(p.adminBadge, v),
+                          adminBadge: next,
                         }))
                       }
                     />
-                    <TextField
+                    <BiTextField
                       label={t("Título Admin", "Admin title")}
-                      value={draftConfig.login.adminTitle[editLang]}
-                      onChange={(v) =>
+                      pair={draftConfig.login.adminTitle}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("login", (p) => ({
                           ...p,
-                          adminTitle: setBi(p.adminTitle, v),
+                          adminTitle: next,
                         }))
                       }
                     />
                   </div>
-                  <TextField
+                  <BiTextField
                     label={t("Subtítulo Admin", "Admin subtitle")}
                     multiline
                     rows={2}
-                    value={draftConfig.login.adminSubtitle[editLang]}
-                    onChange={(v) =>
+                    pair={draftConfig.login.adminSubtitle}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("login", (p) => ({
                         ...p,
-                        adminSubtitle: setBi(p.adminSubtitle, v),
+                        adminSubtitle: next,
                       }))
                     }
                   />
@@ -2327,155 +3242,56 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               </div>
 
               {/* Vista previa en vivo del Login */}
-              <div className="xl:sticky xl:top-6 xl:col-span-2">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                    <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                    {t("Vista previa Login", "Login preview")}
-                  </span>
-                  <div className="flex gap-1 rounded-full bg-white p-0.5 text-[10px] font-bold ring-1 ring-[#261C14]/10">
-                    {(["familia", "sanador", "admin"] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setLoginPreviewMode(m)}
-                        className={`cursor-pointer rounded-full px-2 py-0.5 capitalize ${
-                          loginPreviewMode === m
-                            ? "bg-[#261C14] text-white"
-                            : "text-[#261C14]/60"
-                        }`}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="relative overflow-hidden rounded-[26px] border border-[#261C14]/10 p-5 shadow-lg">
-                  {draftConfig.login.bgMediaType === "image" ? (
-                    <img
-                      src={draftConfig.login.bgMediaUrl || "/img/header.jpg"}
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  ) : (
-                    <video
-                      key={draftConfig.login.bgMediaUrl}
-                      src={draftConfig.login.bgMediaUrl}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-white/30" />
-
-                  <div className="relative z-10 rounded-[24px] border border-white/85 bg-white/80 p-5 backdrop-blur-xl">
-                    <span className="inline-block rounded-full bg-[#E5F2F1] px-2.5 py-0.5 text-[9px] font-bold uppercase text-[#239BA2]">
-                      {loginPreviewMode === "sanador"
-                        ? draftConfig.login.healerBadge[editLang]
-                        : loginPreviewMode === "admin"
-                          ? draftConfig.login.adminBadge[editLang]
-                          : draftConfig.login.badge[editLang]}
-                    </span>
-                    <h4 className="mt-3 text-xl font-bold text-[#261C14]">
-                      {loginPreviewMode === "sanador"
-                        ? draftConfig.login.healerTitle[editLang]
-                        : loginPreviewMode === "admin"
-                          ? draftConfig.login.adminTitle[editLang]
-                          : draftConfig.login.title[editLang]}
-                    </h4>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#261C14]/70">
-                      {loginPreviewMode === "sanador"
-                        ? draftConfig.login.healerSubtitle[editLang]
-                        : loginPreviewMode === "admin"
-                          ? draftConfig.login.adminSubtitle[editLang]
-                          : draftConfig.login.subtitle[editLang]}
-                    </p>
-
-                    {loginPreviewMode === "familia" && (
-                      <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 text-[10px] font-bold">
-                        <span className="rounded-lg bg-[#E8809A] py-1.5 text-center text-white">
-                          {draftConfig.login.patientTab[editLang]}
-                        </span>
-                        <span className="py-1.5 text-center text-[#261C14]/70">
-                          {draftConfig.login.caregiverTab[editLang]}
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="mt-3 space-y-2">
-                      <div className="flex items-center justify-between rounded-xl border border-[#261C14]/10 bg-white/90 px-3 py-2 text-[11px] text-[#261C14]/45">
-                        <span>{draftConfig.login.emailPlaceholder[editLang]}</span>
-                        <Mail className="h-3.5 w-3.5 text-[#239BA2]" />
-                      </div>
-                      <div className="rounded-xl bg-[#E8809A] py-2.5 text-center text-xs font-bold text-white shadow-sm">
-                        {draftConfig.login.submitBtn[editLang]} →
-                      </div>
-                    </div>
-
-                    {loginPreviewMode === "familia" && (
-                      <p className="mt-3 text-center text-[10px] text-[#261C14]/75">
-                        {draftConfig.login.noAccountText[editLang]}{" "}
-                        <strong className="text-[#C94A6A]">
-                          {draftConfig.login.createAccountText[editLang]}
-                        </strong>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
+              
             </div>
           )}
 
           {/* 8. REGISTER */}
           {blockKey === "register" && (
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-              <div className="space-y-5 xl:col-span-3">
+            <div className="space-y-5">
+              <div className="space-y-5">
                 <FieldCard
                   title={t("Encabezado de Registro", "Registration header")}
                   icon={<Type className="h-4 w-4" />}
                 >
-                  <TextField
+                  <BiTextField
                     label={t("Etiqueta Paso 1", "Step 1 badge")}
-                    value={draftConfig.register.badge[editLang]}
-                    onChange={(v) =>
-                      updateBlock("register", (p) => ({
-                        ...p,
-                        badge: setBi(p.badge, v),
-                      }))
+                    pair={draftConfig.register.badge}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("register", (p) => ({ ...p, badge: next }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Título principal", "Main title")}
-                    value={draftConfig.register.title[editLang]}
-                    onChange={(v) =>
-                      updateBlock("register", (p) => ({
-                        ...p,
-                        title: setBi(p.title, v),
-                      }))
+                    pair={draftConfig.register.title}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("register", (p) => ({ ...p, title: next }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Subtítulo", "Subtitle")}
                     multiline
                     rows={2}
-                    value={draftConfig.register.subtitle[editLang]}
-                    onChange={(v) =>
-                      updateBlock("register", (p) => ({
-                        ...p,
-                        subtitle: setBi(p.subtitle, v),
-                      }))
+                    pair={draftConfig.register.subtitle}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("register", (p) => ({ ...p, subtitle: next }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Texto de acción en tarjetas", "Card CTA label")}
-                    value={draftConfig.register.chooseRoleTitle[editLang]}
-                    onChange={(v) =>
+                    pair={draftConfig.register.chooseRoleTitle}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("register", (p) => ({
                         ...p,
-                        chooseRoleTitle: setBi(p.chooseRoleTitle, v),
+                        chooseRoleTitle: next,
                       }))
                     }
                   />
@@ -2485,172 +3301,156 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   title={t("Tarjetas de elección de rol", "Role selection cards")}
                   icon={<Users className="h-4 w-4" />}
                 >
-                  <TextField
-                    label={t("Opción 1 · Título Paciente", "Option 1 · Patient title")}
-                    value={draftConfig.register.patientTitle[editLang]}
-                    onChange={(v) =>
-                      updateBlock("register", (p) => ({
-                        ...p,
-                        patientTitle: setBi(p.patientTitle, v),
-                      }))
-                    }
-                  />
-                  <TextField
-                    label={t("Opción 1 · Descripción Paciente", "Option 1 · Patient description")}
-                    multiline
-                    rows={2}
-                    value={draftConfig.register.patientDesc[editLang]}
-                    onChange={(v) =>
-                      updateBlock("register", (p) => ({
-                        ...p,
-                        patientDesc: setBi(p.patientDesc, v),
-                      }))
-                    }
-                  />
-
-                  <div className="border-t border-[#261C14]/8 pt-3">
-                    <TextField
-                      label={t("Opción 2 · Título Cuidador", "Option 2 · Caregiver title")}
-                      value={draftConfig.register.caregiverTitle[editLang]}
-                      onChange={(v) =>
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    <BiTextField
+                      label={t("Opción 1 · Etiqueta Paciente", "Option 1 · Patient tag")}
+                      pair={draftConfig.register.patientTag}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
                         updateBlock("register", (p) => ({
                           ...p,
-                          caregiverTitle: setBi(p.caregiverTitle, v),
+                          patientTag: next,
+                        }))
+                      }
+                    />
+                    <BiTextField
+                      label={t("Opción 1 · Título Paciente", "Option 1 · Patient title")}
+                      pair={draftConfig.register.patientTitle}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("register", (p) => ({
+                          ...p,
+                          patientTitle: next,
                         }))
                       }
                     />
                   </div>
-                  <TextField
-                    label={t("Opción 2 · Descripción Cuidador", "Option 2 · Caregiver description")}
+                  <BiTextField
+                    label={t(
+                      "Opción 1 · Descripción Paciente",
+                      "Option 1 · Patient description"
+                    )}
                     multiline
                     rows={2}
-                    value={draftConfig.register.caregiverDesc[editLang]}
-                    onChange={(v) =>
+                    pair={draftConfig.register.patientDesc}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
                       updateBlock("register", (p) => ({
                         ...p,
-                        caregiverDesc: setBi(p.caregiverDesc, v),
+                        patientDesc: next,
+                      }))
+                    }
+                  />
+
+                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#261C14]/10 pt-3 sm:grid-cols-2">
+                    <BiTextField
+                      label={t("Opción 2 · Etiqueta Cuidador", "Option 2 · Caregiver tag")}
+                      pair={draftConfig.register.caregiverTag}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("register", (p) => ({
+                          ...p,
+                          caregiverTag: next,
+                        }))
+                      }
+                    />
+                    <BiTextField
+                      label={t(
+                        "Opción 2 · Título Cuidador",
+                        "Option 2 · Caregiver title"
+                      )}
+                      pair={draftConfig.register.caregiverTitle}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("register", (p) => ({
+                          ...p,
+                          caregiverTitle: next,
+                        }))
+                      }
+                    />
+                  </div>
+                  <BiTextField
+                    label={t(
+                      "Opción 2 · Descripción Cuidador",
+                      "Option 2 · Caregiver description"
+                    )}
+                    multiline
+                    rows={2}
+                    pair={draftConfig.register.caregiverDesc}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("register", (p) => ({
+                        ...p,
+                        caregiverDesc: next,
                       }))
                     }
                   />
                 </FieldCard>
               </div>
 
-              <div className="xl:sticky xl:top-6 xl:col-span-2">
-                <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                  <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                  {t("Vista previa Registro", "Sign Up preview")}
-                </span>
-                <div className="rounded-[26px] border border-[#261C14]/10 bg-white p-5 shadow-md">
-                  <span className="rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[9px] font-bold uppercase text-[#E8809A]">
-                    {draftConfig.register.badge[editLang]}
-                  </span>
-                  <h4 className="mt-3 text-xl font-bold text-[#261C14]">
-                    {draftConfig.register.title[editLang]}
-                  </h4>
-                  <p className="mt-1 text-xs text-[#261C14]/70">
-                    {draftConfig.register.subtitle[editLang]}
-                  </p>
-                  <div className="mt-4 space-y-2.5">
-                    <div className="rounded-2xl border border-[#E8809A]/30 bg-[#FAF9F6] p-3.5">
-                      <p className="text-xs font-bold text-[#261C14]">
-                        {draftConfig.register.patientTitle[editLang]}
-                      </p>
-                      <p className="mt-1 text-[11px] text-[#261C14]/70">
-                        {draftConfig.register.patientDesc[editLang]}
-                      </p>
-                      <span className="mt-1.5 inline-block text-[10px] font-bold text-[#E8809A]">
-                        {draftConfig.register.chooseRoleTitle[editLang]}
-                      </span>
-                    </div>
-                    <div className="rounded-2xl border border-[#5C8D67]/30 bg-[#FAF9F6] p-3.5">
-                      <p className="text-xs font-bold text-[#261C14]">
-                        {draftConfig.register.caregiverTitle[editLang]}
-                      </p>
-                      <p className="mt-1 text-[11px] text-[#261C14]/70">
-                        {draftConfig.register.caregiverDesc[editLang]}
-                      </p>
-                      <span className="mt-1.5 inline-block text-[10px] font-bold text-[#5C8D67]">
-                        {draftConfig.register.chooseRoleTitle[editLang]}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              
             </div>
           )}
 
           {/* 9. RECOVER PASSWORD */}
           {blockKey === "recover" && (
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-              <div className="space-y-5 xl:col-span-3">
+            <div className="space-y-5">
+              <div className="space-y-5">
                 <FieldCard
-                  title={t("Pantalla Recuperar contraseña", "Password Reset screen")}
+                  title={t(
+                    "Pantalla Recuperar contraseña",
+                    "Password Reset screen"
+                  )}
                   icon={<KeyRound className="h-4 w-4" />}
                 >
-                  <TextField
+                  <BiTextField
                     label={t("Título", "Title")}
-                    value={draftConfig.recover.title[editLang]}
-                    onChange={(v) =>
-                      updateBlock("recover", (p) => ({
-                        ...p,
-                        title: setBi(p.title, v),
-                      }))
+                    pair={draftConfig.recover.title}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("recover", (p) => ({ ...p, title: next }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Instrucciones", "Instructions")}
                     multiline
                     rows={3}
-                    value={draftConfig.recover.subtitle[editLang]}
-                    onChange={(v) =>
-                      updateBlock("recover", (p) => ({
-                        ...p,
-                        subtitle: setBi(p.subtitle, v),
-                      }))
+                    pair={draftConfig.recover.subtitle}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("recover", (p) => ({ ...p, subtitle: next }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Texto del botón", "Submit button text")}
-                    value={draftConfig.recover.submitBtn[editLang]}
-                    onChange={(v) =>
-                      updateBlock("recover", (p) => ({
-                        ...p,
-                        submitBtn: setBi(p.submitBtn, v),
-                      }))
+                    pair={draftConfig.recover.submitBtn}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("recover", (p) => ({ ...p, submitBtn: next }))
                     }
                   />
                 </FieldCard>
               </div>
 
-              <div className="xl:sticky xl:top-6 xl:col-span-2">
-                <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                  <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                  {t("Vista previa en vivo", "Live preview")}
-                </span>
-                <div className="rounded-[26px] border border-[#261C14]/10 bg-white p-6 text-center shadow-md">
-                  <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#FCECEE] text-[#E8809A]">
-                    <KeyRound className="h-5 w-5" />
-                  </span>
-                  <h4 className="mt-3 text-lg font-bold text-[#261C14]">
-                    {draftConfig.recover.title[editLang]}
-                  </h4>
-                  <p className="mt-1 text-xs leading-relaxed text-[#261C14]/70">
-                    {draftConfig.recover.subtitle[editLang]}
-                  </p>
-                  <div className="mt-4 rounded-2xl bg-[#E8809A] py-2.5 text-xs font-bold text-white">
-                    {draftConfig.recover.submitBtn[editLang]} →
-                  </div>
-                </div>
-              </div>
+              
             </div>
           )}
 
           {/* 10. NAVBAR */}
           {blockKey === "navbar" && (
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-              <div className="space-y-5 xl:col-span-3">
+            <div className="space-y-5">
+              <div className="space-y-5">
                 <FieldCard
-                  title={t("Marca y logo", "Brand & logo")}
+                  title={t("Marca, logo y botón derecho", "Brand, logo & CTA")}
                   icon={<ImageIcon className="h-4 w-4" />}
                 >
                   <MediaField
@@ -2661,7 +3461,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       updateBlock("navbar", (p) => ({ ...p, logoUrl: v }))
                     }
                   />
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <TextField
                       label={t("Nombre de marca", "Brand name")}
                       value={draftConfig.navbar.brandName}
@@ -2670,130 +3470,113 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       }
                     />
                     <TextField
-                      label={t("Acento de marca", "Brand accent")}
+                      label={t("Acento de marca (azul)", "Brand accent (teal)")}
                       value={draftConfig.navbar.brandAccent}
                       onChange={(v) =>
                         updateBlock("navbar", (p) => ({ ...p, brandAccent: v }))
                       }
                     />
-                    <TextField
-                      label={t("Botón derecho", "Right button")}
-                      value={draftConfig.navbar.ctaText[editLang]}
-                      onChange={(v) =>
-                        updateBlock("navbar", (p) => ({
-                          ...p,
-                          ctaText: setBi(p.ctaText, v),
-                        }))
-                      }
-                    />
                   </div>
+                  <BiTextField
+                    label={t(
+                      "Texto del botón derecho (vacío para ocultar)",
+                      "Right button text (blank to hide)"
+                    )}
+                    pair={draftConfig.navbar.ctaText}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("navbar", (p) => ({ ...p, ctaText: next }))
+                    }
+                  />
+                  <LinkDestinationField
+                    isEs={isEs}
+                    label={t("Destino del botón derecho", "Right button destination")}
+                    value={draftConfig.navbar.ctaHref}
+                    onChange={(v) =>
+                      updateBlock("navbar", (p) => ({ ...p, ctaHref: v }))
+                    }
+                  />
                 </FieldCard>
 
                 <FieldCard
-                  title={t("Nombres de enlaces del menú", "Menu link labels")}
+                  title={t(
+                    "Enlaces del menú superior (deja el texto vacío para ocultar un enlace)",
+                    "Top menu links (leave label blank to hide a link)"
+                  )}
                   icon={<Type className="h-4 w-4" />}
                 >
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <TextField
-                      label={t("Enlace 1 (Inicio)", "Link 1 (Home)")}
-                      value={draftConfig.navbar.link1[editLang]}
-                      onChange={(v) =>
-                        updateBlock("navbar", (p) => ({
-                          ...p,
-                          link1: setBi(p.link1, v),
-                        }))
-                      }
-                    />
-                    <TextField
-                      label={t("Enlace 2 (Quiénes somos)", "Link 2 (About)")}
-                      value={draftConfig.navbar.link2[editLang]}
-                      onChange={(v) =>
-                        updateBlock("navbar", (p) => ({
-                          ...p,
-                          link2: setBi(p.link2, v),
-                        }))
-                      }
-                    />
-                    <TextField
-                      label={t("Enlace 3 (Equipo)", "Link 3 (Team)")}
-                      value={draftConfig.navbar.link3[editLang]}
-                      onChange={(v) =>
-                        updateBlock("navbar", (p) => ({
-                          ...p,
-                          link3: setBi(p.link3, v),
-                        }))
-                      }
-                    />
-                    <TextField
-                      label={t("Enlace 4 (Prácticas)", "Link 4 (Practices)")}
-                      value={draftConfig.navbar.link4[editLang]}
-                      onChange={(v) =>
-                        updateBlock("navbar", (p) => ({
-                          ...p,
-                          link4: setBi(p.link4, v),
-                        }))
-                      }
-                    />
-                    <TextField
-                      label={t("Enlace 5 (Bitácora)", "Link 5 (Medical Log)")}
-                      value={draftConfig.navbar.link5[editLang]}
-                      onChange={(v) =>
-                        updateBlock("navbar", (p) => ({
-                          ...p,
-                          link5: setBi(p.link5, v),
-                        }))
-                      }
-                    />
-                  </div>
+                  {(
+                    [
+                      {
+                        labelKey: "link1",
+                        hrefKey: "link1Href",
+                        title: t("Enlace 1", "Link 1"),
+                      },
+                      {
+                        labelKey: "link2",
+                        hrefKey: "link2Href",
+                        title: t("Enlace 2", "Link 2"),
+                      },
+                      {
+                        labelKey: "link3",
+                        hrefKey: "link3Href",
+                        title: t("Enlace 3", "Link 3"),
+                      },
+                      {
+                        labelKey: "link4",
+                        hrefKey: "link4Href",
+                        title: t("Enlace 4", "Link 4"),
+                      },
+                      {
+                        labelKey: "link5",
+                        hrefKey: "link5Href",
+                        title: t("Enlace 5", "Link 5"),
+                      },
+                    ] as const
+                  ).map((lnk) => (
+                    <div
+                      key={lnk.labelKey}
+                      className="space-y-2.5 rounded-xl bg-[#FAF8F5] p-3.5 ring-1 ring-[#261C14]/10"
+                    >
+                      <BiTextField
+                        label={`${lnk.title} · ${t("Nombre visible", "Visible label")}`}
+                        pair={draftConfig.navbar[lnk.labelKey]}
+                        editLang={editLang}
+                        dualLang={dualLang}
+                        onChange={(next) =>
+                          updateBlock("navbar", (p) => ({
+                            ...p,
+                            [lnk.labelKey]: next,
+                          }))
+                        }
+                      />
+                      <LinkDestinationField
+                        isEs={isEs}
+                        label={`${lnk.title} · ${t("Destino", "Destination")}`}
+                        value={draftConfig.navbar[lnk.hrefKey]}
+                        onChange={(v) =>
+                          updateBlock("navbar", (p) => ({
+                            ...p,
+                            [lnk.hrefKey]: v,
+                          }))
+                        }
+                      />
+                    </div>
+                  ))}
                 </FieldCard>
               </div>
 
-              <div className="xl:sticky xl:top-6 xl:col-span-2">
-                <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                  <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                  {t("Vista previa Menú", "Navbar preview")}
-                </span>
-                <div className="rounded-3xl border border-[#261C14]/10 bg-[#F9F8F3] p-4">
-                  <div className="flex items-center justify-between gap-2 rounded-full bg-white px-3.5 py-2 shadow-md">
-                    <div className="flex items-center gap-2">
-                      <img
-                        src={draftConfig.navbar.logoUrl || "/img/logo.jpg"}
-                        alt=""
-                        className="h-8 w-8 rounded-full object-cover ring-2 ring-[#E8809A]/50"
-                      />
-                      <span className="font-serif text-xs font-bold text-[#2D2B2A]">
-                        {draftConfig.navbar.brandName}{" "}
-                        <span className="text-[#239BA2]">
-                          {draftConfig.navbar.brandAccent}
-                        </span>
-                      </span>
-                    </div>
-                    <span className="rounded-full bg-[#E8809A] px-3 py-1 text-[10px] font-bold text-white">
-                      {draftConfig.navbar.ctaText[editLang]}
-                    </span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap justify-center gap-3 text-[11px] font-semibold text-[#2D2B2A]/75">
-                    <span>{draftConfig.navbar.link1[editLang]}</span>
-                    <span>·</span>
-                    <span>{draftConfig.navbar.link2[editLang]}</span>
-                    <span>·</span>
-                    <span>{draftConfig.navbar.link3[editLang]}</span>
-                    <span>·</span>
-                    <span>{draftConfig.navbar.link4[editLang]}</span>
-                    <span>·</span>
-                    <span>{draftConfig.navbar.link5[editLang]}</span>
-                  </div>
-                </div>
-              </div>
+              
             </div>
           )}
 
           {/* 11. FOOTER */}
           {blockKey === "footer" && (
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-5">
-              <div className="space-y-5 xl:col-span-3">
+            <div className="space-y-5">
+              <div className="space-y-5">
                 <FieldCard
-                  title={t("Pie de página", "Footer settings")}
+                  title={t("Textos y enlaces del pie de página", "Footer texts & links")}
                   icon={<Type className="h-4 w-4" />}
                 >
                   <ToggleField
@@ -2803,56 +3586,341 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       updateBlock("footer", (p) => ({ ...p, visible: v }))
                     }
                   />
-                  <TextField
+                  <BiTextField
                     label={t("Subtítulo junto al logo", "Subtitle next to logo")}
-                    value={draftConfig.footer.subtitle[editLang]}
-                    onChange={(v) =>
-                      updateBlock("footer", (p) => ({
+                    pair={draftConfig.footer.subtitle}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("footer", (p) => ({ ...p, subtitle: next }))
+                    }
+                  />
+                  <BiTextField
+                    label={t("Texto de derechos reservados", "Copyright text")}
+                    pair={draftConfig.footer.copyright}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("footer", (p) => ({ ...p, copyright: next }))
+                    }
+                  />
+
+                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#261C14]/10 pt-3 sm:grid-cols-3">
+                    <BiTextField
+                      label={t("Enlace Inicio", "Home link")}
+                      pair={draftConfig.footer.homeLabel}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("footer", (p) => ({
+                          ...p,
+                          homeLabel: next,
+                        }))
+                      }
+                    />
+                    <BiTextField
+                      label={t("Enlace Entrar", "Login link")}
+                      pair={draftConfig.footer.loginLabel}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("footer", (p) => ({
+                          ...p,
+                          loginLabel: next,
+                        }))
+                      }
+                    />
+                    <BiTextField
+                      label={t("Enlace Registro", "Register link")}
+                      pair={draftConfig.footer.registerLabel}
+                      editLang={editLang}
+                      dualLang={dualLang}
+                      onChange={(next) =>
+                        updateBlock("footer", (p) => ({
+                          ...p,
+                          registerLabel: next,
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="border-t border-[#261C14]/10 pt-3 space-y-3">
+                    <ToggleField
+                      label={t(
+                        "Mostrar accesos rápidos de Sanadores y Admin en el pie",
+                        "Show Healers & Admin quick links in footer"
+                      )}
+                      checked={draftConfig.footer.showStaffLinks !== false}
+                      onChange={(v) =>
+                        updateBlock("footer", (p) => ({
+                          ...p,
+                          showStaffLinks: v,
+                        }))
+                      }
+                    />
+                    {draftConfig.footer.showStaffLinks !== false && (
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                        <BiTextField
+                          label={t("Texto enlace Sanadores", "Healers link label")}
+                          pair={draftConfig.footer.healersLabel}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("footer", (p) => ({
+                              ...p,
+                              healersLabel: next,
+                            }))
+                          }
+                        />
+                        <BiTextField
+                          label={t("Texto enlace Admin", "Admin link label")}
+                          pair={draftConfig.footer.adminLabel}
+                          editLang={editLang}
+                          dualLang={dualLang}
+                          onChange={(next) =>
+                            updateBlock("footer", (p) => ({
+                              ...p,
+                              adminLabel: next,
+                            }))
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
+                </FieldCard>
+
+                <FieldCard
+                  title={t(
+                    "Contacto directo y Redes Sociales (opcionales)",
+                    "Direct contact & Social Media (optional)"
+                  )}
+                  icon={<MessageCircle className="h-4 w-4" />}
+                >
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    <TextField
+                      label={t("Correo de contacto", "Contact email")}
+                      placeholder="hola@lovehealseffect.org"
+                      value={draftConfig.footer.contactEmail}
+                      onChange={(v) =>
+                        updateBlock("footer", (p) => ({
+                          ...p,
+                          contactEmail: v,
+                        }))
+                      }
+                    />
+                    <TextField
+                      label={t("Teléfono", "Phone")}
+                      placeholder="+1 (808) ..."
+                      value={draftConfig.footer.contactPhone}
+                      onChange={(v) =>
+                        updateBlock("footer", (p) => ({
+                          ...p,
+                          contactPhone: v,
+                        }))
+                      }
+                    />
+                    <TextField
+                      label={t("Enlace de WhatsApp", "WhatsApp URL")}
+                      placeholder="https://wa.me/1808..."
+                      value={draftConfig.footer.whatsappUrl}
+                      onChange={(v) =>
+                        updateBlock("footer", (p) => ({ ...p, whatsappUrl: v }))
+                      }
+                    />
+                    <TextField
+                      label={t("Enlace de Instagram", "Instagram URL")}
+                      placeholder="https://instagram.com/..."
+                      value={draftConfig.footer.instagramUrl}
+                      onChange={(v) =>
+                        updateBlock("footer", (p) => ({
+                          ...p,
+                          instagramUrl: v,
+                        }))
+                      }
+                    />
+                  </div>
+                </FieldCard>
+              </div>
+
+              
+            </div>
+          )}
+
+          {/* 12. SEO (GOOGLE Y REDES SOCIALES) */}
+          {blockKey === "seo" && (
+            <div className="space-y-5">
+              <div className="space-y-5">
+                <FieldCard
+                  title={t(
+                    "Título y descripción en Google y pestaña del navegador",
+                    "Browser tab & Google search metadata"
+                  )}
+                  icon={<Search className="h-4 w-4" />}
+                >
+                  <BiTextField
+                    label={t("Título del sitio web", "Website title")}
+                    maxLength={75}
+                    pair={draftConfig.seo.siteTitle}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("seo", (p) => ({ ...p, siteTitle: next }))
+                    }
+                  />
+                  <BiTextField
+                    label={t(
+                      "Descripción para buscadores y WhatsApp",
+                      "Search & WhatsApp share description"
+                    )}
+                    multiline
+                    rows={3}
+                    maxLength={200}
+                    pair={draftConfig.seo.siteDescription}
+                    editLang={editLang}
+                    dualLang={dualLang}
+                    onChange={(next) =>
+                      updateBlock("seo", (p) => ({
                         ...p,
-                        subtitle: setBi(p.subtitle, v),
+                        siteDescription: next,
                       }))
                     }
                   />
-                  <TextField
-                    label={t("Texto de derechos reservados", "Copyright text")}
-                    value={draftConfig.footer.copyright[editLang]}
+                </FieldCard>
+
+                <FieldCard
+                  title={t(
+                    "Imagen al compartir el enlace (WhatsApp, Facebook, X)",
+                    "Social share preview image (Open Graph)"
+                  )}
+                  icon={<ImageIcon className="h-4 w-4" />}
+                >
+                  <MediaField
+                    isEs={isEs}
+                    label={t(
+                      "Subir imagen de vista previa social",
+                      "Upload social preview image"
+                    )}
+                    hint={t(
+                      "Recomendado: imagen horizontal de 1200 x 630 px.",
+                      "Recommended: 1200 x 630 px landscape image."
+                    )}
+                    value={draftConfig.seo.ogImageUrl}
                     onChange={(v) =>
-                      updateBlock("footer", (p) => ({
-                        ...p,
-                        copyright: setBi(p.copyright, v),
-                      }))
+                      updateBlock("seo", (p) => ({ ...p, ogImageUrl: v }))
                     }
                   />
                 </FieldCard>
               </div>
 
-              <div className="xl:sticky xl:top-6 xl:col-span-2">
-                <span className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#261C14]/50">
-                  <Eye className="h-3.5 w-3.5 text-[#C94A6A]" />
-                  {t("Vista previa Pie", "Footer preview")}
-                </span>
-                <div className="rounded-2xl border border-[#261C14]/10 bg-[#F9F8F3] p-5 text-xs text-[#261C14]/70">
+              
+            </div>
+          )}
+            </div>
+
+            {/* ============================================================= */}
+            {/* VISTA PREVIA REAL EN VIVO A GRAN TAMAÑO (7 COLUMNAS)          */}
+            {/* ============================================================= */}
+            <div className="xl:sticky xl:top-6 xl:col-span-7">
+              <div className="overflow-hidden rounded-[26px] border border-[#261C14]/15 bg-white shadow-[0_14px_40px_rgba(38,35,34,0.1)]">
+                {/* Barra superior tipo navegador */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#261C14]/10 bg-[#FAF8F5] px-4 py-2.5">
                   <div className="flex items-center gap-2">
-                    <img
-                      src={draftConfig.navbar.logoUrl || "/img/logo.jpg"}
-                      alt=""
-                      className="h-6 w-6 rounded-full object-cover"
-                    />
-                    <strong className="font-serif text-[#261C14]">
-                      {draftConfig.navbar.brandName}{" "}
-                      <span className="text-[#239BA2]">
-                        {draftConfig.navbar.brandAccent}
-                      </span>
-                    </strong>
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#5C8D67]" />
+                    <span className="text-xs font-extrabold text-[#261C14]">
+                      {t("Vista previa en vivo", "Live preview")}
+                    </span>
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#261C14]/60 ring-1 ring-[#261C14]/10">
+                      {effectivePreviewHref}
+                    </span>
                   </div>
-                  <p className="mt-2">{draftConfig.footer.subtitle[editLang]}</p>
-                  <p className="mt-2 border-t border-[#261C14]/10 pt-2 text-[11px] text-[#261C14]/50">
-                    {draftConfig.footer.copyright[editLang]}
-                  </p>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {blockKey === "login" && (
+                      <div className="mr-1 flex gap-0.5 rounded-full bg-white p-0.5 text-[10px] font-bold ring-1 ring-[#261C14]/10">
+                        {(
+                          [
+                            { id: "familia", label: t("Familias", "Families") },
+                            { id: "sanador", label: t("Sanadores", "Healers") },
+                            { id: "admin", label: "Admin" },
+                          ] as const
+                        ).map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setLoginPreviewMode(m.id)}
+                            className={`cursor-pointer rounded-full px-2 py-0.5 transition ${
+                              loginPreviewMode === m.id
+                                ? "bg-[#239BA2] text-white"
+                                : "text-[#261C14]/65 hover:text-[#261C14]"
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDevice("desktop")}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        previewDevice === "desktop"
+                          ? "bg-[#261C14] text-white"
+                          : "bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10"
+                      }`}
+                    >
+                      <Monitor className="h-3 w-3" />
+                      <span className="hidden sm:inline">
+                        {t("Escritorio", "Desktop")}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDevice("mobile")}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        previewDevice === "mobile"
+                          ? "bg-[#261C14] text-white"
+                          : "bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10"
+                      }`}
+                    >
+                      <Smartphone className="h-3 w-3" />
+                      <span className="hidden sm:inline">
+                        {t("Celular", "Mobile")}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSiteModalNonce((n) => n + 1)}
+                      title={t("Recargar vista previa", "Reload preview")}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10 transition hover:text-[#239BA2]"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSiteModalOpen(true)}
+                      title={t("Ampliar a pantalla completa", "Expand fullscreen")}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#EAF6F4] text-[#1E747A] transition hover:bg-[#239BA2] hover:text-white"
+                    >
+                      <Maximize2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Lienzo real de la página escalado */}
+                <div className="h-[620px] w-full bg-[#ECE8E0] xl:h-[720px]">
+                  <VistaPreviaEnVivo
+                    src={effectivePreviewHref}
+                    config={draftConfig}
+                    locale={editLang}
+                    device={previewDevice}
+                    reloadKey={siteModalNonce}
+                  />
                 </div>
               </div>
             </div>
-          )}
+          </div>
 
           {/* =============================================================== */}
           {/* SAVEBAR INFERIOR FIJA ESTILO NARA                               */}
@@ -2880,19 +3948,34 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 </span>
               )}
 
-              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[#261C14]/70">
-                <input
-                  type="checkbox"
-                  checked={autoTranslate}
-                  onChange={(e) => setAutoTranslate(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded accent-[#239BA2]"
-                />
-                <span>
-                  {editLang === "es"
-                    ? t("Auto-traducir también al inglés", "Auto-translate to English too")
-                    : t("Auto-traducir también al español", "Auto-translate to Spanish too")}
+              {dualLang ? (
+                <span className="rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[11px] font-bold text-[#1E747A]">
+                  {t(
+                    "Modo manual ES + EN activo (se guardan ambos idiomas tal cual)",
+                    "Manual ES + EN mode active (both languages saved verbatim)"
+                  )}
                 </span>
-              </label>
+              ) : (
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[#261C14]/70">
+                  <input
+                    type="checkbox"
+                    checked={autoTranslate}
+                    onChange={(e) => setAutoTranslate(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded accent-[#239BA2]"
+                  />
+                  <span>
+                    {editLang === "es"
+                      ? t(
+                          "Auto-traducir cambios al inglés",
+                          "Auto-translate changes to English"
+                        )
+                      : t(
+                          "Auto-traducir cambios al español",
+                          "Auto-translate changes to Spanish"
+                        )}
+                  </span>
+                </label>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -2911,13 +3994,88 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 className="cursor-pointer rounded-full bg-[#C94A6A] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#b23d5b] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {saving
-                  ? t("Guardando…", "Saving…")
-                  : t("Guardar cambios", "Save changes")}
+                  ? t("Publicando…", "Publishing…")
+                  : t("Guardar y publicar", "Save & publish")}
               </button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* =================================================================== */}
+      {/* MODAL DE VISTA COMPLETA DEL SITIO EN VIVO (ESCRITORIO / CELULAR)    */}
+      {/* =================================================================== */}
+      {siteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6">
+          <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-[28px] bg-[#FAF8F5] shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#261C14]/10 bg-white px-5 py-3">
+              <div className="flex items-center gap-2.5">
+                <Globe className="h-4 w-4 text-[#239BA2]" />
+                <span className="text-xs font-extrabold text-[#261C14]">
+                  {t("Vista en vivo del sitio publicado", "Live published site view")}
+                </span>
+                <span className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#261C14]/60">
+                  {blockMeta.viewHref}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSiteModalDevice("desktop")}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    siteModalDevice === "desktop"
+                      ? "bg-[#261C14] text-white"
+                      : "bg-[#FAF8F5] text-[#261C14]/70"
+                  }`}
+                >
+                  <Monitor className="h-3.5 w-3.5" />
+                  <span>{t("Escritorio", "Desktop")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSiteModalDevice("mobile")}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    siteModalDevice === "mobile"
+                      ? "bg-[#261C14] text-white"
+                      : "bg-[#FAF8F5] text-[#261C14]/70"
+                  }`}
+                >
+                  <Smartphone className="h-3.5 w-3.5" />
+                  <span>{t("Celular", "Mobile")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSiteModalNonce((n) => n + 1)}
+                  title={t("Recargar vista", "Reload view")}
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#261C14]/75 transition hover:bg-[#EAF6F4] hover:text-[#239BA2]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSiteModalOpen(false)}
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FCECEE] text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-hidden bg-[#ECE8E0]">
+              <VistaPreviaEnVivo
+                src={effectivePreviewHref}
+                config={draftConfig}
+                locale={editLang}
+                device={siteModalDevice}
+                reloadKey={siteModalNonce}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ModalConfirmacion {...modalProps} />
     </main>
   );
 }

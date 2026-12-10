@@ -27,14 +27,23 @@ const PILLAR_ICONS = {
 
 export function CommunityBenefitsSection() {
   const { locale, webCms } = useLanguage();
-  const isEs = locale === "es";
 
   const team = webCms.team;
   const library = webCms.library;
   const bitacora = webCms.bitacora;
 
   const visiblePillars = (team.items || []).filter((it) => it.visible !== false);
-  const resources = library.items || [];
+  const resources = (library.items || []).filter((it) => it.visible !== false);
+  const extraResources = resources.slice(5);
+
+  const teamGridCols =
+    visiblePillars.length === 1
+      ? "max-w-md mx-auto grid-cols-1"
+      : visiblePillars.length === 2
+        ? "grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto"
+        : visiblePillars.length === 3
+          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
 
   const renderShowcaseCard = (
     item: (typeof resources)[number] | undefined,
@@ -44,55 +53,67 @@ export function CommunityBenefitsSection() {
   ) => {
     if (!item) return null;
     const isAudio = item.mediaKind === "audio";
-    return (
-      <div
-        className={`group relative overflow-hidden rounded-[28px] border-[5px] border-[#DF9B80] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl ${gridCls}`}
-      >
-        <div className={`relative w-full overflow-hidden ${heightCls}`}>
-          <img
-            src={item.image}
-            alt={item.title[locale]}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 via-45% to-transparent" />
+    const cardInner = (
+      <div className={`relative w-full overflow-hidden ${heightCls}`}>
+        <img
+          src={item.image}
+          alt={item.title[locale]}
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 via-45% to-transparent" />
 
-          {item.badge[locale] && (
-            <div className="absolute left-4 top-4 z-10">
-              <span
-                className={`${
-                  isAudio ? "rounded-full px-3" : "rounded-md px-2.5"
-                } bg-[#5C8D67] py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm`}
-              >
-                {item.badge[locale]}
-              </span>
-            </div>
-          )}
-
-          <div className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#2D2B2A] shadow-md transition-transform duration-300 group-hover:scale-110">
-            {isAudio ? (
-              <Headphones className="h-4 w-4" />
-            ) : (
-              <Play className="ml-0.5 h-4 w-4" />
-            )}
-          </div>
-
-          <div
-            className={`absolute ${
-              isHeroCard ? "bottom-5 left-5 right-5" : "bottom-4 left-4 right-4"
-            } text-white`}
-          >
-            <h4
+        {item.badge[locale] && (
+          <div className="absolute left-4 top-4 z-10">
+            <span
               className={`${
-                isHeroCard ? "text-xl sm:text-2xl" : "text-base sm:text-lg"
-              } font-semibold leading-snug tracking-tight text-white`}
+                isAudio ? "rounded-full px-3" : "rounded-md px-2.5"
+              } bg-[#5C8D67] py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm`}
             >
-              {item.title[locale]}
-            </h4>
-            <p className="mt-1 text-xs font-medium text-white/85">
-              {item.meta[locale]}
-            </p>
+              {item.badge[locale]}
+            </span>
           </div>
+        )}
+
+        <div className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#2D2B2A] shadow-md transition-transform duration-300 group-hover:scale-110">
+          {isAudio ? (
+            <Headphones className="h-4 w-4" />
+          ) : (
+            <Play className="ml-0.5 h-4 w-4" />
+          )}
         </div>
+
+        <div
+          className={`absolute ${
+            isHeroCard ? "bottom-5 left-5 right-5" : "bottom-4 left-4 right-4"
+          } text-white`}
+        >
+          <h4
+            className={`${
+              isHeroCard ? "text-xl sm:text-2xl" : "text-base sm:text-lg"
+            } font-semibold leading-snug tracking-tight text-white`}
+          >
+            {item.title[locale]}
+          </h4>
+          <p className="mt-1 text-xs font-medium text-white/85">
+            {item.meta[locale]}
+          </p>
+        </div>
+      </div>
+    );
+
+    const wrapperCls = `group relative block overflow-hidden rounded-[28px] border-[5px] border-[#DF9B80] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl ${gridCls}`;
+
+    if (item.href?.trim()) {
+      return (
+        <Link key={item.id} href={item.href.trim()} className={wrapperCls}>
+          {cardInner}
+        </Link>
+      );
+    }
+
+    return (
+      <div key={item.id} className={wrapperCls}>
+        {cardInner}
       </div>
     );
   };
@@ -137,14 +158,13 @@ export function CommunityBenefitsSection() {
             </div>
 
             {visiblePillars.length > 0 && (
-              <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className={`mt-10 grid gap-5 ${teamGridCols}`}>
                 {visiblePillars.map((pillar) => {
                   const Icon = PILLAR_ICONS[pillar.iconKey] || Sparkles;
-                  return (
-                    <div
-                      key={pillar.id}
-                      className="group relative flex flex-col justify-between rounded-[28px] border border-espresso/8 bg-white p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#E8809A] hover:shadow-xl"
-                    >
+                  const cardCls =
+                    "group relative flex flex-col justify-between rounded-[28px] border border-espresso/10 bg-white p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#E8809A] hover:shadow-xl";
+                  const cardContent = (
+                    <>
                       <div>
                         <div className="relative">
                           <div className="relative h-44 w-full overflow-hidden rounded-[20px]">
@@ -191,6 +211,24 @@ export function CommunityBenefitsSection() {
                           <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>
                       </div>
+                    </>
+                  );
+
+                  if (pillar.href?.trim()) {
+                    return (
+                      <Link
+                        key={pillar.id}
+                        href={pillar.href.trim()}
+                        className={cardCls}
+                      >
+                        {cardContent}
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <div key={pillar.id} className={cardCls}>
+                      {cardContent}
                     </div>
                   );
                 })}
@@ -201,7 +239,7 @@ export function CommunityBenefitsSection() {
       )}
 
       {/* SECCIÓN 2: BIBLIOTECA ACTIVA EN PORTADA */}
-      {library.visible && (
+      {library.visible && resources.length > 0 && (
         <section
           id="que-encuentras"
           style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
@@ -244,14 +282,18 @@ export function CommunityBenefitsSection() {
             <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-12">
               {renderShowcaseCard(
                 resources[0],
-                "md:col-span-7 md:row-span-2",
+                resources.length === 1
+                  ? "md:col-span-12"
+                  : "md:col-span-7 md:row-span-2",
                 "h-80 sm:h-96 md:h-full md:min-h-[460px]",
                 true
               )}
               {renderShowcaseCard(
                 resources[1],
-                "md:col-span-5",
-                "h-56 sm:h-60 md:h-[220px]"
+                resources.length === 2 ? "md:col-span-5 md:row-span-2" : "md:col-span-5",
+                resources.length === 2
+                  ? "h-80 sm:h-96 md:h-full md:min-h-[460px]"
+                  : "h-56 sm:h-60 md:h-[220px]"
               )}
               {renderShowcaseCard(
                 resources[2],
@@ -260,13 +302,24 @@ export function CommunityBenefitsSection() {
               )}
               {renderShowcaseCard(
                 resources[3],
-                "md:col-span-6",
+                resources.length === 4 ? "md:col-span-12" : "md:col-span-6",
                 "h-56 sm:h-60 md:h-[230px]"
               )}
               {renderShowcaseCard(
                 resources[4],
                 "md:col-span-6",
                 "h-56 sm:h-60 md:h-[230px]"
+              )}
+              {extraResources.map((extra) =>
+                renderShowcaseCard(
+                  extra,
+                  extraResources.length === 1
+                    ? "md:col-span-12"
+                    : extraResources.length === 2
+                      ? "md:col-span-6"
+                      : "md:col-span-4",
+                  "h-56 sm:h-60 md:h-[220px]"
+                )
               )}
             </div>
           </div>
@@ -349,93 +402,108 @@ export function CommunityBenefitsSection() {
                 </div>
               </div>
 
-              {/* Columna Derecha: Mockup blanco sobre fondo rosado */}
+              {/* Columna Derecha: Imagen personalizada o Mockup interactivo editable */}
               <div className="lg:col-span-5">
-                <div className="relative mx-auto max-w-sm rounded-[28px] border border-espresso/10 bg-white p-5 shadow-2xl">
-                  <div className="flex items-center justify-between border-b border-espresso/10 pb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E8809A]/15 text-[#E8809A]">
-                        <Sparkles className="h-3.5 w-3.5" />
-                      </span>
-                      <div>
-                        <p className="text-[11px] font-bold text-[#2D2B2A]">
-                          {isEs ? "Bitácora Médica de la Célula" : "Cell's Medical Log"}
-                        </p>
-                        <p className="text-[9px] text-[#2D2B2A]/60">
-                          {isEs ? "Paciente & Cuidador 1:1" : "Patient & Caregiver 1:1"}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#5C8D67]/10 px-2 py-0.5 text-[9px] font-bold text-[#5C8D67]">
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5C8D67]" />
-                      {isEs ? "Sincronizado" : "Synced"}
-                    </span>
+                {bitacora.mockupCustomImage?.trim() ? (
+                  <div className="relative mx-auto max-w-sm overflow-hidden rounded-[28px] border border-espresso/10 bg-white p-2.5 shadow-2xl">
+                    <img
+                      src={bitacora.mockupCustomImage}
+                      alt={bitacora.mockupTitle?.[locale] || "Bitácora"}
+                      className="h-auto w-full rounded-[22px] object-cover"
+                    />
                   </div>
-
-                  <div className="mt-3.5 rounded-2xl border border-espresso/8 bg-[#FAF9F6] p-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#E8809A] shadow-xs">
-                          <Pill className="h-4 w-4" />
+                ) : (
+                  <div className="relative mx-auto max-w-sm rounded-[28px] border border-espresso/10 bg-white p-5 shadow-2xl">
+                    <div className="flex items-center justify-between border-b border-espresso/10 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E8809A]/15 text-[#E8809A]">
+                          <Sparkles className="h-3.5 w-3.5" />
                         </span>
                         <div>
-                          <p className="text-xs font-bold text-[#2D2B2A]">
-                            {isEs ? "Medicamento de la mañana" : "Morning medication"}
+                          <p className="text-[11px] font-bold text-[#2D2B2A]">
+                            {bitacora.mockupTitle[locale]}
                           </p>
-                          <p className="text-[10px] text-[#2D2B2A]/65">
-                            {isEs ? "1 comprimido con alimentos" : "1 tablet with food"}
+                          <p className="text-[9px] text-[#2D2B2A]/60">
+                            {bitacora.mockupSubtitle[locale]}
                           </p>
                         </div>
                       </div>
-                      <span className="flex items-center gap-1 text-[10px] font-semibold text-[#5C8D67]">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {isEs ? "Tomado 9:00 AM" : "Taken 9:00 AM"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-2.5 rounded-2xl border border-espresso/8 bg-[#FAF9F6] p-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#5C8D67] shadow-xs">
-                          <Calendar className="h-4 w-4" />
+                      {bitacora.mockupStatus[locale] && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#5C8D67]/10 px-2 py-0.5 text-[9px] font-bold text-[#5C8D67]">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5C8D67]" />
+                          {bitacora.mockupStatus[locale]}
                         </span>
-                        <div>
-                          <p className="text-xs font-bold text-[#2D2B2A]">
-                            {isEs ? "Consulta Oncológica · Dr. Kawika" : "Oncology Visit · Dr. Kawika"}
-                          </p>
-                          <p className="text-[10px] text-[#2D2B2A]/65">
-                            {isEs ? "Jueves · 10:30 AM · Hospital O'ahu" : "Thursday · 10:30 AM · O'ahu"}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="rounded-full bg-[#DF9B80]/20 px-2 py-0.5 text-[9px] font-bold text-[#DF9B80]">
-                        {isEs ? "En 2 días" : "In 2 days"}
-                      </span>
+                      )}
                     </div>
-                  </div>
 
-                  <div className="mt-2.5 rounded-2xl border border-dashed border-[#DF9B80]/60 bg-[#FDF8F5] p-3 text-center">
-                    <p className="text-[10px] font-bold text-[#2D2B2A]">
-                      {isEs
-                        ? "📋 Historial y notas listos para llevar al médico"
-                        : "📋 Log & notes ready to show your physician"}
-                    </p>
-                    <p className="mt-0.5 text-[9px] text-[#2D2B2A]/65">
-                      {isEs
-                        ? "Trazabilidad compartida en 1 clic · Sin repetir tu historia"
-                        : "Shared log in 1 click · No repeating your history"}
-                    </p>
-                  </div>
+                    <div className="mt-3.5 rounded-2xl border border-espresso/10 bg-[#FAF9F6] p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#E8809A] shadow-sm">
+                            <Pill className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <p className="text-xs font-bold text-[#2D2B2A]">
+                              {bitacora.mockupMedTitle[locale]}
+                            </p>
+                            <p className="text-[10px] text-[#2D2B2A]/65">
+                              {bitacora.mockupMedSub[locale]}
+                            </p>
+                          </div>
+                        </div>
+                        {bitacora.mockupMedBadge[locale] && (
+                          <span className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#5C8D67]">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {bitacora.mockupMedBadge[locale]}
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
-                  <div className="mt-3.5 pt-1 text-center">
-                    <p className="text-[10px] font-semibold text-[#E8809A]">
-                      {isEs
-                        ? "✓ Acceso completo e inmediato al registrarte"
-                        : "✓ Full immediate access upon registration"}
-                    </p>
+                    <div className="mt-2.5 rounded-2xl border border-espresso/10 bg-[#FAF9F6] p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#5C8D67] shadow-sm">
+                            <Calendar className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <p className="text-xs font-bold text-[#2D2B2A]">
+                              {bitacora.mockupVisitTitle[locale]}
+                            </p>
+                            <p className="text-[10px] text-[#2D2B2A]/65">
+                              {bitacora.mockupVisitSub[locale]}
+                            </p>
+                          </div>
+                        </div>
+                        {bitacora.mockupVisitBadge[locale] && (
+                          <span className="shrink-0 rounded-full bg-[#DF9B80]/20 px-2 py-0.5 text-[9px] font-bold text-[#DF9B80]">
+                            {bitacora.mockupVisitBadge[locale]}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {(bitacora.mockupNoteTitle[locale] ||
+                      bitacora.mockupNoteSub[locale]) && (
+                      <div className="mt-2.5 rounded-2xl border border-dashed border-[#DF9B80]/60 bg-[#FDF8F5] p-3 text-center">
+                        <p className="text-[10px] font-bold text-[#2D2B2A]">
+                          {bitacora.mockupNoteTitle[locale]}
+                        </p>
+                        <p className="mt-0.5 text-[9px] text-[#2D2B2A]/65">
+                          {bitacora.mockupNoteSub[locale]}
+                        </p>
+                      </div>
+                    )}
+
+                    {bitacora.mockupFooterText[locale] && (
+                      <div className="mt-3.5 pt-1 text-center">
+                        <p className="text-[10px] font-semibold text-[#E8809A]">
+                          {bitacora.mockupFooterText[locale]}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -448,13 +516,15 @@ export function CommunityBenefitsSection() {
                 </span>
               )}
 
-              <blockquote className="mx-auto mt-4 max-w-2xl text-xl font-medium leading-relaxed text-[#2D2B2A] sm:text-2xl lg:text-[28px]">
-                “{bitacora.quoteStart[locale]}{" "}
-                <span className="font-light italic text-[#E8809A]">
-                  {bitacora.quoteAccent[locale]}
-                </span>
-                .”
-              </blockquote>
+              {(bitacora.quoteStart[locale] || bitacora.quoteAccent[locale]) && (
+                <blockquote className="mx-auto mt-4 max-w-2xl text-xl font-medium leading-relaxed text-[#2D2B2A] sm:text-2xl lg:text-[28px]">
+                  “{bitacora.quoteStart[locale]}{" "}
+                  <span className="font-light italic text-[#E8809A]">
+                    {bitacora.quoteAccent[locale]}
+                  </span>
+                  .”
+                </blockquote>
+              )}
 
               {bitacora.quoteAuthor[locale] && (
                 <p className="mt-3 text-xs font-semibold text-[#2D2B2A]/60">

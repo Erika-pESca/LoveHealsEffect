@@ -16,6 +16,8 @@ interface SubirArchivoCloudinaryProps {
   accept?: string;
   folder?: string;
   currentUrl?: string;
+  /** Cuando es true, sube videos cortos (.mp4/.webm) directo a Cloudflare R2 en vez de Bunny Stream para fondos <video loop> */
+  preferDirectFile?: boolean;
   onUploaded: (result: {
     url: string;
     duration?: number | null;
@@ -79,6 +81,7 @@ export function SubirArchivoCloudinary({
   accept = "video/*,audio/*,application/pdf,image/*",
   folder = "love-heals-effect/recursos",
   currentUrl,
+  preferDirectFile = false,
   onUploaded,
 }: SubirArchivoCloudinaryProps) {
   const [uploading, setUploading] = useState(false);
@@ -164,8 +167,8 @@ export function SubirArchivoCloudinary({
       // Si había un archivo recién subido en esta misma ventana y lo está reemplazando, limpiamos el anterior
       const prevSessionUrl = sessionUploadedUrlRef.current;
 
-      // 1. Imágenes, portadas, PDFs y audios <= 45 MB -> POST /api/media/upload (mismo origen = cero errores CORS y progreso real)
-      if (!isVideoFile(file) && file.size <= DIRECT_SERVER_LIMIT_BYTES) {
+      // 1. Imágenes, portadas, PDFs, audios (o videos directos <= 4 MB) -> POST /api/media/upload (mismo origen = cero errores CORS y progreso real)
+      if ((!isVideoFile(file) || preferDirectFile) && file.size <= DIRECT_SERVER_LIMIT_BYTES) {
         const formData = new FormData();
         formData.append("file", file);
         formData.append("folder", folder);
@@ -210,11 +213,12 @@ export function SubirArchivoCloudinary({
         return;
       }
 
-      // 2. Videos (Bunny Stream TUS) o archivos muy pesados (> 45 MB hacia R2)
+      // 2. Videos (Bunny Stream TUS o R2 directo si preferDirectFile=true) o archivos mayores a 4 MB hacia R2
+      const directParam = preferDirectFile ? "&preferDirect=1" : "";
       const [localDuration, sigRes] = await Promise.all([
         localDurationPromise,
         fetch(
-          `/api/media/upload?folder=${encodeURIComponent(folder)}&fileName=${encodeURIComponent(file.name)}&contentType=${encodeURIComponent(file.type || "application/octet-stream")}&title=${encodeURIComponent(file.name.replace(/\.[^.]+$/, ""))}`,
+          `/api/media/upload?folder=${encodeURIComponent(folder)}&fileName=${encodeURIComponent(file.name)}&contentType=${encodeURIComponent(file.type || "application/octet-stream")}&title=${encodeURIComponent(file.name.replace(/\.[^.]+$/, ""))}${directParam}`,
           { signal: fetchCtrl.signal }
         ),
       ]);

@@ -21,6 +21,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { authDictionary } from "@/data/authDictionary";
 import { PasswordStrengthIndicator } from "@/components/auth/PasswordStrengthIndicator";
+import { FondoMultimedia } from "@/components/compartido/FondoMultimedia";
 import {
   validateName,
   validateEmail,
@@ -276,30 +277,18 @@ export function RegisterWizard() {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 pt-24 pb-16 sm:pt-28">
       {/* Video o imagen de fondo configurable desde Admin */}
-      {loginCms.bgMediaType === "image" ? (
-        <img
-          src={loginCms.bgMediaUrl || "/img/header.jpg"}
-          alt="Love Heals Effect"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
-        />
-      ) : (
-        <video
-          key={loginCms.bgMediaUrl || "default-reg-video"}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
-        >
-          <source
-            src={
-              loginCms.bgMediaUrl ||
-              "/img/Waves_rolling_onto_beach_de41b66b.mp4"
-            }
-            type="video/mp4"
-          />
-        </video>
-      )}
+      <FondoMultimedia
+        type={loginCms.bgMediaType === "image" ? "image" : "video"}
+        src={
+          loginCms.bgMediaUrl ||
+          (loginCms.bgMediaType === "image"
+            ? "/img/header.jpg"
+            : "/img/Waves_rolling_onto_beach_de41b66b.mp4")
+        }
+        fallbackSrc="/img/Waves_rolling_onto_beach_de41b66b.mp4"
+        alt="Love Heals Effect"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover brightness-105"
+      />
 
       {/* Bruma clara y suave (idéntica al Login) */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-lychee/35" />
@@ -351,6 +340,11 @@ export function RegisterWizard() {
                   <Heart className="h-6 w-6" />
                 </span>
                 <div className="flex-1">
+                  {regCms.patientTag?.[locale] && (
+                    <span className="mb-1 inline-block rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#E8809A]">
+                      {regCms.patientTag[locale]}
+                    </span>
+                  )}
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-espresso group-hover:text-[#E8809A]">
                       {regCms.patientTitle[locale]}
@@ -381,6 +375,11 @@ export function RegisterWizard() {
                   <Users className="h-6 w-6" />
                 </span>
                 <div className="flex-1">
+                  {regCms.caregiverTag?.[locale] && (
+                    <span className="mb-1 inline-block rounded-full bg-[#E5F2F1] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#5C8D67]">
+                      {regCms.caregiverTag[locale]}
+                    </span>
+                  )}
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-espresso group-hover:text-[#5C8D67]">
                       {regCms.caregiverTitle[locale]}

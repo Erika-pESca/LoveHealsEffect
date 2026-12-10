@@ -22,12 +22,12 @@ export function Navbar() {
 
   const nav = webCms.navbar;
   const navLinks = [
-    { href: "/#inicio", label: nav.link1[locale] },
-    { href: "/#que-brindamos", label: nav.link2[locale] },
-    { href: "/#equipo-especializado", label: nav.link3[locale] },
-    { href: "/#que-encuentras", label: nav.link4[locale] },
-    { href: "/#bitacora-trazabilidad", label: nav.link5[locale] },
-  ];
+    { href: nav.link1Href || "/#inicio", label: nav.link1[locale] },
+    { href: nav.link2Href || "/#que-brindamos", label: nav.link2[locale] },
+    { href: nav.link3Href || "/#equipo-especializado", label: nav.link3[locale] },
+    { href: nav.link4Href || "/#que-encuentras", label: nav.link4[locale] },
+    { href: nav.link5Href || "/#bitacora-trazabilidad", label: nav.link5[locale] },
+  ].filter((item) => Boolean(item.label?.trim()));
 
   return (
     <header
@@ -51,9 +51,9 @@ export function Navbar() {
 
         {/* ENLACES CENTRALES */}
         <nav className="hidden items-center gap-5 text-xs font-semibold text-[#2D2B2A] md:flex">
-          {navLinks.map((item) => (
+          {navLinks.map((item, idx) => (
             <Link
-              key={item.href}
+              key={`${item.href}-${idx}`}
               href={item.href}
               className="transition hover:text-[#E8809A]"
             >
@@ -89,12 +89,14 @@ export function Navbar() {
             </button>
           </div>
 
-          <Link
-            href={nav.ctaHref || "/auth/login"}
-            className="inline-flex items-center rounded-full bg-[#E8809A] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_rgba(232,128,154,0.35)] transition hover:brightness-105"
-          >
-            {nav.ctaText[locale]}
-          </Link>
+          {nav.ctaText[locale]?.trim() && (
+            <Link
+              href={nav.ctaHref || "/auth/login"}
+              className="inline-flex items-center rounded-full bg-[#E8809A] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_rgba(232,128,154,0.35)] transition hover:brightness-105"
+            >
+              {nav.ctaText[locale]}
+            </Link>
+          )}
         </div>
       </div>
     </header>

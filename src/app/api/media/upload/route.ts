@@ -79,9 +79,10 @@ export async function GET(req: NextRequest) {
   const fileName = searchParams.get("fileName") || "archivo";
   const contentType = searchParams.get("contentType") || "application/octet-stream";
   const title = searchParams.get("title") || fileName;
+  const preferDirect = searchParams.get("preferDirect") === "1";
 
   try {
-    if (isVideoUpload(fileName, contentType) && getBunnyStreamConfig()) {
+    if (!preferDirect && isVideoUpload(fileName, contentType) && getBunnyStreamConfig()) {
       const bunny = await createBunnyDirectVideoUpload({ title });
       return NextResponse.json({
         ok: true,
