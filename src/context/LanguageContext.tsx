@@ -5,168 +5,10 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import { homeDictionary, Locale } from "@/data/homeDictionary";
 import { DEFAULT_WEB_CMS, type WebCmsConfig } from "@/lib/web-cms";
-import {
-  detectTextLanguage,
-  translateTextsHybrid,
-} from "@/lib/cliente-traductor";
-
-function isBiPair(v: any): v is { es: string; en: string } {
-  return (
-    v &&
-    typeof v === "object" &&
-    !Array.isArray(v) &&
-    Object.keys(v).length === 2 &&
-    typeof v.es === "string" &&
-    typeof v.en === "string"
-  );
-}
-
-/**
- * Corrige una sola vez cualquier campo del CMS donde el Admin haya modificado un idioma
- * pero el otro idioma haya quedado con el valor de fábrica antiguo sin traducir.
- */
-async function healStaleFactoryWebCms(
-  config: WebCmsConfig
-): Promise<WebCmsConfig | null> {
-  const cloned: WebCmsConfig = JSON.parse(JSON.stringify(config));
-  const esToEnQueue: Array<{ text: string; apply: (tr: string) => void }> = [];
-  const enToEsQueue: Array<{ text: string; apply: (tr: string) => void }> = [];
-
-  function walk(node: any, defNode: any) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      const defArr = Array.isArray(defNode) ? defNode : [];
-      node.forEach((item, idx) => walk(item, defArr[idx]));
-      return;
-    }
-    if (isBiPair(node)) {
-      const es = (node.es || "").trim();
-      const en = (node.en || "").trim();
-      const defEs = isBiPair(defNode) ? (defNode.es || "").trim() : "";
-      const defEn = isBiPair(defNode) ? (defNode.en || "").trim() : "";
-
-      if (es && en && es === en) {
-        const lang = detectTextLanguage(es);
-        if (lang === "es") {
-          esToEnQueue.push({
-            text: es,
-            apply: (tr) => {
-              if (tr && tr.trim()) node.en = tr.trim();
-            },
-          });
-          return;
-        }
-        if (lang === "en") {
-          enToEsQueue.push({
-            text: en,
-            apply: (tr) => {
-              if (tr && tr.trim()) node.es = tr.trim();
-            },
-          });
-          return;
-        }
-      }
-
-      if (es && defEs && defEn && defEs !== defEn) {
-        if (es !== defEs && en === defEn) {
-          esToEnQueue.push({
-            text: es,
-            apply: (tr) => {
-              if (tr && tr.trim()) node.en = tr.trim();
-            },
-          });
-        } else if (en && en !== defEn && es === defEs) {
-          enToEsQueue.push({
-            text: en,
-            apply: (tr) => {
-              if (tr && tr.trim()) node.es = tr.trim();
-            },
-          });
-        }
-      }
-      return;
-    }
-
-    if (typeof node.wordsEs === "string" && typeof node.wordsEn === "string") {
-      const wEs = node.wordsEs.trim();
-      const wEn = node.wordsEn.trim();
-      const defWEs =
-        defNode && typeof defNode.wordsEs === "string"
-          ? defNode.wordsEs.trim()
-          : "";
-      const defWEn =
-        defNode && typeof defNode.wordsEn === "string"
-          ? defNode.wordsEn.trim()
-          : "";
-
-      if (wEs && defWEs && defWEn && wEs !== defWEs && wEn === defWEn) {
-        const parts = wEs
-          .split("·")
-          .map((p: string) => p.trim())
-          .filter(Boolean);
-        const out = [...parts];
-        parts.forEach((p: string, idx: number) => {
-          esToEnQueue.push({
-            text: p,
-            apply: (tr) => {
-              out[idx] = tr || p;
-              node.wordsEn = out.join(" · ");
-            },
-          });
-        });
-      } else if (wEn && defWEs && defWEn && wEn !== defWEn && wEs === defWEs) {
-        const parts = wEn
-          .split("·")
-          .map((p: string) => p.trim())
-          .filter(Boolean);
-        const out = [...parts];
-        parts.forEach((p: string, idx: number) => {
-          enToEsQueue.push({
-            text: p,
-            apply: (tr) => {
-              out[idx] = tr || p;
-              node.wordsEs = out.join(" · ");
-            },
-          });
-        });
-      }
-      return;
-    }
-
-    Object.keys(node).forEach((k) => walk(node[k], defNode?.[k]));
-  }
-
-  walk(cloned, DEFAULT_WEB_CMS);
-
-  if (esToEnQueue.length === 0 && enToEsQueue.length === 0) {
-    return null;
-  }
-
-  if (esToEnQueue.length > 0) {
-    const solved = await translateTextsHybrid(
-      esToEnQueue.map((q) => q.text),
-      "en",
-      "es"
-    );
-    esToEnQueue.forEach((q, idx) => q.apply(solved[idx] ?? q.text));
-  }
-
-  if (enToEsQueue.length > 0) {
-    const solved = await translateTextsHybrid(
-      enToEsQueue.map((q) => q.text),
-      "es",
-      "en"
-    );
-    enToEsQueue.forEach((q, idx) => q.apply(solved[idx] ?? q.text));
-  }
-
-  return cloned;
-}
 
 interface LanguageContextValue {
   locale: Locale;
@@ -191,23 +33,8 @@ export function LanguageProvider({
   const [webCms, setWebCms] = useState<WebCmsConfig>(
     initialWebCms || DEFAULT_WEB_CMS
   );
-  const healedSigRef = useRef<string>("");
-
-  const applyAndHealConfig = useCallback((incoming: WebCmsConfig) => {
+  const applyConfig = useCallback((incoming: WebCmsConfig) => {
     setWebCms(incoming);
-    if (typeof window === "undefined") return;
-    const sig = JSON.stringify(incoming);
-    if (healedSigRef.current === sig) return;
-    healedSigRef.current = sig;
-
-    healStaleFactoryWebCms(incoming)
-      .then((healed) => {
-        if (healed) {
-          healedSigRef.current = JSON.stringify(healed);
-          setWebCms(healed);
-        }
-      })
-      .catch(() => {});
   }, []);
 
   const refreshWebCms = useCallback(async () => {
@@ -216,12 +43,12 @@ export function LanguageProvider({
       if (!res.ok) return;
       const data = await res.json();
       if (data?.ok && data.config) {
-        applyAndHealConfig(data.config);
+        applyConfig(data.config);
       }
     } catch {
       // Mantiene los valores actuales si no hay conexión
     }
-  }, [applyAndHealConfig]);
+  }, [applyConfig]);
 
   useEffect(() => {
     try {
@@ -239,11 +66,11 @@ export function LanguageProvider({
 
   useEffect(() => {
     if (initialWebCms) {
-      applyAndHealConfig(initialWebCms);
+      applyConfig(initialWebCms);
     } else {
       void refreshWebCms();
     }
-  }, [applyAndHealConfig, initialWebCms, refreshWebCms]);
+  }, [applyConfig, initialWebCms, refreshWebCms]);
 
   /* Sincronizar cambios de idioma entre pestañas / componentes */
   useEffect(() => {

@@ -53,6 +53,16 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { translateTextsHybrid } from "@/lib/cliente-traductor";
+import {
+  collectCmsTranslations,
+  flattenEntryTexts,
+  regroupTranslations,
+  translationLooksFailed,
+} from "@/lib/cms-traduccion";
+import {
+  RevisionTraduccionModal,
+  type RevisionTraduccionItem,
+} from "@/components/admin/RevisionTraduccionModal";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
 import { FondoMultimedia } from "@/components/compartido/FondoMultimedia";
 import { VistaPreviaEnVivo } from "@/components/admin/VistaPreviaEnVivo";
@@ -373,7 +383,7 @@ function BiTextField({
         label={label}
         hint={hint}
         value={safePair[editLang] || ""}
-        onChange={(v) => onChange({ es: v, en: v })}
+        onChange={(v) => onChange({ ...safePair, [editLang]: v })}
         multiline={multiline}
         rows={rows}
         maxLength={maxLength}
@@ -930,88 +940,6 @@ function stableStringify(val: unknown): string {
     .join(",")}}`;
 }
 
-function isBiPairObj(v: any): v is { es: string; en: string } {
-  return (
-    v &&
-    typeof v === "object" &&
-    !Array.isArray(v) &&
-    Object.keys(v).length === 2 &&
-    typeof v.es === "string" &&
-    typeof v.en === "string"
-  );
-}
-
-async function translateCmsBlockClient<T>(
-  blockData: T,
-  sourceLang: "es" | "en"
-): Promise<T> {
-  const targetLang: "es" | "en" = sourceLang === "es" ? "en" : "es";
-  const cloned: any = JSON.parse(JSON.stringify(blockData));
-  const queue: Array<{ text: string; apply: (tr: string) => void }> = [];
-
-  function walk(node: any) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      node.forEach((it) => walk(it));
-      return;
-    }
-    if (isBiPairObj(node)) {
-      const srcText = (node[sourceLang] || "").trim();
-      if (!srcText) {
-        node.es = "";
-        node.en = "";
-        return;
-      }
-      queue.push({
-        text: srcText,
-        apply: (tr) => {
-          node[targetLang] = tr || node[targetLang] || srcText;
-        },
-      });
-      return;
-    }
-    if (typeof node.wordsEs === "string" && typeof node.wordsEn === "string") {
-      const srcStr = (sourceLang === "es" ? node.wordsEs : node.wordsEn).trim();
-      const parts = srcStr
-        .split("·")
-        .map((p: string) => p.trim())
-        .filter(Boolean);
-      if (parts.length > 0) {
-        const out = [...parts];
-        parts.forEach((p: string, idx: number) => {
-          queue.push({
-            text: p,
-            apply: (tr) => {
-              out[idx] = tr || p;
-              const joined = out.join(" · ");
-              if (sourceLang === "es") node.wordsEn = joined;
-              else node.wordsEs = joined;
-            },
-          });
-        });
-      } else {
-        node.wordsEs = "";
-        node.wordsEn = "";
-      }
-      return;
-    }
-    Object.keys(node).forEach((k) => walk(node[k]));
-  }
-
-  walk(cloned);
-
-  if (queue.length > 0) {
-    const solved = await translateTextsHybrid(
-      queue.map((q) => q.text),
-      targetLang,
-      sourceLang
-    );
-    queue.forEach((q, idx) => q.apply(solved[idx] ?? q.text));
-  }
-
-  return cloned as T;
-}
-
 export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
   const { webCms, refreshWebCms } = useLanguage();
   const { pedirConfirmacion, modalProps } = useModalConfirmacion();
@@ -1153,22 +1081,70 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
 
   const shouldAutoTranslate = autoTranslate && !dualLang;
 
+  const [review, setReview] = useState<{
+    items: RevisionTraduccionItem[];
+    resolve: (values: Record<string, string> | null) => void;
+  } | null>(null);
+
+  const pendingTranslationCount = useMemo(() => {
+    if (!autoTranslate || dualLang) return 0;
+    const probe = JSON.parse(JSON.stringify(currentBlockDraft));
+    return collectCmsTranslations(probe, currentBlockSaved, editLang).filter(
+      (e) => e.reason === "missing"
+    ).length;
+  }, [autoTranslate, dualLang, currentBlockDraft, currentBlockSaved, editLang]);
+
+  /**
+   * Traduce solo los textos que cambiaron (o que no tienen versión en el otro idioma)
+   * y pide al admin revisarlos. Devuelve null si el admin cancela.
+   */
+  const translateChangedTexts = async <T,>(blockData: T): Promise<T | null> => {
+    const targetLang: "es" | "en" = editLang === "es" ? "en" : "es";
+    const cloned: any = JSON.parse(JSON.stringify(blockData));
+    const entries = collectCmsTranslations(cloned, currentBlockSaved, editLang);
+    if (entries.length === 0) return cloned as T;
+
+    const raw = await translateTextsHybrid(
+      flattenEntryTexts(entries),
+      targetLang,
+      editLang
+    );
+    const grouped = regroupTranslations(entries, raw);
+    const items: RevisionTraduccionItem[] = entries.map((e, i) => {
+      const failed = translationLooksFailed(e.source, grouped[i], editLang);
+      return {
+        id: e.id,
+        label: e.label,
+        source: e.source,
+        previousTarget: e.previousTarget,
+        reason: e.reason,
+        failed,
+        translated: failed && !grouped[i] ? "" : grouped[i],
+      };
+    });
+
+    const values = await new Promise<Record<string, string> | null>((resolve) =>
+      setReview({ items, resolve })
+    );
+    setReview(null);
+    if (!values) return null;
+    entries.forEach((e) => e.apply(values[e.id] ?? ""));
+    return cloned as T;
+  };
+
   const handleSave = async () => {
     setSaving(true);
     setMessage(null);
     try {
       const payloadData = shouldAutoTranslate
-        ? await translateCmsBlockClient(draftConfig[blockKey], editLang)
+        ? await translateChangedTexts(draftConfig[blockKey])
         : draftConfig[blockKey];
+      if (payloadData === null) return;
 
       const res = await fetch("/api/web-cms", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          blockKey,
-          data: payloadData,
-          autoTranslateFrom: shouldAutoTranslate ? editLang : undefined,
-        }),
+        body: JSON.stringify({ blockKey, data: payloadData }),
       });
       const data = await res.json();
       if (!res.ok || !data?.ok) {
@@ -1192,8 +1168,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
       await refreshWebCms();
       const okMsg = shouldAutoTranslate
         ? t(
-            "✓ Cambios guardados y traducidos automáticamente",
-            "✓ Changes saved and auto-translated"
+            "✓ Cambios y traducción revisada publicados",
+            "✓ Changes and reviewed translation published"
           )
         : t("✓ Cambios publicados en el sitio web", "✓ Website changes published");
       setMessage({ type: "success", text: okMsg });
@@ -1649,7 +1625,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {dirty && (
+              {(dirty || pendingTranslationCount > 0) && (
                 <button
                   type="button"
                   onClick={handleSave}
@@ -1971,8 +1947,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       onChange={(v) =>
                         updateBlock("marquee", (p) => ({
                           ...p,
-                          wordsEs: v,
-                          wordsEn: v,
+                          [editLang === "es" ? "wordsEs" : "wordsEn"]: v,
                         }))
                       }
                     />
@@ -4405,6 +4380,14 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   </span>
                 </label>
               )}
+              {pendingTranslationCount > 0 && (
+                <span className="rounded-full bg-[#FFF4E2] px-3 py-1 text-[11px] font-bold text-[#C27A1B]">
+                  {t(
+                    `${pendingTranslationCount} texto(s) sin traducir en este bloque: pulsa "Guardar y publicar" para revisarlos`,
+                    `${pendingTranslationCount} untranslated text(s) in this block: click "Save & publish" to review them`
+                  )}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -4510,6 +4493,14 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
       )}
 
       <ModalConfirmacion {...modalProps} />
+      <RevisionTraduccionModal
+        open={review !== null}
+        items={review?.items ?? []}
+        sourceLang={editLang}
+        t={t}
+        onConfirm={(values) => review?.resolve(values)}
+        onCancel={() => review?.resolve(null)}
+      />
     </main>
   );
 }

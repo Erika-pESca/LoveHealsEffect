@@ -168,7 +168,10 @@ Glossary rules:
 - "Célula Familiar" <-> "Family Cell"
 - "Círculo de Sanación" / "Círculos de Apoyo" <-> "Healing Circle" / "Support Circles"
 - "Bitácora" <-> "Care Log"
-- Keep capitalization style (e.g. ALL CAPS badges stay ALL CAPS) and punctuation intact.
+- Keep capitalization style (e.g. ALL CAPS badges stay ALL CAPS).
+- Keep punctuation exactly: same final period or no period, same commas, quotes, "·" separators, line breaks, emojis and numbers.
+- Never translate proper nouns, brand or place names: Love Heals Effect, Pono, Omar, Kelsey, Honolulu, O'ahu, Maui, Hawai'i, Zoom, WhatsApp.
+- Translate the meaning, not word by word; the result must read as if written by a native speaker.
 - Return ONLY a valid JSON array of strings with the exact same length (${texts.length}) and order. No markdown fences.
 
 Input JSON:

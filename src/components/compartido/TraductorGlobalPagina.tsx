@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import {
@@ -8,6 +8,7 @@ import {
   getCachedTranslation,
   translateTextsHybrid,
 } from "@/lib/cliente-traductor";
+import { collectCmsTextsForLocale } from "@/lib/cms-traduccion";
 
 const originalTextMap = new WeakMap<Text, string>();
 const appliedTextMap = new WeakMap<Text, string>();
@@ -58,6 +59,15 @@ export function TraductorGlobalPagina() {
 
   localeRef.current = locale;
 
+  // Los textos del CMS ya vienen en el idioma correcto (y revisados por el admin):
+  // el traductor de página nunca debe reescribirlos.
+  const cmsTexts = useMemo(
+    () => collectCmsTextsForLocale(webCms, locale),
+    [webCms, locale]
+  );
+  const cmsTextsRef = useRef(cmsTexts);
+  cmsTextsRef.current = cmsTexts;
+
   // Aplicación síncrona desde caché antes del pintado para evitar parpadeos al cambiar EN <-> ES
   useLayoutEffect(() => {
     if (typeof document === "undefined" || !document.body) return;
@@ -100,6 +110,13 @@ export function TraductorGlobalPagina() {
       const core = match ? match[2] : baseVal.trim();
       const trail = match ? match[3] : "";
       if (!core) continue;
+      if (cmsTextsRef.current.has(core)) {
+        if (currentVal !== baseVal) {
+          appliedTextMap.set(node, baseVal);
+          node.nodeValue = baseVal;
+        }
+        continue;
+      }
 
       const detected = detectTextLanguage(core);
       if (detected === "neutral" || detected === targetLocale) {
@@ -156,6 +173,7 @@ export function TraductorGlobalPagina() {
 
       const core = basePh.trim();
       if (!core) return;
+      if (cmsTextsRef.current.has(core)) return;
 
       const detected = detectTextLanguage(core);
       if (detected === "neutral" || detected === targetLocale) {
@@ -235,6 +253,20 @@ export function TraductorGlobalPagina() {
         const core = match ? match[2] : baseVal.trim();
         const trail = match ? match[3] : "";
         if (!core) continue;
+        if (cmsTextsRef.current.has(core)) {
+          if (currentVal !== baseVal) {
+            appliedTextMap.set(node, baseVal);
+            node.nodeValue = baseVal;
+          }
+          continue;
+        }
+      if (cmsTextsRef.current.has(core)) {
+        if (currentVal !== baseVal) {
+          appliedTextMap.set(node, baseVal);
+          node.nodeValue = baseVal;
+        }
+        continue;
+      }
 
         const detected = detectTextLanguage(core);
 
@@ -311,6 +343,8 @@ export function TraductorGlobalPagina() {
 
         const core = basePh.trim();
         if (!core) return;
+        if (cmsTextsRef.current.has(core)) return;
+      if (cmsTextsRef.current.has(core)) return;
 
         const detected = detectTextLanguage(core);
         if (detected === "neutral" || detected === targetLocale) {

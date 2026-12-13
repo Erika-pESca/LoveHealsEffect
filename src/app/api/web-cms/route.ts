@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyRoleSessionFromCookies } from "@/lib/auth";
-import { looksEnglish, looksSpanish, traducirLista } from "@/lib/traductor";
 import {
   DEFAULT_WEB_CMS,
   mergeWebCmsConfig,
@@ -23,139 +22,6 @@ async function resolveAdminUser(req: NextRequest) {
     .eq("id", session.userId)
     .maybeSingle();
   return data && data.rol === "admin" ? data : null;
-}
-
-function isBilingualPair(val: any): val is { es: string; en: string } {
-  return (
-    val &&
-    typeof val === "object" &&
-    !Array.isArray(val) &&
-    Object.keys(val).length === 2 &&
-    typeof val.es === "string" &&
-    typeof val.en === "string"
-  );
-}
-
-/**
- * Traduce por lote en una sola operación todos los campos del bloque desde `sourceLang`
- * hacia el otro idioma cuando el modo Auto-traducir está activo, garantizando que nunca
- * quede un texto antiguo o por defecto sin actualizar en el otro idioma.
- */
-async function autoTranslateBlockData(
-  rootNode: any,
-  _rootPrevNode: any,
-  sourceLang: "es" | "en"
-): Promise<any> {
-  const targetLang = sourceLang === "es" ? "en" : "es";
-  const cloned = JSON.parse(JSON.stringify(rootNode));
-  const queue: Array<{ text: string; apply: (translated: string) => void }> = [];
-
-  function walk(node: any) {
-    if (node === null || node === undefined) return;
-    if (Array.isArray(node)) {
-      node.forEach((item) => walk(item));
-      return;
-    }
-    if (isBilingualPair(node)) {
-      const srcText = (node[sourceLang] || "").trim();
-      if (!srcText) {
-        node.es = "";
-        node.en = "";
-        return;
-      }
-
-      queue.push({
-        text: srcText,
-        apply: (translated) => {
-          const cleanTr = (translated || "").trim();
-          const existingTarget = (node[targetLang] || "").trim();
-          if (
-            cleanTr &&
-            cleanTr.toLowerCase() !== srcText.toLowerCase()
-          ) {
-            node[targetLang] = cleanTr;
-          } else if (
-            existingTarget &&
-            existingTarget.toLowerCase() !== srcText.toLowerCase()
-          ) {
-            // Preserva la traducción válida enviada por el navegador si el servidor no pudo traducir
-            node[targetLang] = existingTarget;
-          } else {
-            node[targetLang] = cleanTr || existingTarget || srcText;
-          }
-        },
-      });
-      return;
-    }
-    if (typeof node === "object") {
-      if (
-        typeof node.wordsEs === "string" &&
-        typeof node.wordsEn === "string"
-      ) {
-        const srcStr = (
-          sourceLang === "es" ? node.wordsEs : node.wordsEn
-        ).trim();
-
-        const parts = srcStr
-          .split("·")
-          .map((w: string) => w.trim())
-          .filter(Boolean);
-
-        if (parts.length > 0) {
-          const translatedParts: string[] = [...parts];
-          parts.forEach((part: string, idx: number) => {
-            queue.push({
-              text: part,
-              apply: (translated) => {
-                const cleanTr = (translated || "").trim();
-                translatedParts[idx] = cleanTr || part;
-                const joined = translatedParts.join(" · ");
-                const existingOpposite = (
-                  sourceLang === "es" ? node.wordsEn : node.wordsEs
-                ).trim();
-                if (
-                  cleanTr &&
-                  cleanTr.toLowerCase() === part.toLowerCase() &&
-                  existingOpposite &&
-                  existingOpposite.toLowerCase() !== srcStr.toLowerCase()
-                ) {
-                  return;
-                }
-                if (sourceLang === "es") {
-                  node.wordsEn = joined;
-                } else {
-                  node.wordsEs = joined;
-                }
-              },
-            });
-          });
-        } else {
-          node.wordsEs = "";
-          node.wordsEn = "";
-        }
-        return;
-      }
-
-      Object.keys(node).forEach((k) => {
-        walk(node[k]);
-      });
-    }
-  }
-
-  walk(cloned);
-
-  if (queue.length > 0) {
-    const translated = await traducirLista(
-      queue.map((q) => q.text),
-      sourceLang,
-      targetLang
-    );
-    queue.forEach((q, idx) => {
-      q.apply(translated[idx] ?? q.text);
-    });
-  }
-
-  return cloned;
 }
 
 export async function GET() {
@@ -214,7 +80,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    let blockData = body.data;
+    const blockData = body.data;
     if (!blockData || typeof blockData !== "object") {
       return NextResponse.json(
         { ok: false, error: "Datos del bloque inválidos." },
@@ -231,17 +97,6 @@ export async function PUT(req: NextRequest) {
       (r: any) =>
         r.disponibilidad_horaria?.blockKey === blockKey || r.titulo_es === blockKey
     );
-
-    const prevBlockData =
-      existing?.disponibilidad_horaria?.data ?? DEFAULT_WEB_CMS[blockKey];
-
-    if (body.autoTranslateFrom === "es" || body.autoTranslateFrom === "en") {
-      blockData = await autoTranslateBlockData(
-        blockData,
-        prevBlockData,
-        body.autoTranslateFrom
-      );
-    }
 
     const rowPayload = {
       tipo_registro: "contenido",
