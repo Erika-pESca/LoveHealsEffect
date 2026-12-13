@@ -1099,27 +1099,44 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
    * y pide al admin revisarlos. Devuelve null si el admin cancela.
    */
   const translateChangedTexts = async <T,>(blockData: T): Promise<T | null> => {
-    const targetLang: "es" | "en" = editLang === "es" ? "en" : "es";
+    const otherLang: "es" | "en" = editLang === "es" ? "en" : "es";
     const cloned: any = JSON.parse(JSON.stringify(blockData));
-    const entries = collectCmsTranslations(cloned, currentBlockSaved, editLang);
+    // También se revisan los cambios hechos en el otro idioma antes de cambiar de pestaña.
+    const entries = [
+      ...collectCmsTranslations(cloned, currentBlockSaved, editLang),
+      ...collectCmsTranslations(cloned, currentBlockSaved, otherLang, {
+        onlyChanged: true,
+        allowClear: false,
+      }),
+    ];
     if (entries.length === 0) return cloned as T;
 
-    const raw = await translateTextsHybrid(
-      flattenEntryTexts(entries),
-      targetLang,
-      editLang
-    );
-    const grouped = regroupTranslations(entries, raw);
+    const grouped: string[] = new Array(entries.length);
+    for (const lang of [editLang, otherLang] as const) {
+      const idx = entries
+        .map((e, i) => (e.sourceLang === lang ? i : -1))
+        .filter((i) => i >= 0);
+      const group = idx.map((i) => entries[i]);
+      const texts = flattenEntryTexts(group);
+      const raw = texts.length
+        ? await translateTextsHybrid(texts, lang === "es" ? "en" : "es", lang)
+        : [];
+      regroupTranslations(group, raw).forEach((v, k) => {
+        grouped[idx[k]] = v;
+      });
+    }
+
     const items: RevisionTraduccionItem[] = entries.map((e, i) => {
-      const failed = translationLooksFailed(e.source, grouped[i], editLang);
+      const failed = translationLooksFailed(e.source, grouped[i], e.sourceLang);
       return {
         id: e.id,
         label: e.label,
+        sourceLang: e.sourceLang,
         source: e.source,
         previousTarget: e.previousTarget,
         reason: e.reason,
         failed,
-        translated: failed && !grouped[i] ? "" : grouped[i],
+        translated: grouped[i],
       };
     });
 
@@ -4496,7 +4513,6 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
       <RevisionTraduccionModal
         open={review !== null}
         items={review?.items ?? []}
-        sourceLang={editLang}
         t={t}
         onConfirm={(values) => review?.resolve(values)}
         onCancel={() => review?.resolve(null)}

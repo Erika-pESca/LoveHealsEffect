@@ -6,6 +6,7 @@ import { AlertTriangle, Languages, X } from "lucide-react";
 export interface RevisionTraduccionItem {
   id: string;
   label: string;
+  sourceLang: "es" | "en";
   source: string;
   translated: string;
   previousTarget: string;
@@ -16,7 +17,6 @@ export interface RevisionTraduccionItem {
 interface RevisionTraduccionModalProps {
   open: boolean;
   items: RevisionTraduccionItem[];
-  sourceLang: "es" | "en";
   t: (es: string, en: string) => string;
   onConfirm: (values: Record<string, string>) => void;
   onCancel: () => void;
@@ -31,12 +31,10 @@ const LANG_LABEL = { es: "Español", en: "English" } as const;
 export function RevisionTraduccionModal({
   open,
   items,
-  sourceLang,
   t,
   onConfirm,
   onCancel,
 }: RevisionTraduccionModalProps) {
-  const targetLang = sourceLang === "es" ? "en" : "es";
   const [values, setValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -93,8 +91,8 @@ export function RevisionTraduccionModal({
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[#261C14]/70">
               {t(
-                `Solo se tradujeron los textos que cambiaron o que no tenían versión en ${LANG_LABEL[targetLang]}. Puedes corregir cualquier traducción; lo que confirmes aquí es exactamente lo que se publica.`,
-                `Only texts that changed or had no ${LANG_LABEL[targetLang]} version were translated. You can correct any translation; what you confirm here is exactly what gets published.`
+                "Solo se tradujeron los textos que cambiaron o que no tenían traducción. Puedes corregir cualquier traducción; lo que confirmes aquí es exactamente lo que se publica.",
+                "Only texts that changed or had no translation were translated. You can correct any translation; what you confirm here is exactly what gets published."
               )}
             </p>
           </div>
@@ -137,7 +135,7 @@ export function RevisionTraduccionModal({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <span className="mb-1 block text-[11px] font-bold text-[#261C14]/55">
-                      {LANG_LABEL[sourceLang]}
+                      {LANG_LABEL[it.sourceLang]}
                     </span>
                     <p className="whitespace-pre-wrap rounded-xl border border-[#261C14]/10 bg-white px-3 py-2 text-sm leading-relaxed">
                       {it.source}
@@ -145,7 +143,7 @@ export function RevisionTraduccionModal({
                   </div>
                   <label className="block">
                     <span className="mb-1 block text-[11px] font-bold text-[#261C14]/55">
-                      {LANG_LABEL[targetLang]}
+                      {LANG_LABEL[it.sourceLang === "es" ? "en" : "es"]}
                     </span>
                     <textarea
                       className="w-full resize-y rounded-xl border border-[#261C14]/15 bg-white px-3 py-2 text-sm leading-relaxed outline-none focus:border-[#239BA2]"

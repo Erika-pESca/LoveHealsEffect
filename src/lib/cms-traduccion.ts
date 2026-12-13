@@ -5,12 +5,22 @@ export type CmsLang = "es" | "en";
 export interface CmsTranslationEntry {
   id: string;
   label: string;
+  sourceLang: CmsLang;
   source: string;
   previousTarget: string;
   reason: "changed" | "missing";
-  /** Para cintas tipo marquee ("frase · frase"), se traduce cada parte por separado. */
+  /** Para cintas tipo marquee ("frase · frase"): solo las frases nuevas que hay que traducir. */
   parts?: string[];
+  /** Traducción de cada frase de la cinta; null = frase nueva (se rellena con `parts`). */
+  knownParts?: (string | null)[];
   apply: (target: string) => void;
+}
+
+export interface CollectOptions {
+  /** Solo campos cuyo texto origen cambió (ignora traducciones faltantes). */
+  onlyChanged?: boolean;
+  /** Si el texto origen se borró, borra también la traducción (si no fue editada a mano). */
+  allowClear?: boolean;
 }
 
 function isBiPair(v: any): v is { es: string; en: string } {
@@ -65,10 +75,31 @@ function findSavedItem(savedArr: any[], item: any, idx: number) {
 export function collectCmsTranslations(
   draft: any,
   saved: any,
-  sourceLang: CmsLang
+  sourceLang: CmsLang,
+  { onlyChanged = false, allowClear = true }: CollectOptions = {}
 ): CmsTranslationEntry[] {
   const targetLang: CmsLang = sourceLang === "es" ? "en" : "es";
   const entries: CmsTranslationEntry[] = [];
+
+  /**
+   * Decide si un campo necesita traducción. Si el admin editó a mano ambos idiomas
+   * del mismo campo, se respeta lo que escribió y no se traduce nada.
+   */
+  function needs(
+    source: string,
+    target: string,
+    savedSource: string | null,
+    savedTarget: string | null
+  ): "changed" | "missing" | null {
+    const targetEdited = savedTarget !== null && target !== savedTarget;
+    if (source !== (savedSource ?? "")) return targetEdited ? null : "changed";
+    if (!onlyChanged && isTargetMissing(source, target, sourceLang)) return "missing";
+    return null;
+  }
+
+  function shouldClear(target: string, savedSource: string | null, savedTarget: string | null) {
+    return allowClear && !!savedSource && target === (savedTarget ?? target);
+  }
 
   function walk(node: any, savedNode: any, path: string) {
     if (!node || typeof node !== "object") return;
@@ -84,23 +115,23 @@ export function collectCmsTranslations(
     if (isBiPair(node)) {
       const source = node[sourceLang].trim();
       const target = node[targetLang].trim();
-      const savedSource = isBiPair(savedNode)
-        ? savedNode[sourceLang].trim()
-        : "";
+      const savedSource = isBiPair(savedNode) ? savedNode[sourceLang].trim() : null;
+      const savedTarget = isBiPair(savedNode) ? savedNode[targetLang].trim() : null;
 
       if (!source) {
-        node[targetLang] = "";
+        if (shouldClear(target, savedSource, savedTarget)) node[targetLang] = "";
         return;
       }
 
-      const changed = source !== savedSource;
-      if (changed || isTargetMissing(source, target, sourceLang)) {
+      const reason = needs(source, target, savedSource, savedTarget);
+      if (reason) {
         entries.push({
-          id: path,
+          id: `${path}:${sourceLang}`,
           label: path,
+          sourceLang,
           source,
           previousTarget: target,
-          reason: changed ? "changed" : "missing",
+          reason,
           apply: (value) => {
             node[targetLang] = value.trim();
           },
@@ -112,24 +143,37 @@ export function collectCmsTranslations(
     if (isWordsNode(node)) {
       const srcKey = sourceLang === "es" ? "wordsEs" : "wordsEn";
       const tgtKey = sourceLang === "es" ? "wordsEn" : "wordsEs";
-      const source = splitWords(node[srcKey]).join(" · ");
-      const target = splitWords(node[tgtKey]).join(" · ");
-      const savedSource = isWordsNode(savedNode)
-        ? splitWords(savedNode[srcKey]).join(" · ")
-        : "";
+      const srcParts = splitWords(node[srcKey]);
+      const tgtParts = splitWords(node[tgtKey]);
+      const source = srcParts.join(" · ");
+      const target = tgtParts.join(" · ");
+      const savedSrcParts = isWordsNode(savedNode) ? splitWords(savedNode[srcKey]) : null;
+      const savedTgtParts = isWordsNode(savedNode) ? splitWords(savedNode[tgtKey]) : null;
+      const savedSource = savedSrcParts ? savedSrcParts.join(" · ") : null;
+      const savedTarget = savedTgtParts ? savedTgtParts.join(" · ") : null;
 
       if (!source) {
-        node[tgtKey] = "";
+        if (shouldClear(target, savedSource, savedTarget)) node[tgtKey] = "";
       } else {
-        const changed = source !== savedSource;
-        if (changed || isTargetMissing(source, target, sourceLang)) {
+        const reason = needs(source, target, savedSource, savedTarget);
+        if (reason) {
+          // Reutiliza la traducción ya publicada de cada frase que no cambió.
+          const known = new Map<string, string>();
+          const pairSrc = savedSrcParts ?? [];
+          const pairTgt = savedTgtParts ?? [];
+          if (reason === "changed" && pairSrc.length === pairTgt.length) {
+            pairSrc.forEach((p, i) => known.set(p, pairTgt[i]));
+          }
+          const knownParts = srcParts.map((p) => known.get(p) ?? null);
           entries.push({
             id: `${path}.${srcKey}`,
             label: path ? `${path}.words` : "words",
+            sourceLang,
             source,
             previousTarget: target,
-            reason: changed ? "changed" : "missing",
-            parts: splitWords(source),
+            reason,
+            parts: srcParts.filter((_, i) => knownParts[i] === null),
+            knownParts,
             apply: (value) => {
               node[tgtKey] = splitWords(value).join(" · ");
             },
@@ -148,7 +192,6 @@ export function collectCmsTranslations(
   return entries;
 }
 
-/** Lista de textos a enviar al traductor (las cintas se separan por frase). */
 export function flattenEntryTexts(entries: CmsTranslationEntry[]): string[] {
   return entries.flatMap((e) => e.parts ?? [e.source]);
 }
@@ -160,10 +203,14 @@ export function regroupTranslations(
 ): string[] {
   let cursor = 0;
   return entries.map((e) => {
-    if (e.parts) {
-      const out = e.parts.map((p, i) => (translated[cursor + i] || p).trim());
-      cursor += e.parts.length;
-      return out.join(" · ");
+    if (e.parts && e.knownParts) {
+      const out = e.knownParts.map((known) => {
+        if (known !== null) return known;
+        const value = (translated[cursor] || "").trim();
+        cursor += 1;
+        return value;
+      });
+      return out.filter(Boolean).join(" · ");
     }
     const out = (translated[cursor] || "").trim();
     cursor += 1;
