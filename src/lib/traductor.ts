@@ -134,8 +134,10 @@ async function translateViaMyMemory(
       if (last >= 0 && chunks[last].length + sentence.length <= 480) {
         chunks[last] += sentence;
       } else {
-        for (let i = 0; i < sentence.length; i += 480) {
-          chunks.push(sentence.slice(i, i + 480));
+        chunks.push("");
+        for (const word of sentence.match(/\S+\s*|\s+/g) || []) {
+          if (chunks[chunks.length - 1].length + word.length > 480) chunks.push("");
+          chunks[chunks.length - 1] += word;
         }
       }
     }
