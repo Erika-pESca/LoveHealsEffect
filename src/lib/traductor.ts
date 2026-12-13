@@ -125,7 +125,34 @@ async function translateViaMyMemory(
   targetLang: "es" | "en"
 ): Promise<string | null> {
   const clean = (text || "").trim();
-  if (!clean || clean.length > 480) return null;
+  if (!clean) return null;
+  if (clean.length > 480) {
+    // MyMemory acepta ~500 caracteres por petición: se traduce frase por frase.
+    const chunks: string[] = [];
+    for (const sentence of clean.match(/[^.!?\n]+[.!?]*\s*|\n+/g) || [clean]) {
+      const last = chunks.length - 1;
+      if (last >= 0 && chunks[last].length + sentence.length <= 480) {
+        chunks[last] += sentence;
+      } else {
+        for (let i = 0; i < sentence.length; i += 480) {
+          chunks.push(sentence.slice(i, i + 480));
+        }
+      }
+    }
+    const out: string[] = [];
+    for (const chunk of chunks) {
+      if (!chunk.trim()) {
+        out.push(chunk);
+        continue;
+      }
+      const tr = await translateViaMyMemory(chunk, sourceLang, targetLang);
+      if (!tr) return null;
+      const lead = chunk.match(/^\s*/)?.[0] || "";
+      const trail = chunk.match(/\s*$/)?.[0] || "";
+      out.push(lead + tr + trail);
+    }
+    return out.join("").trim();
+  }
   try {
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
       clean
