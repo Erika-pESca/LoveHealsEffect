@@ -147,6 +147,7 @@ async function translateViaMyMemory(
         out.push(chunk);
         continue;
       }
+      if (chunk.length > 480) return null;
       const tr = await translateViaMyMemory(chunk, sourceLang, targetLang);
       if (!tr) return null;
       const lead = chunk.match(/^\s*/)?.[0] || "";
