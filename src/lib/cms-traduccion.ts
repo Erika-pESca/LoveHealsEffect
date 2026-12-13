@@ -91,6 +91,8 @@ export function collectCmsTranslations(
     savedSource: string | null,
     savedTarget: string | null
   ): "changed" | "missing" | null {
+    // Elementos nuevos (sin versión guardada): solo se traducen desde el idioma activo.
+    if (onlyChanged && savedSource === null) return null;
     const targetEdited = savedTarget !== null && target !== savedTarget;
     if (source !== (savedSource ?? "")) return targetEdited ? null : "changed";
     if (!onlyChanged && isTargetMissing(source, target, sourceLang)) return "missing";
