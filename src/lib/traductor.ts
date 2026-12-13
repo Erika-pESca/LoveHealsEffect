@@ -2,14 +2,12 @@
  * Motor de traducción automática bidireccional 100% gratuito (Español ↔ Inglés).
  * - Soporta traducción individual (`traducirBilingue`, `traducirTexto`) y por lotes (`traducirLista`)
  *   en una sola petición para evitar bloqueos por ráfaga al guardar bloques completos del sitio web.
- * - Cascada 100% gratuita ($0):
+ * - Cascada 100% gratuita ($0). No usa GEMINI_API_KEY (reservada para Pono IA):
  *   1. Glosario exacto de términos frecuentes de Love Heals Effect (instantáneo).
- *   2. Google AI Studio (Gemini 2.5 Flash Free Tier) si existe GEMINI_API_KEY en .env.
- *   3. Google Translate GTX por lote con idioma explícito (es -> en / en -> es).
- *   4. MyMemory Public API gratuita (sin registro ni tarjeta) como respaldo automático.
+ *   2. Google Translate GTX por lote con idioma explícito (es -> en / en -> es).
+ *   3. MyMemory Public API gratuita (sin registro ni tarjeta) como respaldo automático.
  */
 
-import { geminiConfig } from "@/lib/gemini";
 
 const EXACT_GLOSSARY_ES_TO_EN: Record<string, string> = {
   certificado: "Certified",
@@ -127,7 +125,37 @@ async function translateViaMyMemory(
   targetLang: "es" | "en"
 ): Promise<string | null> {
   const clean = (text || "").trim();
-  if (!clean || clean.length > 480) return null;
+  if (!clean) return null;
+  if (clean.length > 480) {
+    // MyMemory acepta ~500 caracteres por petición: se traduce frase por frase.
+    const chunks: string[] = [];
+    for (const sentence of clean.match(/[^.!?\n]+[.!?]*\s*|\n+/g) || [clean]) {
+      const last = chunks.length - 1;
+      if (last >= 0 && chunks[last].length + sentence.length <= 480) {
+        chunks[last] += sentence;
+      } else {
+        chunks.push("");
+        for (const word of sentence.match(/\S+\s*|\s+/g) || []) {
+          if (chunks[chunks.length - 1].length + word.length > 480) chunks.push("");
+          chunks[chunks.length - 1] += word;
+        }
+      }
+    }
+    const out: string[] = [];
+    for (const chunk of chunks) {
+      if (!chunk.trim()) {
+        out.push(chunk);
+        continue;
+      }
+      if (chunk.trim().length > 480) return null;
+      const tr = await translateViaMyMemory(chunk, sourceLang, targetLang);
+      if (!tr) return null;
+      const lead = chunk.match(/^\s*/)?.[0] || "";
+      const trail = chunk.match(/\s*$/)?.[0] || "";
+      out.push(lead + tr + trail);
+    }
+    return out.join("").trim();
+  }
   try {
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
       clean
@@ -144,71 +172,6 @@ async function translateViaMyMemory(
   } catch {
     return null;
   }
-}
-
-async function translateBatchViaGemini(
-  texts: string[],
-  sourceLang: "es" | "en",
-  targetLang: "es" | "en"
-): Promise<string[] | null> {
-  const apiKey = geminiConfig.apiKey;
-  if (!apiKey || apiKey.includes("tu-api-key") || apiKey.length < 12) {
-    return null;
-  }
-
-  const targetName = targetLang === "en" ? "natural, warm US English" : "natural, warm Latin American Spanish";
-  const sourceName = sourceLang === "es" ? "Spanish" : "English";
-
-  const prompt = `You are the official bilingual translator for "Love Heals Effect" (an integrative oncology & holistic accompaniment community in Honolulu, Hawaii for Patients, Caregivers, and Healers).
-Translate every string in the JSON array below from ${sourceName} into ${targetName}.
-Glossary rules:
-- "Sanador" / "Sanadores" <-> "Healer" / "Healers"
-- "Cuidador" / "Cuidadores" <-> "Caregiver" / "Caregivers"
-- "Paciente" / "Pacientes" <-> "Patient" / "Patients"
-- "Célula Familiar" <-> "Family Cell"
-- "Círculo de Sanación" / "Círculos de Apoyo" <-> "Healing Circle" / "Support Circles"
-- "Bitácora" <-> "Care Log"
-- Keep capitalization style (e.g. ALL CAPS badges stay ALL CAPS) and punctuation intact.
-- Return ONLY a valid JSON array of strings with the exact same length (${texts.length}) and order. No markdown fences.
-
-Input JSON:
-${JSON.stringify(texts)}`;
-
-  for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: "application/json",
-            },
-          }),
-          signal: AbortSignal.timeout(9000),
-        }
-      );
-      if (!res.ok) continue;
-      const json = await res.json();
-      const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-      if (!raw) continue;
-      const cleaned = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-      const parsed = JSON.parse(cleaned);
-      if (
-        Array.isArray(parsed) &&
-        parsed.length === texts.length &&
-        parsed.every((item) => typeof item === "string")
-      ) {
-        return parsed.map((item, idx) => item.trim() || texts[idx]);
-      }
-    } catch {
-      // Continúa al siguiente respaldo gratuito
-    }
-  }
-  return null;
 }
 
 export async function traducirTexto(
@@ -264,20 +227,7 @@ export async function traducirLista(
     return results as string[];
   }
 
-  // 1. Intentar traducción contextual en 1 sola llamada con Gemini Free Tier
-  const geminiOut = await translateBatchViaGemini(
-    pendingTexts,
-    sourceLang,
-    targetLang
-  );
-  if (geminiOut) {
-    pendingIndices.forEach((origIdx, i) => {
-      results[origIdx] = geminiOut[i];
-    });
-    return results as string[];
-  }
-
-  // 2. Agrupar en lotes de ~2800 caracteres para Google GTX con separador seguro
+  // 1. Agrupar en lotes de ~2800 caracteres para Google GTX con separador seguro
   const SEP = "\n[[[LHE]]]\n";
   let cursor = 0;
   while (cursor < pendingTexts.length) {
