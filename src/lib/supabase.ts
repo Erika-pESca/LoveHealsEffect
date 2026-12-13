@@ -2,6 +2,12 @@ import fs from "fs";
 import path from "path";
 import bcrypt from "bcryptjs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  createInitialWebCmsRows,
+  DEFAULT_WEB_CMS,
+  mergeWebCmsConfig,
+  WEB_CMS_CONFIG_KEY,
+} from "@/lib/web-cms";
 
 const supabaseUrl = (
   process.env.SUPABASE_URL ||
@@ -45,6 +51,7 @@ interface LocalDatabaseSchema {
   citas_y_bitacora_sanador: RowRecord[];
   pagos_y_suscripciones: RowRecord[];
   tickets_feedback: RowRecord[];
+  web_cms: RowRecord[];
 }
 
 const LOCAL_DB_PATH = path.join(process.cwd(), "database", "local-dev-db.json");
@@ -64,7 +71,7 @@ function createInitialSeed(): LocalDatabaseSchema {
         telefono: "8085550101",
         rol: "paciente",
         nivel_suscripcion: "pagada",
-        idioma_preferido: "es",
+        idioma_preferido: "en",
         estado: "activo",
         creado_en: now,
       },
@@ -76,7 +83,7 @@ function createInitialSeed(): LocalDatabaseSchema {
         telefono: "8085550102",
         rol: "cuidador",
         nivel_suscripcion: "pagada",
-        idioma_preferido: "es",
+        idioma_preferido: "en",
         estado: "activo",
         creado_en: now,
       },
@@ -88,7 +95,7 @@ function createInitialSeed(): LocalDatabaseSchema {
         telefono: "8085550103",
         rol: "sanador",
         nivel_suscripcion: "pagada",
-        idioma_preferido: "es",
+        idioma_preferido: "en",
         estado: "activo",
         creado_en: now,
       },
@@ -100,7 +107,7 @@ function createInitialSeed(): LocalDatabaseSchema {
         telefono: "8085550104",
         rol: "admin",
         nivel_suscripcion: "pagada",
-        idioma_preferido: "es",
+        idioma_preferido: "en",
         estado: "activo",
         creado_en: now,
       },
@@ -309,7 +316,42 @@ function createInitialSeed(): LocalDatabaseSchema {
     ],
     pagos_y_suscripciones: [],
     tickets_feedback: [],
+    web_cms: createInitialWebCmsRows(DEFAULT_WEB_CMS, "en"),
   };
+}
+
+function ensureLocalWebCmsTable(db: LocalDatabaseSchema): boolean {
+  if (
+    Array.isArray(db.web_cms) &&
+    db.web_cms.length > 0 &&
+    db.web_cms.some((r) => r?.clave === WEB_CMS_CONFIG_KEY)
+  ) {
+    return false;
+  }
+
+  // Migra cualquier personalización previa guardada en sanadores_y_contenidos (__WEB_CMS__)
+  const legacyRows = Array.isArray(db.sanadores_y_contenidos)
+    ? db.sanadores_y_contenidos.filter(
+        (r) => r?.nivel === "__WEB_CMS__" && r?.estado !== "inactivo"
+      )
+    : [];
+  const migratedConfig =
+    legacyRows.length > 0 ? mergeWebCmsConfig(legacyRows) : DEFAULT_WEB_CMS;
+
+  const seededRows = createInitialWebCmsRows(migratedConfig, "en");
+  if (Array.isArray(db.web_cms) && db.web_cms.length > 0) {
+    const existingKeys = new Set(db.web_cms.map((r) => String(r?.clave || "")));
+    let maxId = db.web_cms.reduce((m, r) => Math.max(m, Number(r?.id) || 0), 0);
+    for (const row of seededRows) {
+      if (!existingKeys.has(row.clave)) {
+        maxId += 1;
+        db.web_cms.push({ ...row, id: maxId });
+      }
+    }
+  } else {
+    db.web_cms = seededRows;
+  }
+  return true;
 }
 
 function readLocalDb(): LocalDatabaseSchema {
@@ -321,7 +363,11 @@ function readLocalDb(): LocalDatabaseSchema {
       return seed;
     }
     const raw = fs.readFileSync(LOCAL_DB_PATH, "utf-8");
-    return JSON.parse(raw) as LocalDatabaseSchema;
+    const parsed = JSON.parse(raw) as LocalDatabaseSchema;
+    if (ensureLocalWebCmsTable(parsed)) {
+      writeLocalDb(parsed);
+    }
+    return parsed;
   } catch {
     return createInitialSeed();
   }

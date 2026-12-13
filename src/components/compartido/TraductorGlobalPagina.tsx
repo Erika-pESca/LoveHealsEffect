@@ -55,12 +55,15 @@ export function TraductorGlobalPagina() {
   const { locale, webCms } = useLanguage();
   const pathname = usePathname();
   const localeRef = useRef<"en" | "es">(locale);
+  const hydratedRef = useRef(false);
 
   localeRef.current = locale;
 
   // Aplicación síncrona desde caché antes del pintado para evitar parpadeos al cambiar EN <-> ES
   useLayoutEffect(() => {
-    if (typeof document === "undefined" || !document.body) return;
+    if (!hydratedRef.current || typeof document === "undefined" || !document.body) {
+      return;
+    }
     const targetLocale = locale;
     const walker = document.createTreeWalker(
       document.body,
@@ -180,6 +183,7 @@ export function TraductorGlobalPagina() {
     if (typeof window === "undefined" || typeof document === "undefined") {
       return;
     }
+    hydratedRef.current = true;
 
     let disposed = false;
     let effectInFlight = false;

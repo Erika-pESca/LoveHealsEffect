@@ -53,6 +53,10 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { translateTextsHybrid } from "@/lib/cliente-traductor";
+import {
+  validateAndRouteCmsBlock,
+  type CmsLanguageValidationStats,
+} from "@/lib/validador-idioma-cms";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
 import { FondoMultimedia } from "@/components/compartido/FondoMultimedia";
 import { VistaPreviaEnVivo } from "@/components/admin/VistaPreviaEnVivo";
@@ -930,90 +934,25 @@ function stableStringify(val: unknown): string {
     .join(",")}}`;
 }
 
-function isBiPairObj(v: any): v is { es: string; en: string } {
-  return (
-    v &&
-    typeof v === "object" &&
-    !Array.isArray(v) &&
-    Object.keys(v).length === 2 &&
-    typeof v.es === "string" &&
-    typeof v.en === "string"
-  );
-}
-
-async function translateCmsBlockClient<T>(
-  blockData: T,
-  sourceLang: "es" | "en"
+async function buildClientValidatedFallback<T>(
+  draftBlock: T,
+  prevBlock: T,
+  preferredLang: "es" | "en",
+  autoTranslate: boolean,
+  dualLang: boolean
 ): Promise<T> {
-  const targetLang: "es" | "en" = sourceLang === "es" ? "en" : "es";
-  const cloned: any = JSON.parse(JSON.stringify(blockData));
-  const queue: Array<{ text: string; apply: (tr: string) => void }> = [];
-
-  function walk(node: any) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      node.forEach((it) => walk(it));
-      return;
-    }
-    if (isBiPairObj(node)) {
-      const srcText = (node[sourceLang] || "").trim();
-      if (!srcText) {
-        node.es = "";
-        node.en = "";
-        return;
-      }
-      queue.push({
-        text: srcText,
-        apply: (tr) => {
-          node[targetLang] = tr || node[targetLang] || srcText;
-        },
-      });
-      return;
-    }
-    if (typeof node.wordsEs === "string" && typeof node.wordsEn === "string") {
-      const srcStr = (sourceLang === "es" ? node.wordsEs : node.wordsEn).trim();
-      const parts = srcStr
-        .split("·")
-        .map((p: string) => p.trim())
-        .filter(Boolean);
-      if (parts.length > 0) {
-        const out = [...parts];
-        parts.forEach((p: string, idx: number) => {
-          queue.push({
-            text: p,
-            apply: (tr) => {
-              out[idx] = tr || p;
-              const joined = out.join(" · ");
-              if (sourceLang === "es") node.wordsEn = joined;
-              else node.wordsEs = joined;
-            },
-          });
-        });
-      } else {
-        node.wordsEs = "";
-        node.wordsEn = "";
-      }
-      return;
-    }
-    Object.keys(node).forEach((k) => walk(node[k]));
-  }
-
-  walk(cloned);
-
-  if (queue.length > 0) {
-    const solved = await translateTextsHybrid(
-      queue.map((q) => q.text),
-      targetLang,
-      sourceLang
-    );
-    queue.forEach((q, idx) => q.apply(solved[idx] ?? q.text));
-  }
-
-  return cloned as T;
+  const { block } = await validateAndRouteCmsBlock(draftBlock, prevBlock, {
+    preferredLang,
+    autoTranslate,
+    dualLang,
+    translateBatch: (texts, sourceLang, targetLang) =>
+      translateTextsHybrid(texts, targetLang, sourceLang),
+  });
+  return block;
 }
 
 export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
-  const { webCms, refreshWebCms } = useLanguage();
+  const { webCms, defaultLocale, refreshWebCms } = useLanguage();
   const { pedirConfirmacion, modalProps } = useModalConfirmacion();
 
   const [area, setArea] = useState<SiteArea>("home");
@@ -1051,6 +990,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
   );
   const [siteModalNonce, setSiteModalNonce] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [savingDefaultLang, setSavingDefaultLang] = useState(false);
   const [message, setMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -1153,20 +1093,73 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
 
   const shouldAutoTranslate = autoTranslate && !dualLang;
 
+  const handleUpdateDefaultLocale = async (nextDefault: "en" | "es") => {
+    if (nextDefault === defaultLocale || savingDefaultLang) return;
+    setSavingDefaultLang(true);
+    try {
+      const res = await fetch("/api/web-cms", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "set-default-locale",
+          defaultLocale: nextDefault,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        throw new Error(
+          data?.error ||
+            t("No se pudo actualizar el idioma nativo", "Could not update default language")
+        );
+      }
+      await refreshWebCms();
+      const msg =
+        nextDefault === "en"
+          ? t(
+              "✓ Idioma nativo del sitio actualizado a Inglés (BD)",
+              "✓ Site default language set to English (DB)"
+            )
+          : t(
+              "✓ Idioma nativo del sitio actualizado a Español (BD)",
+              "✓ Site default language set to Spanish (DB)"
+            );
+      setMessage({ type: "success", text: msg });
+      showToast?.(msg);
+    } catch (err: any) {
+      setMessage({
+        type: "error",
+        text:
+          err?.message ||
+          t("Error actualizando idioma nativo", "Error updating default language"),
+      });
+    } finally {
+      setSavingDefaultLang(false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     setMessage(null);
     try {
-      const payloadData = shouldAutoTranslate
-        ? await translateCmsBlockClient(draftConfig[blockKey], editLang)
-        : draftConfig[blockKey];
+      const rawDraft = draftConfig[blockKey];
+      const clientTranslatedData = await buildClientValidatedFallback(
+        rawDraft,
+        savedConfig[blockKey],
+        editLang,
+        shouldAutoTranslate,
+        dualLang
+      );
 
       const res = await fetch("/api/web-cms", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           blockKey,
-          data: payloadData,
+          data: rawDraft,
+          clientTranslatedData,
+          editLang,
+          autoTranslate: shouldAutoTranslate,
+          dualLang,
           autoTranslateFrom: shouldAutoTranslate ? editLang : undefined,
         }),
       });
@@ -1175,7 +1168,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
         throw new Error(data?.error || t("Error al guardar", "Error saving"));
       }
       const nextBlockData = JSON.parse(
-        JSON.stringify(data.data || payloadData)
+        JSON.stringify(data.data || clientTranslatedData)
       );
       savedConfigRef.current = {
         ...savedConfigRef.current,
@@ -1190,12 +1183,28 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
         [blockKey]: JSON.parse(JSON.stringify(nextBlockData)),
       }));
       await refreshWebCms();
-      const okMsg = shouldAutoTranslate
-        ? t(
-            "✓ Cambios guardados y traducidos automáticamente",
-            "✓ Changes saved and auto-translated"
-          )
-        : t("✓ Cambios publicados en el sitio web", "✓ Website changes published");
+
+      const vStats = data.validation as CmsLanguageValidationStats | undefined;
+      const reroutedCount =
+        (vStats?.reroutedToEn || 0) +
+        (vStats?.reroutedToEs || 0) +
+        (vStats?.swappedPairs || 0);
+
+      const okMsg =
+        reroutedCount > 0
+          ? t(
+              `✓ Guardado: ${reroutedCount} campo(s) detectado(s) y reubicado(s) automáticamente a su idioma (EN/ES) con su traducción`,
+              `✓ Saved: ${reroutedCount} field(s) auto-detected, routed to their proper language (EN/ES), and translated`
+            )
+          : shouldAutoTranslate
+          ? t(
+              "✓ Cambios validados (EN/ES), guardados y traducidos automáticamente",
+              "✓ Changes validated (EN/ES), saved, and auto-translated"
+            )
+          : t(
+              "✓ Cambios validados y publicados en el sitio web",
+              "✓ Changes validated and published to website"
+            );
       setMessage({ type: "success", text: okMsg });
       showToast?.(okMsg);
     } catch (err: any) {
@@ -1566,54 +1575,91 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               })}
             </div>
 
-            {/* Selector de idioma a editar (ES | EN | ES+EN) */}
-            <div className="inline-flex items-center gap-1 rounded-full border border-[#261C14]/10 bg-white p-1 shadow-sm">
-              <Languages className="ml-2 h-3.5 w-3.5 text-[#239BA2]" />
-              <button
-                type="button"
-                onClick={() => {
-                  userPickedEditLangRef.current = true;
-                  setDualLang(false);
-                  setEditLang("es");
-                }}
-                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-                  !dualLang && editLang === "es"
-                    ? "bg-[#261C14] text-white"
-                    : "text-[#261C14]/60 hover:text-[#261C14]"
-                }`}
-              >
-                Español
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  userPickedEditLangRef.current = true;
-                  setDualLang(false);
-                  setEditLang("en");
-                }}
-                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-                  !dualLang && editLang === "en"
-                    ? "bg-[#261C14] text-white"
-                    : "text-[#261C14]/60 hover:text-[#261C14]"
-                }`}
-              >
-                English
-              </button>
-              <button
-                type="button"
-                onClick={() => setDualLang((v) => !v)}
+            {/* Idioma nativo por defecto en BD + Selector de idioma a editar (EN | ES | ES+EN) */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div
                 title={t(
-                  "Editar Español e Inglés lado a lado manualmente",
-                  "Edit Spanish & English side-by-side manually"
+                  "Idioma nativo por defecto configurado en la tabla web_cms de la base de datos",
+                  "Default native language configured in the web_cms database table"
                 )}
-                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
-                  dualLang
-                    ? "bg-[#239BA2] text-white"
-                    : "text-[#239BA2] hover:bg-[#EAF6F4]"
-                }`}
+                className="inline-flex items-center gap-1 rounded-full border border-[#239BA2]/25 bg-[#EAF6F4]/70 px-2.5 py-1 text-[11px] font-bold text-[#1E747A]"
               >
-                ES + EN
-              </button>
+                <Globe className="h-3 w-3 text-[#239BA2]" />
+                <span>{t("Nativo BD:", "DB Default:")}</span>
+                <button
+                  type="button"
+                  disabled={savingDefaultLang}
+                  onClick={() => handleUpdateDefaultLocale("en")}
+                  className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-extrabold transition ${
+                    defaultLocale === "en"
+                      ? "bg-[#239BA2] text-white"
+                      : "text-[#1E747A]/70 hover:text-[#1E747A]"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  disabled={savingDefaultLang}
+                  onClick={() => handleUpdateDefaultLocale("es")}
+                  className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-extrabold transition ${
+                    defaultLocale === "es"
+                      ? "bg-[#239BA2] text-white"
+                      : "text-[#1E747A]/70 hover:text-[#1E747A]"
+                  }`}
+                >
+                  ES
+                </button>
+              </div>
+
+              <div className="inline-flex items-center gap-1 rounded-full border border-[#261C14]/10 bg-white p-1 shadow-sm">
+                <Languages className="ml-2 h-3.5 w-3.5 text-[#239BA2]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    userPickedEditLangRef.current = true;
+                    setDualLang(false);
+                    setEditLang("en");
+                  }}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                    !dualLang && editLang === "en"
+                      ? "bg-[#261C14] text-white"
+                      : "text-[#261C14]/60 hover:text-[#261C14]"
+                  }`}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    userPickedEditLangRef.current = true;
+                    setDualLang(false);
+                    setEditLang("es");
+                  }}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                    !dualLang && editLang === "es"
+                      ? "bg-[#261C14] text-white"
+                      : "text-[#261C14]/60 hover:text-[#261C14]"
+                  }`}
+                >
+                  Español
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDualLang((v) => !v)}
+                  title={t(
+                    "Editar Español e Inglés lado a lado manualmente",
+                    "Edit Spanish & English side-by-side manually"
+                  )}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                    dualLang
+                      ? "bg-[#239BA2] text-white"
+                      : "text-[#239BA2] hover:bg-[#EAF6F4]"
+                  }`}
+                >
+                  ES + EN
+                </button>
+              </div>
             </div>
           </div>
 
@@ -4393,15 +4439,10 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     className="h-3.5 w-3.5 rounded accent-[#239BA2]"
                   />
                   <span>
-                    {editLang === "es"
-                      ? t(
-                          "Auto-traducir cambios al inglés",
-                          "Auto-translate changes to English"
-                        )
-                      : t(
-                          "Auto-traducir cambios al español",
-                          "Auto-translate changes to Spanish"
-                        )}
+                    {t(
+                      "Detectar idioma (EN/ES), ubicar y auto-traducir el otro idioma",
+                      "Auto-detect language (EN/ES), route & translate counterpart"
+                    )}
                   </span>
                 </label>
               )}

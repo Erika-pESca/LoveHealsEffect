@@ -916,3 +916,499 @@ export function mergeWebCmsConfig(rows: any[]): WebCmsConfig {
   }
   return merged;
 }
+
+// ============================================================================
+// TABLA ÚNICA `web_cms` (Opción B: `datos_compartidos` + `traducciones` JSONB)
+// ============================================================================
+
+export const WEB_CMS_CONFIG_KEY = "__config__" as const;
+export const FALLBACK_DEFAULT_LOCALE = "en" as const;
+export const SUPPORTED_LOCALES = ["en", "es"] as const;
+export type SupportedCmsLocale = (typeof SUPPORTED_LOCALES)[number];
+
+export interface SiteLanguageConfig {
+  defaultLocale: SupportedCmsLocale;
+  activeLocales: SupportedCmsLocale[];
+  labels: Record<string, string>;
+}
+
+export interface WebCmsTableRow {
+  id?: number;
+  clave: string;
+  idioma_defecto: string;
+  datos_compartidos: Record<string, any>;
+  traducciones: Record<string, any>;
+  idioma_ultima_edicion?: string;
+  actualizado_por?: string;
+  actualizado_en?: string;
+  creado_en?: string;
+}
+
+export const DEFAULT_SITE_LANGUAGE_CONFIG: SiteLanguageConfig = {
+  defaultLocale: FALLBACK_DEFAULT_LOCALE,
+  activeLocales: ["en", "es"],
+  labels: {
+    en: "English",
+    es: "Español",
+  },
+};
+
+export function normalizeCmsLocale(
+  raw: unknown,
+  fallback: SupportedCmsLocale = FALLBACK_DEFAULT_LOCALE
+): SupportedCmsLocale {
+  const clean = String(raw || "")
+    .trim()
+    .toLowerCase();
+  if (clean === "en" || clean === "es") return clean;
+  return fallback;
+}
+
+function isBilingualLeafObj(val: any): val is BilingualText {
+  return (
+    Boolean(val) &&
+    typeof val === "object" &&
+    !Array.isArray(val) &&
+    typeof val.en === "string" &&
+    typeof val.es === "string" &&
+    Object.keys(val).every((k) => typeof val[k] === "string")
+  );
+}
+
+/**
+ * Separa cualquier bloque de `WebCmsConfig` en:
+ * - `datos_compartidos`: imágenes, videos, visibilidad, URLs, íconos, IDs (agnóstico del idioma)
+ * - `traducciones`: `{ en: {...}, es: {...} }` extensible a futuros idiomas sin `ALTER TABLE`
+ */
+export function splitBlockForDb<K extends WebCmsBlockKey>(
+  blockKey: K,
+  blockData: WebCmsConfig[K],
+  locales: readonly string[] = SUPPORTED_LOCALES
+): {
+  datos_compartidos: Record<string, any>;
+  traducciones: Record<string, any>;
+} {
+  const template = DEFAULT_WEB_CMS[blockKey];
+
+  if (blockKey === "marquee") {
+    const m = (blockData || template) as MarqueeCmsBlock;
+    const defM = template as MarqueeCmsBlock;
+    const traducciones: Record<string, any> = {};
+    for (const loc of locales) {
+      if (loc === "en") {
+        traducciones.en = { words: String(m.wordsEn ?? defM.wordsEn ?? "") };
+      } else if (loc === "es") {
+        traducciones.es = { words: String(m.wordsEs ?? defM.wordsEs ?? "") };
+      } else {
+        const dynKey = `words${loc.charAt(0).toUpperCase()}${loc.slice(1)}`;
+        traducciones[loc] = {
+          words: String((m as any)[dynKey] ?? m.wordsEn ?? ""),
+        };
+      }
+    }
+    return {
+      datos_compartidos: {
+        visible: typeof m.visible === "boolean" ? m.visible : defM.visible,
+      },
+      traducciones,
+    };
+  }
+
+  function splitNode(
+    dataNode: any,
+    tplNode: any
+  ): { shared: any; hasShared: boolean; byLoc: Record<string, any>; hasTrans: boolean } {
+    if (isBilingualLeafObj(tplNode) || isBilingualLeafObj(dataNode)) {
+      const byLoc: Record<string, any> = {};
+      for (const loc of locales) {
+        const v =
+          dataNode && typeof dataNode === "object" && typeof dataNode[loc] === "string"
+            ? dataNode[loc]
+            : tplNode && typeof tplNode === "object" && typeof tplNode[loc] === "string"
+            ? tplNode[loc]
+            : dataNode && typeof dataNode === "object" && typeof dataNode.en === "string"
+            ? dataNode.en
+            : "";
+        byLoc[loc] = v;
+      }
+      return { shared: undefined, hasShared: false, byLoc, hasTrans: true };
+    }
+
+    if (Array.isArray(tplNode) || Array.isArray(dataNode)) {
+      const arr = Array.isArray(dataNode)
+        ? dataNode
+        : Array.isArray(tplNode)
+        ? tplNode
+        : [];
+      const itemTpl = Array.isArray(tplNode) ? tplNode[0] : undefined;
+      const sharedArr: any[] = [];
+      const byLocArr: Record<string, any[]> = {};
+      for (const loc of locales) byLocArr[loc] = [];
+      let anyShared = false;
+      let anyTrans = false;
+
+      arr.forEach((item, idx) => {
+        const sub = splitNode(
+          item,
+          Array.isArray(tplNode) ? tplNode[idx] ?? itemTpl : undefined
+        );
+        if (sub.hasShared) anyShared = true;
+        if (sub.hasTrans) anyTrans = true;
+        sharedArr.push(sub.hasShared ? sub.shared : {});
+        for (const loc of locales) {
+          byLocArr[loc].push(sub.hasTrans ? sub.byLoc[loc] : {});
+        }
+      });
+
+      return {
+        shared: sharedArr,
+        hasShared: anyShared || arr.length === 0,
+        byLoc: byLocArr,
+        hasTrans: anyTrans,
+      };
+    }
+
+    if (
+      (tplNode && typeof tplNode === "object") ||
+      (dataNode && typeof dataNode === "object")
+    ) {
+      const keys = new Set<string>([
+        ...Object.keys(tplNode || {}),
+        ...Object.keys(dataNode || {}),
+      ]);
+      const sharedObj: Record<string, any> = {};
+      const byLocObj: Record<string, Record<string, any>> = {};
+      for (const loc of locales) byLocObj[loc] = {};
+      let anyShared = false;
+      let anyTrans = false;
+
+      keys.forEach((k) => {
+        const dVal = dataNode ? dataNode[k] : undefined;
+        const tVal = tplNode ? tplNode[k] : undefined;
+        if (dVal === undefined && tVal === undefined) return;
+        const sub = splitNode(dVal, tVal);
+        if (sub.hasShared) {
+          sharedObj[k] = sub.shared;
+          anyShared = true;
+        }
+        if (sub.hasTrans) {
+          for (const loc of locales) {
+            byLocObj[loc][k] = sub.byLoc[loc];
+          }
+          anyTrans = true;
+        }
+      });
+
+      return {
+        shared: sharedObj,
+        hasShared: anyShared,
+        byLoc: byLocObj,
+        hasTrans: anyTrans,
+      };
+    }
+
+    const primitive = dataNode !== undefined ? dataNode : tplNode;
+    return {
+      shared: primitive,
+      hasShared: primitive !== undefined,
+      byLoc: {},
+      hasTrans: false,
+    };
+  }
+
+  const res = splitNode(blockData, template);
+  const traducciones: Record<string, any> = {};
+  for (const loc of locales) {
+    traducciones[loc] = res.hasTrans ? res.byLoc[loc] ?? {} : {};
+  }
+
+  return {
+    datos_compartidos: res.hasShared && res.shared && typeof res.shared === "object" ? res.shared : {},
+    traducciones,
+  };
+}
+
+/**
+ * Reconstruye un bloque de `WebCmsConfig` a partir de una fila de la tabla `web_cms`.
+ */
+export function composeBlockFromDb<K extends WebCmsBlockKey>(
+  blockKey: K,
+  row?: {
+    datos_compartidos?: Record<string, any> | null;
+    traducciones?: Record<string, any> | null;
+  } | null
+): WebCmsConfig[K] {
+  const template = JSON.parse(JSON.stringify(DEFAULT_WEB_CMS[blockKey]));
+  if (!row) return template;
+
+  const sharedRoot =
+    row.datos_compartidos && typeof row.datos_compartidos === "object"
+      ? row.datos_compartidos
+      : {};
+  const transRoot =
+    row.traducciones && typeof row.traducciones === "object"
+      ? row.traducciones
+      : {};
+
+  if (blockKey === "marquee") {
+    const defM = template as MarqueeCmsBlock;
+    return {
+      visible:
+        typeof sharedRoot.visible === "boolean" ? sharedRoot.visible : defM.visible,
+      wordsEn:
+        typeof transRoot?.en?.words === "string"
+          ? transRoot.en.words
+          : typeof sharedRoot.wordsEn === "string"
+          ? sharedRoot.wordsEn
+          : defM.wordsEn,
+      wordsEs:
+        typeof transRoot?.es?.words === "string"
+          ? transRoot.es.words
+          : typeof sharedRoot.wordsEs === "string"
+          ? sharedRoot.wordsEs
+          : defM.wordsEs,
+    } as WebCmsConfig[K];
+  }
+
+  function composeNode(
+    tplNode: any,
+    sNode: any,
+    enNode: any,
+    esNode: any
+  ): any {
+    if (isBilingualLeafObj(tplNode)) {
+      return {
+        en: typeof enNode === "string" ? enNode : tplNode.en,
+        es: typeof esNode === "string" ? esNode : tplNode.es,
+      };
+    }
+
+    if (Array.isArray(tplNode)) {
+      const itemTpl = tplNode[0];
+      const hasExplicitArr =
+        Array.isArray(sNode) || Array.isArray(enNode) || Array.isArray(esNode);
+      if (!hasExplicitArr) return tplNode;
+
+      const len = Math.max(
+        Array.isArray(sNode) ? sNode.length : 0,
+        Array.isArray(enNode) ? enNode.length : 0,
+        Array.isArray(esNode) ? esNode.length : 0
+      );
+      if (len === 0) return tplNode;
+
+      const outArr: any[] = [];
+      for (let i = 0; i < len; i++) {
+        outArr.push(
+          composeNode(
+            tplNode[i] ?? itemTpl,
+            Array.isArray(sNode) ? sNode[i] : undefined,
+            Array.isArray(enNode) ? enNode[i] : undefined,
+            Array.isArray(esNode) ? esNode[i] : undefined
+          )
+        );
+      }
+      return outArr;
+    }
+
+    if (tplNode && typeof tplNode === "object") {
+      const out: Record<string, any> = {};
+      const tplKeys = Object.keys(tplNode);
+      for (const k of tplKeys) {
+        out[k] = composeNode(
+          tplNode[k],
+          sNode?.[k],
+          enNode?.[k],
+          esNode?.[k]
+        );
+      }
+
+      // Preservar propiedades opcionales compartidas (ej. `href`, `visible` en slides/items)
+      if (sNode && typeof sNode === "object" && !Array.isArray(sNode)) {
+        for (const k of Object.keys(sNode)) {
+          if (!(k in out) && sNode[k] !== undefined) {
+            out[k] = sNode[k];
+          }
+        }
+      }
+
+      // Preservar propiedades opcionales traducibles adicionales si existen
+      const extraTransKeys = new Set<string>([
+        ...(enNode && typeof enNode === "object" && !Array.isArray(enNode)
+          ? Object.keys(enNode)
+          : []),
+        ...(esNode && typeof esNode === "object" && !Array.isArray(esNode)
+          ? Object.keys(esNode)
+          : []),
+      ]);
+      extraTransKeys.forEach((k) => {
+        if (!(k in out)) {
+          const vEn = enNode?.[k];
+          const vEs = esNode?.[k];
+          if (typeof vEn === "string" || typeof vEs === "string") {
+            out[k] = {
+              en: typeof vEn === "string" ? vEn : typeof vEs === "string" ? vEs : "",
+              es: typeof vEs === "string" ? vEs : typeof vEn === "string" ? vEn : "",
+            };
+          }
+        }
+      });
+
+      return out;
+    }
+
+    if (typeof tplNode === "boolean") {
+      return typeof sNode === "boolean" ? sNode : tplNode;
+    }
+    if (typeof tplNode === "number") {
+      return typeof sNode === "number" ? sNode : tplNode;
+    }
+    if (typeof tplNode === "string") {
+      return typeof sNode === "string" ? sNode : tplNode;
+    }
+    return sNode !== undefined ? sNode : tplNode;
+  }
+
+  return composeNode(
+    template,
+    sharedRoot,
+    transRoot.en,
+    transRoot.es
+  ) as WebCmsConfig[K];
+}
+
+export function extractSiteLanguageConfigFromRow(
+  configRow?: Partial<WebCmsTableRow> | null
+): SiteLanguageConfig {
+  if (!configRow) {
+    return {
+      ...DEFAULT_SITE_LANGUAGE_CONFIG,
+      activeLocales: [...DEFAULT_SITE_LANGUAGE_CONFIG.activeLocales],
+      labels: { ...DEFAULT_SITE_LANGUAGE_CONFIG.labels },
+    };
+  }
+
+  const defaultLocale = normalizeCmsLocale(
+    configRow.idioma_defecto,
+    FALLBACK_DEFAULT_LOCALE
+  );
+  const rawActive = Array.isArray(configRow.datos_compartidos?.idiomas_activos)
+    ? configRow.datos_compartidos.idiomas_activos
+    : DEFAULT_SITE_LANGUAGE_CONFIG.activeLocales;
+
+  const activeSet = new Set<SupportedCmsLocale>();
+  activeSet.add(defaultLocale);
+  for (const item of rawActive) {
+    const clean = String(item || "")
+      .trim()
+      .toLowerCase();
+    if (clean === "en" || clean === "es") {
+      activeSet.add(clean);
+    }
+  }
+  if (activeSet.size < 2) {
+    activeSet.add("en");
+    activeSet.add("es");
+  }
+
+  const labels: Record<string, string> = {
+    ...DEFAULT_SITE_LANGUAGE_CONFIG.labels,
+  };
+  if (configRow.traducciones && typeof configRow.traducciones === "object") {
+    for (const [loc, meta] of Object.entries(configRow.traducciones)) {
+      if (meta && typeof meta === "object" && typeof (meta as any).nombre === "string") {
+        labels[loc] = (meta as any).nombre;
+      }
+    }
+  }
+
+  return {
+    defaultLocale,
+    activeLocales: Array.from(activeSet),
+    labels,
+  };
+}
+
+export function composeWebCmsFromTableRows(rows: WebCmsTableRow[] | any[]): {
+  config: WebCmsConfig;
+  languageConfig: SiteLanguageConfig;
+  customizedBlocks: WebCmsBlockKey[];
+} {
+  const config: WebCmsConfig = JSON.parse(JSON.stringify(DEFAULT_WEB_CMS));
+  const validBlocks = new Set<WebCmsBlockKey>(
+    Object.keys(DEFAULT_WEB_CMS) as WebCmsBlockKey[]
+  );
+  const customizedBlocks: WebCmsBlockKey[] = [];
+  let configRow: WebCmsTableRow | null = null;
+
+  if (Array.isArray(rows)) {
+    for (const row of rows) {
+      const clave = String(row?.clave || "").trim();
+      if (!clave) continue;
+      if (clave === WEB_CMS_CONFIG_KEY) {
+        configRow = row as WebCmsTableRow;
+        continue;
+      }
+      if (validBlocks.has(clave as WebCmsBlockKey)) {
+        const bKey = clave as WebCmsBlockKey;
+        (config as any)[bKey] = composeBlockFromDb(bKey, row);
+        customizedBlocks.push(bKey);
+      }
+    }
+  }
+
+  return {
+    config,
+    languageConfig: extractSiteLanguageConfigFromRow(configRow),
+    customizedBlocks,
+  };
+}
+
+/**
+ * Genera las filas semilla iniciales de la tabla `web_cms` (`__config__` + los 12 bloques
+ * con inglés y español poblados en `traducciones` e `idioma_defecto = 'en'`).
+ */
+export function createInitialWebCmsRows(
+  sourceConfig: WebCmsConfig = DEFAULT_WEB_CMS,
+  defaultLocale: SupportedCmsLocale = FALLBACK_DEFAULT_LOCALE
+): WebCmsTableRow[] {
+  const now = new Date().toISOString();
+  const rows: WebCmsTableRow[] = [
+    {
+      id: 1,
+      clave: WEB_CMS_CONFIG_KEY,
+      idioma_defecto: defaultLocale,
+      datos_compartidos: {
+        idiomas_activos: ["en", "es"],
+      },
+      traducciones: {
+        en: { nombre: "English" },
+        es: { nombre: "Español" },
+      },
+      idioma_ultima_edicion: defaultLocale,
+      actualizado_por: "system",
+      actualizado_en: now,
+      creado_en: now,
+    },
+  ];
+
+  const blockKeys = Object.keys(DEFAULT_WEB_CMS) as WebCmsBlockKey[];
+  blockKeys.forEach((blockKey, index) => {
+    const { datos_compartidos, traducciones } = splitBlockForDb(
+      blockKey,
+      sourceConfig[blockKey]
+    );
+    rows.push({
+      id: index + 2,
+      clave: blockKey,
+      idioma_defecto: defaultLocale,
+      datos_compartidos,
+      traducciones,
+      idioma_ultima_edicion: defaultLocale,
+      actualizado_por: "system",
+      actualizado_en: now,
+      creado_en: now,
+    });
+  });
+
+  return rows;
+}

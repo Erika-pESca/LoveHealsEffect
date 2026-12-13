@@ -309,6 +309,16 @@ export async function PATCH(req: NextRequest) {
           ? "pendiente_activacion"
           : "activo";
 
+      const { data: cfgRow } = await supabaseAdmin
+        .from("web_cms")
+        .select("idioma_defecto")
+        .eq("clave", "__config__")
+        .maybeSingle();
+      const siteDefaultLang =
+        cfgRow?.idioma_defecto === "es" || cfgRow?.idioma_defecto === "en"
+          ? cfgRow.idioma_defecto
+          : "en";
+
       const { data: newUser, error } = await supabaseAdmin
         .from("usuarios")
         .insert({
@@ -318,7 +328,7 @@ export async function PATCH(req: NextRequest) {
           telefono: payload.telefono || "",
           rol: targetRol,
           nivel_suscripcion: payload.nivel_suscripcion || "gratuita",
-          idioma_preferido: payload.idioma_preferido || "es",
+          idioma_preferido: payload.idioma_preferido || siteDefaultLang,
           estado: initialEstado,
         })
         .select("*")
