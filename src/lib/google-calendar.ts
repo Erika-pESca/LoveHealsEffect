@@ -21,6 +21,17 @@ const AUTH_SECRET =
   "love-heals-effect-default-secret-change-in-production-2026";
 
 function readDotEnvKey(key: string): string {
+  if (process.env.NODE_ENV !== "production") {
+    try {
+      const raw = fs.readFileSync(path.join(process.cwd(), ".env"), "utf8");
+      const m = raw.match(new RegExp(`^${key}=(.+)$`, "m"));
+      if (m && m[1].trim()) {
+        return m[1].trim().replace(/^["']|["']$/g, "");
+      }
+    } catch {
+      // fallback a process.env
+    }
+  }
   const fromEnv = (process.env[key] || "").trim();
   if (fromEnv) return fromEnv;
   try {
@@ -289,9 +300,9 @@ export async function getUserGoogleConnection(
     raw.connected && (raw.refreshToken || hasValidAccess)
   );
   const rawPilot: PilotApprovalStatus =
-    raw.pilotStatus === "approved" || isConnected
+    raw.pilotStatus === "approved"
       ? "approved"
-      : raw.pilotStatus === "requested"
+      : raw.pilotStatus === "requested" || isConnected
         ? "requested"
         : "none";
 
@@ -366,9 +377,9 @@ export async function listAllGoogleCalendarConnections(): Promise<{
     const u = userById.get(uid);
     const isConnected = Boolean(raw.connected && raw.refreshToken);
     const pilotStatus: PilotApprovalStatus =
-      raw.pilotStatus === "approved" || isConnected
+      raw.pilotStatus === "approved"
         ? "approved"
-        : raw.pilotStatus === "requested"
+        : raw.pilotStatus === "requested" || isConnected
           ? "requested"
           : "none";
 

@@ -173,16 +173,6 @@ export async function POST(req: NextRequest) {
         );
       }
       const prev = await getUserGoogleConnection(uid);
-      if (prev.data.connected) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error:
-              "Este usuario ya tiene su Google Calendar conectado activamente.",
-          },
-          { status: 400 }
-        );
-      }
 
       await saveUserGoogleConnection(uid, prev.data.rol || "paciente", {
         pilotStatus: "requested",

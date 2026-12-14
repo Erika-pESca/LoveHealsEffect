@@ -38,7 +38,8 @@ export async function GET(req: NextRequest) {
     await saveUserGoogleConnection(state.userId, state.rol, {
       connected: Boolean(refreshToken || tokens.accessToken),
       googleEmail: tokens.email || prev.data.googleEmail || "",
-      pilotStatus: "approved",
+      pilotStatus:
+        prev.data.pilotStatus === "approved" ? "approved" : "requested",
       requestedEmail:
         tokens.email || prev.data.requestedEmail || prev.data.googleEmail || "",
       approvedAt: prev.data.approvedAt || new Date().toISOString(),

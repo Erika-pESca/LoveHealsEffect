@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import {
   Calendar,
   CalendarCheck2,
-  RefreshCw,
   Unlink,
   X,
 } from "lucide-react";
@@ -15,7 +14,6 @@ import {
 } from "@/components/compartido/ModalConfirmacion";
 
 export type PanelRole = "paciente" | "cuidador" | "sanador" | "admin";
-export type PilotStatusUI = "none" | "requested" | "approved";
 
 export interface GoogleCalendarEventItem {
   id: string;
@@ -31,9 +29,6 @@ export interface GoogleCalendarEventItem {
 interface GoogleStatusState {
   loading: boolean;
   configured: boolean;
-  pilotMode: boolean;
-  pilotStatus: PilotStatusUI;
-  requestedEmail: string;
   userEmail: string;
   connected: boolean;
   googleEmail: string;
@@ -47,9 +42,6 @@ interface GoogleStatusState {
 const INITIAL_STATE: GoogleStatusState = {
   loading: true,
   configured: true,
-  pilotMode: true,
-  pilotStatus: "none",
-  requestedEmail: "",
   userEmail: "",
   connected: false,
   googleEmail: "",
@@ -66,7 +58,6 @@ export function useGoogleCalendarSync(
 ) {
   const [status, setStatus] = useState<GoogleStatusState>(INITIAL_STATE);
   const [syncing, setSyncing] = useState(false);
-  const [requesting, setRequesting] = useState(false);
   const [feedback, setFeedback] = useState<string>("");
   const autoSyncedOnceRef = useRef(false);
   const onSyncedRef = useRef(onSynced);
@@ -79,18 +70,9 @@ export function useGoogleCalendarSync(
       });
       const json = await res.json();
       if (res.ok && json?.ok) {
-        const nextPilot: PilotStatusUI =
-          json.pilotStatus === "approved"
-            ? "approved"
-            : json.pilotStatus === "requested"
-              ? "requested"
-              : "none";
         setStatus({
           loading: false,
           configured: Boolean(json.configured),
-          pilotMode: json.pilotMode !== false,
-          pilotStatus: nextPilot,
-          requestedEmail: String(json.requestedEmail || ""),
           userEmail: String(json.userEmail || ""),
           connected: Boolean(json.connected),
           googleEmail: String(json.googleEmail || ""),
@@ -115,7 +97,7 @@ export function useGoogleCalendarSync(
     void fetchStatus();
   }, [fetchStatus]);
 
-  // Auto-sincronización silenciosa en segundo plano cuando está conectado
+  // Auto-sincronización silenciosa en segundo plano cuando ya está conectado
   useEffect(() => {
     if (status.loading || !status.connected || autoSyncedOnceRef.current) return;
     const lastMs = status.lastSyncAt ? new Date(status.lastSyncAt).getTime() : 0;
@@ -147,9 +129,7 @@ export function useGoogleCalendarSync(
     if (gcalParam === "connected") {
       setFeedback("✓ Conectado con Google Calendar.");
       void fetchStatus();
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("lhe-refresh-dashboard"));
-      }
+      window.dispatchEvent(new Event("lhe-refresh-dashboard"));
     } else if (gcalParam === "error") {
       setFeedback(params.get("gcalMsg") || "No se pudo conectar Google Calendar.");
     }
@@ -183,40 +163,6 @@ export function useGoogleCalendarSync(
       return false;
     } finally {
       setSyncing(false);
-    }
-  }, [rol]);
-
-  const requestPilotConnection = useCallback(async () => {
-    setRequesting(true);
-    setFeedback("");
-    try {
-      const res = await fetch("/api/google-calendar/status", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          rol,
-          requestPilotAccess: true,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json?.ok) {
-        throw new Error(json?.error || "No se pudo enviar la solicitud.");
-      }
-      if (typeof window !== "undefined") {
-        localStorage.setItem(`lhe_gcal_dismissed_${rol}`, "1");
-      }
-      setStatus((prev) => ({
-        ...prev,
-        pilotStatus: json.pilotStatus || "requested",
-        requestedEmail: json.requestedEmail || prev.userEmail,
-        dismissedPrompt: true,
-      }));
-      return true;
-    } catch (err: any) {
-      setFeedback(err?.message || "No se pudo enviar la solicitud.");
-      return false;
-    } finally {
-      setRequesting(false);
     }
   }, [rol]);
 
@@ -281,17 +227,11 @@ export function useGoogleCalendarSync(
     )}`;
   };
 
-  const canDirectOAuth =
-    !status.pilotMode || rol === "admin" || status.pilotStatus === "approved";
-
   return {
     status,
     syncing,
-    requesting,
     feedback,
-    canDirectOAuth,
     syncNow,
-    requestPilotConnection,
     dismissPrompt,
     toggleShareWithCell,
     disconnect,
@@ -300,9 +240,10 @@ export function useGoogleCalendarSync(
 }
 
 /**
- * En las vistas de Calendario/Agenda NO muestra ningún aviso ni banner:
- * únicamente sincroniza en segundo plano si ya está conectado y muestra
- * la ventana inicial UNA sola vez cuando el usuario entra por primera vez.
+ * En el Calendario NO muestra banners ni avisos:
+ * solo muestra la ventana inicial UNA sola vez cuando entra por primera vez.
+ * Al darle "Sí, sincronizar", registra el correo de forma informativa para el Admin
+ * y abre directamente la autorización OAuth de Google para tomar el token.
  */
 export function GoogleCalendarSyncBanner({
   rol,
@@ -314,36 +255,15 @@ export function GoogleCalendarSyncBanner({
   onSynced?: (events: GoogleCalendarEventItem[]) => void;
   onOpenProfileSettings?: () => void;
 }) {
-  const {
-    status,
-    requesting,
-    canDirectOAuth,
-    requestPilotConnection,
-    dismissPrompt,
-    connectUrl,
-  } = useGoogleCalendarSync(rol, onSynced);
+  const { status, dismissPrompt, connectUrl } = useGoogleCalendarSync(
+    rol,
+    onSynced
+  );
 
   const [showFirstTimeModal, setShowFirstTimeModal] = useState(false);
 
   useEffect(() => {
-    if (status.loading || !status.configured || status.connected) {
-      setShowFirstTimeModal(false);
-      return;
-    }
-    // Caso 1: el Admin ya chuleó su correo (approved), falta autorizar 1 vez en Google
-    if (status.pilotStatus === "approved") {
-      if (
-        typeof window !== "undefined" &&
-        localStorage.getItem(`lhe_gcal_approved_prompt_${rol}`) === "1"
-      ) {
-        setShowFirstTimeModal(false);
-        return;
-      }
-      setShowFirstTimeModal(true);
-      return;
-    }
-    // Caso 2: primera vez que entra al calendario (none)
-    if (status.dismissedPrompt || status.pilotStatus !== "none") {
+    if (status.loading || !status.configured || status.connected || status.dismissedPrompt) {
       setShowFirstTimeModal(false);
       return;
     }
@@ -356,7 +276,6 @@ export function GoogleCalendarSyncBanner({
     status.configured,
     status.connected,
     status.dismissedPrompt,
-    status.pilotStatus,
     rol,
   ]);
 
@@ -366,24 +285,7 @@ export function GoogleCalendarSyncBanner({
 
   const closeModalOnce = () => {
     setShowFirstTimeModal(false);
-    if (typeof window !== "undefined" && status.pilotStatus === "approved") {
-      localStorage.setItem(`lhe_gcal_approved_prompt_${rol}`, "1");
-    }
     void dismissPrompt();
-  };
-
-  const handleAccept = async () => {
-    if (canDirectOAuth) {
-      if (typeof window !== "undefined" && status.pilotStatus === "approved") {
-        localStorage.setItem(`lhe_gcal_approved_prompt_${rol}`, "1");
-      }
-      window.location.href = connectUrl();
-      return;
-    }
-    const ok = await requestPilotConnection();
-    if (ok) {
-      setShowFirstTimeModal(false);
-    }
   };
 
   return createPortal(
@@ -416,9 +318,11 @@ export function GoogleCalendarSyncBanner({
                 ? "¿Sincronizar con Google Calendar?"
                 : "Sync with Google Calendar?"}
             </h3>
-            <p className="mt-0.5 text-xs text-[#261C14]/60">
-              {status.userEmail}
-            </p>
+            {status.userEmail && (
+              <p className="mt-0.5 text-xs text-[#261C14]/60">
+                {status.userEmail}
+              </p>
+            )}
           </div>
         </div>
 
@@ -429,23 +333,18 @@ export function GoogleCalendarSyncBanner({
         </p>
 
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <button
-            type="button"
-            disabled={requesting}
-            onClick={() => void handleAccept()}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#239BA2] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85] disabled:opacity-50"
+          <a
+            href={connectUrl()}
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                localStorage.setItem(`lhe_gcal_dismissed_${rol}`, "1");
+              }
+            }}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#239BA2] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85]"
           >
             <Calendar className="h-4 w-4" />
-            <span>
-              {requesting
-                ? isEs
-                  ? "Activando..."
-                  : "Activating..."
-                : isEs
-                  ? "Sí, sincronizar"
-                  : "Yes, sync"}
-            </span>
-          </button>
+            <span>{isEs ? "Sí, sincronizar" : "Yes, sync"}</span>
+          </a>
           <button
             type="button"
             onClick={closeModalOnce}
@@ -461,7 +360,7 @@ export function GoogleCalendarSyncBanner({
 }
 
 /**
- * Tarjeta sencilla en la pestaña Perfil (Paciente, Cuidador, Sanador y Admin)
+ * Tarjeta sencilla en Perfil: solo Conectado (Sincronizar / Desconectar) o Desconectado (Conectar directo).
  */
 export function GoogleCalendarProfileCard({
   rol,
@@ -475,11 +374,7 @@ export function GoogleCalendarProfileCard({
   const {
     status,
     syncing,
-    requesting,
     feedback,
-    canDirectOAuth,
-    syncNow,
-    requestPilotConnection,
     toggleShareWithCell,
     disconnect,
     connectUrl,
@@ -503,8 +398,6 @@ export function GoogleCalendarProfileCard({
       await disconnect();
     }
   };
-
-  const isRequested = !status.connected && !canDirectOAuth && status.pilotStatus === "requested";
 
   return (
     <div className="rounded-[28px] border border-espresso/8 bg-white p-5 shadow-sm">
@@ -532,69 +425,40 @@ export function GoogleCalendarProfileCard({
                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                   status.connected
                     ? "bg-[#E5F6EC] text-[#2A5C35]"
-                    : canDirectOAuth && status.pilotStatus === "approved"
-                      ? "bg-[#EAF6F4] text-[#1E747A]"
-                      : isRequested
-                        ? "bg-[#FEF4DF] text-[#9A6B16]"
-                        : "bg-[#FAF8F5] text-[#261C14]/55"
+                    : "bg-[#FAF8F5] text-[#261C14]/55"
                 }`}
               >
                 {status.connected
                   ? isEs
                     ? "Conectado"
                     : "Connected"
-                  : canDirectOAuth && status.pilotStatus === "approved"
-                    ? isEs
-                      ? "Listo para conectar"
-                      : "Ready to connect"
-                    : isRequested
-                      ? isEs
-                        ? "Pendiente"
-                        : "Pending"
-                      : isEs
-                        ? "Desconectado"
-                        : "Disconnected"}
+                  : isEs
+                    ? "Desconectado"
+                    : "Disconnected"}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-[#261C14]/60">
               {status.connected
                 ? status.googleEmail || status.userEmail
-                : isRequested
-                  ? isEs
-                    ? `Solicitud enviada (${status.requestedEmail || status.userEmail})`
-                    : `Request sent (${status.requestedEmail || status.userEmail})`
-                  : isEs
-                    ? "Sincroniza tus citas con tu calendario de Google."
-                    : "Sync your appointments with Google Calendar."}
+                : isEs
+                  ? "Sincroniza tus citas con tu calendario de Google."
+                  : "Sync your appointments with Google Calendar."}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           {status.connected ? (
-            <>
-              <button
-                type="button"
-                onClick={() => void syncNow()}
-                disabled={syncing}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#EAF6F4] px-3.5 py-2 text-xs font-bold text-[#1E747A] transition hover:bg-[#239BA2] hover:text-white disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
-                />
-                <span>{isEs ? "Sincronizar" : "Sync"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDisconnect}
-                disabled={syncing}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCECEE] px-3.5 py-2 text-xs font-bold text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white"
-              >
-                <Unlink className="h-3.5 w-3.5" />
-                <span>{isEs ? "Desconectar" : "Disconnect"}</span>
-              </button>
-            </>
-          ) : canDirectOAuth ? (
+            <button
+              type="button"
+              onClick={handleDisconnect}
+              disabled={syncing}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCECEE] px-3.5 py-2 text-xs font-bold text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white"
+            >
+              <Unlink className="h-3.5 w-3.5" />
+              <span>{isEs ? "Desconectar" : "Disconnect"}</span>
+            </button>
+          ) : (
             <a
               href={connectUrl()}
               className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85]"
@@ -602,25 +466,7 @@ export function GoogleCalendarProfileCard({
               <Calendar className="h-3.5 w-3.5" />
               <span>{isEs ? "Conectar" : "Connect"}</span>
             </a>
-          ) : !isRequested ? (
-            <button
-              type="button"
-              disabled={requesting}
-              onClick={() => void requestPilotConnection()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#239BA2] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85] disabled:opacity-50"
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              <span>
-                {requesting
-                  ? isEs
-                    ? "Enviando..."
-                    : "Sending..."
-                  : isEs
-                    ? "Conectar"
-                    : "Connect"}
-              </span>
-            </button>
-          ) : null}
+          )}
         </div>
       </div>
 

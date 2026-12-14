@@ -78,7 +78,6 @@ export function GoogleCalendarPilotoCard({
   };
 
   const toggleCheck = async (item: AdminGcalItem) => {
-    if (item.connected) return;
     const isChecked = item.pilotStatus === "approved";
     setBusyId(item.userId);
     try {
@@ -158,8 +157,7 @@ export function GoogleCalendarPilotoCard({
           <tbody className="divide-y divide-espresso/6">
             {items.map((item) => {
               const email = item.googleEmail || item.correoPlataforma;
-              const isChecked =
-                item.connected || item.pilotStatus === "approved";
+              const isChecked = item.pilotStatus === "approved";
               const roleMeta = ROLE_STYLE[item.rol] || ROLE_STYLE.paciente;
               const roleLabel = ROLE_LABELS[item.rol] || ROLE_LABELS.paciente;
 
@@ -200,13 +198,13 @@ export function GoogleCalendarPilotoCard({
                   <td className="px-5 py-3 text-right">
                     <button
                       type="button"
-                      disabled={busyId === item.userId || item.connected}
+                      disabled={busyId === item.userId}
                       onClick={() => void toggleCheck(item)}
                       className={`inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border-2 transition ${
                         isChecked
                           ? "border-[#239BA2] bg-[#239BA2] text-white"
                           : "border-espresso/25 bg-white text-transparent hover:border-[#239BA2]"
-                      } disabled:cursor-default`}
+                      }`}
                       aria-label={t("Marcar como agregado", "Mark as added")}
                     >
                       <Check className="h-3.5 w-3.5 stroke-[3]" />

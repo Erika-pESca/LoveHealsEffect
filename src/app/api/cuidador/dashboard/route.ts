@@ -1168,7 +1168,7 @@ export async function PATCH(req: NextRequest) {
         if (Object.keys(gcalEventMap).length > 0) {
           newAppt.gcalEventMap = gcalEventMap;
         }
-      } catch {}
+      } catch { }
       const updated = [...current, newAppt];
       await supabaseAdmin
         .from("ficha_paciente")
@@ -1205,7 +1205,7 @@ export async function PATCH(req: NextRequest) {
           if (Object.keys(gcalEventMap).length > 0) {
             nextAppt.gcalEventMap = gcalEventMap;
           }
-        } catch {}
+        } catch { }
         current[idx] = nextAppt;
       }
       await supabaseAdmin
@@ -1460,10 +1460,10 @@ export async function PATCH(req: NextRequest) {
       const rawNote = String(payload.transcripcion_o_notas || payload.notas || "").trim();
       const sesTrad = rawNote
         ? await buildSesionSanadorTraducciones(
-            { transcripcion_o_notas: rawNote },
-            null,
-            hintLang
-          )
+          { transcripcion_o_notas: rawNote },
+          null,
+          hintLang
+        )
         : {};
       const { data: inserted } = await supabaseAdmin
         .from("citas_y_bitacora_sanador")
