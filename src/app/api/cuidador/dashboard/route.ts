@@ -27,6 +27,10 @@ import {
   consolidarDiasCerradosHidratacion,
   vasosALitrosNumero,
 } from "@/lib/hidratacion-diaria";
+import {
+  syncMedicalApptToGoogle,
+  syncSessionToGoogleParticipants,
+} from "@/lib/google-calendar";
 
 const DEFAULT_CAREGIVER_RESOURCES = [
   {
@@ -354,6 +358,7 @@ export async function GET(req: NextRequest) {
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
           r.nivel !== "__CAT_RECURSO__" &&
           r.nivel !== "__WEB_CMS__" &&
+          !String(r.nivel || "").startsWith("__GOOGLE_CALENDAR") &&
           (r.publico_objetivo === "cuidador" || r.publico_objetivo === "ambos") &&
           esRecursoVigenteParaUsuario(r)
       )
@@ -407,7 +412,13 @@ export async function GET(req: NextRequest) {
           ? fichaPaciente.medicamentos_y_horarios
           : [],
         citas_medicas: Array.isArray(fichaPaciente.citas_medicas)
-          ? fichaPaciente.citas_medicas
+          ? fichaPaciente.citas_medicas.filter(
+            (c: any) =>
+              !(
+                c?.gcalPrivate &&
+                Number(c?.gcalOwnerId || 0) !== Number(user.id)
+              )
+          )
           : [],
         documentos_oncologo: Array.isArray(fichaPaciente.documentos_oncologo)
           ? fichaPaciente.documentos_oncologo
@@ -448,7 +459,7 @@ export async function PATCH(req: NextRequest) {
       if (fichaCuidador?.id) {
         const curDiary: Record<string, any> =
           fichaCuidador.bienestar_diario &&
-          typeof fichaCuidador.bienestar_diario === "object"
+            typeof fichaCuidador.bienestar_diario === "object"
             ? { ...fichaCuidador.bienestar_diario }
             : {};
         curDiary[`_welcome_seen_${user.id}`] = true;
@@ -1065,16 +1076,24 @@ export async function PATCH(req: NextRequest) {
       const current = Array.isArray(fichaPaciente.citas_medicas)
         ? fichaPaciente.citas_medicas
         : [];
-      const updated = [
-        ...current,
-        {
-          id: Date.now(),
-          titulo: payload.titulo,
-          fecha: payload.fecha,
-          hora: payload.hora || "09:30 AM",
-          lugar: payload.lugar || "Clínica / Hospital",
-        },
-      ];
+      const newAppt: any = {
+        id: Date.now(),
+        titulo: payload.titulo,
+        fecha: payload.fecha,
+        hora: payload.hora || "09:30 AM",
+        lugar: payload.lugar || "Clínica / Hospital",
+      };
+      try {
+        const gcalEventMap = await syncMedicalApptToGoogle({
+          ficha: fichaPaciente,
+          appt: newAppt,
+          mode: "upsert",
+        });
+        if (Object.keys(gcalEventMap).length > 0) {
+          newAppt.gcalEventMap = gcalEventMap;
+        }
+      } catch { }
+      const updated = [...current, newAppt];
       await supabaseAdmin
         .from("ficha_paciente")
         .update({ citas_medicas: updated })
@@ -1088,7 +1107,7 @@ export async function PATCH(req: NextRequest) {
         : [];
       const idx = Number(payload.index);
       if (idx >= 0 && idx < current.length) {
-        current[idx] = {
+        const nextAppt = {
           ...current[idx],
           titulo: payload.titulo ?? current[idx].titulo,
           fecha: payload.fecha ?? current[idx].fecha,
@@ -1097,6 +1116,17 @@ export async function PATCH(req: NextRequest) {
           medico: payload.medico ?? current[idx].medico,
           notas: payload.notas ?? current[idx].notas,
         };
+        try {
+          const gcalEventMap = await syncMedicalApptToGoogle({
+            ficha: fichaPaciente,
+            appt: nextAppt,
+            mode: "upsert",
+          });
+          if (Object.keys(gcalEventMap).length > 0) {
+            nextAppt.gcalEventMap = gcalEventMap;
+          }
+        } catch { }
+        current[idx] = nextAppt;
       }
       await supabaseAdmin
         .from("ficha_paciente")
@@ -1108,14 +1138,34 @@ export async function PATCH(req: NextRequest) {
     if (action === "reschedule_healer_session") {
       const sessionId = Number(payload.id ?? payload.sessionId);
       if (sessionId) {
-        await supabaseAdmin
+        const { data: updatedSes } = await supabaseAdmin
           .from("citas_y_bitacora_sanador")
           .update({
             fecha_sesion: payload.fecha_sesion,
             estado_cita: "programada",
           })
           .eq("id", sessionId)
-          .eq("ficha_paciente_id", fichaPaciente.id);
+          .eq("ficha_paciente_id", fichaPaciente.id)
+          .select("*")
+          .maybeSingle();
+
+        if (updatedSes) {
+          await syncSessionToGoogleParticipants({
+            sessionId: updatedSes.id,
+            participantUserIds: [
+              fichaPaciente.paciente_usuario_id,
+              fichaPaciente.cuidador_usuario_id,
+              updatedSes.sanador_usuario_id,
+            ],
+            title:
+              String(updatedSes.enlace_o_lugar || "Sesión con Sanador").split(" | ")[0],
+            location: updatedSes.enlace_o_lugar || "Love Heals Effect",
+            fecha: String(
+              updatedSes.fecha_sesion || new Date().toLocaleDateString("en-CA")
+            ),
+            mode: "upsert",
+          }).catch(() => { });
+        }
       }
       return NextResponse.json({ ok: true });
     }
@@ -1123,11 +1173,27 @@ export async function PATCH(req: NextRequest) {
     if (action === "cancel_healer_session") {
       const sessionId = Number(payload.id ?? payload.sessionId);
       if (sessionId) {
-        await supabaseAdmin
+        const { data: sesRow } = await supabaseAdmin
           .from("citas_y_bitacora_sanador")
           .update({ estado_cita: "cancelada" })
           .eq("id", sessionId)
-          .eq("ficha_paciente_id", fichaPaciente.id);
+          .eq("ficha_paciente_id", fichaPaciente.id)
+          .select("id, sanador_usuario_id")
+          .maybeSingle();
+
+        if (sesRow) {
+          await syncSessionToGoogleParticipants({
+            sessionId: sesRow.id,
+            participantUserIds: [
+              fichaPaciente.paciente_usuario_id,
+              fichaPaciente.cuidador_usuario_id,
+              sesRow.sanador_usuario_id,
+            ],
+            title: "Sesión cancelada",
+            fecha: new Date().toLocaleDateString("en-CA"),
+            mode: "delete",
+          }).catch(() => { });
+        }
       }
       return NextResponse.json({ ok: true });
     }
@@ -1136,6 +1202,14 @@ export async function PATCH(req: NextRequest) {
       const current = Array.isArray(fichaPaciente.citas_medicas)
         ? fichaPaciente.citas_medicas
         : [];
+      const removed = current[Number(payload.index)];
+      if (removed?.gcalEventMap) {
+        await syncMedicalApptToGoogle({
+          ficha: fichaPaciente,
+          appt: removed,
+          mode: "delete",
+        }).catch(() => { });
+      }
       const updated = current.filter(
         (_: any, idx: number) => idx !== payload.index
       );
@@ -1255,6 +1329,22 @@ export async function PATCH(req: NextRequest) {
         });
       }
 
+      if (inserted?.id) {
+        const gParticipants =
+          asistenteRol === "ambos"
+            ? [fichaPaciente.paciente_usuario_id, fichaPaciente.cuidador_usuario_id]
+            : [fichaPaciente.cuidador_usuario_id];
+        await syncSessionToGoogleParticipants({
+          sessionId: inserted.id,
+          participantUserIds: gParticipants,
+          title: circle.titulo_es || "Love Circle · Love Heals Effect",
+          description: circle.descripcion_es || "",
+          location: meetLink || "Zoom · Love Heals Effect",
+          fecha: String(eventDate),
+          mode: "upsert",
+        }).catch(() => { });
+      }
+
       return NextResponse.json({ ok: true, session: inserted, meetingLink: meetLink });
     }
 
@@ -1271,6 +1361,16 @@ export async function PATCH(req: NextRequest) {
             .from("citas_y_bitacora_sanador")
             .update({ estado_cita: "cancelada" })
             .eq("id", r.id);
+          await syncSessionToGoogleParticipants({
+            sessionId: r.id,
+            participantUserIds: [
+              fichaPaciente.paciente_usuario_id,
+              fichaPaciente.cuidador_usuario_id,
+            ],
+            title: "Love Circle cancelado",
+            fecha: new Date().toLocaleDateString("en-CA"),
+            mode: "delete",
+          }).catch(() => { });
         }
       }
       return NextResponse.json({ ok: true });
@@ -1296,6 +1396,24 @@ export async function PATCH(req: NextRequest) {
         })
         .select("*")
         .single();
+
+      if (inserted?.id) {
+        await syncSessionToGoogleParticipants({
+          sessionId: inserted.id,
+          participantUserIds: [
+            fichaPaciente.paciente_usuario_id,
+            fichaPaciente.cuidador_usuario_id,
+            inserted.sanador_usuario_id,
+          ],
+          title:
+            String(inserted.enlace_o_lugar || "Sesión con Sanador").split(" | ")[0],
+          location: inserted.enlace_o_lugar || "Love Heals Effect",
+          fecha: String(
+            payload.fecha_sesion || new Date().toLocaleDateString("en-CA")
+          ),
+          mode: "upsert",
+        }).catch(() => { });
+      }
 
       return NextResponse.json({ ok: true, session: inserted });
     }

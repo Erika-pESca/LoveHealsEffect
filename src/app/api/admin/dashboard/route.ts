@@ -68,7 +68,27 @@ export async function GET(req: NextRequest) {
     const fichasCuidador = Array.isArray(cuidadoresRes.data)
       ? cuidadoresRes.data
       : [];
-    const contents = Array.isArray(contentsRes.data) ? contentsRes.data : [];
+    const allContentsRaw = Array.isArray(contentsRes.data) ? contentsRes.data : [];
+    const contents = allContentsRaw.filter(
+      (c: any) => !String(c?.nivel || "").startsWith("__GOOGLE_CALENDAR")
+    );
+    const gcalPendingUsers = allContentsRaw
+      .filter((c: any) => {
+        if (c?.nivel !== "__GOOGLE_CALENDAR__") return false;
+        const dh = c?.disponibilidad_horaria || {};
+        return !dh.connected && dh.pilotStatus === "requested";
+      })
+      .map((c: any) => {
+        const dh = c?.disponibilidad_horaria || {};
+        const u = users.find(
+          (usr: any) => Number(usr.id) === Number(dh.userId || c.sanador_usuario_id)
+        );
+        return {
+          userId: Number(dh.userId || c.sanador_usuario_id || 0),
+          nombre: u?.nombre || "Usuario",
+          email: dh.requestedEmail || u?.correo || "",
+        };
+      });
     const sessions = Array.isArray(sessionsRes.data) ? sessionsRes.data : [];
     const payments = Array.isArray(paymentsRes.data) ? paymentsRes.data : [];
     const tickets = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
@@ -154,6 +174,7 @@ export async function GET(req: NextRequest) {
       circleRegistrations,
       payments,
       tickets,
+      gcalPendingUsers,
     });
   } catch (error) {
     console.error("Error en GET /api/admin/dashboard:", error);

@@ -6,6 +6,7 @@ import { generateAndPersistQuincenalSynthesis } from "@/lib/memoria-quincenal-po
 import { traducirBilingue } from "@/lib/traductor";
 import { sendHealerSessionMessageEmail } from "@/lib/email";
 import { parseSessionChat, serializeSessionChat } from "@/lib/session-chat";
+import { syncSessionToGoogleParticipants } from "@/lib/google-calendar";
 
 async function resolveHealerUser(req: NextRequest) {
   const session = verifyRoleSessionFromCookies(req.cookies, "sanador");
@@ -59,7 +60,8 @@ export async function GET(req: NextRequest) {
       (c) =>
         (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
         c.nivel !== "__CAT_RECURSO__" &&
-        c.nivel !== "__WEB_CMS__"
+        c.nivel !== "__WEB_CMS__" &&
+        !String(c.nivel || "").startsWith("__GOOGLE_CALENDAR")
     );
     const tickets = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
 
@@ -493,10 +495,32 @@ export async function PATCH(req: NextRequest) {
 
     // 4. Cambiar estado de una reserva
     if (action === "update_session_status") {
-      await supabaseAdmin
+      const { data: sesRow } = await supabaseAdmin
         .from("citas_y_bitacora_sanador")
         .update({ estado_cita: payload.estado_cita })
-        .eq("id", Number(payload.session_id));
+        .eq("id", Number(payload.session_id))
+        .select("*")
+        .maybeSingle();
+
+      if (sesRow && payload.estado_cita === "cancelada") {
+        const { data: f } = await supabaseAdmin
+          .from("ficha_paciente")
+          .select("paciente_usuario_id, cuidador_usuario_id")
+          .eq("id", sesRow.ficha_paciente_id)
+          .maybeSingle();
+
+        await syncSessionToGoogleParticipants({
+          sessionId: sesRow.id,
+          participantUserIds: [
+            f?.paciente_usuario_id || 0,
+            f?.cuidador_usuario_id || 0,
+            sesRow.sanador_usuario_id,
+          ],
+          title: "Sesión cancelada",
+          fecha: String(sesRow.fecha_sesion || ""),
+          mode: "delete",
+        }).catch(() => {});
+      }
 
       return NextResponse.json({ ok: true });
     }
@@ -616,6 +640,20 @@ export async function PATCH(req: NextRequest) {
             message: msg,
           });
         }
+
+        await syncSessionToGoogleParticipants({
+          sessionId: sessionRow.id,
+          participantUserIds: [
+            ficha.paciente_usuario_id || 0,
+            ficha.cuidador_usuario_id || 0,
+            user.id,
+          ],
+          title: baseTitle,
+          description: confirmText,
+          location: customLink || baseTitle,
+          fecha: String(sessionRow.fecha_sesion || ""),
+          mode: "upsert",
+        }).catch(() => {});
       }
 
       return NextResponse.json({ ok: true, emailSent });

@@ -15,6 +15,7 @@ import {
   formatAvailabilitySummary,
   parseHealerAvailability,
 } from "@/lib/horarios-sanador";
+import { GoogleCalendarProfileCard } from "@/components/compartido/GoogleCalendarSyncCard";
 
 interface PerfilSectionProps {
   t: (es: string, en: string) => string;
@@ -59,7 +60,7 @@ export function PerfilSection({
   );
 
   return (
-    <main className="mt-6 space-y-6">
+    <main className="mx-auto mt-6 max-w-3xl space-y-6">
       <div className="animate-fade-in text-center">
         <div className="relative mx-auto inline-block">
           <div
@@ -113,6 +114,8 @@ export function PerfilSection({
           </div>
         ))}
       </div>
+
+      <GoogleCalendarProfileCard rol="sanador" isEs={isEs} />
 
       <div className="overflow-hidden rounded-[28px] bg-white shadow-sm">
         <button

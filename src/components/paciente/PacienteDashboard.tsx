@@ -943,6 +943,11 @@ function PacienteDashboardInner() {
 
   useEffect(() => {
     fetchDashboard();
+    const onRefresh = () => {
+      void fetchDashboard();
+    };
+    window.addEventListener("lhe-refresh-dashboard", onRefresh);
+    return () => window.removeEventListener("lhe-refresh-dashboard", onRefresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

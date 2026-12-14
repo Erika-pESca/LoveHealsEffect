@@ -42,6 +42,7 @@ import {
   evaluarVigenciaEvento,
 } from "@/lib/eventos-vigencia";
 import { resolveEmbedVideoUrl } from "@/components/compartido/ReproductorRecursos";
+import { GoogleCalendarSyncBanner } from "@/components/compartido/GoogleCalendarSyncCard";
 
 interface RecordatoriosSectionProps {
   t: (es: string, en: string) => string;
@@ -823,6 +824,16 @@ export function RecordatoriosSection({
       {/* ================================================================================= */}
       {tab === "calendario" && (
         <div className="space-y-6 animate-fade-in">
+          <GoogleCalendarSyncBanner
+            rol={audienceVariant || "paciente"}
+            isEs={isEs}
+            onSynced={() => {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("lhe-refresh-dashboard"));
+              }
+            }}
+            onOpenProfileSettings={goToTab ? () => goToTab("perfil") : undefined}
+          />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* COLUMNA IZQUIERDA (7 cols): Calendario Protagonista + 2 mini bento cards */}
             <div className="space-y-4 lg:col-span-7">

@@ -23,6 +23,7 @@ interface FamiliasSectionProps {
   users: any[];
   setSelectedId: (id: number | null) => void;
   openSheet: (sheet: string, initial?: Record<string, string>) => void;
+  topWidget?: React.ReactNode;
 }
 
 type ViewScope = "todos" | "familias" | "paciente" | "cuidador" | "sanador" | "admin";
@@ -45,6 +46,7 @@ export function FamiliasSection({
   users,
   setSelectedId,
   openSheet,
+  topWidget,
 }: FamiliasSectionProps) {
   const [searchInput, setSearchInput] = useState("");
   const [viewScope, setViewScope] = useState<ViewScope>("todos");
@@ -151,6 +153,8 @@ export function FamiliasSection({
           {t("Nuevo usuario", "New user")}
         </button>
       </div>
+
+      {topWidget}
 
       {/* Barra de filtros estructurada estilo Love Heals Effect */}
       <form

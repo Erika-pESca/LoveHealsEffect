@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, RotateCcw, Trash2, X } from "lucide-react";
 
 export type ConfirmTone = "danger" | "restore" | "warning";
@@ -38,7 +39,7 @@ export function ModalConfirmacion({
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, onCancel]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const iconCfg =
     tone === "restore"
@@ -61,9 +62,9 @@ export function ModalConfirmacion({
 
   const { Icon } = iconCfg;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#261C14]/45 p-4 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-[98] flex items-center justify-center bg-[#261C14]/50 p-4 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onCancel}
     >
       <div
@@ -118,7 +119,8 @@ export function ModalConfirmacion({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

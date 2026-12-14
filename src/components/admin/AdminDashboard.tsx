@@ -8,6 +8,7 @@ import {
   type NotificacionItem,
 } from "@/components/compartido/CentroNotificaciones";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
+import { GoogleCalendarSyncBanner } from "@/components/compartido/GoogleCalendarSyncCard";
 import {
   ModalConfirmacion,
   useModalConfirmacion,
@@ -65,6 +66,7 @@ import { ContenidosSection } from "./ContenidosSection";
 import { SitioWebSection } from "./SitioWebSection";
 import { TicketsSection } from "./TicketsSection";
 import { PerfilSection } from "./PerfilSection";
+import { GoogleCalendarPilotoCard } from "./GoogleCalendarPilotoCard";
 
 function AdminDashboardInner() {
   const router = useRouter();
@@ -316,6 +318,32 @@ function AdminDashboardInner() {
           : t(`${pendingHealers.length} sanadores pendientes de activar`, `${pendingHealers.length} healers pending activation`),
       subtitle: pendingHealers.map((h: any) => h.nombre).join(", "),
       badge: t("Equipo", "Team"),
+      tabTarget: "familias",
+    });
+  }
+
+  const gcalPendingUsers: Array<{ userId: number; nombre: string; email: string }> =
+    Array.isArray(data?.gcalPendingUsers) ? data.gcalPendingUsers : [];
+  if (gcalPendingUsers.length > 0) {
+    notifications.push({
+      id: `adm-gcal-pending-${gcalPendingUsers.map((u) => u.userId).join("-")}`,
+      kind: "appt",
+      title:
+        gcalPendingUsers.length === 1
+          ? t(
+              "1 solicitud para conectar Google Calendar",
+              "1 Google Calendar connection request"
+            )
+          : t(
+              `${gcalPendingUsers.length} solicitudes para conectar Google Calendar`,
+              `${gcalPendingUsers.length} Google Calendar connection requests`
+            ),
+      subtitle: gcalPendingUsers
+        .map((u) => `${u.nombre} (${u.email})`)
+        .slice(0, 3)
+        .join(", "),
+      badge: t("Chulear", "Approve"),
+      urgent: true,
       tabTarget: "familias",
     });
   }
@@ -644,6 +672,13 @@ function AdminDashboardInner() {
             users={users}
             setSelectedId={setSelectedId}
             openSheet={openSheet}
+            topWidget={
+              <GoogleCalendarPilotoCard
+                isEs={isEs}
+                showToast={showToast}
+                onChanged={fetchDashboard}
+              />
+            }
           />
         )}
 
@@ -699,6 +734,8 @@ function AdminDashboardInner() {
             handleExport={handleExport}
             setLocale={setLocale}
             handleLogout={handleLogout}
+            showToast={showToast}
+            onChanged={fetchDashboard}
           />
         )}
       </div>

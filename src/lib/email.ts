@@ -770,3 +770,40 @@ export async function sendHealerSessionMessageEmail(params: {
     inviteLink: isUrl ? meetingLinkOrPlace : undefined,
   });
 }
+
+/**
+ * Notifica al usuario cuando el Admin ya agregó su correo en Google Cloud Test Users
+ * para que finalice la conexión de Google Calendar en 1 clic.
+ */
+export async function sendGoogleCalendarApprovedEmail(params: {
+  to: string;
+  userName?: string;
+  googleEmail: string;
+  panelUrl: string;
+}): Promise<SendMailResult> {
+  const { to, userName, googleEmail, panelUrl } = params;
+  const firstName = userName ? userName.split(" ")[0] : "Hola";
+  const subject = "Tu sincronización con Google Calendar ya está habilitada · Love Heals Effect";
+
+  const contentHtml = `
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${firstName}!</h2>
+    <p style="margin: 0 0 14px 0;">
+      Nuestro equipo ya habilitó tu correo <strong style="color: #1E747A;">${googleEmail}</strong> para sincronizar tu calendario con <strong>Love Heals Effect</strong>.
+    </p>
+    <div style="background-color: #EAF6F4; border-left: 4px solid #239BA2; padding: 14px 18px; border-radius: 12px; margin: 18px 0; font-size: 13px; color: #2D2B2A;">
+      Entra a tu panel (sección <strong>Calendario</strong> o <strong>Perfil</strong>) y pulsa <strong>"Finalizar conexión con Google Calendar"</strong> para autorizar la sincronización automática en un solo clic.
+    </div>
+    <div style="text-align: center; margin: 24px 0;">
+      <a href="${panelUrl}" style="display: inline-block; background-color: #239BA2; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 30px; border-radius: 50px;">
+        Abrir mi panel y conectar Google Calendar →
+      </a>
+    </div>
+  `;
+
+  return sendDirectEmail({
+    to,
+    subject,
+    html: wrapEmailTemplate(subject, contentHtml),
+    inviteLink: panelUrl,
+  });
+}

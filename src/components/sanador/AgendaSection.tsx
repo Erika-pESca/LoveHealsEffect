@@ -20,6 +20,10 @@ import { STAGES } from "@/components/paciente/PacienteDashboard";
 import { SessionChatModal } from "@/components/compartido/SessionChatModal";
 import { parseSessionChat } from "@/lib/session-chat";
 import { parseHealerAvailability } from "@/lib/horarios-sanador";
+import {
+  GoogleCalendarSyncBanner,
+  type GoogleCalendarEventItem,
+} from "@/components/compartido/GoogleCalendarSyncCard";
 
 interface AgendaSectionProps {
   t: (es: string, en: string) => string;
@@ -85,6 +89,7 @@ export function AgendaSection({
   const [acceptLink, setAcceptLink] = useState("");
   const [acceptMsg, setAcceptMsg] = useState("");
   const [accepting, setAccepting] = useState(false);
+  const [googleEvents, setGoogleEvents] = useState<GoogleCalendarEventItem[]>([]);
 
   const openAcceptModal = (s: any) => {
     const raw = String(s.enlace_o_lugar || "");
@@ -117,17 +122,37 @@ export function AgendaSection({
 
   // Mapa de reservas por día para pintar el calendario
   const dayMarks = useMemo(() => {
-    const map: Record<string, { scheduled: number; completed: number }> = {};
+    const map: Record<
+      string,
+      { scheduled: number; completed: number; google: number }
+    > = {};
     sessions.forEach((s) => {
       if (s.estado_cita === "cancelada") return;
       const k = toDayKey(s.fecha_sesion);
       if (!k) return;
-      if (!map[k]) map[k] = { scheduled: 0, completed: 0 };
+      if (!map[k]) map[k] = { scheduled: 0, completed: 0, google: 0 };
       if (s.estado_cita === "completada") map[k].completed++;
       else map[k].scheduled++;
     });
+    googleEvents.forEach((g) => {
+      const k = String(g.fecha || "").slice(0, 10);
+      if (!k) return;
+      if (!map[k]) map[k] = { scheduled: 0, completed: 0, google: 0 };
+      map[k].google++;
+    });
     return map;
-  }, [sessions]);
+  }, [sessions, googleEvents]);
+
+  const displayedGoogleEvents = useMemo(() => {
+    if (selectedDay) {
+      return googleEvents.filter(
+        (g) => String(g.fecha || "").slice(0, 10) === selectedDay
+      );
+    }
+    return googleEvents
+      .filter((g) => String(g.fecha || "").slice(0, 10) >= todayStr)
+      .slice(0, 4);
+  }, [googleEvents, selectedDay, todayStr]);
 
   const calendarCells = useMemo(() => {
     const year = calMonth.getFullYear();
@@ -200,6 +225,12 @@ export function AgendaSection({
           </span>
         </div>
       </div>
+
+      <GoogleCalendarSyncBanner
+        rol="sanador"
+        isEs={isEs}
+        onSynced={setGoogleEvents}
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* CALENDARIO MENSUAL (5 cols) */}
@@ -279,6 +310,13 @@ export function AgendaSection({
                             }`}
                           />
                         )}
+                        {mark.google > 0 && (
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              isSelected ? "bg-white/60" : "bg-[#5C8D67]"
+                            }`}
+                          />
+                        )}
                       </span>
                     )}
                   </button>
@@ -295,6 +333,10 @@ export function AgendaSection({
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-[#239BA2]" />
                   {t("Completada", "Completed")}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#5C8D67]" />
+                  Google
                 </span>
               </div>
               {selectedDay && (
@@ -342,6 +384,43 @@ export function AgendaSection({
               </div>
             )}
           </div>
+
+          {displayedGoogleEvents.length > 0 && (
+            <div className="rounded-3xl border border-[#5C8D67]/25 bg-[#F4FBF6] p-4 shadow-sm">
+              <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#2A5C35]">
+                <Calendar className="h-3.5 w-3.5" />
+                {t("Eventos de tu Google Calendar", "Your Google Calendar events")}
+              </p>
+              <div className="space-y-2">
+                {displayedGoogleEvents.map((g) => (
+                  <div
+                    key={g.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-white px-3.5 py-2.5 text-xs shadow-2xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-[#261C14]">
+                        {g.titulo}
+                      </p>
+                      <p className="text-[11px] text-[#261C14]/60">
+                        {fmtDate(g.fecha)} · {g.hora}
+                        {g.lugar ? ` · ${g.lugar}` : ""}
+                      </p>
+                    </div>
+                    {g.htmlLink && (
+                      <a
+                        href={g.htmlLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[10px] font-bold text-[#1E747A] hover:bg-[#239BA2] hover:text-white"
+                      >
+                        {t("Ver", "View")}
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {displayedSessions.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-[#261C14]/15 bg-white/80 p-8 text-center">

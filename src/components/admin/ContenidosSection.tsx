@@ -82,6 +82,7 @@ export function ContenidosSection({
       c.tipo_registro !== "categoria_recurso" &&
       c.nivel !== "__CAT_RECURSO__" &&
       c.nivel !== "__WEB_CMS__" &&
+      !String(c.nivel || "").startsWith("__GOOGLE_CALENDAR") &&
       c.tipo_registro !== "workshop" &&
       c.tipo_contenido !== "love_circle" &&
       c.tipo_contenido !== "workshop"

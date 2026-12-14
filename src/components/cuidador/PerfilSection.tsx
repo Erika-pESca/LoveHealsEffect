@@ -11,6 +11,7 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
+import { GoogleCalendarProfileCard } from "@/components/compartido/GoogleCalendarSyncCard";
 
 interface PerfilSectionProps {
   t: (es: string, en: string) => string;
@@ -50,7 +51,7 @@ export function PerfilSection({
   handleLogout,
 }: PerfilSectionProps) {
   return (
-    <main className="mt-6 space-y-6">
+    <main className="mx-auto mt-6 max-w-3xl space-y-6">
       <div className="animate-fade-in text-center">
         <div className="relative mx-auto inline-block">
           <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg ring-4 ring-white">
@@ -100,6 +101,12 @@ export function PerfilSection({
           </div>
         ))}
       </div>
+
+      <GoogleCalendarProfileCard
+        rol="cuidador"
+        isEs={isEs}
+        showCellShareToggle
+      />
 
       <div className="overflow-hidden rounded-[28px] bg-white shadow-sm">
         {[

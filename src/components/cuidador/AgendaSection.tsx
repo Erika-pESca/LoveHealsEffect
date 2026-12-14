@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { inputCls, PrimaryButton } from "@/components/panel/ui";
 import { todayKey } from "@/components/paciente/types";
+import { GoogleCalendarSyncBanner } from "@/components/compartido/GoogleCalendarSyncCard";
 
 interface AgendaSectionProps {
   t: (es: string, en: string) => string;
@@ -284,6 +285,15 @@ export function AgendaSection({
       {/* VISTA 1: CALENDARIO PROTAGONISTA + SCHEDULE PASTEL + HEALING CIRCLES */}
       {tab === "calendario" && (
         <div className="space-y-6 animate-fade-in">
+          <GoogleCalendarSyncBanner
+            rol="cuidador"
+            isEs={isEs}
+            onSynced={() => {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("lhe-refresh-dashboard"));
+              }
+            }}
+          />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* IZQUIERDA (7 cols): Calendario grande + 2 Bento cards */}
             <div className="space-y-4 lg:col-span-7">

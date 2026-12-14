@@ -125,7 +125,7 @@ export function useAutoTranslateDashboardData<T>(
 
     const processContentItem = (item: any) => {
       if (!item || typeof item !== "object") return;
-      if (item.nivel === "__WEB_CMS__") return;
+      if (item.nivel === "__WEB_CMS__" || String(item.nivel || "").startsWith("__GOOGLE_CALENDAR")) return;
 
       if (locale === "en") {
         const srcTitle = String(item.titulo_en || item.titulo_es || "").trim();

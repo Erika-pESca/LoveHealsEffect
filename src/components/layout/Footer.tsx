@@ -25,9 +25,9 @@ export function Footer() {
 
   const hasContactRow = Boolean(
     footer.contactEmail?.trim() ||
-      footer.contactPhone?.trim() ||
-      footer.whatsappUrl?.trim() ||
-      footer.instagramUrl?.trim()
+    footer.contactPhone?.trim() ||
+    footer.whatsappUrl?.trim() ||
+    footer.instagramUrl?.trim()
   );
 
   return (
