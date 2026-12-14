@@ -640,7 +640,9 @@ function AdminDashboardInner() {
 
         {/* ===================== INICIO ===================== */}
         {activeTab === "inicio" && (
-          <InicioSection
+          <>
+            <GoogleCalendarSyncBanner rol="admin" isEs={isEs} />
+            <InicioSection
             t={t}
             isEs={isEs}
             metrics={metrics}
@@ -661,6 +663,7 @@ function AdminDashboardInner() {
             }}
             handleExport={handleExport}
           />
+          </>
         )}
 
         {/* ===================== FAMILIAS Y USUARIOS ===================== */}

@@ -170,7 +170,10 @@ export function useGoogleCalendarSync(
     setStatus((prev) => ({ ...prev, dismissedPrompt: true }));
     try {
       if (typeof window !== "undefined") {
-        localStorage.setItem(`lhe_gcal_dismissed_${rol}`, "1");
+        const key = status.userEmail
+          ? `lhe_gcal_dismissed_${rol}_${status.userEmail.toLowerCase()}`
+          : `lhe_gcal_dismissed_${rol}`;
+        localStorage.setItem(key, "1");
       }
       await fetch("/api/google-calendar/status", {
         method: "PATCH",
@@ -178,7 +181,7 @@ export function useGoogleCalendarSync(
         body: JSON.stringify({ rol, dismissedPrompt: true }),
       });
     } catch {}
-  }, [rol]);
+  }, [rol, status.userEmail]);
 
   const toggleShareWithCell = useCallback(
     async (nextVal: boolean) => {
@@ -268,7 +271,10 @@ export function GoogleCalendarSyncBanner({
       return;
     }
     if (typeof window !== "undefined") {
-      if (localStorage.getItem(`lhe_gcal_dismissed_${rol}`) === "1") return;
+      const key = status.userEmail
+        ? `lhe_gcal_dismissed_${rol}_${status.userEmail.toLowerCase()}`
+        : `lhe_gcal_dismissed_${rol}`;
+      if (localStorage.getItem(key) === "1") return;
     }
     setShowFirstTimeModal(true);
   }, [
@@ -276,6 +282,7 @@ export function GoogleCalendarSyncBanner({
     status.configured,
     status.connected,
     status.dismissedPrompt,
+    status.userEmail,
     rol,
   ]);
 
@@ -337,7 +344,10 @@ export function GoogleCalendarSyncBanner({
             href={connectUrl()}
             onClick={() => {
               if (typeof window !== "undefined") {
-                localStorage.setItem(`lhe_gcal_dismissed_${rol}`, "1");
+                const key = status.userEmail
+                  ? `lhe_gcal_dismissed_${rol}_${status.userEmail.toLowerCase()}`
+                  : `lhe_gcal_dismissed_${rol}`;
+                localStorage.setItem(key, "1");
               }
             }}
             className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#239BA2] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85]"

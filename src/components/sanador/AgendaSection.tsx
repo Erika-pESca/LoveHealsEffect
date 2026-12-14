@@ -177,10 +177,10 @@ export function AgendaSection({
     );
   }, [selectedDay, sessions, visibleSessions]);
 
-  const monthLabel = calMonth.toLocaleDateString(isEs ? "es-ES" : "en-US", {
+  const monthNameOnly = calMonth.toLocaleDateString(isEs ? "es-ES" : "en-US", {
     month: "long",
-    year: "numeric",
   });
+  const monthYearNum = calMonth.getFullYear();
 
   const weekdays = isEs
     ? ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
@@ -194,10 +194,10 @@ export function AgendaSection({
 
   return (
     <main className="mt-6 space-y-6 pb-20 text-[#261C14]">
-      {/* Cabecera */}
+      {/* Cabecera estilo Paciente / Cuidador */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#261C14]">
+          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#261C14] sm:text-4xl">
             {isEs ? "Agenda y " : "Schedule & "}
             <span className="font-serif font-normal italic text-[#E8809A]">
               {isEs ? "reservas" : "bookings"}
@@ -233,28 +233,47 @@ export function AgendaSection({
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* CALENDARIO MENSUAL (5 cols) */}
-        <div className="lg:col-span-5">
-          <div className="rounded-3xl bg-white p-5 shadow-[0_4px_20px_rgba(38,28,20,0.05)] ring-1 ring-[#261C14]/6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold capitalize text-[#261C14]">{monthLabel}</h3>
-              <div className="flex items-center gap-1">
+        {/* IZQUIERDA (7 cols): Calendario de bolitas pastel + 2 Bento cards (estilo Paciente / Cuidador) */}
+        <div className="space-y-4 lg:col-span-7">
+          <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#261C14]/5 pb-5">
+              <div className="flex items-center gap-3">
+                <h3 className="font-serif text-3xl font-bold capitalize tracking-tight text-[#261C14] sm:text-4xl">
+                  {monthNameOnly}
+                </h3>
+                <span className="rounded-full bg-[#FCECEE] px-3 py-1 text-xs font-extrabold text-[#C94A6A]">
+                  {monthYearNum}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1 rounded-full bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/5">
                 <button
                   type="button"
                   onClick={() =>
                     setCalMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
                   }
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/70 transition hover:bg-white hover:text-[#C94A6A]"
                   aria-label={t("Mes anterior", "Previous month")}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
+                  onClick={() => {
+                    const now = new Date();
+                    setCalMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                    setSelectedDay(todayStr);
+                  }}
+                  className="rounded-full px-3 py-1 text-xs font-bold text-[#261C14]/75 transition hover:bg-white hover:text-[#C94A6A]"
+                >
+                  {t("Hoy", "Today")}
+                </button>
+                <button
+                  type="button"
                   onClick={() =>
                     setCalMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
                   }
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/70 transition hover:bg-white hover:text-[#C94A6A]"
                   aria-label={t("Mes siguiente", "Next month")}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -262,7 +281,7 @@ export function AgendaSection({
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-[#261C14]/45">
+            <div className="mt-5 grid grid-cols-7 gap-2 text-center text-[11px] font-bold uppercase tracking-wider text-[#261C14]/40">
               {weekdays.map((wd) => (
                 <span key={wd} className="py-1">
                   {wd}
@@ -270,12 +289,35 @@ export function AgendaSection({
               ))}
             </div>
 
-            <div className="mt-1 grid grid-cols-7 gap-1">
+            <div className="mt-2 grid grid-cols-7 place-items-center gap-y-2.5 gap-x-1">
               {calendarCells.map((cell) => {
-                if (!cell.day) return <span key={cell.key} className="h-10" />;
+                if (!cell.day) return <span key={cell.key} className="h-11 w-11 sm:h-12 sm:w-12" />;
                 const mark = dayMarks[cell.key];
                 const isToday = cell.key === todayStr;
                 const isSelected = cell.key === selectedDay;
+                const hasScheduled = Boolean(mark && mark.scheduled > 0);
+                const hasCompletedOrGoogle = Boolean(
+                  mark && (mark.completed > 0 || mark.google > 0)
+                );
+
+                let bubbleCls =
+                  "text-[#261C14]/80 hover:bg-[#FAF7F2] font-semibold";
+                if (hasScheduled && !hasCompletedOrGoogle) {
+                  bubbleCls =
+                    "bg-[#FFD6E5] text-[#9E2A47] font-bold hover:brightness-97";
+                } else if (hasCompletedOrGoogle && !hasScheduled) {
+                  bubbleCls =
+                    "bg-[#CFEDE8] text-[#166064] font-bold hover:brightness-97";
+                } else if (hasScheduled && hasCompletedOrGoogle) {
+                  bubbleCls =
+                    "bg-[#FFF0B5] text-[#7A5C00] font-bold hover:brightness-97";
+                }
+
+                if (isSelected) {
+                  bubbleCls =
+                    "bg-gradient-to-br from-[#E8809A] to-[#D85678] text-white font-bold shadow-[0_6px_16px_rgba(232,128,154,0.35)] scale-105";
+                }
+
                 return (
                   <button
                     key={cell.key}
@@ -283,14 +325,8 @@ export function AgendaSection({
                     onClick={() =>
                       setSelectedDay((prev) => (prev === cell.key ? null : cell.key))
                     }
-                    className={`relative flex h-10 flex-col items-center justify-center rounded-2xl text-xs font-bold transition ${
-                      isSelected
-                        ? "bg-[#C94A6A] text-white shadow-xs"
-                        : isToday
-                          ? "bg-[#EAF6F4] text-[#166064] ring-1 ring-[#239BA2]/35"
-                          : mark
-                            ? "bg-[#FAF7F2] text-[#261C14] hover:bg-[#FCECEE]/70"
-                            : "text-[#261C14]/70 hover:bg-[#FAF7F2]"
+                    className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${
+                      isToday && !isSelected ? "ring-2 ring-[#E8809A]" : ""
                     }`}
                   >
                     <span>{cell.day}</span>
@@ -313,7 +349,7 @@ export function AgendaSection({
                         {mark.google > 0 && (
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              isSelected ? "bg-white/60" : "bg-[#5C8D67]"
+                              isSelected ? "bg-white/70" : "bg-[#5C8D67]"
                             }`}
                           />
                         )}
@@ -324,19 +360,19 @@ export function AgendaSection({
               })}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#261C14]/6 pt-3 text-[11px] text-[#261C14]/60">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#C94A6A]" />
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#261C14]/5 pt-4 text-xs font-semibold text-[#261C14]/65">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3.5 w-3.5 rounded-full bg-[#FFD6E5]" />
                   {t("Programada", "Scheduled")}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#239BA2]" />
-                  {t("Completada", "Completed")}
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3.5 w-3.5 rounded-full bg-[#CFEDE8]" />
+                  {t("Completada / Google", "Completed / Google")}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#5C8D67]" />
-                  Google
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3.5 w-3.5 rounded-full bg-[#E8809A]" />
+                  {t("Seleccionado", "Selected")}
                 </span>
               </div>
               {selectedDay && (
@@ -352,37 +388,56 @@ export function AgendaSection({
           </div>
         </div>
 
-        {/* LISTA DE RESERVAS + CONTACTO + BITÁCORA (7 cols) */}
-        <div className="space-y-4 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {selectedDay ? (
-              <p className="text-xs font-bold text-[#C94A6A]">
-                {t("Reservas del", "Bookings on")} {fmtDate(selectedDay)} ({displayedSessions.length})
-              </p>
-            ) : (
-              <div className="inline-flex rounded-full bg-white p-1 shadow-2xs ring-1 ring-[#261C14]/6">
-                {(
-                  [
-                    ["programada", t("Programadas", "Scheduled")],
-                    ["completada", t("Completadas", "Completed")],
-                    ["todas", t("Todas", "All")],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setBookingFilter(id)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
-                      bookingFilter === id
-                        ? "bg-[#261C14] text-white"
-                        : "text-[#261C14]/60 hover:text-[#261C14]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+        {/* DERECHA (5 cols): Agenda del día + Reservas + Google Calendar */}
+        <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                  {selectedDay
+                    ? t("Agenda del día", "Day schedule")
+                    : t("Tus reservas", "Your bookings")}
+                </span>
+                <h3 className="text-lg font-bold capitalize text-[#261C14]">
+                  {selectedDay
+                    ? `${fmtDate(selectedDay)} (${displayedSessions.length})`
+                    : t("Sesiones con pacientes", "Patient sessions")}
+                </h3>
               </div>
-            )}
+
+              {selectedDay ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDay(null)}
+                  className="rounded-full bg-[#FCECEE] px-3.5 py-1.5 text-xs font-bold text-[#C94A6A] transition hover:bg-[#E8809A] hover:text-white"
+                >
+                  {t("Ver todas", "Show all")}
+                </button>
+              ) : (
+                <div className="inline-flex rounded-full bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/6">
+                  {(
+                    [
+                      ["programada", t("Programadas", "Scheduled")],
+                      ["completada", t("Completadas", "Completed")],
+                      ["todas", t("Todas", "All")],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setBookingFilter(id)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                        bookingFilter === id
+                          ? "bg-[#261C14] text-white"
+                          : "text-[#261C14]/60 hover:text-[#261C14]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {displayedGoogleEvents.length > 0 && (
