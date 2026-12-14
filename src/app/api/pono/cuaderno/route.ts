@@ -8,6 +8,31 @@ import {
   type PonoNotebookMessage,
   type PonoNotebookState,
 } from "@/lib/cuaderno-pono";
+import {
+  buildChatMessageTraducciones,
+  buildFichaPacienteTraducciones,
+  enrichBitacoraEntryBilingue,
+  enrichDocumentBilingue,
+} from "@/lib/registros-bilingues";
+
+function localizeNotebookForLang(
+  notebook: PonoNotebookState,
+  lang: "en" | "es"
+): PonoNotebookState {
+  return {
+    ...notebook,
+    mensajes: Array.isArray(notebook.mensajes)
+      ? notebook.mensajes.map((m: any) => ({
+          ...m,
+          text:
+            typeof m?.traducciones?.[lang] === "string" &&
+            m.traducciones[lang].trim()
+              ? m.traducciones[lang]
+              : m.text,
+        }))
+      : [],
+  };
+}
 
 async function loadAuthorizedFicha(req: NextRequest, requestedFichaId?: number) {
   const session = getSessionFromRequest(req);
@@ -48,7 +73,10 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const notebook = getInitialNotebookState(ficha, isEs);
+    const notebook = localizeNotebookForLang(
+      getInitialNotebookState(ficha, isEs),
+      isEs ? "es" : "en"
+    );
     return NextResponse.json({ ok: true, notebook });
   } catch (err: any) {
     return NextResponse.json(
@@ -99,30 +127,41 @@ export async function POST(req: NextRequest) {
 
     if (action === "register_uploaded_doc") {
       const docPayload = body.doc || {};
+      const hintLang: "en" | "es" = isEs ? "es" : "en";
       const currentDocs = Array.isArray(ficha.documentos_oncologo)
         ? ficha.documentos_oncologo
         : [];
 
-      const newDoc = {
-        id: Date.now(),
-        titulo:
-          String(docPayload.titulo || "").trim() ||
-          String(docPayload.archivoNombre || "Estudio clínico").replace(/\.[^.]+$/, ""),
-        tipo: docPayload.tipo || "Estudio / Documento clínico",
-        fecha: docPayload.fecha || today,
-        notas: docPayload.notas || "",
-        archivoNombre: docPayload.archivoNombre || "documento.pdf",
-        archivoStorageName: docPayload.archivoStorageName || "",
-        archivoRuta: docPayload.archivoRuta || "",
-        mimeType: docPayload.mimeType || "",
-        sizeBytes: Number(docPayload.sizeBytes || 0),
-        resumenExtraido: docPayload.resumenExtraido || "",
-        hallazgosClave: Array.isArray(docPayload.hallazgosClave)
-          ? docPayload.hallazgosClave
-          : [],
-        categoriaOrigen: docPayload.categoriaOrigen === "sanador" ? "sanador" : "medico",
-        subidoPor: session.rol === "cuidador" ? "cuidador" : "paciente",
-      };
+      const newDoc = await enrichDocumentBilingue(
+        {
+          id: Date.now(),
+          titulo:
+            String(docPayload.titulo || "").trim() ||
+            String(
+              docPayload.archivoNombre ||
+                (isEs ? "Estudio clínico" : "Clinical study")
+            ).replace(/\.[^.]+$/, ""),
+          tipo:
+            docPayload.tipo ||
+            (isEs ? "Estudio / Documento clínico" : "Clinical Study / Document"),
+          fecha: docPayload.fecha || today,
+          notas: docPayload.notas || "",
+          archivoNombre: docPayload.archivoNombre || "documento.pdf",
+          archivoStorageName: docPayload.archivoStorageName || "",
+          archivoRuta: docPayload.archivoRuta || "",
+          mimeType: docPayload.mimeType || "",
+          sizeBytes: Number(docPayload.sizeBytes || 0),
+          resumenExtraido: docPayload.resumenExtraido || "",
+          hallazgosClave: Array.isArray(docPayload.hallazgosClave)
+            ? docPayload.hallazgosClave
+            : [],
+          categoriaOrigen:
+            docPayload.categoriaOrigen === "sanador" ? "sanador" : "medico",
+          subidoPor: session.rol === "cuidador" ? "cuidador" : "paciente",
+        },
+        null,
+        hintLang
+      );
 
       const updatedDocs = [newDoc, ...currentDocs];
       const { assistantMessage, updatedMemory } = buildDocUploadedAssistantNote({
@@ -130,10 +169,19 @@ export async function POST(req: NextRequest) {
         notebook: currentNotebook,
         isEs,
       });
+      const assistantTr = await buildChatMessageTraducciones(
+        assistantMessage.text,
+        hintLang
+      );
+      const enrichedAssistantMsg = {
+        ...assistantMessage,
+        idioma_origen: assistantTr.idioma_origen,
+        traducciones: assistantTr.traducciones,
+      } as PonoNotebookMessage;
 
       const nextNotebook: PonoNotebookState = {
         memoriaViva: updatedMemory,
-        mensajes: [...currentNotebook.mensajes, assistantMessage].slice(-30),
+        mensajes: [...currentNotebook.mensajes, enrichedAssistantMsg].slice(-30),
       };
 
       diary._pono_notebook = nextNotebook;
@@ -155,7 +203,7 @@ export async function POST(req: NextRequest) {
         ok: true,
         doc: newDoc,
         docs: updatedDocs,
-        notebook: nextNotebook,
+        notebook: localizeNotebookForLang(nextNotebook, isEs ? "es" : "en"),
       });
     }
 
@@ -183,23 +231,33 @@ export async function POST(req: NextRequest) {
       isEs,
     });
 
-    const userMsg: PonoNotebookMessage = {
+    const hintLang: "en" | "es" = isEs ? "es" : "en";
+    const [userMsgTr, assistantMsgTr] = await Promise.all([
+      buildChatMessageTraducciones(message, hintLang),
+      buildChatMessageTraducciones(turnResult.reply, hintLang),
+    ]);
+
+    const userMsg = {
       id: `msg-${Date.now()}-u`,
       role: "user",
       text: message,
+      idioma_origen: userMsgTr.idioma_origen,
+      traducciones: userMsgTr.traducciones,
       createdAt: new Date().toISOString(),
-    };
+    } as PonoNotebookMessage;
 
-    const assistantMsg: PonoNotebookMessage = {
+    const assistantMsg = {
       id: `msg-${Date.now() + 1}-a`,
       role: "assistant",
       text: turnResult.reply,
+      idioma_origen: assistantMsgTr.idioma_origen,
+      traducciones: assistantMsgTr.traducciones,
       createdAt: new Date().toISOString(),
       citedSources: turnResult.citedSources,
       savedAsAdvance: Boolean(
         turnResult.isNewAdvanceOrFact && turnResult.structuredEntry?.shouldSaveTimeline
       ),
-    };
+    } as PonoNotebookMessage;
 
     const nextNotebook: PonoNotebookState = {
       memoriaViva: turnResult.updatedMemory,
@@ -220,18 +278,22 @@ export async function POST(req: NextRequest) {
       const currentTimeline = Array.isArray(ficha.bitacora_clinica)
         ? ficha.bitacora_clinica
         : [];
-      newTimelineEntry = {
-        id: Date.now(),
-        fecha: turnResult.structuredEntry.fecha || today,
-        tipo: turnResult.structuredEntry.tipo || "nota",
-        titulo: turnResult.structuredEntry.titulo,
-        detalle: turnResult.structuredEntry.detalle,
-        medico: "",
-        lugar: "",
-        etiquetas: ["cuaderno-pono"],
-        origen: "cuaderno",
-        creado_en: new Date().toISOString(),
-      };
+      newTimelineEntry = await enrichBitacoraEntryBilingue(
+        {
+          id: Date.now(),
+          fecha: turnResult.structuredEntry.fecha || today,
+          tipo: turnResult.structuredEntry.tipo || "nota",
+          titulo: turnResult.structuredEntry.titulo,
+          detalle: turnResult.structuredEntry.detalle,
+          medico: "",
+          lugar: "",
+          etiquetas: ["cuaderno-pono"],
+          origen: "cuaderno",
+          creado_en: new Date().toISOString(),
+        },
+        null,
+        hintLang
+      );
       dbPatch.bitacora_clinica = [newTimelineEntry, ...currentTimeline];
 
       if (
@@ -239,6 +301,11 @@ export async function POST(req: NextRequest) {
         !String(ficha.historia_medica || "").trim()
       ) {
         dbPatch.historia_medica = turnResult.structuredEntry.detectedDiagnosis;
+        dbPatch.traducciones = await buildFichaPacienteTraducciones(
+          { historia_medica: turnResult.structuredEntry.detectedDiagnosis },
+          ficha,
+          hintLang
+        );
       }
     }
 
@@ -253,7 +320,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      notebook: nextNotebook,
+      notebook: localizeNotebookForLang(nextNotebook, hintLang),
       newTimelineEntry,
       updatedHistoria: dbPatch.historia_medica,
     });

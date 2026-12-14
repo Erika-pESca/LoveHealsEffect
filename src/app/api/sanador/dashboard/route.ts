@@ -6,6 +6,14 @@ import { generateAndPersistQuincenalSynthesis } from "@/lib/memoria-quincenal-po
 import { traducirBilingue } from "@/lib/traductor";
 import { sendHealerSessionMessageEmail } from "@/lib/email";
 import { parseSessionChat, serializeSessionChat } from "@/lib/session-chat";
+import {
+  buildBilingualTraducciones,
+  buildChatMessageTraducciones,
+  buildFichaPacienteTraducciones,
+  buildSesionSanadorTraducciones,
+  buildTicketTraducciones,
+  resolveHintLocale,
+} from "@/lib/registros-bilingues";
 
 async function resolveHealerUser(req: NextRequest) {
   const session = verifyRoleSessionFromCookies(req.cookies, "sanador");
@@ -178,21 +186,45 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    const hintLang = resolveHintLocale(
+      payload?.locale || payload?.lang || req.cookies.get("lhe_lang")?.value || user.idioma_preferido
+    );
+
     // 1. Guardar Bitácora Post-Sesión + Transcripción y actualizar PONO IA
     if (action === "save_post_session_log") {
       const fichaId = Number(payload.ficha_paciente_id || 1);
       const sessionId = payload.session_id ? Number(payload.session_id) : null;
+
+      const prevSession = sessionId
+        ? (
+            await supabaseAdmin
+              .from("citas_y_bitacora_sanador")
+              .select("*")
+              .eq("id", sessionId)
+              .maybeSingle()
+          ).data
+        : null;
+
+      const sesFields = {
+        estado_observado_paciente: payload.estado_observado_paciente || "",
+        patrones_detectados: payload.patrones_detectados || "",
+        recomendaciones_dadas: payload.recomendaciones_dadas || "",
+        transcripcion_o_notas: payload.transcripcion_o_notas || "",
+      };
+      const sesTrad = await buildSesionSanadorTraducciones(
+        sesFields,
+        prevSession,
+        hintLang
+      );
 
       if (sessionId) {
         await supabaseAdmin
           .from("citas_y_bitacora_sanador")
           .update({
             estado_cita: "completada",
-            estado_observado_paciente: payload.estado_observado_paciente || "",
-            patrones_detectados: payload.patrones_detectados || "",
-            recomendaciones_dadas: payload.recomendaciones_dadas || "",
+            ...sesFields,
             archivo_adjunto_url: payload.archivo_adjunto_url || "",
-            transcripcion_o_notas: payload.transcripcion_o_notas || "",
+            traducciones: sesTrad,
           })
           .eq("id", sessionId);
       } else {
@@ -208,11 +240,9 @@ export async function PATCH(req: NextRequest) {
             payload.enlace_o_lugar ||
             `Evolución y acompañamiento · ${user.nombre}`,
           estado_cita: "completada",
-          estado_observado_paciente: payload.estado_observado_paciente || "",
-          patrones_detectados: payload.patrones_detectados || "",
-          recomendaciones_dadas: payload.recomendaciones_dadas || "",
+          ...sesFields,
           archivo_adjunto_url: payload.archivo_adjunto_url || "",
-          transcripcion_o_notas: payload.transcripcion_o_notas || "",
+          traducciones: sesTrad,
         });
       }
 
@@ -247,12 +277,19 @@ export async function PATCH(req: NextRequest) {
             : ""
             }`;
 
+          const fichaTrad = await buildFichaPacienteTraducciones(
+            { resumen_ia_pono: formattedSummary },
+            ficha,
+            "es"
+          );
+
           await supabaseAdmin
             .from("ficha_paciente")
             .update({
               bienestar_diario: updatedDiary,
               resumen_ia_pono: formattedSummary,
               resumen_ia_actualizado_en: new Date().toISOString(),
+              traducciones: fichaTrad,
             })
             .eq("id", fichaId);
         } catch (aiErr) {
@@ -307,12 +344,19 @@ export async function PATCH(req: NextRequest) {
         : ""
         }`;
 
+      const fichaTrad = await buildFichaPacienteTraducciones(
+        { resumen_ia_pono: summary },
+        ficha,
+        isEs ? "es" : "en"
+      );
+
       await supabaseAdmin
         .from("ficha_paciente")
         .update({
           bienestar_diario: updatedDiary,
           resumen_ia_pono: summary,
           resumen_ia_actualizado_en: new Date().toISOString(),
+          traducciones: fichaTrad,
         })
         .eq("id", fichaId);
 
@@ -535,6 +579,10 @@ export async function PATCH(req: NextRequest) {
         (sessionRow.modalidad === "presencial"
           ? `Reserva aceptada (Presencial). Dirección: ${customLink}`
           : `Reserva aceptada (Online). Enlace de reunión: ${customLink}`);
+      const chatBilingue = await buildChatMessageTraducciones(
+        confirmText,
+        hintLang
+      );
       const nextChat = [
         ...currentChat,
         {
@@ -542,10 +590,18 @@ export async function PATCH(req: NextRequest) {
           senderRole: "sanador" as const,
           senderName: String(user.nombre || "Sanador"),
           text: confirmText,
+          idioma_origen: chatBilingue.idioma_origen,
+          traducciones: chatBilingue.traducciones,
           ...(customLink ? { link: customLink } : {}),
           createdAt: new Date().toISOString(),
         },
       ];
+
+      const sesTrad = await buildSesionSanadorTraducciones(
+        { recomendaciones_dadas: msg || confirmText },
+        sessionRow,
+        hintLang
+      );
 
       const { error: updErr } = await supabaseAdmin
         .from("citas_y_bitacora_sanador")
@@ -553,6 +609,7 @@ export async function PATCH(req: NextRequest) {
           enlace_o_lugar: nextEnlace,
           patrones_detectados: serializeSessionChat(nextChat),
           recomendaciones_dadas: msg || confirmText,
+          traducciones: sesTrad,
         })
         .eq("id", sessionId);
 
@@ -669,14 +726,39 @@ export async function PATCH(req: NextRequest) {
               horas: "9:00 AM - 5:00 PM HST",
             };
 
+      const fullSpec =
+        payload.especialidad ||
+        `${payload.nombre || user.nombre} · Especialista Love Heals`;
+      const specParts = String(fullSpec).split(" · ");
+      let specTrad: Record<string, any> | undefined;
+      if (specParts.length >= 2) {
+        const namePrefix = specParts[0];
+        const roleSuffix = specParts.slice(1).join(" · ").trim();
+        const builtSpec = await buildBilingualTraducciones(
+          { especialidad: roleSuffix },
+          { hintLang }
+        );
+        specTrad = {
+          en: { especialidad: `${namePrefix} · ${builtSpec.traducciones.en.especialidad || roleSuffix}` },
+          es: { especialidad: `${namePrefix} · ${builtSpec.traducciones.es.especialidad || roleSuffix}` },
+        };
+      } else {
+        const builtSpec = await buildBilingualTraducciones(
+          { especialidad: fullSpec },
+          { hintLang }
+        );
+        specTrad = builtSpec.traducciones;
+      }
+
       const updates: Record<string, any> = {
-        especialidad: payload.especialidad || `${payload.nombre || user.nombre} · Especialista Love Heals`,
+        especialidad: fullSpec,
         short_bio_es: trBio.es,
         short_bio_en: trBio.en,
         tarifa_hora_usd: Number(payload.tarifa_hora_usd || 85),
         modalidades: payload.modalidades || "ambas",
         disponibilidad_horaria: {
           ...incomingAvail,
+          traducciones: specTrad,
           [`_welcome_seen_${user.id}`]: true,
           [`_welcome_pending_${user.id}`]: false,
         },
@@ -706,12 +788,21 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "create_ticket") {
+      const tkTrad = await buildTicketTraducciones(
+        {
+          asunto: payload.asunto || "",
+          descripcion: payload.descripcion || "",
+        },
+        null,
+        hintLang
+      );
       await supabaseAdmin.from("tickets_feedback").insert({
         usuario_id: user.id,
         rol_usuario: "sanador",
         tipo: payload.tipo || "feedback",
         asunto: payload.asunto,
         descripcion: payload.descripcion,
+        traducciones: tkTrad,
         estado: "abierto",
       });
       return NextResponse.json({ ok: true });

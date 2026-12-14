@@ -67,7 +67,7 @@ export function PerfilSection({
                 nombre: user.nombre || "",
                 telefono: user.telefono || "",
                 relacion: fc?.relacion_familiar || "",
-                nivel: fc?.nivel_experiencia || "Inicial",
+                nivel: fc?.nivel_experiencia || t("Inicial", "Beginner"),
                 horarios: fc?.horarios_disponibles || "",
                 areas: fc?.areas_de_interes || "",
                 habitos: fc?.habitos_autocuidado || "",
@@ -112,7 +112,7 @@ export function PerfilSection({
                 nombre: user.nombre || "",
                 telefono: user.telefono || "",
                 relacion: fc?.relacion_familiar || "",
-                nivel: fc?.nivel_experiencia || "Inicial",
+                nivel: fc?.nivel_experiencia || t("Inicial", "Beginner"),
                 horarios: fc?.horarios_disponibles || "",
                 areas: fc?.areas_de_interes || "",
                 habitos: fc?.habitos_autocuidado || "",
@@ -134,7 +134,10 @@ export function PerfilSection({
             icon: Phone,
             label: t("Contactos", "Contacts"),
             hint: `${fp.contactos_personales?.length || 0}`,
-            action: () => openSheet("contacts", { rol: "Oncólogo / Emergencia" }),
+            action: () =>
+              openSheet("contacts", {
+                rol: t("Oncólogo / Emergencia", "Oncologist / Emergency"),
+              }),
           },
           {
             icon: Globe,

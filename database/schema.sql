@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS ficha_paciente (
     bitacora_clinica JSONB DEFAULT '[]'::jsonb,        -- Línea de tiempo del proceso: síntomas, citas, procedimientos, medicinas...
     resumen_ia_pono TEXT DEFAULT '',                   -- Resumen interno generado por PONO para sanadores
     resumen_ia_actualizado_en TIMESTAMP WITH TIME ZONE,
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,   -- Traducciones por idioma { "en": {...}, "es": {...} }
     registrado_por VARCHAR(30) DEFAULT 'paciente' CHECK (registrado_por IN ('paciente', 'cuidador')),
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     actualizado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -60,6 +61,7 @@ CREATE TABLE IF NOT EXISTS ficha_cuidador (
     horarios_disponibles TEXT DEFAULT '',
     areas_de_interes TEXT DEFAULT '',
     bienestar_diario JSONB DEFAULT '{}'::jsonb,        -- Check-in diario del cuidador: ánimo y autocuidado
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,   -- Traducciones por idioma { "en": {...}, "es": {...} }
     estado_vinculo VARCHAR(30) DEFAULT 'vinculado' CHECK (estado_vinculo IN ('pendiente', 'vinculado')),
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -120,6 +122,7 @@ CREATE TABLE IF NOT EXISTS citas_y_bitacora_sanador (
     recomendaciones_dadas TEXT DEFAULT '',
     archivo_adjunto_url TEXT DEFAULT '',               -- Archivo Word, PDF o Audio subido
     transcripcion_o_notas TEXT DEFAULT '',             -- Texto transcrito que alimenta a PONO IA
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,   -- Traducciones por idioma { "en": {...}, "es": {...} }
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -147,6 +150,7 @@ CREATE TABLE IF NOT EXISTS tickets_feedback (
     descripcion TEXT NOT NULL,
     estado VARCHAR(30) NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'en_revision', 'resuelto')),
     respuesta_admin TEXT DEFAULT '',
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,   -- Traducciones por idioma { "en": {...}, "es": {...} }
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -195,3 +199,7 @@ ALTER TABLE usuarios ALTER COLUMN idioma_preferido SET DEFAULT 'en';
 ALTER TABLE ficha_paciente ADD COLUMN IF NOT EXISTS bienestar_diario JSONB DEFAULT '{}'::jsonb;
 ALTER TABLE ficha_cuidador ADD COLUMN IF NOT EXISTS bienestar_diario JSONB DEFAULT '{}'::jsonb;
 ALTER TABLE ficha_paciente ADD COLUMN IF NOT EXISTS bitacora_clinica JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE ficha_paciente ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE ficha_cuidador ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE citas_y_bitacora_sanador ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE tickets_feedback ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;

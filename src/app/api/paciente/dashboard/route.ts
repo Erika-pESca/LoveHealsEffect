@@ -26,6 +26,17 @@ import {
   consolidarDiasCerradosHidratacion,
   vasosALitrosNumero,
 } from "@/lib/hidratacion-diaria";
+import {
+  buildFichaPacienteTraducciones,
+  buildSesionSanadorTraducciones,
+  buildTicketTraducciones,
+  enrichAppointmentBilingue,
+  enrichBitacoraEntryBilingue,
+  enrichContactBilingue,
+  enrichDocumentBilingue,
+  enrichMedicationBilingue,
+  resolveHintLocale,
+} from "@/lib/registros-bilingues";
 
 /** Recursos premium de muestra (se usan solo mientras Omar y Kelsie no publiquen los reales). */
 const PAID_RESOURCES = [
@@ -714,7 +725,7 @@ export async function GET(req: NextRequest) {
       ficha.cuidador_usuario_id
         ? supabaseAdmin
           .from("ficha_cuidador")
-          .select("relacion_familiar, horarios_disponibles, estado_vinculo")
+          .select("relacion_familiar, horarios_disponibles, estado_vinculo, traducciones")
           .eq("ficha_paciente_id", ficha.id)
           .maybeSingle()
         : Promise.resolve({ data: null }),
@@ -759,7 +770,10 @@ export async function GET(req: NextRequest) {
         relacion: fichaCuidador?.relacion_familiar || "Familiar / Acompañante",
         horarios: fichaCuidador?.horarios_disponibles || "",
         estado_vinculo: "vinculado",
-      };
+        ...(fichaCuidador?.traducciones
+          ? { traducciones: fichaCuidador.traducciones }
+          : {}),
+      } as any;
     }
 
     // Sanadores y contenidos gratuitos
@@ -897,6 +911,10 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    const hintLang = resolveHintLocale(
+      payload?.locale || req.cookies.get("lhe_lang")?.value || user.idioma_preferido
+    );
+
     // ---- Línea de tiempo clínica (bitácora): eventos automáticos ----
     const today = new Date().toLocaleDateString("en-CA");
     const timeline: any[] = Array.isArray(ficha.bitacora_clinica)
@@ -906,17 +924,22 @@ export async function PATCH(req: NextRequest) {
         : [];
 
     const pushTimeline = async (entry: Record<string, any>) => {
-      timeline.unshift({
-        id: Date.now() + Math.floor(Math.random() * 1000),
-        fecha: today,
-        medico: "",
-        lugar: "",
-        detalle: "",
-        etiquetas: [],
-        origen: "auto",
-        creado_en: new Date().toISOString(),
-        ...entry,
-      });
+      const enriched = await enrichBitacoraEntryBilingue(
+        {
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          fecha: today,
+          medico: "",
+          lugar: "",
+          detalle: "",
+          etiquetas: [],
+          origen: "auto",
+          creado_en: new Date().toISOString(),
+          ...entry,
+        },
+        null,
+        hintLang
+      );
+      timeline.unshift(enriched);
       const { error: err } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ bitacora_clinica: timeline.slice(0, 500) })
@@ -1012,21 +1035,26 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "update_bitacora") {
-      const updated = timeline.map((e) =>
-        e.id === payload.id
-          ? {
-            ...e,
-            fecha: String(payload.fecha || e.fecha || today).slice(0, 10),
-            tipo: payload.tipo || e.tipo || "nota",
-            titulo: String(payload.titulo || e.titulo || "Nota").slice(0, 120),
-            detalle: payload.detalle ?? e.detalle ?? "",
-            medico: payload.medico ?? e.medico ?? "",
-            lugar: payload.lugar ?? e.lugar ?? "",
-            etiquetas: Array.isArray(payload.etiquetas)
-              ? payload.etiquetas
-              : e.etiquetas || [],
-          }
-          : e
+      const updated = await Promise.all(
+        timeline.map(async (e) => {
+          if (e.id !== payload.id) return e;
+          return enrichBitacoraEntryBilingue(
+            {
+              ...e,
+              fecha: String(payload.fecha || e.fecha || today).slice(0, 10),
+              tipo: payload.tipo || e.tipo || "nota",
+              titulo: String(payload.titulo || e.titulo || "Note").slice(0, 120),
+              detalle: payload.detalle ?? e.detalle ?? "",
+              medico: payload.medico ?? e.medico ?? "",
+              lugar: payload.lugar ?? e.lugar ?? "",
+              etiquetas: Array.isArray(payload.etiquetas)
+                ? payload.etiquetas
+                : e.etiquetas || [],
+            },
+            e,
+            hintLang
+          );
+        })
       );
       const { error: err } = await supabaseAdmin
         .from("ficha_paciente")
@@ -1265,14 +1293,27 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "update_medical_info") {
+      const nextHistoria = payload.historia_medica ?? ficha.historia_medica;
+      const nextAlergias = payload.alergias ?? ficha.alergias;
+      const nextNutri =
+        payload.datos_nutricionales ?? ficha.datos_nutricionales;
+      const traducciones = await buildFichaPacienteTraducciones(
+        {
+          historia_medica: nextHistoria,
+          alergias: nextAlergias,
+          datos_nutricionales: nextNutri,
+        },
+        ficha,
+        hintLang
+      );
       await supabaseAdmin
         .from("ficha_paciente")
         .update({
           nombre_familia: payload.nombre_familia ?? ficha.nombre_familia,
-          historia_medica: payload.historia_medica ?? ficha.historia_medica,
-          alergias: payload.alergias ?? ficha.alergias,
-          datos_nutricionales:
-            payload.datos_nutricionales ?? ficha.datos_nutricionales,
+          historia_medica: nextHistoria,
+          alergias: nextAlergias,
+          datos_nutricionales: nextNutri,
+          traducciones,
         })
         .eq("id", ficha.id);
 
@@ -1286,8 +1327,7 @@ export async function PATCH(req: NextRequest) {
       const horarios = Array.isArray(payload.horarios) && payload.horarios.length > 0
         ? payload.horarios
         : [payload.horario || "08:00 AM"];
-      const updated = [
-        ...current,
+      const newMed = await enrichMedicationBilingue(
         {
           id: Date.now(),
           nombre: payload.nombre,
@@ -1303,7 +1343,10 @@ export async function PATCH(req: NextRequest) {
           contraindicaciones: payload.contraindicaciones || "",
           medico: payload.medico || "",
         },
-      ];
+        null,
+        hintLang
+      );
+      const updated = [...current, newMed];
       const { error: medErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ medicamentos_y_horarios: updated })
@@ -1328,21 +1371,25 @@ export async function PATCH(req: NextRequest) {
           : payload.horario
             ? [payload.horario]
             : current[idx].horarios || [current[idx].horario || "08:00 AM"];
-        current[idx] = {
-          ...current[idx],
-          nombre: payload.nombre ?? current[idx].nombre,
-          dosis: payload.dosis ?? current[idx].dosis,
-          horario: horarios.join(" · "),
-          horarios,
-          frecuencia: payload.frecuencia ?? current[idx].frecuencia ?? "1x",
-          repeticion: payload.repeticion ?? current[idx].repeticion ?? "todos",
-          dias_semana: Array.isArray(payload.dias_semana) ? payload.dias_semana : current[idx].dias_semana,
-          duracion_dias: payload.duracion_dias !== undefined ? (payload.duracion_dias ? Number(payload.duracion_dias) : null) : current[idx].duracion_dias,
-          indicaciones: payload.indicaciones ?? current[idx].indicaciones,
-          contraindicaciones:
-            payload.contraindicaciones ?? current[idx].contraindicaciones ?? "",
-          medico: payload.medico ?? current[idx].medico ?? "",
-        };
+        current[idx] = await enrichMedicationBilingue(
+          {
+            ...current[idx],
+            nombre: payload.nombre ?? current[idx].nombre,
+            dosis: payload.dosis ?? current[idx].dosis,
+            horario: horarios.join(" · "),
+            horarios,
+            frecuencia: payload.frecuencia ?? current[idx].frecuencia ?? "1x",
+            repeticion: payload.repeticion ?? current[idx].repeticion ?? "todos",
+            dias_semana: Array.isArray(payload.dias_semana) ? payload.dias_semana : current[idx].dias_semana,
+            duracion_dias: payload.duracion_dias !== undefined ? (payload.duracion_dias ? Number(payload.duracion_dias) : null) : current[idx].duracion_dias,
+            indicaciones: payload.indicaciones ?? current[idx].indicaciones,
+            contraindicaciones:
+              payload.contraindicaciones ?? current[idx].contraindicaciones ?? "",
+            medico: payload.medico ?? current[idx].medico ?? "",
+          },
+          current[idx],
+          hintLang
+        );
         await supabaseAdmin
           .from("ficha_paciente")
           .update({ medicamentos_y_horarios: current })
@@ -1378,8 +1425,7 @@ export async function PATCH(req: NextRequest) {
       const horarios = Array.isArray(payload.horarios) && payload.horarios.length > 0
         ? payload.horarios
         : [payload.horario || "01:00 PM"];
-      const updated = [
-        ...current,
+      const newSup = await enrichMedicationBilingue(
         {
           id: Date.now(),
           nombre: payload.nombre,
@@ -1393,7 +1439,10 @@ export async function PATCH(req: NextRequest) {
           fecha_inicio: payload.fecha_inicio || today,
           indicaciones: payload.indicaciones || "",
         },
-      ];
+        null,
+        hintLang
+      );
+      const updated = [...current, newSup];
       const { error: suppErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ suplementos: updated })
@@ -1418,18 +1467,22 @@ export async function PATCH(req: NextRequest) {
           : payload.horario
             ? [payload.horario]
             : current[idx].horarios || [current[idx].horario || "01:00 PM"];
-        current[idx] = {
-          ...current[idx],
-          nombre: payload.nombre ?? current[idx].nombre,
-          dosis: payload.dosis ?? current[idx].dosis,
-          horario: horarios.join(" · "),
-          horarios,
-          frecuencia: payload.frecuencia ?? current[idx].frecuencia ?? "1x",
-          repeticion: payload.repeticion ?? current[idx].repeticion ?? "todos",
-          dias_semana: Array.isArray(payload.dias_semana) ? payload.dias_semana : current[idx].dias_semana,
-          duracion_dias: payload.duracion_dias !== undefined ? (payload.duracion_dias ? Number(payload.duracion_dias) : null) : current[idx].duracion_dias,
-          indicaciones: payload.indicaciones ?? current[idx].indicaciones,
-        };
+        current[idx] = await enrichMedicationBilingue(
+          {
+            ...current[idx],
+            nombre: payload.nombre ?? current[idx].nombre,
+            dosis: payload.dosis ?? current[idx].dosis,
+            horario: horarios.join(" · "),
+            horarios,
+            frecuencia: payload.frecuencia ?? current[idx].frecuencia ?? "1x",
+            repeticion: payload.repeticion ?? current[idx].repeticion ?? "todos",
+            dias_semana: Array.isArray(payload.dias_semana) ? payload.dias_semana : current[idx].dias_semana,
+            duracion_dias: payload.duracion_dias !== undefined ? (payload.duracion_dias ? Number(payload.duracion_dias) : null) : current[idx].duracion_dias,
+            indicaciones: payload.indicaciones ?? current[idx].indicaciones,
+          },
+          current[idx],
+          hintLang
+        );
         await supabaseAdmin
           .from("ficha_paciente")
           .update({ suplementos: current })
@@ -1462,11 +1515,15 @@ export async function PATCH(req: NextRequest) {
       const current = Array.isArray(ficha.documentos_oncologo)
         ? ficha.documentos_oncologo
         : [];
-      const updated = [
+      const newDoc = await enrichDocumentBilingue(
         {
           id: Date.now(),
           titulo: payload.titulo,
-          tipo: payload.tipo || "Receta / Nota Oncológica",
+          tipo:
+            payload.tipo ||
+            (hintLang === "es"
+              ? "Receta / Nota Oncológica"
+              : "Oncology Prescription / Note"),
           fecha: payload.fecha || new Date().toISOString().slice(0, 10),
           notas: payload.notas || "",
           archivoNombre: payload.archivoNombre || "documento-clinico.pdf",
@@ -1475,12 +1532,17 @@ export async function PATCH(req: NextRequest) {
           mimeType: payload.mimeType || "",
           sizeBytes: payload.sizeBytes || 0,
           resumenExtraido: payload.resumenExtraido || "",
-          hallazgosClave: Array.isArray(payload.hallazgosClave) ? payload.hallazgosClave : [],
-          categoriaOrigen: payload.categoriaOrigen === "sanador" ? "sanador" : "medico",
+          hallazgosClave: Array.isArray(payload.hallazgosClave)
+            ? payload.hallazgosClave
+            : [],
+          categoriaOrigen:
+            payload.categoriaOrigen === "sanador" ? "sanador" : "medico",
           subidoPor: "paciente",
         },
-        ...current,
-      ];
+        null,
+        hintLang
+      );
+      const updated = [newDoc, ...current];
       const { error: docErr } = await supabaseAdmin
         .from("ficha_paciente")
         .update({ documentos_oncologo: updated })
@@ -1527,18 +1589,22 @@ export async function PATCH(req: NextRequest) {
       const current = Array.isArray(ficha.citas_medicas)
         ? ficha.citas_medicas
         : [];
-      const updated = [
-        ...current,
+      const newAppt = await enrichAppointmentBilingue(
         {
           id: Date.now(),
           titulo: payload.titulo,
           fecha: String(payload.fecha || today).slice(0, 10),
           hora: payload.hora || "09:00 AM",
-          lugar: payload.lugar || "Clínica / Hospital",
+          lugar:
+            payload.lugar ||
+            (hintLang === "es" ? "Clínica / Hospital" : "Clinic / Hospital"),
           medico: payload.medico || "",
           notas: payload.notas || "",
         },
-      ];
+        null,
+        hintLang
+      );
+      const updated = [...current, newAppt];
       await supabaseAdmin
         .from("ficha_paciente")
         .update({ citas_medicas: updated })
@@ -1712,6 +1778,15 @@ export async function PATCH(req: NextRequest) {
         );
       }
 
+      const rawSesNote = String(payload.notas || payload.mensaje || "").trim();
+      const sesTrad = rawSesNote
+        ? await buildSesionSanadorTraducciones(
+            { transcripcion_o_notas: rawSesNote },
+            null,
+            hintLang
+          )
+        : {};
+
       const { data: inserted, error: insErr } = await supabaseAdmin
         .from("citas_y_bitacora_sanador")
         .insert({
@@ -1723,7 +1798,8 @@ export async function PATCH(req: NextRequest) {
           fecha_sesion: payload.fecha_sesion,
           es_sesion_gratuita_mensual: true,
           enlace_o_lugar: enlaceFinal,
-          transcripcion_o_notas: payload.notas || payload.mensaje || "",
+          transcripcion_o_notas: rawSesNote,
+          ...(rawSesNote ? { traducciones: sesTrad } : {}),
           estado_cita: "programada",
         })
         .select("*")
@@ -1907,14 +1983,18 @@ export async function PATCH(req: NextRequest) {
           { status: 404 }
         );
       }
-      base[idx] = {
-        ...base[idx],
-        titulo: payload.titulo ?? base[idx].titulo,
-        fecha: payload.fecha || base[idx].fecha,
-        hora: payload.hora ?? base[idx].hora,
-        lugar: payload.lugar ?? base[idx].lugar,
-        notas: payload.notas ?? base[idx].notas,
-      };
+      base[idx] = await enrichAppointmentBilingue(
+        {
+          ...base[idx],
+          titulo: payload.titulo ?? base[idx].titulo,
+          fecha: payload.fecha || base[idx].fecha,
+          hora: payload.hora ?? base[idx].hora,
+          lugar: payload.lugar ?? base[idx].lugar,
+          notas: payload.notas ?? base[idx].notas,
+        },
+        base[idx],
+        hintLang
+      );
       await supabaseAdmin
         .from("ficha_paciente")
         .update({ citas_medicas: base })
@@ -1926,18 +2006,22 @@ export async function PATCH(req: NextRequest) {
       const current = Array.isArray(ficha.contactos_personales)
         ? ficha.contactos_personales
         : [];
-      const updated = [
-        ...current,
+      const newContact = await enrichContactBilingue(
         {
           id: Date.now(),
           nombre: payload.nombre,
-          rol: payload.rol || "Oncólogo / Médico",
+          rol:
+            payload.rol ||
+            (hintLang === "es" ? "Oncólogo / Médico" : "Oncologist / Physician"),
           telefono: payload.telefono || "",
           correo: payload.correo || "",
           clinica: payload.clinica || "",
           notas: payload.notas || "",
         },
-      ];
+        null,
+        hintLang
+      );
+      const updated = [...current, newContact];
       await supabaseAdmin
         .from("ficha_paciente")
         .update({ contactos_personales: updated })
@@ -1951,15 +2035,19 @@ export async function PATCH(req: NextRequest) {
         : [];
       const idx = Number(payload.index);
       if (current[idx]) {
-        current[idx] = {
-          ...current[idx],
-          nombre: payload.nombre ?? current[idx].nombre,
-          rol: payload.rol ?? current[idx].rol,
-          telefono: payload.telefono ?? current[idx].telefono,
-          correo: payload.correo ?? current[idx].correo,
-          clinica: payload.clinica ?? current[idx].clinica ?? "",
-          notas: payload.notas ?? current[idx].notas ?? "",
-        };
+        current[idx] = await enrichContactBilingue(
+          {
+            ...current[idx],
+            nombre: payload.nombre ?? current[idx].nombre,
+            rol: payload.rol ?? current[idx].rol,
+            telefono: payload.telefono ?? current[idx].telefono,
+            correo: payload.correo ?? current[idx].correo,
+            clinica: payload.clinica ?? current[idx].clinica ?? "",
+            notas: payload.notas ?? current[idx].notas ?? "",
+          },
+          current[idx],
+          hintLang
+        );
         await supabaseAdmin
           .from("ficha_paciente")
           .update({ contactos_personales: current })
@@ -2021,6 +2109,14 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "create_ticket") {
+      const tkTrad = await buildTicketTraducciones(
+        {
+          asunto: payload.asunto || "",
+          descripcion: payload.descripcion || "",
+        },
+        null,
+        hintLang
+      );
       const { data: ticket } = await supabaseAdmin
         .from("tickets_feedback")
         .insert({
@@ -2029,6 +2125,7 @@ export async function PATCH(req: NextRequest) {
           tipo: payload.tipo || "feedback",
           asunto: payload.asunto,
           descripcion: payload.descripcion,
+          traducciones: tkTrad,
           estado: "abierto",
         })
         .select("*")
