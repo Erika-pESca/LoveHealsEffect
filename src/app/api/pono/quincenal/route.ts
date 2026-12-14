@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { getSessionFromRequest, resolveUserFichaId } from "@/lib/local-documents";
 import { generateAndPersistQuincenalSynthesis } from "@/lib/memoria-quincenal-pono";
+import { buildFichaPacienteTraducciones } from "@/lib/registros-bilingues";
 
 export async function POST(req: NextRequest) {
   try {
@@ -78,12 +79,19 @@ export async function POST(req: NextRequest) {
       });
 
     if (diaryChanged) {
+      const nextSummary = `${synthesis.executiveSummary}\n\n${isEs ? "Comparativa 15 días" : "15-day comparison"}: ${synthesis.comparisonWithPrevious}`;
+      const fichaTrad = await buildFichaPacienteTraducciones(
+        { resumen_ia_pono: nextSummary },
+        ficha,
+        isEs ? "es" : "en"
+      );
       await supabaseAdmin
         .from("ficha_paciente")
         .update({
           bienestar_diario: updatedDiary,
-          resumen_ia_pono: `${synthesis.executiveSummary}\n\n${isEs ? "Comparativa 15 días" : "15-day comparison"}: ${synthesis.comparisonWithPrevious}`,
+          resumen_ia_pono: nextSummary,
           resumen_ia_actualizado_en: new Date().toISOString(),
+          traducciones: fichaTrad,
         })
         .eq("id", ficha.id);
     }

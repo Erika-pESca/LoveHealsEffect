@@ -2,16 +2,30 @@
 
 import React, {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
   useState,
 } from "react";
 import { homeDictionary, Locale } from "@/data/homeDictionary";
-import { DEFAULT_WEB_CMS, type WebCmsConfig } from "@/lib/web-cms";
+import {
+  DEFAULT_SITE_LANGUAGE_CONFIG,
+  DEFAULT_WEB_CMS,
+  FALLBACK_DEFAULT_LOCALE,
+  normalizeCmsLocale,
+  type WebCmsConfig,
+} from "@/lib/web-cms";
+
+function writeLangCookie(lang: Locale) {
+  if (typeof document === "undefined") return;
+  document.cookie = `lhe_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
+}
 
 interface LanguageContextValue {
   locale: Locale;
+  defaultLocale: Locale;
+  activeLocales: Locale[];
   setLocale: (lang: Locale) => void;
   dict: typeof homeDictionary.es;
   webCms: WebCmsConfig;
@@ -25,11 +39,34 @@ const LanguageContext = createContext<LanguageContextValue | undefined>(
 export function LanguageProvider({
   children,
   initialWebCms,
+  initialLocale,
+  initialDefaultLocale,
+  initialActiveLocales,
 }: {
   children: React.ReactNode;
   initialWebCms?: WebCmsConfig;
+  initialLocale?: Locale;
+  initialDefaultLocale?: Locale;
+  initialActiveLocales?: Locale[];
 }) {
-  const [locale, setLocaleState] = useState<Locale>("es");
+  const resolvedInitialDefault: Locale = normalizeCmsLocale(
+    initialDefaultLocale,
+    FALLBACK_DEFAULT_LOCALE
+  );
+  const resolvedInitialLocale: Locale = normalizeCmsLocale(
+    initialLocale ?? resolvedInitialDefault,
+    resolvedInitialDefault
+  );
+
+  const [defaultLocale, setDefaultLocale] = useState<Locale>(
+    resolvedInitialDefault
+  );
+  const [activeLocales, setActiveLocales] = useState<Locale[]>(
+    Array.isArray(initialActiveLocales) && initialActiveLocales.length > 0
+      ? initialActiveLocales
+      : [...DEFAULT_SITE_LANGUAGE_CONFIG.activeLocales]
+  );
+  const [locale, setLocaleState] = useState<Locale>(resolvedInitialLocale);
   const [webCms, setWebCms] = useState<WebCmsConfig>(
     initialWebCms || DEFAULT_WEB_CMS
   );
@@ -39,8 +76,29 @@ export function LanguageProvider({
       const res = await fetch("/api/web-cms", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      if (data?.ok && data.config) {
-        setWebCms(data.config);
+      if (data?.ok) {
+        if (data.config) {
+          setWebCms(data.config);
+        }
+        if (data.defaultLocale === "en" || data.defaultLocale === "es") {
+          setDefaultLocale(data.defaultLocale);
+          if (typeof window !== "undefined" && window.self === window.top) {
+            const saved = localStorage.getItem("lhe-lang");
+            if (saved !== "en" && saved !== "es") {
+              startTransition(() => {
+                setLocaleState(data.defaultLocale);
+              });
+              document.documentElement.lang = data.defaultLocale;
+            }
+          }
+        }
+        if (Array.isArray(data.activeLocales) && data.activeLocales.length > 0) {
+          setActiveLocales(
+            data.activeLocales.filter(
+              (l: unknown): l is Locale => l === "en" || l === "es"
+            )
+          );
+        }
       }
     } catch {
       // Mantiene los valores actuales si no hay conexión
@@ -49,18 +107,53 @@ export function LanguageProvider({
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("lhe-lang") as Locale | null;
-      if (saved === "en" || saved === "es") {
-        setLocaleState(saved);
+      if (typeof window !== "undefined" && window.self === window.top) {
+        const saved = localStorage.getItem("lhe-lang") as Locale | null;
+        if (saved === "en" || saved === "es") {
+          writeLangCookie(saved);
+          if (saved !== locale) {
+            // Diferir un frame para no colisionar con boundaries <Suspense> en hidratación
+            const id = window.requestAnimationFrame(() => {
+              startTransition(() => {
+                setLocaleState(saved);
+              });
+              document.documentElement.lang = saved;
+            });
+            return () => window.cancelAnimationFrame(id);
+          }
+          document.documentElement.lang = saved;
+        } else {
+          document.documentElement.lang = defaultLocale;
+        }
       }
-    } catch { }
-    if (!initialWebCms) {
-      refreshWebCms();
+    } catch {}
+  }, [defaultLocale, locale]);
+
+  useEffect(() => {
+    if (initialWebCms) {
+      setWebCms(initialWebCms);
+    } else {
+      void refreshWebCms();
     }
   }, [initialWebCms, refreshWebCms]);
 
-  /* Vista previa en vivo del editor Web del Admin: cuando esta página se abre dentro
-     de un iframe del mismo dominio, recibe el borrador (sin guardar) y lo pinta al instante. */
+  /* Sincronizar cambios de idioma entre pestañas / componentes */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "lhe-lang" && (e.newValue === "en" || e.newValue === "es")) {
+        writeLangCookie(e.newValue);
+        startTransition(() => {
+          setLocaleState(e.newValue as Locale);
+        });
+        document.documentElement.lang = e.newValue;
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  /* Vista previa en vivo del editor Web del Admin (solo dentro del iframe de vista previa) */
   useEffect(() => {
     if (typeof window === "undefined" || window.self === window.top) return;
     const onMessage = (event: MessageEvent) => {
@@ -82,18 +175,30 @@ export function LanguageProvider({
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  const setLocale = (lang: Locale) => {
+  const setLocale = useCallback((lang: Locale) => {
     setLocaleState(lang);
     try {
-      localStorage.setItem("lhe-lang", lang);
-      document.documentElement.lang = lang;
-    } catch { }
-  };
+      if (typeof window !== "undefined" && window.self === window.top) {
+        localStorage.setItem("lhe-lang", lang);
+        writeLangCookie(lang);
+      }
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = lang;
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("lhe-locale-changed", { detail: lang })
+        );
+      }
+    } catch {}
+  }, []);
 
   return (
     <LanguageContext.Provider
       value={{
         locale,
+        defaultLocale,
+        activeLocales,
         setLocale,
         dict: homeDictionary[locale],
         webCms,

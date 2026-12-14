@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     telefono VARCHAR(60) DEFAULT '',
     rol VARCHAR(30) NOT NULL CHECK (rol IN ('paciente', 'cuidador', 'sanador', 'admin')),
     nivel_suscripcion VARCHAR(20) NOT NULL DEFAULT 'gratuita' CHECK (nivel_suscripcion IN ('gratuita', 'pagada')),
-    idioma_preferido VARCHAR(5) NOT NULL DEFAULT 'es' CHECK (idioma_preferido IN ('es', 'en')),
+    idioma_preferido VARCHAR(5) NOT NULL DEFAULT 'en' CHECK (idioma_preferido IN ('es', 'en')),
     estado VARCHAR(30) NOT NULL DEFAULT 'activo' CHECK (estado IN ('activo', 'pendiente_activacion', 'inactivo')),
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS ficha_paciente (
     bitacora_clinica JSONB DEFAULT '[]'::jsonb,        -- Línea de tiempo del proceso: síntomas, citas, procedimientos, medicinas...
     resumen_ia_pono TEXT DEFAULT '',                   -- Resumen interno generado por PONO para sanadores
     resumen_ia_actualizado_en TIMESTAMP WITH TIME ZONE,
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,   -- Traducciones por idioma { "en": {...}, "es": {...} }
     registrado_por VARCHAR(30) DEFAULT 'paciente' CHECK (registrado_por IN ('paciente', 'cuidador')),
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     actualizado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -60,6 +61,7 @@ CREATE TABLE IF NOT EXISTS ficha_cuidador (
     horarios_disponibles TEXT DEFAULT '',
     areas_de_interes TEXT DEFAULT '',
     bienestar_diario JSONB DEFAULT '{}'::jsonb,        -- Check-in diario del cuidador: ánimo y autocuidado
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,   -- Traducciones por idioma { "en": {...}, "es": {...} }
     estado_vinculo VARCHAR(30) DEFAULT 'vinculado' CHECK (estado_vinculo IN ('pendiente', 'vinculado')),
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -120,6 +122,7 @@ CREATE TABLE IF NOT EXISTS citas_y_bitacora_sanador (
     recomendaciones_dadas TEXT DEFAULT '',
     archivo_adjunto_url TEXT DEFAULT '',               -- Archivo Word, PDF o Audio subido
     transcripcion_o_notas TEXT DEFAULT '',             -- Texto transcrito que alimenta a PONO IA
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,   -- Traducciones por idioma { "en": {...}, "es": {...} }
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -147,8 +150,39 @@ CREATE TABLE IF NOT EXISTS tickets_feedback (
     descripcion TEXT NOT NULL,
     estado VARCHAR(30) NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'en_revision', 'resuelto')),
     respuesta_admin TEXT DEFAULT '',
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,   -- Traducciones por idioma { "en": {...}, "es": {...} }
     creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 8. TABLA: web_cms (Configuración de idiomas y bloques editables de la Landing Page / Sitio Web)
+-- Una sola tabla extensible sin ALTER TABLE para futuros idiomas:
+--   * Fila clave = '__config__': define idioma_defecto ('en') e idiomas_activos en datos_compartidos.
+--   * Filas de bloques ('hero', 'marquee', 'story', 'team', 'library', 'bitacora', 'navbar', 'footer', 'seo', 'login', 'register', 'recover'):
+--       - datos_compartidos: JSONB con imágenes, videos, visibilidad, enlaces, íconos.
+--       - traducciones: JSONB indexado por idioma { "en": { ... }, "es": { ... } }.
+CREATE TABLE IF NOT EXISTS web_cms (
+    id SERIAL PRIMARY KEY,
+    clave VARCHAR(60) UNIQUE NOT NULL,
+    idioma_defecto VARCHAR(10) NOT NULL DEFAULT 'en',
+    datos_compartidos JSONB NOT NULL DEFAULT '{}'::jsonb,
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,
+    idioma_ultima_edicion VARCHAR(10) DEFAULT 'en',
+    actualizado_por VARCHAR(150) DEFAULT '',
+    actualizado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Configuración inicial del idioma nativo ('en') e idiomas habilitados ('en', 'es')
+INSERT INTO web_cms (clave, idioma_defecto, datos_compartidos, traducciones, idioma_ultima_edicion, actualizado_por)
+VALUES (
+    '__config__',
+    'en',
+    '{"idiomas_activos": ["en", "es"]}'::jsonb,
+    '{"en": {"nombre": "English"}, "es": {"nombre": "Español"}}'::jsonb,
+    'en',
+    'system'
+)
+ON CONFLICT (clave) DO NOTHING;
 
 -- Índices para consultas rápidas
 CREATE INDEX IF NOT EXISTS idx_ficha_paciente_usuario ON ficha_paciente(paciente_usuario_id);
@@ -156,9 +190,16 @@ CREATE INDEX IF NOT EXISTS idx_ficha_paciente_cuidador ON ficha_paciente(cuidado
 CREATE INDEX IF NOT EXISTS idx_sanadores_usuario ON sanadores_y_contenidos(sanador_usuario_id, tipo_registro);
 CREATE INDEX IF NOT EXISTS idx_bitacora_paciente ON citas_y_bitacora_sanador(ficha_paciente_id, fecha_sesion DESC);
 CREATE INDEX IF NOT EXISTS idx_tickets_estado ON tickets_feedback(estado, creado_en DESC);
+CREATE INDEX IF NOT EXISTS idx_web_cms_clave ON web_cms(clave);
+ALTER TABLE web_cms ENABLE ROW LEVEL SECURITY;
 
 
 -- Migración para bases ya creadas (ejecutar una vez en el SQL Editor de Supabase):
+ALTER TABLE usuarios ALTER COLUMN idioma_preferido SET DEFAULT 'en';
 ALTER TABLE ficha_paciente ADD COLUMN IF NOT EXISTS bienestar_diario JSONB DEFAULT '{}'::jsonb;
 ALTER TABLE ficha_cuidador ADD COLUMN IF NOT EXISTS bienestar_diario JSONB DEFAULT '{}'::jsonb;
 ALTER TABLE ficha_paciente ADD COLUMN IF NOT EXISTS bitacora_clinica JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE ficha_paciente ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE ficha_cuidador ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE citas_y_bitacora_sanador ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE tickets_feedback ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;

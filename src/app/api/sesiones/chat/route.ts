@@ -3,6 +3,11 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { getSessionFromRequest, resolveUserFichaId } from "@/lib/local-documents";
 import { parseSessionChat, serializeSessionChat, type SessionChatMessage } from "@/lib/session-chat";
 import { sendHealerSessionMessageEmail } from "@/lib/email";
+import {
+  buildChatMessageTraducciones,
+  buildSesionSanadorTraducciones,
+  resolveHintLocale,
+} from "@/lib/registros-bilingues";
 
 async function authorizeSessionAccess(req: NextRequest, sessionId: number) {
   const auth = getSessionFromRequest(req);
@@ -87,12 +92,29 @@ export async function POST(req: NextRequest) {
           ? "cuidador"
           : "paciente";
 
+    const hintLang = resolveHintLocale(
+      body.locale || req.cookies.get("lhe_lang")?.value || (user as any).idioma_preferido
+    );
+    const rawMsgText =
+      text ||
+      (link
+        ? hintLang === "es"
+          ? `Enlace compartido: ${link}`
+          : `Shared link: ${link}`
+        : "");
+    const msgBilingue = await buildChatMessageTraducciones(
+      rawMsgText,
+      hintLang
+    );
+
     const current = parseSessionChat(sessionRow);
     const newMsg: SessionChatMessage = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       senderRole,
       senderName: String(user.nombre || (senderRole === "sanador" ? "Sanador" : "Paciente")),
-      text: text || (link ? `Enlace compartido: ${link}` : ""),
+      text: rawMsgText,
+      idioma_origen: msgBilingue.idioma_origen,
+      traducciones: msgBilingue.traducciones,
       ...(link ? { link } : {}),
       createdAt: new Date().toISOString(),
     };
@@ -117,9 +139,19 @@ export async function POST(req: NextRequest) {
         : `${prefix}${baseTitle}`;
       if (text) {
         patch.recomendaciones_dadas = text;
+        patch.traducciones = await buildSesionSanadorTraducciones(
+          { recomendaciones_dadas: text },
+          sessionRow,
+          hintLang
+        );
       }
     } else if (text) {
       patch.transcripcion_o_notas = text;
+      patch.traducciones = await buildSesionSanadorTraducciones(
+        { transcripcion_o_notas: text },
+        sessionRow,
+        hintLang
+      );
     }
 
     const { error: updErr } = await supabaseAdmin

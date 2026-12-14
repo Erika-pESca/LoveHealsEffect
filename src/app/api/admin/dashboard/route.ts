@@ -12,6 +12,11 @@ import {
 } from "@/lib/email";
 import { traducirBilingue } from "@/lib/traductor";
 import { validateEmail } from "@/lib/validation";
+import {
+  buildFichaPacienteTraducciones,
+  buildTicketTraducciones,
+  resolveHintLocale,
+} from "@/lib/registros-bilingues";
 
 async function resolveAdminUser(req: NextRequest) {
   const session = verifyRoleSessionFromCookies(req.cookies, "admin");
@@ -110,6 +115,8 @@ export async function GET(req: NextRequest) {
         patientUser,
         caregiverUser,
         relacion_familiar: fc?.relacion_familiar || "Pendiente",
+        cuidador_traducciones: fc?.traducciones || null,
+        fichaCuidador: fc || null,
         estado_vinculo:
           f.paciente_usuario_id && f.cuidador_usuario_id
             ? "vinculado"
@@ -169,6 +176,7 @@ export async function GET(req: NextRequest) {
       metrics,
       users,
       familyCells,
+      fichasCuidador,
       contents,
       sessions,
       circleRegistrations,
@@ -196,6 +204,10 @@ export async function PATCH(req: NextRequest) {
         { status: 401 }
       );
     }
+
+    const hintLang = resolveHintLocale(
+      payload?.locale || payload?.lang || req.cookies.get("lhe_lang")?.value || adminUser.idioma_preferido
+    );
 
     // 1. Actualizar datos, rol, suscripción o estado (habilitado/deshabilitado) de un usuario
     if (action === "update_user_access") {
@@ -330,6 +342,16 @@ export async function PATCH(req: NextRequest) {
           ? "pendiente_activacion"
           : "activo";
 
+      const { data: cfgRow } = await supabaseAdmin
+        .from("web_cms")
+        .select("idioma_defecto")
+        .eq("clave", "__config__")
+        .maybeSingle();
+      const siteDefaultLang =
+        cfgRow?.idioma_defecto === "es" || cfgRow?.idioma_defecto === "en"
+          ? cfgRow.idioma_defecto
+          : "en";
+
       const { data: newUser, error } = await supabaseAdmin
         .from("usuarios")
         .insert({
@@ -339,7 +361,7 @@ export async function PATCH(req: NextRequest) {
           telefono: payload.telefono || "",
           rol: targetRol,
           nivel_suscripcion: payload.nivel_suscripcion || "gratuita",
-          idioma_preferido: payload.idioma_preferido || "es",
+          idioma_preferido: payload.idioma_preferido || siteDefaultLang,
           estado: initialEstado,
         })
         .select("*")
@@ -428,13 +450,25 @@ export async function PATCH(req: NextRequest) {
 
     // 3. Entrenamiento y ajuste manual o regeneración del resumen PONO IA
     if (action === "save_pono_summary") {
+      const targetFichaId = Number(payload.fichaId);
+      const { data: prevFicha } = await supabaseAdmin
+        .from("ficha_paciente")
+        .select("id, traducciones")
+        .eq("id", targetFichaId)
+        .maybeSingle();
+      const fichaTrad = await buildFichaPacienteTraducciones(
+        { resumen_ia_pono: payload.resumen_ia_pono || "" },
+        prevFicha,
+        hintLang
+      );
       await supabaseAdmin
         .from("ficha_paciente")
         .update({
           resumen_ia_pono: payload.resumen_ia_pono,
           resumen_ia_actualizado_en: new Date().toISOString(),
+          traducciones: fichaTrad,
         })
-        .eq("id", Number(payload.fichaId));
+        .eq("id", targetFichaId);
 
       return NextResponse.json({ ok: true });
     }
@@ -453,17 +487,24 @@ export async function PATCH(req: NextRequest) {
         .eq("ficha_paciente_id", fichaId);
 
       if (ficha) {
+        const isEs = payload.lang === "es";
         const generated = await generatePonoExecutiveSummary({
           ficha,
           bitacoras: Array.isArray(logs) ? logs : [],
-          isEs: payload.lang === "es",
+          isEs,
         });
+        const fichaTrad = await buildFichaPacienteTraducciones(
+          { resumen_ia_pono: generated.summary },
+          ficha,
+          isEs ? "es" : "en"
+        );
 
         await supabaseAdmin
           .from("ficha_paciente")
           .update({
             resumen_ia_pono: generated.summary,
             resumen_ia_actualizado_en: new Date().toISOString(),
+            traducciones: fichaTrad,
           })
           .eq("id", fichaId);
 
@@ -477,13 +518,29 @@ export async function PATCH(req: NextRequest) {
 
     // 4. Responder y cambiar estado de un Ticket de soporte/feedback
     if (action === "update_ticket") {
+      const targetTicketId = Number(payload.ticketId);
+      const { data: prevTicket } = await supabaseAdmin
+        .from("tickets_feedback")
+        .select("*")
+        .eq("id", targetTicketId)
+        .maybeSingle();
+      const tkTrad = await buildTicketTraducciones(
+        {
+          asunto: prevTicket?.asunto,
+          descripcion: prevTicket?.descripcion,
+          respuesta_admin: payload.respuesta_admin ?? "",
+        },
+        prevTicket,
+        hintLang
+      );
       await supabaseAdmin
         .from("tickets_feedback")
         .update({
           estado: payload.estado,
           respuesta_admin: payload.respuesta_admin ?? "",
+          traducciones: tkTrad,
         })
-        .eq("id", Number(payload.ticketId));
+        .eq("id", targetTicketId);
 
       return NextResponse.json({ ok: true });
     }

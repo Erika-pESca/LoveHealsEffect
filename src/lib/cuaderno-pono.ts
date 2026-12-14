@@ -14,6 +14,12 @@ export interface PonoNotebookMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
+  idioma_origen?: "en" | "es";
+  traducciones?: {
+    en?: string;
+    es?: string;
+    [locale: string]: string | undefined;
+  };
   createdAt: string;
   citedSources?: string[];
   savedAsAdvance?: boolean;

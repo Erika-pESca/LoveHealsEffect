@@ -32,11 +32,17 @@ import {
 import { STAGES, todayKey } from "@/components/paciente/types";
 import { VentanaDiagnosticoModal } from "@/components/compartido/VentanaDiagnosticoModal";
 import { buildPono15DayReport } from "@/lib/pono-resumen-15d";
+import {
+  clientLooksEnglish,
+  clientLooksSpanish,
+  translateTextsHybrid,
+} from "@/lib/cliente-traductor";
 import type {
   PonoLivingMemory,
   PonoNotebookMessage,
   PonoNotebookState,
 } from "@/lib/cuaderno-pono";
+import type { RichDocumentPage } from "@/lib/formato-documento-bilingue";
 
 interface CuadernoMiCaminoProps {
   ficha: any;
@@ -179,10 +185,24 @@ export function CuadernoMiCamino({
   const [medsModalOpen, setMedsModalOpen] = useState(false);
   const [doctorsModalOpen, setDoctorsModalOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<any | null>(null);
+  const [docViewMode, setDocViewMode] = useState<"translated" | "original">("original");
+  const [translatedDocCache, setTranslatedDocCache] = useState<
+    Record<string, RichDocumentPage[]>
+  >({});
+  const [translatingDoc, setTranslatingDoc] = useState(false);
+  const [translateDocError, setTranslateDocError] = useState<string | null>(null);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [sourceQuery, setSourceQuery] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+
+  const propNotebookSig = useMemo(() => {
+    const raw = ficha?.bienestar_diario?._pono_notebook;
+    const ids = Array.isArray(raw?.mensajes)
+      ? raw.mensajes.map((m: any) => m?.id || "").join("|")
+      : "";
+    return `${ficha?.id ?? ""}:${ids}:${raw?.memoriaViva?.updatedAt || ""}`;
+  }, [ficha?.id, ficha?.bienestar_diario]);
 
   const initialNotebook = useMemo<PonoNotebookState>(() => {
     const raw = ficha?.bienestar_diario?._pono_notebook;
@@ -195,13 +215,16 @@ export function CuadernoMiCamino({
       },
       mensajes: Array.isArray(raw?.mensajes) ? raw.mensajes : [],
     };
-  }, [ficha?.bienestar_diario]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [propNotebookSig]);
 
   const [messages, setMessages] = useState<PonoNotebookMessage[]>(initialNotebook.mensajes);
   const [memory, setMemory] = useState<PonoLivingMemory>(initialNotebook.memoriaViva);
   const [localDocs, setLocalDocs] = useState<any[] | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const hasLocalChatUpdateRef = useRef(false);
+  const lastAppliedSigRef = useRef<string>(propNotebookSig);
 
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [uploadPct, setUploadPct] = useState(0);
@@ -213,14 +236,183 @@ export function CuadernoMiCamino({
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  // Sincronizar desde `ficha` solo cuando cambia realmente el contenido en BD (nunca al alternar EN <-> ES)
   useEffect(() => {
-    setMessages(initialNotebook.mensajes);
-    setMemory(initialNotebook.memoriaViva);
-  }, [initialNotebook]);
+    if (lastAppliedSigRef.current === propNotebookSig) return;
+    lastAppliedSigRef.current = propNotebookSig;
+    if (!hasLocalChatUpdateRef.current) {
+      setMessages(initialNotebook.mensajes);
+      setMemory(initialNotebook.memoriaViva);
+    }
+  }, [propNotebookSig, initialNotebook]);
+
+  // Cargar el estado más reciente del cuaderno al montar la vista (ej. tras cambiar de pestaña y volver)
+  useEffect(() => {
+    let cancelled = false;
+    const loadLatestNotebook = async () => {
+      try {
+        const res = await fetch(
+          `/api/pono/cuaderno?lang=${isEs ? "es" : "en"}`,
+          { cache: "no-store" }
+        );
+        const json = await res.json();
+        if (!cancelled && res.ok && json?.ok && json.notebook) {
+          setMessages(
+            Array.isArray(json.notebook.mensajes) ? json.notebook.mensajes : []
+          );
+          if (json.notebook.memoriaViva) {
+            setMemory(json.notebook.memoriaViva);
+          }
+        }
+      } catch {
+        // Mantiene el estado inicial disponible en ficha
+      }
+    };
+    void loadLatestNotebook();
+    return () => {
+      cancelled = true;
+    };
+    // Solo al montar o cambiar de paciente; el cambio de idioma se resuelve en memoria sin reiniciar el chat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ficha?.id]);
+
+  const propDocsIdsSig = useMemo(() => {
+    const list = Array.isArray(ficha?.documentos_oncologo)
+      ? ficha.documentos_oncologo
+      : [];
+    return list.map((d: any) => d?.id ?? d?.archivoStorageName ?? "").join("|");
+  }, [ficha?.documentos_oncologo]);
+
+  const prevDocsIdsSigRef = useRef<string>(propDocsIdsSig);
+  useEffect(() => {
+    if (prevDocsIdsSigRef.current !== propDocsIdsSig) {
+      prevDocsIdsSigRef.current = propDocsIdsSig;
+      setLocalDocs(null);
+    }
+  }, [propDocsIdsSig]);
+
+  const activeLang: "en" | "es" = isEs ? "es" : "en";
 
   useEffect(() => {
-    setLocalDocs(null);
-  }, [ficha?.documentos_oncologo]);
+    if (!previewDoc) return;
+    const docLang = previewDoc.idioma_origen;
+    if (docLang && docLang !== activeLang) {
+      setDocViewMode("translated");
+    } else {
+      setDocViewMode("original");
+    }
+    setTranslateDocError(null);
+  }, [previewDoc, activeLang]);
+
+  useEffect(() => {
+    if (!previewDoc || docViewMode !== "translated") return;
+    const cacheKey = `${previewDoc.id ?? previewDoc.archivoRuta ?? previewDoc.titulo}:${activeLang}`;
+    if (translatedDocCache[cacheKey]) return;
+
+    let cancelled = false;
+    setTranslatingDoc(true);
+    setTranslateDocError(null);
+    fetch("/api/documentos/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        archivoRuta: previewDoc.archivoRuta,
+        archivoNombre: previewDoc.archivoNombre,
+        titulo: previewDoc.titulo,
+        mimeType: previewDoc.mimeType,
+        targetLang: activeLang,
+      }),
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        if (json?.ok && Array.isArray(json.pages)) {
+          setTranslatedDocCache((prev) => ({
+            ...prev,
+            [cacheKey]: json.pages,
+          }));
+        } else {
+          setTranslateDocError(
+            json?.error ||
+              t("No se pudo traducir el documento.", "Could not translate document.")
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setTranslateDocError(
+            t("No se pudo traducir el documento.", "Could not translate document.")
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setTranslatingDoc(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [previewDoc, docViewMode, activeLang, translatedDocCache, t]);
+
+  // Mensajes traducidos instantáneamente al idioma activo sin reiniciar ni perder la conversación
+  const syncLocalizedMessages = useMemo<PonoNotebookMessage[]>(() => {
+    return messages.map((m) => {
+      const stored = m?.traducciones?.[activeLang];
+      if (typeof stored === "string" && stored.trim()) {
+        return { ...m, text: stored };
+      }
+      return m;
+    });
+  }, [messages, activeLang]);
+
+  const [fallbackTrMap, setFallbackTrMap] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const pending = messages.filter((m) => {
+      if (m?.traducciones?.[activeLang]?.trim()) return false;
+      const key = `${activeLang}:${m.id}`;
+      if (fallbackTrMap[key]) return false;
+      const txt = (m.text || "").trim();
+      if (txt.length < 2) return false;
+      return activeLang === "en"
+        ? clientLooksSpanish(txt)
+        : clientLooksEnglish(txt) && !clientLooksSpanish(txt);
+    });
+
+    if (pending.length === 0) return;
+
+    const srcLang: "en" | "es" = activeLang === "en" ? "es" : "en";
+    translateTextsHybrid(
+      pending.map((m) => m.text),
+      activeLang,
+      srcLang
+    )
+      .then((solved) => {
+        if (cancelled) return;
+        setFallbackTrMap((prev) => {
+          const next = { ...prev };
+          pending.forEach((m, idx) => {
+            const tr = (solved[idx] || "").trim();
+            if (tr) next[`${activeLang}:${m.id}`] = tr;
+          });
+          return next;
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [messages, activeLang, fallbackTrMap]);
+
+  const displayMessages = useMemo<PonoNotebookMessage[]>(() => {
+    return syncLocalizedMessages.map((m) => {
+      if (m?.traducciones?.[activeLang]?.trim()) return m;
+      const cached = fallbackTrMap[`${activeLang}:${m.id}`];
+      return cached ? { ...m, text: cached } : m;
+    });
+  }, [syncLocalizedMessages, activeLang, fallbackTrMap]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -234,8 +426,28 @@ export function CuadernoMiCamino({
     el.style.height = `${Math.min(160, el.scrollHeight)}px`;
   }, [input]);
 
-  const docs: any[] =
-    localDocs ?? (Array.isArray(ficha?.documentos_oncologo) ? ficha.documentos_oncologo : []);
+  const docs: any[] = useMemo(() => {
+    const baseList =
+      localDocs ??
+      (Array.isArray(ficha?.documentos_oncologo) ? ficha.documentos_oncologo : []);
+    return baseList.map((d: any) => {
+      const tr = d?.traducciones?.[activeLang];
+      if (!tr || typeof tr !== "object") return d;
+      return {
+        ...d,
+        titulo: typeof tr.titulo === "string" && tr.titulo.trim() ? tr.titulo : d.titulo,
+        tipo: typeof tr.tipo === "string" && tr.tipo.trim() ? tr.tipo : d.tipo,
+        notas: typeof tr.notas === "string" ? tr.notas : d.notas,
+        resumenExtraido:
+          typeof tr.resumenExtraido === "string" && tr.resumenExtraido.trim()
+            ? tr.resumenExtraido
+            : d.resumenExtraido,
+        hallazgosClave: Array.isArray(tr.hallazgosClave)
+          ? tr.hallazgosClave
+          : d.hallazgosClave,
+      };
+    });
+  }, [localDocs, ficha?.documentos_oncologo, activeLang]);
   const meds: any[] = Array.isArray(ficha?.medicamentos_y_horarios) ? ficha.medicamentos_y_horarios : [];
 
   const filteredDocs = useMemo(() => {
@@ -309,6 +521,7 @@ export function CuadernoMiCamino({
     setInput("");
     setSending(true);
     setMobilePane("chat");
+    hasLocalChatUpdateRef.current = true;
     setMessages((prev) => [
       ...prev,
       { id: `temp-${Date.now()}`, role: "user", text, createdAt: new Date().toISOString() },
@@ -340,6 +553,7 @@ export function CuadernoMiCamino({
 
   const handleClearChat = async () => {
     setConfirmClear(false);
+    hasLocalChatUpdateRef.current = true;
     setMessages([]);
     try {
       await fetch("/api/pono/cuaderno", {
@@ -424,6 +638,7 @@ export function CuadernoMiCamino({
       if (!regRes.ok || !regJson?.ok) throw new Error(regJson?.error || "No se pudo registrar el documento");
       if (Array.isArray(regJson.docs)) setLocalDocs(regJson.docs);
       if (regJson.notebook) {
+        hasLocalChatUpdateRef.current = true;
         setMessages(regJson.notebook.mensajes || []);
         setMemory(regJson.notebook.memoriaViva || memory);
       }
@@ -808,7 +1023,7 @@ export function CuadernoMiCamino({
               </div>
             </div>
 
-            {messages.length > 0 &&
+            {displayMessages.length > 0 &&
               (confirmClear ? (
                 <div className="flex items-center gap-1.5">
                   <button
@@ -841,7 +1056,7 @@ export function CuadernoMiCamino({
 
           <div className="flex-1 overflow-y-auto bg-gradient-to-b from-white to-[#FCFBF9] px-4 py-6 sm:px-8">
             <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
-              {messages.length === 0 ? (
+              {displayMessages.length === 0 ? (
                 <div className="my-auto animate-fade-in py-6 text-center">
                   <div className="flex justify-center">
                     <PonoAvatar size="lg" />
@@ -877,7 +1092,7 @@ export function CuadernoMiCamino({
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {messages.map((msg) =>
+                  {displayMessages.map((msg) =>
                     msg.role === "user" ? (
                       <div key={msg.id} className="flex animate-fade-in flex-col items-end gap-1">
                         <div className="max-w-[82%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-gradient-to-br from-[#2E2420] to-[#261C14] px-4 py-2.5 text-[14.5px] leading-relaxed text-white shadow-sm">
@@ -950,7 +1165,7 @@ export function CuadernoMiCamino({
           {/* --------------------------- Barra de escribir --------------------------- */}
           <div className="border-t border-[#261C14]/[0.05] bg-[#FCFBF9] px-3 pb-3 pt-2.5 sm:px-8 sm:pb-4">
             <div className="mx-auto w-full max-w-3xl">
-              {messages.length > 0 && (
+              {displayMessages.length > 0 && (
                 <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
                   {quickPrompts.slice(0, 3).map(({ Icon, text }) => (
                     <button
@@ -1254,7 +1469,7 @@ export function CuadernoMiCamino({
           onClick={() => setPreviewDoc(null)}
         >
           <div
-            className="flex max-h-[88vh] w-full max-w-3xl animate-fade-in flex-col overflow-hidden rounded-[26px] bg-white shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-4xl animate-fade-in flex-col overflow-hidden rounded-[26px] bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 border-b border-[#261C14]/[0.08] px-5 py-3.5">
@@ -1277,6 +1492,32 @@ export function CuadernoMiCamino({
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                {getAccessibleDocUrl(previewDoc) && (
+                  <div className="inline-flex items-center rounded-full bg-[#F6F4F0] p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setDocViewMode("translated")}
+                      className={`rounded-full px-2.5 py-1 transition ${
+                        docViewMode === "translated"
+                          ? "bg-[#239BA2] text-white shadow-xs"
+                          : "text-[#261C14]/65 hover:text-[#261C14]"
+                      }`}
+                    >
+                      {isEs ? "Traducido (ES)" : "Translated (EN)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDocViewMode("original")}
+                      className={`rounded-full px-2.5 py-1 transition ${
+                        docViewMode === "original"
+                          ? "bg-[#261C14] text-white shadow-xs"
+                          : "text-[#261C14]/65 hover:text-[#261C14]"
+                      }`}
+                    >
+                      {t("Original", "Original")}
+                    </button>
+                  </div>
+                )}
                 {getAccessibleDocUrl(previewDoc) && (
                   <a
                     href={getAccessibleDocUrl(previewDoc, true)}
@@ -1308,44 +1549,284 @@ export function CuadernoMiCamino({
               </div>
             )}
 
-            <div className="flex-1 overflow-auto bg-[#F4F2EE] p-4">
-              {(() => {
-                const url = getAccessibleDocUrl(previewDoc);
-                const kind = getDocKind(previewDoc);
-                if (!url) {
+            <div className="flex-1 overflow-auto bg-[#525659] p-4 sm:p-6">
+              {docViewMode === "translated" ? (
+                (() => {
+                  const cacheKey = `${previewDoc.id ?? previewDoc.archivoRuta ?? previewDoc.titulo}:${activeLang}`;
+                  const pages = translatedDocCache[cacheKey];
+                  if (translatingDoc && !pages) {
+                    return (
+                      <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5 rounded-2xl bg-white py-16 text-xs font-medium text-[#261C14]/70 shadow-lg">
+                        <Loader2 className="h-6 w-6 animate-spin text-[#239BA2]" />
+                        <span>
+                          {t(
+                            "Reconstruyendo diseño y traduciendo documento…",
+                            "Reconstructing layout and translating document…"
+                          )}
+                        </span>
+                      </div>
+                    );
+                  }
+                  if (translateDocError) {
+                    return (
+                      <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center text-xs text-[#261C14]/75 shadow-lg">
+                        <p>{translateDocError}</p>
+                        <button
+                          type="button"
+                          onClick={() => setDocViewMode("original")}
+                          className="mt-3 rounded-full bg-[#261C14] px-4 py-1.5 text-xs font-bold text-white"
+                        >
+                          {t("Ver archivo original", "View original file")}
+                        </button>
+                      </div>
+                    );
+                  }
+                  if (!pages || pages.length === 0) {
+                    return (
+                      <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center text-xs text-[#261C14]/70 shadow-lg">
+                        <p>
+                          {t(
+                            "No se pudo extraer texto legible de este archivo. Puedes ver el archivo original.",
+                            "Could not extract readable text from this file. You can view the original file."
+                          )}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setDocViewMode("original")}
+                          className="mt-3 rounded-full bg-[#261C14] px-4 py-1.5 text-xs font-bold text-white"
+                        >
+                          {t("Ver archivo original", "View original file")}
+                        </button>
+                      </div>
+                    );
+                  }
                   return (
-                    <p className="py-12 text-center text-xs text-[#261C14]/55">
-                      {t("Vista previa no disponible.", "Preview unavailable.")}
-                    </p>
+                    <div className="mx-auto max-w-[780px] space-y-6">
+                      {pages.map((page) => (
+                        <div
+                          key={page.pageNumber}
+                          className="rounded-[4px] bg-white px-7 py-8 shadow-[0_10px_30px_rgba(0,0,0,0.28)] sm:px-12 sm:py-10"
+                        >
+                          <div className="space-y-3">
+                            {page.blocks.map((block, idx) => {
+                              if (block.type === "styled_heading") {
+                                const alignCls =
+                                  block.align === "center"
+                                    ? "text-center"
+                                    : block.align === "right"
+                                    ? "text-right"
+                                    : "text-left";
+                                if (block.level === "notice") {
+                                  return (
+                                    <p
+                                      key={idx}
+                                      className={`${alignCls} text-[10px] font-bold uppercase tracking-wider`}
+                                      style={{ color: block.colorHex || "#B91C1C" }}
+                                    >
+                                      {block.text}
+                                    </p>
+                                  );
+                                }
+                                if (block.level === "title") {
+                                  return (
+                                    <h3
+                                      key={idx}
+                                      className={`${alignCls} pt-1 text-[17px] font-extrabold tracking-tight sm:text-[19px]`}
+                                      style={{ color: block.colorHex || "#143F6B" }}
+                                    >
+                                      {block.text}
+                                    </h3>
+                                  );
+                                }
+                                if (block.level === "doc_title") {
+                                  return (
+                                    <p
+                                      key={idx}
+                                      className={`${alignCls} pt-1 text-[13px] font-extrabold uppercase tracking-wide`}
+                                      style={{ color: block.colorHex || "#0F172A" }}
+                                    >
+                                      {block.text}
+                                    </p>
+                                  );
+                                }
+                                return (
+                                  <p
+                                    key={idx}
+                                    className={`${alignCls} text-[11px] font-medium`}
+                                    style={{ color: block.colorHex || "#475569" }}
+                                  >
+                                    {block.text}
+                                  </p>
+                                );
+                              }
+
+                              if (block.type === "section_bar") {
+                                return (
+                                  <div
+                                    key={idx}
+                                    className="mt-3.5 rounded-[2px] px-3 py-1.5 text-[11.5px] font-bold uppercase tracking-wide"
+                                    style={{
+                                      backgroundColor: block.bgHex || "#143F6B",
+                                      color:
+                                        block.textHex &&
+                                        block.textHex !== "#000000"
+                                          ? block.textHex
+                                          : "#FFFFFF",
+                                    }}
+                                  >
+                                    {block.title}
+                                  </div>
+                                );
+                              }
+
+                              if (
+                                block.type === "rich_table" &&
+                                Array.isArray(block.rows)
+                              ) {
+                                return (
+                                  <div
+                                    key={idx}
+                                    className="overflow-x-auto border border-[#CBD5E1]"
+                                  >
+                                    <table className="w-full table-fixed border-collapse text-left text-[11.5px]">
+                                      {Array.isArray(block.colWidths) &&
+                                        block.colWidths.length > 0 && (
+                                          <colgroup>
+                                            {block.colWidths.map((w, cIdx) => (
+                                              <col
+                                                key={cIdx}
+                                                style={{ width: `${w}%` }}
+                                              />
+                                            ))}
+                                          </colgroup>
+                                        )}
+                                      <tbody>
+                                        {block.rows.map((row, rIdx) => (
+                                          <tr
+                                            key={rIdx}
+                                            className="border-b border-[#CBD5E1] last:border-b-0"
+                                          >
+                                            {row.map((cell, cIdx) => (
+                                              <td
+                                                key={cIdx}
+                                                colSpan={cell.colSpan || 1}
+                                                style={
+                                                  cell.shaded
+                                                    ? {
+                                                        backgroundColor:
+                                                          cell.bgHex || "#EEF3F8",
+                                                      }
+                                                    : undefined
+                                                }
+                                                className={`break-words border-r border-[#CBD5E1] px-2.5 py-1.5 align-top leading-snug text-[#1E293B] last:border-r-0 ${
+                                                  cell.bold || cell.shaded
+                                                    ? "font-bold text-[#143F6B]"
+                                                    : ""
+                                                }`}
+                                              >
+                                                {cell.text}
+                                              </td>
+                                            ))}
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                );
+                              }
+
+                              if (
+                                block.type === "bullets" &&
+                                Array.isArray(block.items)
+                              ) {
+                                return (
+                                  <ul
+                                    key={idx}
+                                    className="list-disc space-y-1 pl-5 text-[12px] leading-relaxed text-[#1E293B]"
+                                  >
+                                    {block.items.map((item, bIdx) => (
+                                      <li key={bIdx}>{item}</li>
+                                    ))}
+                                  </ul>
+                                );
+                              }
+
+                              if (block.type === "footer") {
+                                return (
+                                  <div
+                                    key={idx}
+                                    className="mt-6 flex items-center justify-between gap-4 border-t border-[#CBD5E1] pt-2 text-[10px] text-[#64748B]"
+                                  >
+                                    <span>{block.leftText}</span>
+                                    {block.rightText && (
+                                      <span className="shrink-0">
+                                        {block.rightText}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              }
+
+                              if (block.type === "paragraph") {
+                                return (
+                                  <p
+                                    key={idx}
+                                    className={`text-[12px] leading-relaxed text-[#1E293B] ${
+                                      block.bold ? "font-bold" : ""
+                                    }`}
+                                  >
+                                    {block.text}
+                                  </p>
+                                );
+                              }
+
+                              return null;
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   );
-                }
-                if (kind.isImage) {
+                })()
+              ) : (
+                (() => {
+                  const url = getAccessibleDocUrl(previewDoc);
+                  const kind = getDocKind(previewDoc);
+                  if (!url) {
+                    return (
+                      <p className="py-12 text-center text-xs text-[#261C14]/55">
+                        {t("Vista previa no disponible.", "Preview unavailable.")}
+                      </p>
+                    );
+                  }
+                  if (kind.isImage) {
+                    return (
+                      <img
+                        src={url}
+                        alt={previewDoc.titulo}
+                        className="mx-auto max-h-[65vh] rounded-xl object-contain shadow-sm"
+                      />
+                    );
+                  }
+                  if (kind.isPdf) {
+                    return <iframe src={url} title={previewDoc.titulo} className="h-[65vh] w-full rounded-xl border-0 bg-white" />;
+                  }
                   return (
-                    <img
-                      src={url}
-                      alt={previewDoc.titulo}
-                      className="mx-auto max-h-[65vh] rounded-xl object-contain shadow-sm"
-                    />
+                    <div className="space-y-3 py-12 text-center">
+                      <FileText className="mx-auto h-8 w-8 text-[#261C14]/35" />
+                      <p className="text-xs text-[#261C14]/70">
+                        {t("Documento Word listo para descargar.", "Word document ready to download.")}
+                      </p>
+                      <a
+                        href={getAccessibleDocUrl(previewDoc, true)}
+                        className="inline-flex rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white"
+                      >
+                        {t("Descargar archivo", "Download file")}
+                      </a>
+                    </div>
                   );
-                }
-                if (kind.isPdf) {
-                  return <iframe src={url} title={previewDoc.titulo} className="h-[65vh] w-full rounded-xl border-0 bg-white" />;
-                }
-                return (
-                  <div className="space-y-3 py-12 text-center">
-                    <FileText className="mx-auto h-8 w-8 text-[#261C14]/35" />
-                    <p className="text-xs text-[#261C14]/70">
-                      {t("Documento Word listo para descargar.", "Word document ready to download.")}
-                    </p>
-                    <a
-                      href={getAccessibleDocUrl(previewDoc, true)}
-                      className="inline-flex rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white"
-                    >
-                      {t("Descargar archivo", "Download file")}
-                    </a>
-                  </div>
-                );
-              })()}
+                })()
+              )}
             </div>
           </div>
         </div>

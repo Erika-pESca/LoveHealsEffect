@@ -3,6 +3,12 @@ export interface SessionChatMessage {
   senderRole: "sanador" | "paciente" | "cuidador";
   senderName: string;
   text: string;
+  idioma_origen?: "en" | "es";
+  traducciones?: {
+    en?: string;
+    es?: string;
+    [locale: string]: string | undefined;
+  };
   link?: string;
   createdAt: string;
 }
@@ -21,6 +27,11 @@ export function parseSessionChat(row: any): SessionChatMessage[] {
     }
   }
 
+  const rowTrans =
+    row.traducciones && typeof row.traducciones === "object"
+      ? row.traducciones
+      : null;
+
   // Semilla automática con mensajes previos si aún no existía hilo JSON
   const seeded: SessionChatMessage[] = [];
   if (row.estado_cita !== "completada") {
@@ -31,7 +42,19 @@ export function parseSessionChat(row: any): SessionChatMessage[] {
         senderRole: "paciente",
         senderName: "Paciente",
         text: patientNote,
-        createdAt: String(row.creado_en || row.fecha_sesion || new Date().toISOString()),
+        ...(rowTrans
+          ? {
+              traducciones: {
+                en:
+                  rowTrans?.en?.transcripcion_o_notas || patientNote,
+                es:
+                  rowTrans?.es?.transcripcion_o_notas || patientNote,
+              },
+            }
+          : {}),
+        createdAt: String(
+          row.creado_en || row.fecha_sesion || new Date().toISOString()
+        ),
       });
     }
     const healerMsg = String(row.recomendaciones_dadas || "").trim();
@@ -43,6 +66,15 @@ export function parseSessionChat(row: any): SessionChatMessage[] {
         senderRole: "sanador",
         senderName: "Sanador",
         text: healerMsg || "Sesión confirmada.",
+        traducciones: healerMsg
+          ? {
+              en: rowTrans?.en?.recomendaciones_dadas || healerMsg,
+              es: rowTrans?.es?.recomendaciones_dadas || healerMsg,
+            }
+          : {
+              en: "Session confirmed.",
+              es: "Sesión confirmada.",
+            },
         ...(linkPart ? { link: linkPart } : {}),
         createdAt: String(row.creado_en || new Date().toISOString()),
       });

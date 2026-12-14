@@ -790,3 +790,36 @@ export async function analyzeUploadedDocument(
     categoriaOrigen,
   };
 }
+
+/**
+ * Extrae el texto completo legible de un documento (PDF, DOCX, TXT o imagen/escaneo con PONO Vision)
+ * para mostrar una vista traducida limpia cuando el usuario consulta el documento en otro idioma.
+ */
+export async function extractDocumentFullText(
+  buffer: Buffer,
+  filename: string,
+  mimeType?: string,
+  lang: "en" | "es" = "en"
+): Promise<string> {
+  const lower = (filename || "").toLowerCase();
+  let rawText = "";
+
+  try {
+    if (lower.endsWith(".docx")) {
+      rawText = cleanExtractedText(extractDocxText(buffer));
+    } else if (lower.endsWith(".pdf")) {
+      rawText = extractTextFromPdfBuffer(buffer);
+    } else if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
+      rawText = cleanExtractedText(buffer.toString("utf-8"));
+    }
+  } catch {
+    rawText = "";
+  }
+
+  if (rawText && rawText.length >= 20) {
+    return rawText.slice(0, 14000);
+  }
+
+  const vision = await extractWithPonoVision(buffer, filename, mimeType, lang);
+  return vision?.resumenExtraido || "";
+}

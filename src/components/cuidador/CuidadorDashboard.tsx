@@ -291,7 +291,7 @@ function CuidadorDashboardInner() {
       const res = await fetch("/api/cuidador/dashboard", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, payload }),
+        body: JSON.stringify({ action, payload: { locale, ...payload } }),
       });
       const json = await res.json();
       if (json.ok) {
