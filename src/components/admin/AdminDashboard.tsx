@@ -9,6 +9,7 @@ import {
 } from "@/components/compartido/CentroNotificaciones";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
 import { GoogleCalendarSyncBanner } from "@/components/compartido/GoogleCalendarSyncCard";
+import { MessengerChatHub } from "@/components/compartido/MessengerChatHub";
 import {
   ModalConfirmacion,
   useModalConfirmacion,
@@ -2205,6 +2206,12 @@ function AdminDashboardInner() {
       </Sheet>
 
       <ModalConfirmacion {...adminConfirmProps} />
+
+      <MessengerChatHub
+        rol="admin"
+        isEs={isEs}
+        onBookingAccepted={() => void fetchDashboard()}
+      />
     </div>
   );
 }

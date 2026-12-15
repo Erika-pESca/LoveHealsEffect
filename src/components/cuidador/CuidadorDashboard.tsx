@@ -1,6 +1,7 @@
 "use client";
 
 import { CentroNotificaciones } from "@/components/compartido/CentroNotificaciones";
+import { MessengerChatHub } from "@/components/compartido/MessengerChatHub";
 import { SoporteSugerenciasSheet } from "@/components/compartido/SoporteSugerenciasSheet";
 import { AlertaCirculoEnVivo } from "@/components/compartido/AlertaCirculoEnVivo";
 import {
@@ -2412,6 +2413,12 @@ function CuidadorDashboardInner() {
         userName={data?.user?.nombre || ""}
         patientName={patientFirst}
         isEs={isEs}
+      />
+
+      <MessengerChatHub
+        rol="cuidador"
+        isEs={isEs}
+        onBookingAccepted={() => void fetchDashboard()}
       />
     </div>
   );

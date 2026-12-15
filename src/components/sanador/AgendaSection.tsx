@@ -8,17 +8,14 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
-  Mail,
   MessageCircle,
   PenLine,
-  Phone,
   Users,
   Video,
   XCircle,
 } from "lucide-react";
 import { STAGES } from "@/components/paciente/PacienteDashboard";
-import { SessionChatModal } from "@/components/compartido/SessionChatModal";
-import { parseSessionChat } from "@/lib/session-chat";
+import { openMessengerChat } from "@/components/compartido/MessengerChatHub";
 import { parseHealerAvailability } from "@/lib/horarios-sanador";
 import {
   GoogleCalendarSyncBanner,
@@ -84,7 +81,6 @@ export function AgendaSection({
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [chatSession, setChatSession] = useState<any | null>(null);
   const [acceptSession, setAcceptSession] = useState<any | null>(null);
   const [acceptLink, setAcceptLink] = useState("");
   const [acceptMsg, setAcceptMsg] = useState("");
@@ -506,7 +502,6 @@ export function AgendaSection({
                   .replace(/^\[CONFIRMADA\]\s*/i, "");
                 const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
                 const timeStr = formatTimeFromSession(s, isEs);
-                const chatCount = parseSessionChat(s).length;
                 const healerMsg =
                   s.estado_cita !== "completada" ? String(s.recomendaciones_dadas || "").trim() : "";
 
@@ -586,42 +581,6 @@ export function AgendaSection({
                       </span>
                     </div>
 
-                    {/* Con quién comunicarse */}
-                    {p && (p.patientPhone || p.patientEmail || p.caregiverName) && (
-                      <div className="rounded-2xl bg-[#FAF7F2] px-3.5 py-2.5 text-xs space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
-                          {t("Contacto para coordinar la sesión", "Contact details for coordination")}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#261C14]/80">
-                          {p.patientPhone && (
-                            <a
-                              href={`tel:${p.patientPhone}`}
-                              className="inline-flex items-center gap-1 font-semibold hover:text-[#239BA2]"
-                            >
-                              <Phone className="h-3 w-3 text-[#239BA2]" />
-                              {p.patientPhone}
-                            </a>
-                          )}
-                          {p.patientEmail && (
-                            <a
-                              href={`mailto:${p.patientEmail}`}
-                              className="inline-flex items-center gap-1 font-medium hover:text-[#239BA2]"
-                            >
-                              <Mail className="h-3 w-3 text-[#239BA2]" />
-                              {p.patientEmail}
-                            </a>
-                          )}
-                        </div>
-                        {p.caregiverName && (
-                          <p className="text-[11px] text-[#261C14]/65">
-                            <strong>{t("Cuidador:", "Caregiver:")}</strong> {p.caregiverName}
-                            {p.caregiverPhone ? ` · ${p.caregiverPhone}` : ""}
-                            {p.caregiverEmail ? ` · ${p.caregiverEmail}` : ""}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
                     {/* Nota de reserva o mensaje enviado por el sanador */}
                     {(s.estado_observado_paciente || s.transcripcion_o_notas) && (
                       <p className="rounded-2xl bg-[#FFF9FA] px-3.5 py-2.5 text-xs leading-relaxed text-[#261C14]/75 ring-1 ring-[#E8809A]/15">
@@ -676,16 +635,13 @@ export function AgendaSection({
                           )}
                           <button
                             type="button"
-                            onClick={() => setChatSession(s)}
+                            onClick={() =>
+                              openMessengerChat({ targetUserId: p?.usuario_id })
+                            }
                             className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#166064]"
                           >
                             <MessageCircle className="h-3.5 w-3.5" />
-                            <span>{t("Chat", "Chat")}</span>
-                            {chatCount > 0 && (
-                              <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px]">
-                                {chatCount}
-                              </span>
-                            )}
+                            <span>{t("Mensaje", "Message")}</span>
                           </button>
                           <button
                             type="button"
@@ -825,35 +781,6 @@ export function AgendaSection({
               </form>
             </div>
           </div>
-        );
-      })()}
-
-      {/* Chat bidireccional con la paciente */}
-      {chatSession && (() => {
-        const cp = patientOf(chatSession.ficha_paciente_id);
-        const cpAvatar = cp?.avatarUrl || cp?.bienestar_diario?._profile_avatar || "";
-        const rawLoc = String(chatSession.enlace_o_lugar || "");
-        const cleanTitle = rawLoc
-          .replace(/^\[CIRCLE:\d+\]\s*/i, "")
-          .replace(/^\[CONFIRMADA\]\s*/i, "")
-          .split(" | ")[0];
-        const initialLink = rawLoc.split(" | ")[1]?.trim() || "";
-        return (
-          <SessionChatModal
-            open={!!chatSession}
-            onClose={() => setChatSession(null)}
-            sessionId={chatSession.id}
-            viewerRole="sanador"
-            title={cleanTitle || t("Sesión con paciente", "Patient session")}
-            subtitle={fmtDate(chatSession.fecha_sesion)}
-            counterpartName={cp?.nombre_paciente || t("Paciente", "Patient")}
-            counterpartAvatar={cpAvatar}
-            initialLink={initialLink}
-            isConfirmed={/\[CONFIRMADA\]/i.test(rawLoc)}
-            onUpdated={() => onRefresh?.()}
-            t={t}
-            isEs={isEs}
-          />
         );
       })()}
     </main>

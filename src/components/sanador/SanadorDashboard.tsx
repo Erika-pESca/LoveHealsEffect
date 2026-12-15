@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CentroNotificaciones, type NotificacionItem } from "@/components/compartido/CentroNotificaciones";
+import { MessengerChatHub } from "@/components/compartido/MessengerChatHub";
 import { SoporteSugerenciasSheet } from "@/components/compartido/SoporteSugerenciasSheet";
 import { SubirArchivoCloudinary } from "@/components/compartido/SubirArchivoCloudinary";
 import { ReproductorPropio } from "@/components/compartido/ReproductorRecursos";
@@ -1821,6 +1822,12 @@ function SanadorDashboardInner() {
           </div>
         );
       })()}
+
+      <MessengerChatHub
+        rol="sanador"
+        isEs={isEs}
+        onBookingAccepted={() => void fetchDashboard()}
+      />
     </div>
   );
 }
