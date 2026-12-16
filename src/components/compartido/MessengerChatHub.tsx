@@ -1011,114 +1011,110 @@ export function MessengerChatHub({
                   </div>
                 )}
 
-                {/* Tarjeta fija de reservas activas para confirmar o abrir enlace sin salir */}
-                {activeBookings.length > 0 && (
-                  <div className="border-b border-[#D1D7DB] bg-white px-4 py-2 space-y-2">
-                    {activeBookings.slice(0, 2).map((b) => (
-                      <div
-                        key={b.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E9EDEF] bg-[#F8FAFB] px-3 py-2 text-xs"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <Video className="h-4 w-4 shrink-0 text-[#008069]" />
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-[#111B21]">
-                              {formatShortDate(b.fecha_sesion)} ·{" "}
-                              {b.modalidad === "presencial"
-                                ? t("Presencial", "In person")
-                                : "Online"}
-                            </p>
-                            {b.confirmed && b.link && (
-                              <p className="truncate text-[11px] text-[#008069]">
-                                {b.link}
+                {/* Tarjeta fija superior solo para reservas pendientes por confirmar */}
+                {(() => {
+                  const pendingBookings = activeBookings.filter(
+                    (b) => b.estado_cita === "programada" && !b.confirmed
+                  );
+                  if (pendingBookings.length === 0 && !acceptingBooking) return null;
+                  return (
+                    <div className="border-b border-[#D1D7DB] bg-white px-4 py-2 space-y-2">
+                      {pendingBookings.slice(0, 2).map((b) => (
+                        <div
+                          key={b.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E9EDEF] bg-[#F8FAFB] px-3 py-2 text-xs"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Video className="h-4 w-4 shrink-0 text-[#008069]" />
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-[#111B21]">
+                                {formatShortDate(b.fecha_sesion)} ·{" "}
+                                {b.modalidad === "presencial"
+                                  ? t("Presencial", "In person")
+                                  : "Online"}
                               </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {rol === "sanador" || rol === "admin" ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAcceptingBooking(b);
+                                  setAcceptLink(b.link || "");
+                                  setAcceptNote("");
+                                }}
+                                className="cursor-pointer rounded-lg bg-[#008069] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                              >
+                                {t("Aceptar reserva", "Accept booking")}
+                              </button>
+                            ) : (
+                              <span className="rounded-md bg-[#FFF4D1] px-2 py-0.5 text-[11px] font-semibold text-[#8A6A00]">
+                                {t("Pendiente", "Pending")}
+                              </span>
                             )}
                           </div>
                         </div>
+                      ))}
 
-                        <div className="flex items-center gap-2">
-                          {b.confirmed ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-[#E7FCEB] px-2 py-0.5 text-[11px] font-semibold text-[#008069]">
-                              <Check className="h-3 w-3" />
-                              {t("Confirmada", "Confirmed")}
-                            </span>
-                          ) : rol === "sanador" || rol === "admin" ? (
+                      {acceptingBooking && (
+                        <form
+                          onSubmit={handleAcceptBookingInChat}
+                          className="rounded-lg border border-[#D1D7DB] bg-[#F0F2F5] p-3 space-y-2"
+                        >
+                          <p className="text-[11px] font-bold text-[#111B21]">
+                            {acceptingBooking.modalidad === "presencial"
+                              ? t("Confirmar con dirección *", "Confirm with address *")
+                              : t(
+                                  "Confirmar con enlace (Zoom / Meet) *",
+                                  "Confirm with link (Zoom / Meet) *"
+                                )}
+                          </p>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <input
+                              required
+                              type="text"
+                              value={acceptLink}
+                              onChange={(e) => setAcceptLink(e.target.value)}
+                              placeholder={
+                                acceptingBooking.modalidad === "presencial"
+                                  ? t("Dirección del encuentro", "Meeting address")
+                                  : "https://meet.google.com/..."
+                              }
+                              className="rounded-lg border border-[#D1D7DB] bg-white px-3 py-1.5 text-xs focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={acceptNote}
+                              onChange={(e) => setAcceptNote(e.target.value)}
+                              placeholder={t("Mensaje opcional...", "Optional note...")}
+                              className="rounded-lg border border-[#D1D7DB] bg-white px-3 py-1.5 text-xs focus:outline-none"
+                            />
+                          </div>
+                          <div className="flex justify-end gap-2">
                             <button
                               type="button"
-                              onClick={() => {
-                                setAcceptingBooking(b);
-                                setAcceptLink(b.link || "");
-                                setAcceptNote("");
-                              }}
-                              className="cursor-pointer rounded-lg bg-[#008069] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                              onClick={() => setAcceptingBooking(null)}
+                              className="rounded-lg px-3 py-1 text-[11px] font-semibold text-[#54656F] hover:bg-black/5"
                             >
-                              {t("Aceptar reserva", "Accept booking")}
+                              {t("Cancelar", "Cancel")}
                             </button>
-                          ) : (
-                            <span className="rounded-md bg-[#FFF4D1] px-2 py-0.5 text-[11px] font-semibold text-[#8A6A00]">
-                              {t("Pendiente", "Pending")}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-
-                    {acceptingBooking && (
-                      <form
-                        onSubmit={handleAcceptBookingInChat}
-                        className="rounded-lg border border-[#D1D7DB] bg-[#F0F2F5] p-3 space-y-2"
-                      >
-                        <p className="text-[11px] font-bold text-[#111B21]">
-                          {acceptingBooking.modalidad === "presencial"
-                            ? t("Confirmar con dirección *", "Confirm with address *")
-                            : t(
-                                "Confirmar con enlace (Zoom / Meet) *",
-                                "Confirm with link (Zoom / Meet) *"
-                              )}
-                        </p>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          <input
-                            required
-                            type="text"
-                            value={acceptLink}
-                            onChange={(e) => setAcceptLink(e.target.value)}
-                            placeholder={
-                              acceptingBooking.modalidad === "presencial"
-                                ? t("Dirección del encuentro", "Meeting address")
-                                : "https://meet.google.com/..."
-                            }
-                            className="rounded-lg border border-[#D1D7DB] bg-white px-3 py-1.5 text-xs focus:outline-none"
-                          />
-                          <input
-                            type="text"
-                            value={acceptNote}
-                            onChange={(e) => setAcceptNote(e.target.value)}
-                            placeholder={t("Mensaje opcional...", "Optional note...")}
-                            className="rounded-lg border border-[#D1D7DB] bg-white px-3 py-1.5 text-xs focus:outline-none"
-                          />
-                        </div>
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setAcceptingBooking(null)}
-                            className="rounded-lg px-3 py-1 text-[11px] font-semibold text-[#54656F] hover:bg-black/5"
-                          >
-                            {t("Cancelar", "Cancel")}
-                          </button>
-                          <button
-                            type="submit"
-                            disabled={acceptBusy}
-                            className="rounded-lg bg-[#008069] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
-                          >
-                            {acceptBusy
-                              ? t("Confirmando...", "Confirming...")
-                              : t("Confirmar y enviar", "Confirm & send")}
-                          </button>
-                        </div>
-                      </form>
-                    )}
-                  </div>
-                )}
+                            <button
+                              type="submit"
+                              disabled={acceptBusy}
+                              className="rounded-lg bg-[#008069] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+                            >
+                              {acceptBusy
+                                ? t("Confirmando...", "Confirming...")
+                                : t("Confirmar y enviar", "Confirm & send")}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Mensajes estilo burbuja plana WhatsApp */}
                 <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
