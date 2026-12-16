@@ -5,13 +5,13 @@ import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   CalendarCheck2,
-  CheckCircle2,
+  Check,
+  CheckCheck,
   ExternalLink,
   Link2,
   MessageCircle,
   Search,
   Send,
-  Sparkles,
   Users,
   Video,
   X,
@@ -67,27 +67,11 @@ function buildDmKey(a: number, b: number) {
   return `dm:${Math.min(a, b)}:${Math.max(a, b)}`;
 }
 
-const ROLE_LABELS: Record<AppRoleKey, { es: string; en: string; badge: string }> = {
-  sanador: {
-    es: "Sanador",
-    en: "Healer",
-    badge: "bg-[#EAF6F4] text-[#166064]",
-  },
-  paciente: {
-    es: "Paciente",
-    en: "Patient",
-    badge: "bg-[#FCECEE] text-[#9E2A47]",
-  },
-  cuidador: {
-    es: "Cuidador",
-    en: "Caregiver",
-    badge: "bg-[#FFF0B5] text-[#7A5C00]",
-  },
-  admin: {
-    es: "Equipo",
-    en: "Team",
-    badge: "bg-[#261C14]/10 text-[#261C14]",
-  },
+const ROLE_LABELS: Record<AppRoleKey, { es: string; en: string }> = {
+  sanador: { es: "Sanador", en: "Healer" },
+  paciente: { es: "Paciente", en: "Patient" },
+  cuidador: { es: "Cuidador", en: "Caregiver" },
+  admin: { es: "Admin", en: "Admin" },
 };
 
 export function openMessengerChat(opts?: {
@@ -111,6 +95,7 @@ export function MessengerChatHub({
   const [loading, setLoading] = useState(false);
   const [me, setMe] = useState<MessengerContact | null>(null);
   const [contacts, setContacts] = useState<MessengerContact[]>([]);
+  const [communityMembers, setCommunityMembers] = useState<MessengerContact[]>([]);
   const [threads, setThreads] = useState<Record<string, ThreadPayload>>({});
   const [communityThread, setCommunityThread] = useState<ThreadPayload>({
     threadKey: COMMUNITY_KEY,
@@ -122,11 +107,27 @@ export function MessengerChatHub({
   const [bookingsByUserId, setBookingsByUserId] = useState<Record<number, any[]>>({});
   const [unreadByThread, setUnreadByThread] = useState<Record<string, number>>({});
   const [unreadTotal, setUnreadTotal] = useState(0);
+  const [onlineUserIds, setOnlineUserIds] = useState<number[]>([]);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [typingByThread, setTypingByThread] = useState<
+    Record<string, Record<number, { name: string; exp: number }>>
+  >({});
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const typingStopTimerRef = useRef<number | null>(null);
 
   const [selectedKey, setSelectedKey] = useState<string>(COMMUNITY_KEY);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const selectedKeyRef = useRef(selectedKey);
+  selectedKeyRef.current = selectedKey;
+  const meIdRef = useRef<number>(0);
+  meIdRef.current = me?.id || 0;
+
   const [mobileView, setMobileView] = useState<"list" | "chat">("list");
   const [search, setSearch] = useState("");
-  const [filterRole, setFilterRole] = useState<"all" | "sanador" | "paciente" | "cuidador">("all");
+  const [showMembersDrawer, setShowMembersDrawer] = useState(false);
+  const [memberSearch, setMemberSearch] = useState("");
 
   const [draft, setDraft] = useState("");
   const [showLinkInput, setShowLinkInput] = useState(false);
@@ -152,11 +153,17 @@ export function MessengerChatHub({
         if (res.ok && json?.ok) {
           setMe(json.me || null);
           setContacts(Array.isArray(json.contacts) ? json.contacts : []);
+          setCommunityMembers(
+            Array.isArray(json.communityMembers) ? json.communityMembers : []
+          );
           setThreads(json.threads || {});
           if (json.communityThread) setCommunityThread(json.communityThread);
           setBookingsByUserId(json.bookingsByUserId || {});
           setUnreadByThread(json.unreadByThread || {});
           setUnreadTotal(Number(json.unreadTotal || 0));
+          if (Array.isArray(json.onlineUserIds)) {
+            setOnlineUserIds(json.onlineUserIds);
+          }
         }
       } catch {
         /* ignore */
@@ -171,16 +178,182 @@ export function MessengerChatHub({
     void fetchMessenger(false);
     const interval = window.setInterval(
       () => void fetchMessenger(true),
-      open ? 3500 : 12000
+      wsConnected ? 30000 : open ? 4500 : 12000
     );
     return () => window.clearInterval(interval);
-  }, [fetchMessenger, open]);
+  }, [fetchMessenger, open, wsConnected]);
 
-  // Escuchar apertura directa desde cualquier botón del panel
+  // Conexión WebSocket nativa propia (/ws/chat)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let disposed = false;
+    let reconnectTimer: number | null = null;
+
+    const connectWs = () => {
+      if (disposed) return;
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${proto}//${window.location.host}/ws/chat?rol=${rol}`;
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        return;
+      }
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        if (!disposed) setWsConnected(true);
+      };
+
+      ws.onmessage = (evt) => {
+        try {
+          const data = JSON.parse(String(evt.data || "{}"));
+          if (data?.type === "ws:connected" || data?.type === "presence:sync") {
+            if (Array.isArray(data.onlineUserIds)) {
+              setOnlineUserIds(data.onlineUserIds.map(Number));
+            }
+            return;
+          }
+
+          if (data?.type === "chat:typing" && data.threadKey && data.userId) {
+            const tk = String(data.threadKey);
+            const uid = Number(data.userId);
+            if (uid === meIdRef.current) return;
+            setTypingByThread((prev) => {
+              const next = { ...prev };
+              const map = { ...(next[tk] || {}) };
+              if (data.isTyping) {
+                map[uid] = {
+                  name: String(data.userName || ""),
+                  exp: Date.now() + 3500,
+                };
+              } else {
+                delete map[uid];
+              }
+              next[tk] = map;
+              return next;
+            });
+            return;
+          }
+
+          if (data?.type === "chat:message" && data.threadKey && data.message) {
+            const tk = String(data.threadKey);
+            const incoming = data.message as MessengerMessage;
+
+            if (tk === COMMUNITY_KEY) {
+              setCommunityThread((prev) => {
+                const exists = (prev.messages || []).some((m) => m.id === incoming.id);
+                if (exists) return prev;
+                return {
+                  ...prev,
+                  messages: [...(prev.messages || []), incoming],
+                  updatedAt: incoming.createdAt,
+                };
+              });
+            } else {
+              setThreads((prev) => {
+                const existingTh = prev[tk];
+                const prevMsgs = existingTh?.messages || [];
+                if (prevMsgs.some((m) => m.id === incoming.id)) return prev;
+                return {
+                  ...prev,
+                  [tk]: {
+                    threadKey: tk,
+                    participants: existingTh?.participants || [],
+                    lastReadBy: existingTh?.lastReadBy || {},
+                    messages: [...prevMsgs, incoming],
+                    updatedAt: incoming.createdAt,
+                  },
+                };
+              });
+            }
+
+            setTypingByThread((prev) => {
+              if (!prev[tk]?.[incoming.senderId]) return prev;
+              const next = { ...prev };
+              const map = { ...next[tk] };
+              delete map[incoming.senderId];
+              next[tk] = map;
+              return next;
+            });
+
+            const isFromOther = Number(incoming.senderId) !== meIdRef.current;
+            const viewingThisThread =
+              openRef.current && selectedKeyRef.current === tk;
+            if (isFromOther && !viewingThisThread) {
+              setUnreadByThread((prev) => ({
+                ...prev,
+                [tk]: (prev[tk] || 0) + 1,
+              }));
+              setUnreadTotal((prev) => prev + 1);
+            } else if (isFromOther && viewingThisThread) {
+              void fetch("/api/mensajes", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ rol, action: "mark_read", threadKey: tk }),
+              }).catch(() => {});
+            }
+
+            if (data.bookingConfirmed) {
+              onBookingAccepted?.();
+              void fetchMessenger(true);
+            }
+          }
+        } catch {
+          // ignore
+        }
+      };
+
+      ws.onclose = () => {
+        if (wsRef.current === ws) wsRef.current = null;
+        if (!disposed) {
+          setWsConnected(false);
+          reconnectTimer = window.setTimeout(connectWs, 3500);
+        }
+      };
+
+      ws.onerror = () => {
+        try {
+          ws.close();
+        } catch {}
+      };
+    };
+
+    connectWs();
+
+    const pruneTyping = window.setInterval(() => {
+      const now = Date.now();
+      setTypingByThread((prev) => {
+        let changed = false;
+        const next: typeof prev = {};
+        for (const [tk, users] of Object.entries(prev)) {
+          const kept: Record<number, { name: string; exp: number }> = {};
+          for (const [uid, info] of Object.entries(users)) {
+            if (info.exp > now) kept[Number(uid)] = info;
+            else changed = true;
+          }
+          if (Object.keys(kept).length > 0) next[tk] = kept;
+        }
+        return changed ? next : prev;
+      });
+    }, 1500);
+
+    return () => {
+      disposed = true;
+      window.clearInterval(pruneTyping);
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      try {
+        wsRef.current?.close();
+      } catch {}
+      wsRef.current = null;
+    };
+  }, [rol, fetchMessenger, onBookingAccepted]);
+
   useEffect(() => {
     const onOpenEvt = (e: Event) => {
       const detail = (e as CustomEvent)?.detail || {};
       setOpen(true);
+      setShowMembersDrawer(false);
       void fetchMessenger(true);
       if (detail.community) {
         pendingTargetRef.current = null;
@@ -237,8 +410,12 @@ export function MessengerChatHub({
     const a = Number(parts[1]);
     const b = Number(parts[2]);
     const otherId = a === me.id ? b : a;
-    return contacts.find((c) => c.id === otherId) || null;
-  }, [selectedKey, me?.id, contacts]);
+    return (
+      contacts.find((c) => c.id === otherId) ||
+      communityMembers.find((c) => c.id === otherId) ||
+      null
+    );
+  }, [selectedKey, me?.id, contacts, communityMembers]);
 
   const activeMessages: MessengerMessage[] = useMemo(() => {
     if (selectedKey === COMMUNITY_KEY) {
@@ -249,7 +426,7 @@ export function MessengerChatHub({
 
   useEffect(() => {
     if (open) {
-      listEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      listEndRef.current?.scrollIntoView({ behavior: "auto" });
     }
   }, [open, activeMessages.length, selectedKey]);
 
@@ -257,7 +434,6 @@ export function MessengerChatHub({
     const q = search.trim().toLowerCase();
     return contacts
       .filter((c) => {
-        if (filterRole !== "all" && c.rol !== filterRole) return false;
         if (!q) return true;
         return (
           c.nombre.toLowerCase().includes(q) ||
@@ -276,12 +452,34 @@ export function MessengerChatHub({
         if (bA !== bB) return bB - bA;
         return a.nombre.localeCompare(b.nombre);
       });
-  }, [contacts, search, filterRole, me?.id, threads, bookingsByUserId]);
+  }, [contacts, search, me?.id, threads, bookingsByUserId]);
+
+  const filteredCommunityMembers = useMemo(() => {
+    const q = memberSearch.trim().toLowerCase();
+    return communityMembers.filter((m) => {
+      if (!q) return true;
+      return (
+        m.nombre.toLowerCase().includes(q) ||
+        (m.especialidad || "").toLowerCase().includes(q)
+      );
+    });
+  }, [communityMembers, memberSearch]);
 
   const activeBookings = useMemo(() => {
     if (!activeContact) return [];
     return bookingsByUserId[activeContact.id] || [];
   }, [activeContact, bookingsByUserId]);
+
+  const openDirectChatWith = (userId: number) => {
+    if (!me?.id || !userId || userId === me.id) return;
+    const targetMember = communityMembers.find((m) => m.id === userId);
+    if (targetMember && !contacts.some((c) => c.id === userId)) {
+      setContacts((prev) => [...prev, targetMember]);
+    }
+    setSelectedKey(buildDmKey(me.id, userId));
+    setShowMembersDrawer(false);
+    setMobileView("chat");
+  };
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -311,29 +509,35 @@ export function MessengerChatHub({
       if (json.message) {
         const sentMsg = json.message as MessengerMessage;
         if (isComm) {
-          setCommunityThread((prev) => ({
-            ...prev,
-            messages: [...(prev.messages || []), sentMsg],
-            updatedAt: sentMsg.createdAt,
-          }));
+          setCommunityThread((prev) => {
+            if ((prev.messages || []).some((m) => m.id === sentMsg.id)) return prev;
+            return {
+              ...prev,
+              messages: [...(prev.messages || []), sentMsg],
+              updatedAt: sentMsg.createdAt,
+            };
+          });
         } else if (json.threadKey) {
           const tk = String(json.threadKey);
-          setThreads((prev) => ({
-            ...prev,
-            [tk]: {
-              threadKey: tk,
-              participants: prev[tk]?.participants || [],
-              lastReadBy: prev[tk]?.lastReadBy || {},
-              messages: [...(prev[tk]?.messages || []), sentMsg],
-              updatedAt: sentMsg.createdAt,
-            },
-          }));
+          setThreads((prev) => {
+            const prevMsgs = prev[tk]?.messages || [];
+            if (prevMsgs.some((m) => m.id === sentMsg.id)) return prev;
+            return {
+              ...prev,
+              [tk]: {
+                threadKey: tk,
+                participants: prev[tk]?.participants || [],
+                lastReadBy: prev[tk]?.lastReadBy || {},
+                messages: [...prevMsgs, sentMsg],
+                updatedAt: sentMsg.createdAt,
+              },
+            };
+          });
         }
       }
       setDraft("");
       setDraftLink("");
       setShowLinkInput(false);
-      await fetchMessenger(true);
     } catch {
       setSendError(t("Error de conexión al enviar.", "Connection error while sending."));
     } finally {
@@ -394,22 +598,31 @@ export function MessengerChatHub({
     });
   };
 
+  const typingText = useMemo(() => {
+    const map = typingByThread[selectedKey] || {};
+    const names = Object.values(map)
+      .map((u) => u.name)
+      .filter(Boolean);
+    if (names.length === 0) return "";
+    return `${names.join(", ")} ${t("está escribiendo...", "is typing...")}`;
+  }, [typingByThread, selectedKey, t]);
+
   return (
     <>
-      {/* Botón flotante tipo Messenger accesible en todo momento */}
+      {/* Botón flotante limpio tipo WhatsApp */}
       <button
         type="button"
         onClick={() => {
           setOpen(true);
           void fetchMessenger(true);
         }}
-        aria-label={t("Abrir mensajes y comunidad", "Open messages & community")}
-        className="fixed bottom-24 right-4 z-[65] inline-flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#166064] px-4 py-3 text-xs font-extrabold text-white shadow-[0_12px_30px_rgba(22,96,100,0.38)] transition hover:scale-105 active:scale-95 lg:bottom-6 lg:right-6"
+        aria-label={t("Abrir chats", "Open chats")}
+        className="fixed bottom-24 right-4 z-[65] inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#166064] px-4 py-3 text-xs font-bold text-white shadow-lg transition-colors hover:bg-[#0f484b] lg:bottom-6 lg:right-6"
       >
         <MessageCircle className="h-4 w-4" />
-        <span className="hidden sm:inline">{t("Mensajes", "Messages")}</span>
+        <span className="hidden sm:inline">{t("Chats", "Chats")}</span>
         {unreadTotal > 0 && (
-          <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#E8809A] px-1.5 text-[10px] font-extrabold text-white">
+          <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[10px] font-extrabold text-[#111B21]">
             {unreadTotal > 99 ? "99+" : unreadTotal}
           </span>
         )}
@@ -419,520 +632,735 @@ export function MessengerChatHub({
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[90] flex items-center justify-center bg-[#261C14]/50 p-0 backdrop-blur-xs sm:p-4"
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-0 sm:p-4"
             onClick={() => setOpen(false)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-[#F9F8F3] shadow-2xl sm:h-[84vh] sm:rounded-[32px] sm:border sm:border-white/80"
+              className="flex h-full w-full max-w-5xl overflow-hidden bg-white shadow-2xl sm:h-[85vh] sm:rounded-2xl sm:border sm:border-[#D1D7DB]"
             >
-              {/* Barra superior Messenger */}
-              <div className="flex items-center justify-between border-b border-[#261C14]/8 bg-white px-5 py-3.5">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-[#239BA2] to-[#166064] text-white shadow-xs">
-                    <MessageCircle className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h2 className="text-sm font-extrabold text-[#261C14] sm:text-base">
-                      {t("Mensajes y Comunidad", "Messages & Community")}
-                    </h2>
-                    <p className="text-[11px] text-[#261C14]/55">
-                      {t(
-                        "Conversa dentro de la plataforma sin perder trazabilidad",
-                        "Chat inside the platform with full session traceability"
-                      )}
-                    </p>
+              {/* COLUMNA IZQUIERDA: LISTA DE CHATS ESTILO WHATSAPP */}
+              <aside
+                className={`flex min-h-0 w-full flex-col border-r border-[#E9EDEF] bg-white md:w-[340px] md:shrink-0 ${
+                  mobileView === "chat" ? "hidden md:flex" : "flex"
+                }`}
+              >
+                {/* Header izquierdo */}
+                <div className="flex h-14 items-center justify-between border-b border-[#E9EDEF] bg-[#F0F2F5] px-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#166064] text-xs font-bold text-white">
+                      {me?.nombre?.charAt(0).toUpperCase() || "L"}
+                    </span>
+                    <div>
+                      <h2 className="text-sm font-bold text-[#111B21]">
+                        {t("Chats", "Chats")}
+                      </h2>
+                      <p className="text-[10px] text-[#667781]">
+                        {wsConnected
+                          ? t("Conectado", "Connected")
+                          : t("Sincronizando", "Syncing")}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#54656F] hover:bg-black/5 md:hidden"
+                    aria-label={t("Cerrar", "Close")}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Buscador */}
+                <div className="border-b border-[#E9EDEF] bg-white p-2.5">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#54656F]" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={t("Buscar un chat", "Search a chat")}
+                      className="w-full rounded-lg bg-[#F0F2F5] py-1.5 pl-9 pr-3 text-xs text-[#111B21] placeholder:text-[#667781] focus:outline-none"
+                    />
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/65 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
-                  aria-label={t("Cerrar", "Close")}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
 
-              {/* Cuerpo 2 columnas tipo Messenger */}
-              <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-12">
-                {/* SIDEBAR DE CONVERSACIONES (4 cols) */}
-                <aside
-                  className={`flex min-h-0 flex-col border-r border-[#261C14]/8 bg-white md:col-span-4 ${
-                    mobileView === "chat" ? "hidden md:flex" : "flex"
-                  }`}
-                >
-                  <div className="space-y-2.5 border-b border-[#261C14]/6 p-3.5">
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#261C14]/40" />
-                      <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t("Buscar personas...", "Search people...")}
-                        className="w-full rounded-full border border-[#261C14]/10 bg-[#FAF7F2] py-2 pl-9 pr-3 text-xs text-[#261C14] focus:border-[#239BA2] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {(
-                        [
-                          ["all", t("Todos", "All")],
-                          ["sanador", t("Sanadores", "Healers")],
-                          ["paciente", t("Pacientes", "Patients")],
-                          ["cuidador", t("Cuidadores", "Caregivers")],
-                        ] as const
-                      ).map(([id, label]) => (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => setFilterRole(id)}
-                          className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
-                            filterRole === id
-                              ? "bg-[#261C14] text-white"
-                              : "bg-[#FAF7F2] text-[#261C14]/65 hover:bg-[#FCECEE]"
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex-1 overflow-y-auto p-2 space-y-1">
-                    {/* Sala grupal de comunidad */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedKey(COMMUNITY_KEY);
-                        setMobileView("chat");
-                      }}
-                      className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl p-2.5 text-left transition ${
-                        selectedKey === COMMUNITY_KEY
-                          ? "bg-[#EAF6F4]"
-                          : "hover:bg-[#FAF7F2]"
-                      }`}
-                    >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-white shadow-xs">
-                        <Users className="h-5 w-5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-extrabold text-[#261C14]">
-                            {t("Comunidad Love Heals", "Love Heals Community")}
-                          </span>
-                          {(unreadByThread[COMMUNITY_KEY] || 0) > 0 && (
-                            <span className="rounded-full bg-[#E8809A] px-1.5 py-0.5 text-[9px] font-extrabold text-white">
-                              {unreadByThread[COMMUNITY_KEY]}
-                            </span>
-                          )}
-                        </div>
-                        <p className="truncate text-[11px] text-[#261C14]/60">
+                {/* Lista de conversaciones */}
+                <div className="flex-1 overflow-y-auto divide-y divide-[#F0F2F5]">
+                  {/* Grupo Comunidad Love Heals */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedKey(COMMUNITY_KEY);
+                      setShowMembersDrawer(false);
+                      setMobileView("chat");
+                    }}
+                    className={`flex w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors ${
+                      selectedKey === COMMUNITY_KEY
+                        ? "bg-[#F0F2F5]"
+                        : "hover:bg-[#F5F6F6]"
+                    }`}
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#008069] text-white">
+                      <Users className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-semibold text-[#111B21]">
+                          {t("Comunidad Love Heals", "Love Heals Community")}
+                        </span>
+                        <span className="text-[10px] text-[#667781]">
+                          {communityThread.updatedAt
+                            ? formatTime(communityThread.updatedAt)
+                            : ""}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 flex items-center justify-between gap-2">
+                        <p className="truncate text-xs text-[#667781]">
                           {communityThread.messages?.length
-                            ? communityThread.messages[
-                                communityThread.messages.length - 1
-                              ].text
+                            ? `${
+                                communityThread.messages[
+                                  communityThread.messages.length - 1
+                                ].senderName
+                              }: ${
+                                communityThread.messages[
+                                  communityThread.messages.length - 1
+                                ].traducciones?.[isEs ? "es" : "en"] ||
+                                communityThread.messages[
+                                  communityThread.messages.length - 1
+                                ].text
+                              }`
                             : t(
-                                "Espacio abierto para compartir y apoyarse",
-                                "Open space to share & support"
+                                "Avisos, eventos y grupo comunitario",
+                                "Announcements, events & community"
                               )}
                         </p>
+                        {(unreadByThread[COMMUNITY_KEY] || 0) > 0 && (
+                          <span className="flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[10px] font-bold text-white">
+                            {unreadByThread[COMMUNITY_KEY]}
+                          </span>
+                        )}
                       </div>
-                    </button>
+                    </div>
+                  </button>
 
-                    {loading && contacts.length === 0 ? (
-                      <p className="py-8 text-center text-xs text-[#261C14]/45">
-                        {t("Cargando contactos...", "Loading contacts...")}
-                      </p>
-                    ) : (
-                      sortedContacts.map((c) => {
-                        if (!me?.id) return null;
-                        const dmKey = buildDmKey(me.id, c.id);
-                        const th = threads[dmKey];
-                        const lastMsg = th?.messages?.[th.messages.length - 1];
-                        const unread = unreadByThread[dmKey] || 0;
-                        const hasBooking = (bookingsByUserId[c.id] || []).length > 0;
-                        const roleMeta = ROLE_LABELS[c.rol] || ROLE_LABELS.paciente;
+                  {loading && contacts.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-[#667781]">
+                      {t("Cargando chats...", "Loading chats...")}
+                    </p>
+                  ) : (
+                    sortedContacts.map((c) => {
+                      if (!me?.id) return null;
+                      const dmKey = buildDmKey(me.id, c.id);
+                      const th = threads[dmKey];
+                      const lastMsg = th?.messages?.[th.messages.length - 1];
+                      const unread = unreadByThread[dmKey] || 0;
+                      const hasBooking = (bookingsByUserId[c.id] || []).length > 0;
+                      const isOnline = onlineUserIds.includes(c.id);
 
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedKey(dmKey);
-                              setMobileView("chat");
-                            }}
-                            className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl p-2.5 text-left transition ${
-                              selectedKey === dmKey
-                                ? "bg-[#FCECEE]/80"
-                                : "hover:bg-[#FAF7F2]"
-                            }`}
-                          >
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedKey(dmKey);
+                            setShowMembersDrawer(false);
+                            setMobileView("chat");
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-colors ${
+                            selectedKey === dmKey
+                              ? "bg-[#F0F2F5]"
+                              : "hover:bg-[#F5F6F6]"
+                          }`}
+                        >
+                          <div className="relative shrink-0">
                             {c.avatarUrl ? (
                               <img
                                 src={c.avatarUrl}
                                 alt={c.nombre}
-                                className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-white"
+                                className="h-11 w-11 rounded-full object-cover"
                               />
                             ) : (
-                              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-sm font-extrabold text-[#261C14] ring-1 ring-[#261C14]/10">
+                              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#DFE5E7] text-sm font-bold text-[#54656F]">
                                 {c.nombre.charAt(0).toUpperCase()}
                               </span>
                             )}
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-1.5">
-                                <span className="truncate text-xs font-bold text-[#261C14]">
-                                  {c.nombre}
-                                </span>
-                                {unread > 0 ? (
-                                  <span className="rounded-full bg-[#C94A6A] px-1.5 py-0.5 text-[9px] font-extrabold text-white">
-                                    {unread}
-                                  </span>
-                                ) : hasBooking ? (
-                                  <CalendarCheck2 className="h-3.5 w-3.5 shrink-0 text-[#239BA2]" />
-                                ) : null}
-                              </div>
-                              <div className="mt-0.5 flex items-center gap-1.5">
-                                <span
-                                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${roleMeta.badge}`}
-                                >
-                                  {isEs ? roleMeta.es : roleMeta.en}
-                                </span>
-                                <span className="truncate text-[11px] text-[#261C14]/55">
-                                  {lastMsg
-                                    ? lastMsg.traducciones?.[isEs ? "es" : "en"] ||
-                                      lastMsg.text
-                                    : c.especialidad ||
-                                      t("Toca para conversar", "Tap to chat")}
-                                </span>
-                              </div>
+                            {isOnline && (
+                              <span
+                                title={t("En línea", "Online")}
+                                className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-[#25D366] ring-2 ring-white"
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-semibold text-[#111B21]">
+                                {c.nombre}
+                              </span>
+                              <span
+                                className={`text-[10px] ${
+                                  unread > 0
+                                    ? "font-bold text-[#008069]"
+                                    : "text-[#667781]"
+                                }`}
+                              >
+                                {lastMsg ? formatTime(lastMsg.createdAt) : ""}
+                              </span>
                             </div>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </aside>
+                            <div className="mt-0.5 flex items-center justify-between gap-2">
+                              <p
+                                className={`truncate text-xs ${
+                                  unread > 0
+                                    ? "font-semibold text-[#111B21]"
+                                    : "text-[#667781]"
+                                }`}
+                              >
+                                {lastMsg
+                                  ? lastMsg.traducciones?.[isEs ? "es" : "en"] ||
+                                    lastMsg.text
+                                  : `${
+                                      isEs
+                                        ? ROLE_LABELS[c.rol]?.es
+                                        : ROLE_LABELS[c.rol]?.en
+                                    }${c.especialidad ? ` · ${c.especialidad}` : ""}`}
+                              </p>
+                              {unread > 0 ? (
+                                <span className="flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#25D366] px-1.5 text-[10px] font-bold text-white">
+                                  {unread}
+                                </span>
+                              ) : hasBooking ? (
+                                <CalendarCheck2 className="h-3.5 w-3.5 shrink-0 text-[#008069]" />
+                              ) : null}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </aside>
 
-                {/* ÁREA DE CONVERSACIÓN (8 cols) */}
-                <section
-                  className={`flex min-h-0 flex-col bg-[#F9F8F3] md:col-span-8 ${
-                    mobileView === "list" ? "hidden md:flex" : "flex"
-                  }`}
-                >
-                  {/* Cabecera del hilo */}
-                  <div className="flex items-center justify-between gap-3 border-b border-[#261C14]/8 bg-white px-4 py-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
+              {/* COLUMNA DERECHA: CONVERSACIÓN ACTIVA ESTILO WHATSAPP */}
+              <section
+                className={`relative flex min-h-0 flex-1 flex-col bg-[#EFEAE2] ${
+                  mobileView === "list" ? "hidden md:flex" : "flex"
+                }`}
+              >
+                {/* Header del chat */}
+                <div className="flex h-14 items-center justify-between gap-3 border-b border-[#D1D7DB] bg-[#F0F2F5] px-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setMobileView("list")}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#54656F] hover:bg-black/5 md:hidden"
+                      aria-label={t("Volver", "Back")}
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                    </button>
+
+                    {selectedKey === COMMUNITY_KEY ? (
+                      <>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#008069] text-white">
+                          <Users className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#111B21]">
+                            {t("Comunidad Love Heals", "Love Heals Community")}
+                          </p>
+                          <p className="truncate text-[11px] text-[#667781]">
+                            {typingText ||
+                              t(
+                                "Avisos del equipo y miembros de la comunidad",
+                                "Team announcements & community members"
+                              )}
+                          </p>
+                        </div>
+                      </>
+                    ) : activeContact ? (
+                      <>
+                        {activeContact.avatarUrl ? (
+                          <img
+                            src={activeContact.avatarUrl}
+                            alt={activeContact.nombre}
+                            className="h-10 w-10 shrink-0 rounded-full object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DFE5E7] text-sm font-bold text-[#54656F]">
+                            {activeContact.nombre.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#111B21]">
+                            {activeContact.nombre}
+                          </p>
+                          <p className="truncate text-[11px] text-[#667781]">
+                            {typingText ? (
+                              <span className="font-medium text-[#008069]">
+                                {typingText}
+                              </span>
+                            ) : onlineUserIds.includes(activeContact.id) ? (
+                              <span className="text-[#008069]">
+                                {t("En línea", "Online")}
+                              </span>
+                            ) : (
+                              <>
+                                {isEs
+                                  ? ROLE_LABELS[activeContact.rol]?.es
+                                  : ROLE_LABELS[activeContact.rol]?.en}
+                                {activeContact.especialidad
+                                  ? ` · ${activeContact.especialidad}`
+                                  : ""}
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {selectedKey === COMMUNITY_KEY && (
                       <button
                         type="button"
-                        onClick={() => setMobileView("list")}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14] md:hidden"
-                        aria-label={t("Volver", "Back")}
+                        onClick={() => setShowMembersDrawer((v) => !v)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111B21] hover:bg-[#F5F6F6]"
                       >
-                        <ArrowLeft className="h-4 w-4" />
+                        <Users className="h-3.5 w-3.5 text-[#008069]" />
+                        <span>
+                          {t("Miembros", "Members")} ({communityMembers.length})
+                        </span>
                       </button>
-
-                      {selectedKey === COMMUNITY_KEY ? (
-                        <>
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-white">
-                            <Sparkles className="h-4 w-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-extrabold text-[#261C14]">
-                              {t("Comunidad Love Heals", "Love Heals Community")}
-                            </p>
-                            <p className="truncate text-[11px] text-[#261C14]/55">
-                              {t(
-                                "Pacientes, cuidadores y sanadores conectados",
-                                "Patients, caregivers & healers connected"
-                              )}
-                            </p>
-                          </div>
-                        </>
-                      ) : activeContact ? (
-                        <>
-                          {activeContact.avatarUrl ? (
-                            <img
-                              src={activeContact.avatarUrl}
-                              alt={activeContact.nombre}
-                              className="h-10 w-10 shrink-0 rounded-full object-cover"
-                            />
-                          ) : (
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EAF6F4] text-sm font-extrabold text-[#166064]">
-                              {activeContact.nombre.charAt(0).toUpperCase()}
-                            </span>
-                          )}
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-extrabold text-[#261C14]">
-                              {activeContact.nombre}
-                            </p>
-                            <p className="truncate text-[11px] text-[#261C14]/60">
-                              {isEs
-                                ? ROLE_LABELS[activeContact.rol]?.es
-                                : ROLE_LABELS[activeContact.rol]?.en}
-                              {activeContact.especialidad
-                                ? ` · ${activeContact.especialidad}`
-                                : ""}
-                            </p>
-                          </div>
-                        </>
-                      ) : null}
-                    </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOpen(false)}
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#54656F] hover:bg-black/5"
+                      aria-label={t("Cerrar", "Close")}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
+                </div>
 
-                  {/* Tarjeta de reservas activas dentro del chat (para confirmar o ver link sin salir del chat) */}
-                  {activeBookings.length > 0 && (
-                    <div className="border-b border-[#261C14]/8 bg-[#FFFDF9] px-4 py-2.5 space-y-2">
-                      {activeBookings.slice(0, 2).map((b) => (
+                {/* Drawer opcional de Miembros en Comunidad Love Heals (si el usuario quiere ver y escribir a otro miembro) */}
+                {selectedKey === COMMUNITY_KEY && showMembersDrawer && (
+                  <div className="border-b border-[#D1D7DB] bg-white p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#111B21]">
+                        {t(
+                          "Participantes de la comunidad (toca para enviar mensaje privado)",
+                          "Community members (tap to send a private message)"
+                        )}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowMembersDrawer(false)}
+                        className="text-xs font-semibold text-[#54656F] hover:text-[#111B21]"
+                      >
+                        {t("Cerrar", "Close")}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={memberSearch}
+                      onChange={(e) => setMemberSearch(e.target.value)}
+                      placeholder={t("Buscar miembro...", "Search member...")}
+                      className="w-full rounded-lg bg-[#F0F2F5] px-3 py-1.5 text-xs text-[#111B21] focus:outline-none"
+                    />
+                    <div className="max-h-48 overflow-y-auto divide-y divide-[#F0F2F5]">
+                      {filteredCommunityMembers.map((m) => (
                         <div
-                          key={b.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#239BA2]/20 bg-[#EAF6F4]/60 px-3.5 py-2 text-xs"
+                          key={m.id}
+                          className="flex items-center justify-between gap-2 py-2"
                         >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <Video className="h-4 w-4 shrink-0 text-[#166064]" />
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            {m.avatarUrl ? (
+                              <img
+                                src={m.avatarUrl}
+                                alt={m.nombre}
+                                className="h-8 w-8 rounded-full object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#DFE5E7] text-xs font-bold text-[#54656F]">
+                                {m.nombre.charAt(0).toUpperCase()}
+                              </span>
+                            )}
                             <div className="min-w-0">
-                              <p className="truncate font-bold text-[#261C14]">
-                                {formatShortDate(b.fecha_sesion)} ·{" "}
-                                {b.modalidad === "presencial"
-                                  ? t("Presencial", "In person")
-                                  : "Online"}
+                              <p className="truncate text-xs font-semibold text-[#111B21]">
+                                {m.nombre}
                               </p>
-                              {b.confirmed && b.link && (
-                                <p className="truncate text-[11px] text-[#166064]">
-                                  {b.link}
-                                </p>
-                              )}
+                              <p className="truncate text-[10px] text-[#667781]">
+                                {isEs
+                                  ? ROLE_LABELS[m.rol]?.es
+                                  : ROLE_LABELS[m.rol]?.en}
+                                {m.especialidad ? ` · ${m.especialidad}` : ""}
+                              </p>
                             </div>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => openDirectChatWith(m.id)}
+                            className="shrink-0 cursor-pointer rounded-lg bg-[#008069] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                          >
+                            {t("Escribir", "Message")}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                          <div className="flex items-center gap-2">
-                            {b.confirmed ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#166064]">
-                                <CheckCircle2 className="h-3 w-3" />
-                                {t("Confirmada", "Confirmed")}
-                              </span>
-                            ) : rol === "sanador" || rol === "admin" ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAcceptingBooking(b);
-                                  setAcceptLink(b.link || "");
-                                  setAcceptNote("");
-                                }}
-                                className="cursor-pointer rounded-full bg-[#166064] px-3 py-1 text-[11px] font-bold text-white transition hover:bg-[#0f484b]"
-                              >
-                                {t("Aceptar reserva", "Accept booking")}
-                              </button>
-                            ) : (
-                              <span className="rounded-full bg-[#FFF4D1] px-2.5 py-1 text-[10px] font-bold text-[#8A6A00]">
-                                {t("Pendiente", "Pending")}
-                              </span>
+                {/* Tarjeta fija de reservas activas para confirmar o abrir enlace sin salir */}
+                {activeBookings.length > 0 && (
+                  <div className="border-b border-[#D1D7DB] bg-white px-4 py-2 space-y-2">
+                    {activeBookings.slice(0, 2).map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E9EDEF] bg-[#F8FAFB] px-3 py-2 text-xs"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Video className="h-4 w-4 shrink-0 text-[#008069]" />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[#111B21]">
+                              {formatShortDate(b.fecha_sesion)} ·{" "}
+                              {b.modalidad === "presencial"
+                                ? t("Presencial", "In person")
+                                : "Online"}
+                            </p>
+                            {b.confirmed && b.link && (
+                              <p className="truncate text-[11px] text-[#008069]">
+                                {b.link}
+                              </p>
                             )}
                           </div>
                         </div>
-                      ))}
 
-                      {acceptingBooking && (
-                        <form
-                          onSubmit={handleAcceptBookingInChat}
-                          className="rounded-2xl border border-[#166064]/20 bg-white p-3 space-y-2"
-                        >
-                          <p className="text-[11px] font-extrabold text-[#166064]">
-                            {acceptingBooking.modalidad === "presencial"
-                              ? t("Confirmar con dirección *", "Confirm with address *")
-                              : t(
-                                  "Confirmar con enlace (Zoom / Meet) *",
-                                  "Confirm with link (Zoom / Meet) *"
-                                )}
-                          </p>
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            <input
-                              required
-                              type="text"
-                              value={acceptLink}
-                              onChange={(e) => setAcceptLink(e.target.value)}
-                              placeholder={
-                                acceptingBooking.modalidad === "presencial"
-                                  ? t("Dirección del encuentro", "Meeting address")
-                                  : "https://meet.google.com/..."
-                              }
-                              className="rounded-xl border border-[#261C14]/15 bg-[#FAF7F2] px-3 py-1.5 text-xs focus:border-[#239BA2] focus:bg-white focus:outline-none"
-                            />
-                            <input
-                              type="text"
-                              value={acceptNote}
-                              onChange={(e) => setAcceptNote(e.target.value)}
-                              placeholder={t("Mensaje opcional...", "Optional note...")}
-                              className="rounded-xl border border-[#261C14]/15 bg-[#FAF7F2] px-3 py-1.5 text-xs focus:border-[#239BA2] focus:bg-white focus:outline-none"
-                            />
-                          </div>
-                          <div className="flex justify-end gap-2">
+                        <div className="flex items-center gap-2">
+                          {b.confirmed ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#E7FCEB] px-2 py-0.5 text-[11px] font-semibold text-[#008069]">
+                              <Check className="h-3 w-3" />
+                              {t("Confirmada", "Confirmed")}
+                            </span>
+                          ) : rol === "sanador" || rol === "admin" ? (
                             <button
                               type="button"
-                              onClick={() => setAcceptingBooking(null)}
-                              className="rounded-full px-3 py-1 text-[11px] font-bold text-[#261C14]/65 hover:bg-[#FAF7F2]"
+                              onClick={() => {
+                                setAcceptingBooking(b);
+                                setAcceptLink(b.link || "");
+                                setAcceptNote("");
+                              }}
+                              className="cursor-pointer rounded-lg bg-[#008069] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
                             >
-                              {t("Cancelar", "Cancel")}
+                              {t("Aceptar reserva", "Accept booking")}
                             </button>
-                            <button
-                              type="submit"
-                              disabled={acceptBusy}
-                              className="rounded-full bg-[#166064] px-3.5 py-1 text-[11px] font-bold text-white disabled:opacity-50"
-                            >
-                              {acceptBusy
-                                ? t("Confirmando...", "Confirming...")
-                                : t("Confirmar y enviar", "Confirm & send")}
-                            </button>
-                          </div>
-                        </form>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Mensajes */}
-                  <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
-                    {activeMessages.length === 0 ? (
-                      <div className="mx-auto mt-10 max-w-xs rounded-3xl bg-white p-5 text-center shadow-2xs ring-1 ring-[#261C14]/6">
-                        <p className="text-xs font-bold text-[#261C14]">
-                          {t("Aún no hay mensajes aquí", "No messages here yet")}
-                        </p>
-                        <p className="mt-1 text-[11px] text-[#261C14]/55">
-                          {t(
-                            "Escribe el primer mensaje para conversar y mantener todo registrado en la plataforma.",
-                            "Send the first message to chat and keep everything tracked inside the platform."
+                          ) : (
+                            <span className="rounded-md bg-[#FFF4D1] px-2 py-0.5 text-[11px] font-semibold text-[#8A6A00]">
+                              {t("Pendiente", "Pending")}
+                            </span>
                           )}
-                        </p>
+                        </div>
                       </div>
-                    ) : (
-                      activeMessages.map((msg) => {
-                        const isMine = me?.id ? Number(msg.senderId) === me.id : false;
-                        const displayText =
-                          msg.traducciones?.[isEs ? "es" : "en"] || msg.text;
-                        return (
+                    ))}
+
+                    {acceptingBooking && (
+                      <form
+                        onSubmit={handleAcceptBookingInChat}
+                        className="rounded-lg border border-[#D1D7DB] bg-[#F0F2F5] p-3 space-y-2"
+                      >
+                        <p className="text-[11px] font-bold text-[#111B21]">
+                          {acceptingBooking.modalidad === "presencial"
+                            ? t("Confirmar con dirección *", "Confirm with address *")
+                            : t(
+                                "Confirmar con enlace (Zoom / Meet) *",
+                                "Confirm with link (Zoom / Meet) *"
+                              )}
+                        </p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <input
+                            required
+                            type="text"
+                            value={acceptLink}
+                            onChange={(e) => setAcceptLink(e.target.value)}
+                            placeholder={
+                              acceptingBooking.modalidad === "presencial"
+                                ? t("Dirección del encuentro", "Meeting address")
+                                : "https://meet.google.com/..."
+                            }
+                            className="rounded-lg border border-[#D1D7DB] bg-white px-3 py-1.5 text-xs focus:outline-none"
+                          />
+                          <input
+                            type="text"
+                            value={acceptNote}
+                            onChange={(e) => setAcceptNote(e.target.value)}
+                            placeholder={t("Mensaje opcional...", "Optional note...")}
+                            className="rounded-lg border border-[#D1D7DB] bg-white px-3 py-1.5 text-xs focus:outline-none"
+                          />
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setAcceptingBooking(null)}
+                            className="rounded-lg px-3 py-1 text-[11px] font-semibold text-[#54656F] hover:bg-black/5"
+                          >
+                            {t("Cancelar", "Cancel")}
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={acceptBusy}
+                            className="rounded-lg bg-[#008069] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+                          >
+                            {acceptBusy
+                              ? t("Confirmando...", "Confirming...")
+                              : t("Confirmar y enviar", "Confirm & send")}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+
+                {/* Mensajes estilo burbuja plana WhatsApp */}
+                <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
+                  {activeMessages.length === 0 ? (
+                    <div className="mx-auto mt-8 max-w-sm rounded-xl bg-white/95 p-4 text-center shadow-2xs">
+                      <p className="text-xs font-semibold text-[#111B21]">
+                        {selectedKey === COMMUNITY_KEY
+                          ? t(
+                              "Bienvenido a Comunidad Love Heals",
+                              "Welcome to Love Heals Community"
+                            )
+                          : t("Sin mensajes aún", "No messages yet")}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#667781]">
+                        {selectedKey === COMMUNITY_KEY
+                          ? t(
+                              "Aquí los administradores y sanadores comparten avisos de eventos y la comunidad puede conversar.",
+                              "Admins and healers share event announcements here and members can connect."
+                            )
+                          : t(
+                              "Envía un mensaje para iniciar la conversación.",
+                              "Send a message to start the conversation."
+                            )}
+                      </p>
+                    </div>
+                  ) : (
+                    activeMessages.map((msg) => {
+                      const isMine = me?.id ? Number(msg.senderId) === me.id : false;
+                      const displayText =
+                        msg.traducciones?.[isEs ? "es" : "en"] || msg.text;
+                      const isStaffNotice =
+                        selectedKey === COMMUNITY_KEY &&
+                        (msg.senderRole === "admin" || msg.senderRole === "sanador");
+
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex ${isMine ? "justify-end" : "justify-start"}`}
+                        >
                           <div
-                            key={msg.id}
-                            className={`flex flex-col ${
-                              isMine ? "items-end" : "items-start"
+                            className={`max-w-[80%] rounded-xl px-3 py-2 text-[13px] leading-snug shadow-2xs ${
+                              isMine
+                                ? "rounded-tr-none bg-[#D9FDD3] text-[#111B21]"
+                                : "rounded-tl-none bg-white text-[#111B21]"
                             }`}
                           >
-                            {!isMine && (
-                              <span className="mb-1 px-2 text-[10px] font-bold text-[#261C14]/55">
-                                {msg.senderName} ·{" "}
-                                {isEs
-                                  ? ROLE_LABELS[msg.senderRole]?.es
-                                  : ROLE_LABELS[msg.senderRole]?.en}
-                              </span>
+                            {!isMine && selectedKey === COMMUNITY_KEY && (
+                              <div className="mb-1 flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openDirectChatWith(msg.senderId)}
+                                  className="cursor-pointer text-[11px] font-bold text-[#008069] hover:underline"
+                                  title={t(
+                                    "Escribir mensaje privado",
+                                    "Send private message"
+                                  )}
+                                >
+                                  {msg.senderName}
+                                </button>
+                                {isStaffNotice && (
+                                  <span className="rounded bg-[#E7FCEB] px-1.5 py-0.5 text-[9px] font-bold text-[#008069]">
+                                    {msg.senderRole === "admin"
+                                      ? t("Admin", "Admin")
+                                      : t("Sanador", "Healer")}
+                                  </span>
+                                )}
+                              </div>
                             )}
-                            <div
-                              className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-2xs ${
-                                isMine
-                                  ? "rounded-br-md bg-gradient-to-br from-[#239BA2] to-[#166064] text-white"
-                                  : "rounded-bl-md bg-white text-[#261C14] ring-1 ring-[#261C14]/8"
-                              }`}
-                            >
-                              {msg.bookingCard && (
+
+                            {msg.bookingCard && (() => {
+                              const liveBooking = activeBookings.find(
+                                (b) => Number(b.id) === Number(msg.bookingCard?.sessionId)
+                              );
+                              const isCardConfirmed =
+                                msg.bookingCard.status === "confirmed" ||
+                                Boolean(liveBooking?.confirmed);
+                              return (
                                 <div
-                                  className={`mb-2 flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold ${
-                                    isMine
-                                      ? "bg-white/15 text-white"
-                                      : "bg-[#EAF6F4] text-[#166064]"
+                                  className={`mb-1.5 rounded-lg px-2.5 py-2 text-[11px] ${
+                                    isCardConfirmed
+                                      ? "bg-[#E7FCEB] text-[#008069]"
+                                      : "bg-[#FFF4D1] text-[#8A6A00]"
                                   }`}
                                 >
-                                  <CalendarCheck2 className="h-3.5 w-3.5 shrink-0" />
-                                  <span>
-                                    {t("Sesión confirmada", "Session confirmed")} ·{" "}
-                                    {formatShortDate(msg.bookingCard.date)}
-                                  </span>
+                                  <div className="flex items-center justify-between gap-2 font-semibold">
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <CalendarCheck2 className="h-3.5 w-3.5 shrink-0" />
+                                      {isCardConfirmed
+                                        ? t("Reserva confirmada", "Booking confirmed")
+                                        : t("Reserva pendiente", "Pending booking")}{" "}
+                                      · {formatShortDate(msg.bookingCard.date)}
+                                    </span>
+                                  </div>
+                                  {!isCardConfirmed &&
+                                    (rol === "sanador" || rol === "admin") && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setAcceptingBooking(
+                                            liveBooking || {
+                                              id: msg.bookingCard?.sessionId,
+                                              modalidad: msg.bookingCard?.modality,
+                                              fecha_sesion: msg.bookingCard?.date,
+                                              link: "",
+                                            }
+                                          );
+                                          setAcceptLink(liveBooking?.link || "");
+                                          setAcceptNote("");
+                                        }}
+                                        className="mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#008069] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                                      >
+                                        {t("Confirmar reserva", "Confirm booking")}
+                                      </button>
+                                    )}
                                 </div>
-                              )}
-                              <p className="whitespace-pre-wrap break-words">
-                                {displayText}
-                              </p>
-                              {msg.link && (
-                                <a
-                                  href={
-                                    /^https?:\/\//i.test(msg.link)
-                                      ? msg.link
-                                      : undefined
-                                  }
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold underline ${
-                                    isMine
-                                      ? "bg-white/15 text-white"
-                                      : "bg-[#EAF6F4] text-[#166064]"
-                                  }`}
-                                >
-                                  <ExternalLink className="h-3 w-3" />
-                                  <span className="max-w-[220px] truncate">
-                                    {msg.link}
-                                  </span>
-                                </a>
+                              );
+                            })()}
+
+                            <p className="whitespace-pre-wrap break-words">
+                              {displayText}
+                            </p>
+
+                            {msg.link && (
+                              <a
+                                href={
+                                  /^https?:\/\//i.test(msg.link)
+                                    ? msg.link
+                                    : undefined
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#027EB5] underline"
+                              >
+                                <ExternalLink className="h-3 w-3 shrink-0" />
+                                <span className="max-w-[230px] truncate">
+                                  {msg.link}
+                                </span>
+                              </a>
+                            )}
+
+                            <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-[#667781]">
+                              <span>{formatTime(msg.createdAt)}</span>
+                              {isMine && (
+                                <CheckCheck className="h-3 w-3 text-[#53BDEB]" />
                               )}
                             </div>
-                            <span className="mt-0.5 px-2 text-[9px] text-[#261C14]/40">
-                              {formatTime(msg.createdAt)}
-                            </span>
                           </div>
-                        );
-                      })
-                    )}
-                    <div ref={listEndRef} />
-                  </div>
+                        </div>
+                      );
+                    })
+                  )}
+                  <div ref={listEndRef} />
+                </div>
 
-                  {/* Barra para escribir mensaje */}
-                  <form
-                    onSubmit={handleSend}
-                    className="border-t border-[#261C14]/8 bg-white p-3 space-y-2"
-                  >
-                    {sendError && (
-                      <p className="rounded-xl bg-[#FCECEE] px-3 py-1.5 text-[11px] font-bold text-[#C94A6A]">
-                        {sendError}
-                      </p>
-                    )}
-                    {showLinkInput && (
-                      <input
-                        type="text"
-                        value={draftLink}
-                        onChange={(e) => setDraftLink(e.target.value)}
-                        placeholder={t(
-                          "Pega un enlace (Zoom, Meet o recurso)...",
-                          "Paste a link (Zoom, Meet, or resource)..."
-                        )}
-                        className="w-full rounded-xl border border-[#261C14]/12 bg-[#FAF7F2] px-3 py-1.5 text-xs focus:border-[#239BA2] focus:bg-white focus:outline-none"
-                      />
-                    )}
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowLinkInput((v) => !v)}
-                        title={t("Adjuntar enlace", "Attach link")}
-                        className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
-                          showLinkInput
-                            ? "bg-[#EAF6F4] text-[#166064]"
-                            : "bg-[#FAF7F2] text-[#261C14]/55 hover:bg-[#FCECEE]"
-                        }`}
-                      >
-                        <Link2 className="h-4 w-4" />
-                      </button>
-                      <input
-                        type="text"
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        placeholder={t("Escribe un mensaje...", "Write a message...")}
-                        className="flex-1 rounded-full border border-[#261C14]/12 bg-[#FAF7F2] px-4 py-2 text-xs text-[#261C14] focus:border-[#239BA2] focus:bg-white focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        disabled={sending || (!draft.trim() && !draftLink.trim())}
-                        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#239BA2] text-white shadow-xs transition hover:bg-[#166064] disabled:opacity-45"
-                        aria-label={t("Enviar", "Send")}
-                      >
-                        <Send className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </form>
-                </section>
-              </div>
+                {/* Barra inferior estilo WhatsApp */}
+                <form
+                  onSubmit={handleSend}
+                  className="border-t border-[#D1D7DB] bg-[#F0F2F5] p-2.5 space-y-2"
+                >
+                  {sendError && (
+                    <p className="rounded-lg bg-[#FCECEE] px-3 py-1.5 text-[11px] font-semibold text-[#C94A6A]">
+                      {sendError}
+                    </p>
+                  )}
+                  {showLinkInput && (
+                    <input
+                      type="text"
+                      value={draftLink}
+                      onChange={(e) => setDraftLink(e.target.value)}
+                      placeholder={t(
+                        "Pega un enlace (Zoom, Meet o evento)...",
+                        "Paste a link (Zoom, Meet, or event)..."
+                      )}
+                      className="w-full rounded-lg border border-[#D1D7DB] bg-white px-3 py-1.5 text-xs text-[#111B21] focus:outline-none"
+                    />
+                  )}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowLinkInput((v) => !v)}
+                      title={t("Adjuntar enlace", "Attach link")}
+                      className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                        showLinkInput
+                          ? "bg-[#D9FDD3] text-[#008069]"
+                          : "text-[#54656F] hover:bg-black/5"
+                      }`}
+                    >
+                      <Link2 className="h-4 w-4" />
+                    </button>
+                    <input
+                      type="text"
+                      value={draft}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraft(val);
+                        const ws = wsRef.current;
+                        if (ws && ws.readyState === 1) {
+                          const isComm = selectedKey === COMMUNITY_KEY;
+                          const targetId = isComm ? 0 : activeContact?.id || 0;
+                          try {
+                            ws.send(
+                              JSON.stringify({
+                                type: "typing",
+                                threadKey: selectedKey,
+                                targetUserId: targetId,
+                                isTyping: Boolean(val.trim()),
+                              })
+                            );
+                          } catch {}
+                          if (typingStopTimerRef.current !== null) {
+                            window.clearTimeout(typingStopTimerRef.current);
+                          }
+                          if (val.trim()) {
+                            typingStopTimerRef.current = window.setTimeout(() => {
+                              try {
+                                wsRef.current?.send(
+                                  JSON.stringify({
+                                    type: "typing",
+                                    threadKey: selectedKey,
+                                    targetUserId: targetId,
+                                    isTyping: false,
+                                  })
+                                );
+                              } catch {}
+                            }, 2200);
+                          }
+                        }
+                      }}
+                      placeholder={t("Escribe un mensaje", "Type a message")}
+                      className="flex-1 rounded-lg bg-white px-3.5 py-2 text-xs text-[#111B21] placeholder:text-[#667781] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={sending || (!draft.trim() && !draftLink.trim())}
+                      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#008069] text-white transition-colors hover:bg-[#016b58] disabled:opacity-45"
+                      aria-label={t("Enviar", "Send")}
+                    >
+                      <Send className="h-4 w-4" />
+                    </button>
+                  </div>
+                </form>
+              </section>
             </div>
           </div>,
           document.body

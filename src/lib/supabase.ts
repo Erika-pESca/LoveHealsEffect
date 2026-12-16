@@ -52,6 +52,7 @@ interface LocalDatabaseSchema {
   pagos_y_suscripciones: RowRecord[];
   tickets_feedback: RowRecord[];
   web_cms: RowRecord[];
+  mensajes_chat_hilos: RowRecord[];
 }
 
 const LOCAL_DB_PATH = path.join(process.cwd(), "database", "local-dev-db.json");
@@ -317,6 +318,7 @@ function createInitialSeed(): LocalDatabaseSchema {
     pagos_y_suscripciones: [],
     tickets_feedback: [],
     web_cms: createInitialWebCmsRows(DEFAULT_WEB_CMS, "en"),
+    mensajes_chat_hilos: [],
   };
 }
 
@@ -364,7 +366,12 @@ function readLocalDb(): LocalDatabaseSchema {
     }
     const raw = fs.readFileSync(LOCAL_DB_PATH, "utf-8");
     const parsed = JSON.parse(raw) as LocalDatabaseSchema;
-    if (ensureLocalWebCmsTable(parsed)) {
+    let changed = ensureLocalWebCmsTable(parsed);
+    if (!Array.isArray(parsed.mensajes_chat_hilos)) {
+      parsed.mensajes_chat_hilos = [];
+      changed = true;
+    }
+    if (changed) {
       writeLocalDb(parsed);
     }
     return parsed;

@@ -6,47 +6,28 @@ import {
   buildSesionSanadorTraducciones,
   resolveHintLocale,
 } from "@/lib/registros-bilingues";
+import {
+  COMMUNITY_KEY,
+  listThreadsForUser,
+  loadThreadByKey,
+  persistThread,
+  type MessengerMessage,
+  type ThreadPayload,
+} from "@/lib/chat-repository";
+import {
+  emitChatRealtimeToThread,
+  getOnlineUserIdsSnapshot,
+} from "@/lib/ws-hub";
+import { syncSessionToGoogleParticipants } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
-const MESSENGER_LEVEL = "__MESSENGER_THREAD__";
-const COMMUNITY_KEY = "community:general";
 const VALID_ROLES = new Set<AppRoleKey>([
   "paciente",
   "cuidador",
   "sanador",
   "admin",
 ]);
-
-export interface MessengerMessage {
-  id: string;
-  senderId: number;
-  senderName: string;
-  senderRole: AppRoleKey;
-  text: string;
-  idioma_origen?: "en" | "es";
-  traducciones?: {
-    en?: string;
-    es?: string;
-  };
-  link?: string;
-  bookingCard?: {
-    sessionId: number;
-    date: string;
-    modality: string;
-    status: "confirmed" | "pending";
-    linkOrPlace?: string;
-  };
-  createdAt: string;
-}
-
-interface ThreadPayload {
-  threadKey: string;
-  participants: number[];
-  messages: MessengerMessage[];
-  lastReadBy: Record<string, string>;
-  updatedAt: string;
-}
 
 function resolveAuth(req: NextRequest, rolParam?: string | null) {
   const preferred = (rolParam || "") as AppRoleKey;
@@ -61,112 +42,10 @@ function resolveAuth(req: NextRequest, rolParam?: string | null) {
   return null;
 }
 
-export function buildDmKey(userA: number, userB: number): string {
+function buildDmKey(userA: number, userB: number): string {
   const a = Math.min(Number(userA), Number(userB));
   const b = Math.max(Number(userA), Number(userB));
   return `dm:${a}:${b}`;
-}
-
-function parseThreadRow(row: any): ThreadPayload | null {
-  const raw = row?.disponibilidad_horaria;
-  if (!raw || typeof raw !== "object") return null;
-  const threadKey = String(raw.threadKey || row.titulo_es || "").trim();
-  if (!threadKey) return null;
-  return {
-    threadKey,
-    participants: Array.isArray(raw.participants)
-      ? raw.participants.map(Number).filter((n: number) => n > 0)
-      : [],
-    messages: Array.isArray(raw.messages) ? raw.messages : [],
-    lastReadBy:
-      raw.lastReadBy && typeof raw.lastReadBy === "object"
-        ? raw.lastReadBy
-        : {},
-    updatedAt: String(raw.updatedAt || ""),
-  };
-}
-
-async function getOrCreateThread(
-  threadKey: string,
-  participants: number[]
-): Promise<{ rowId: number | null; payload: ThreadPayload }> {
-  const { data: rows } = await supabaseAdmin
-    .from("sanadores_y_contenidos")
-    .select("id, titulo_es, nivel, disponibilidad_horaria")
-    .eq("nivel", MESSENGER_LEVEL)
-    .eq("titulo_es", threadKey)
-    .limit(1);
-
-  const existing = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
-  if (existing) {
-    const parsed = parseThreadRow(existing);
-    if (parsed) {
-      return { rowId: Number(existing.id), payload: parsed };
-    }
-  }
-
-  return {
-    rowId: existing ? Number(existing.id) : null,
-    payload: {
-      threadKey,
-      participants,
-      messages: [],
-      lastReadBy: {},
-      updatedAt: new Date().toISOString(),
-    },
-  };
-}
-
-async function saveThread(
-  rowId: number | null,
-  payload: ThreadPayload,
-  ownerUserId: number
-) {
-  const cleanPayload: ThreadPayload = {
-    ...payload,
-    messages: payload.messages.slice(-120),
-    updatedAt: new Date().toISOString(),
-  };
-
-  if (rowId) {
-    const { error: updErr } = await supabaseAdmin
-      .from("sanadores_y_contenidos")
-      .update({
-        disponibilidad_horaria: cleanPayload,
-        estado: "activo",
-      })
-      .eq("id", rowId);
-    if (updErr) {
-      throw new Error(updErr.message || "Error actualizando conversación");
-    }
-    return rowId;
-  }
-
-  const { data: inserted, error: insErr } = await supabaseAdmin
-    .from("sanadores_y_contenidos")
-    .insert({
-      sanador_usuario_id: ownerUserId,
-      tipo_registro: "contenido",
-      tipo_contenido: "guia_autocuidado",
-      titulo_es: cleanPayload.threadKey,
-      titulo_en: cleanPayload.threadKey,
-      descripcion_es: "Conversación interna Love Heals Effect",
-      descripcion_en: "Love Heals Effect internal chat",
-      nivel: MESSENGER_LEVEL,
-      publico_objetivo: "ambos",
-      es_gratuito: true,
-      costo_usd: 0,
-      disponibilidad_horaria: cleanPayload,
-      estado: "activo",
-    })
-    .select("id")
-    .maybeSingle();
-
-  if (insErr) {
-    throw new Error(insErr.message || "Error guardando conversación");
-  }
-
-  return inserted?.id ? Number(inserted.id) : null;
 }
 
 export async function GET(req: NextRequest) {
@@ -178,49 +57,53 @@ export async function GET(req: NextRequest) {
 
   const myId = Number(auth.userId);
 
-  const [usersRes, fichasPacRes, fichasCuiRes, contentsRes, threadsRes, sessionsRes] =
-    await Promise.all([
-      supabaseAdmin
-        .from("usuarios")
-        .select("id, nombre, rol, estado, idioma_preferido")
-        .neq("estado", "inactivo"),
-      supabaseAdmin
-        .from("ficha_paciente")
-        .select("id, usuario_id, nombre_paciente, etapa_actual, bienestar_diario"),
-      supabaseAdmin
-        .from("ficha_cuidador")
-        .select("id, usuario_id, ficha_paciente_id, relacion_con_paciente"),
-      supabaseAdmin
-        .from("sanadores_y_contenidos")
-        .select("id, sanador_usuario_id, especialidad, nivel, disponibilidad_horaria")
-        .in("nivel", ["__PERFIL_SANADOR__", MESSENGER_LEVEL]),
-      supabaseAdmin
-        .from("sanadores_y_contenidos")
-        .select("id, titulo_es, nivel, disponibilidad_horaria")
-        .eq("nivel", MESSENGER_LEVEL),
-      supabaseAdmin
-        .from("citas_y_bitacora_sanador")
-        .select(
-          "id, ficha_paciente_id, sanador_usuario_id, fecha_sesion, modalidad, estado_cita, enlace_o_lugar, recomendaciones_dadas, transcripcion_o_notas"
-        )
-        .neq("estado_cita", "cancelada"),
-    ]);
+  const [
+    usersRes,
+    fichasPacRes,
+    fichasCuiRes,
+    contentsRes,
+    threadsData,
+    sessionsRes,
+  ] = await Promise.all([
+    supabaseAdmin
+      .from("usuarios")
+      .select("id, nombre, rol, estado, idioma_preferido")
+      .neq("estado", "inactivo"),
+    supabaseAdmin
+      .from("ficha_paciente")
+      .select("id, paciente_usuario_id, cuidador_usuario_id, nombre_paciente, etapa_actual, bienestar_diario"),
+    supabaseAdmin
+      .from("ficha_cuidador")
+      .select("id, cuidador_usuario_id, ficha_paciente_id, relacion_familiar, bienestar_diario"),
+    supabaseAdmin
+      .from("sanadores_y_contenidos")
+      .select("id, sanador_usuario_id, especialidad, imagen_url, nivel, disponibilidad_horaria")
+      .eq("tipo_registro", "perfil_sanador"),
+    listThreadsForUser(myId),
+    supabaseAdmin
+      .from("citas_y_bitacora_sanador")
+      .select(
+        "id, ficha_paciente_id, sanador_usuario_id, reservado_por_usuario_id, fecha_sesion, modalidad, estado_cita, enlace_o_lugar, recomendaciones_dadas, transcripcion_o_notas"
+      )
+      .neq("estado_cita", "cancelada"),
+  ]);
 
   const allUsers = Array.isArray(usersRes.data) ? usersRes.data : [];
   const fichasPac = Array.isArray(fichasPacRes.data) ? fichasPacRes.data : [];
   const fichasCui = Array.isArray(fichasCuiRes.data) ? fichasCuiRes.data : [];
   const allContents = Array.isArray(contentsRes.data) ? contentsRes.data : [];
-  const threadRows = Array.isArray(threadsRes.data) ? threadsRes.data : [];
   const allSessions = Array.isArray(sessionsRes.data) ? sessionsRes.data : [];
 
   const healerSpecMap = new Map<number, string>();
   const healerAvatarMap = new Map<number, string>();
   allContents.forEach((c: any) => {
-    if (c.nivel === "__PERFIL_SANADOR__" && c.sanador_usuario_id) {
+    if (c.sanador_usuario_id) {
       const uid = Number(c.sanador_usuario_id);
       if (c.especialidad) healerSpecMap.set(uid, String(c.especialidad));
-      const av = c.disponibilidad_horaria?.avatar_url;
-      if (av) healerAvatarMap.set(uid, String(av));
+      const av = String(
+        c.imagen_url || c.disponibilidad_horaria?.avatar_url || ""
+      ).trim();
+      if (av && !healerAvatarMap.has(uid)) healerAvatarMap.set(uid, av);
     }
   });
 
@@ -228,20 +111,28 @@ export async function GET(req: NextRequest) {
   const userFichaMap = new Map<number, number>();
   const fichaOwnerMap = new Map<number, number>();
   fichasPac.forEach((f: any) => {
-    const uid = Number(f.usuario_id);
+    const uid = Number(f.paciente_usuario_id || f.usuario_id || 0);
+    const cuid = Number(f.cuidador_usuario_id || 0);
     const fid = Number(f.id);
     if (uid && fid) {
       userFichaMap.set(uid, fid);
       fichaOwnerMap.set(fid, uid);
     }
-    const av = f.bienestar_diario?._profile_avatar;
-    if (uid && av) patientAvatarMap.set(uid, String(av));
+    if (cuid && fid && !userFichaMap.has(cuid)) {
+      userFichaMap.set(cuid, fid);
+    }
+    const av = String(f.bienestar_diario?._profile_avatar || "").trim();
+    if (uid && av) patientAvatarMap.set(uid, av);
   });
   fichasCui.forEach((c: any) => {
-    const uid = Number(c.usuario_id);
-    const fid = Number(c.ficha_paciente_id);
+    const uid = Number(c.cuidador_usuario_id || c.usuario_id || 0);
+    const fid = Number(c.ficha_paciente_id || 0);
     if (uid && fid && !userFichaMap.has(uid)) {
       userFichaMap.set(uid, fid);
+    }
+    const av = String(c.bienestar_diario?._profile_avatar || "").trim();
+    if (uid && av && !patientAvatarMap.has(uid)) {
+      patientAvatarMap.set(uid, av);
     }
   });
 
@@ -251,7 +142,41 @@ export async function GET(req: NextRequest) {
     rol: auth.rol,
   };
 
-  const contacts = allUsers
+  const { threadsMap, communityThread } = threadsData;
+
+  const bookingsByUserId: Record<number, any[]> = {};
+  const myFichaId = userFichaMap.get(myId);
+  const existingDmUserIds = new Set<number>();
+  Object.values(threadsMap).forEach((th) => {
+    th.participants.forEach((pid) => {
+      if (Number(pid) !== myId) existingDmUserIds.add(Number(pid));
+    });
+  });
+
+  // Miembros de la misma célula familiar (paciente <-> cuidador)
+  const familyPeerIds = new Set<number>();
+  if (myFichaId) {
+    userFichaMap.forEach((fid, uid) => {
+      if (fid === myFichaId && uid !== myId) familyPeerIds.add(uid);
+    });
+  }
+
+  // Pacientes/cuidadores vinculados por citas con este sanador
+  const healerPatientIds = new Set<number>();
+  allSessions.forEach((s: any) => {
+    const healerId = Number(s.sanador_usuario_id || 0);
+    const patientUid = fichaOwnerMap.get(Number(s.ficha_paciente_id)) || 0;
+    const bookerUid = Number(s.reservado_por_usuario_id || 0);
+    if (healerId === myId) {
+      if (patientUid) healerPatientIds.add(patientUid);
+      if (bookerUid) healerPatientIds.add(bookerUid);
+      userFichaMap.forEach((fid, uid) => {
+        if (fid === Number(s.ficha_paciente_id)) healerPatientIds.add(uid);
+      });
+    }
+  });
+
+  const allMappedContacts = allUsers
     .filter((u: any) => Number(u.id) !== myId)
     .map((u: any) => {
       const uid = Number(u.id);
@@ -268,31 +193,19 @@ export async function GET(req: NextRequest) {
       };
     });
 
-  // Hilos del usuario + hilo comunitario
-  const threadsMap: Record<string, ThreadPayload> = {};
-  let communityThread: ThreadPayload = {
-    threadKey: COMMUNITY_KEY,
-    participants: [],
-    messages: [],
-    lastReadBy: {},
-    updatedAt: "",
-  };
-
-  threadRows.forEach((row: any) => {
-    const parsed = parseThreadRow(row);
-    if (!parsed) return;
-    if (parsed.threadKey === COMMUNITY_KEY) {
-      communityThread = parsed;
-      return;
+  const contacts = allMappedContacts.filter((c) => {
+    if (auth.rol === "admin") return true;
+    if (existingDmUserIds.has(c.id)) return true;
+    if (auth.rol === "sanador") {
+      return healerPatientIds.has(c.id);
     }
-    if (parsed.participants.includes(myId)) {
-      threadsMap[parsed.threadKey] = parsed;
+    if (auth.rol === "paciente" || auth.rol === "cuidador") {
+      return c.rol === "sanador" || familyPeerIds.has(c.id);
     }
+    return false;
   });
 
-  // Citas relacionadas con el usuario actual para mostrar tarjetas de reserva/confirmación dentro del chat
-  const bookingsByUserId: Record<number, any[]> = {};
-  const myFichaId = userFichaMap.get(myId);
+  const communityMembers = allMappedContacts;
 
   allSessions.forEach((s: any) => {
     const healerId = Number(s.sanador_usuario_id || 0);
@@ -318,14 +231,18 @@ export async function GET(req: NextRequest) {
     };
 
     if ((auth.rol === "sanador" && healerId === myId) || auth.rol === "admin") {
-      if (patientUid) {
-        if (!bookingsByUserId[patientUid]) bookingsByUserId[patientUid] = [];
-        bookingsByUserId[patientUid].push(item);
-      }
+      const bookerUid = Number(s.reservado_por_usuario_id || 0);
+      const targets = new Set<number>();
+      if (patientUid) targets.add(patientUid);
+      if (bookerUid) targets.add(bookerUid);
+      targets.forEach((uid) => {
+        if (!bookingsByUserId[uid]) bookingsByUserId[uid] = [];
+        bookingsByUserId[uid].push(item);
+      });
     } else if (
       (auth.rol === "paciente" || auth.rol === "cuidador") &&
-      myFichaId &&
-      Number(s.ficha_paciente_id) === myFichaId
+      ((myFichaId && Number(s.ficha_paciente_id) === myFichaId) ||
+        Number(s.reservado_por_usuario_id || 0) === myId)
     ) {
       if (healerId) {
         if (!bookingsByUserId[healerId]) bookingsByUserId[healerId] = [];
@@ -334,7 +251,64 @@ export async function GET(req: NextRequest) {
     }
   });
 
-  // Contar no leídos
+  // Sincronizar reservas pendientes previas dentro del hilo del Sanador para que aparezcan como no leídas
+  if (auth.rol === "sanador") {
+    Object.entries(bookingsByUserId).forEach(([uidStr, bList]) => {
+      const uid = Number(uidStr);
+      if (!uid || uid === myId) return;
+      const dmKey = buildDmKey(myId, uid);
+      const existingTh = threadsMap[dmKey] || {
+        threadKey: dmKey,
+        participants: [myId, uid],
+        messages: [],
+        lastReadBy: {},
+        updatedAt: "",
+      };
+      const existingSessionIds = new Set(
+        existingTh.messages
+          .map((m) => Number(m.bookingCard?.sessionId || 0))
+          .filter(Boolean)
+      );
+      const contactInfo = allMappedContacts.find((c) => c.id === uid);
+      let added = false;
+      bList.forEach((b) => {
+        if (b.estado_cita === "programada" && !b.confirmed && !existingSessionIds.has(b.id)) {
+          existingTh.messages.push({
+            id: `pending-booking-${b.id}`,
+            senderId: uid,
+            senderName: contactInfo?.nombre || "Paciente",
+            senderRole: contactInfo?.rol || "paciente",
+            text: `New booking request (${String(b.fecha_sesion || "").slice(0, 10)} · ${
+              b.modalidad === "presencial" ? "In person" : "Online"
+            })`,
+            traducciones: {
+              es: `Nueva solicitud de reserva (${String(b.fecha_sesion || "").slice(0, 10)} · ${
+                b.modalidad === "presencial" ? "Presencial" : "Online"
+              })${b.note ? `\nNota: ${b.note}` : ""}`,
+              en: `New booking request (${String(b.fecha_sesion || "").slice(0, 10)} · ${
+                b.modalidad === "presencial" ? "In person" : "Online"
+              })${b.note ? `\nNote: ${b.note}` : ""}`,
+            },
+            bookingCard: {
+              sessionId: b.id,
+              date: b.fecha_sesion,
+              modality: b.modalidad,
+              status: "pending",
+            },
+            createdAt: b.fecha_sesion || new Date().toISOString(),
+          });
+          added = true;
+        }
+      });
+      if (added) {
+        existingTh.updatedAt =
+          existingTh.messages[existingTh.messages.length - 1]?.createdAt ||
+          new Date().toISOString();
+        threadsMap[dmKey] = existingTh;
+      }
+    });
+  }
+
   let unreadTotal = 0;
   const unreadByThread: Record<string, number> = {};
   const countUnread = (th: ThreadPayload) => {
@@ -359,11 +333,13 @@ export async function GET(req: NextRequest) {
       avatarUrl: healerAvatarMap.get(myId) || patientAvatarMap.get(myId) || "",
     },
     contacts,
+    communityMembers,
     threads: threadsMap,
     communityThread,
     bookingsByUserId,
     unreadByThread,
     unreadTotal,
+    onlineUserIds: getOnlineUserIdsSnapshot(),
   });
 }
 
@@ -395,10 +371,13 @@ export async function POST(req: NextRequest) {
       if (!threadKey) {
         return NextResponse.json({ ok: false, error: "threadKey requerido" }, { status: 400 });
       }
-      const { rowId, payload } = await getOrCreateThread(threadKey, []);
-      if (rowId) {
+      const { fallbackRowId, useDedicatedTable, payload } = await loadThreadByKey(
+        threadKey,
+        []
+      );
+      if (payload.messages.length > 0 || fallbackRowId !== null) {
         payload.lastReadBy[String(myId)] = new Date().toISOString();
-        await saveThread(rowId, payload, myId);
+        await persistThread(fallbackRowId, payload, myId, useDedicatedTable);
       }
       return NextResponse.json({ ok: true });
     }
@@ -458,20 +437,36 @@ export async function POST(req: NextRequest) {
         })
         .eq("id", sessionId);
 
-      // Registrar también en el hilo DM de Messenger para trazabilidad total
       let recipientId = targetUserId;
-      if (!recipientId && sessionRow.ficha_paciente_id) {
+      let caregiverId = 0;
+      if (sessionRow.ficha_paciente_id) {
         const { data: fp } = await supabaseAdmin
           .from("ficha_paciente")
-          .select("usuario_id")
+          .select("paciente_usuario_id, cuidador_usuario_id")
           .eq("id", sessionRow.ficha_paciente_id)
           .maybeSingle();
-        if (fp?.usuario_id) recipientId = Number(fp.usuario_id);
+        if (!recipientId && fp?.paciente_usuario_id) {
+          recipientId = Number(fp.paciente_usuario_id);
+        }
+        if (fp?.cuidador_usuario_id) {
+          caregiverId = Number(fp.cuidador_usuario_id);
+        }
       }
+
+      await syncSessionToGoogleParticipants({
+        sessionId,
+        participantUserIds: [recipientId, caregiverId, myId].filter(Boolean),
+        title: prevLoc || "Sesión 1:1 · Love Heals Effect",
+        description: confirmMsgText,
+        location: updatedLoc,
+        fecha: String(sessionRow.fecha_sesion || new Date().toLocaleDateString("en-CA")),
+        mode: "upsert",
+      }).catch(() => {});
 
       if (recipientId > 0) {
         const dmKey = buildDmKey(myId, recipientId);
-        const { rowId, payload } = await getOrCreateThread(dmKey, [myId, recipientId]);
+        const { fallbackRowId, useDedicatedTable, payload } =
+          await loadThreadByKey(dmKey, [myId, recipientId]);
         const msgBi = await buildChatMessageTraducciones(confirmMsgText, hintLang);
         const nowIso = new Date().toISOString();
         const msg: MessengerMessage = {
@@ -495,7 +490,18 @@ export async function POST(req: NextRequest) {
         payload.participants = Array.from(new Set([myId, recipientId]));
         payload.messages.push(msg);
         payload.lastReadBy[String(myId)] = nowIso;
-        await saveThread(rowId, payload, myId);
+        await persistThread(fallbackRowId, payload, myId, useDedicatedTable);
+
+        emitChatRealtimeToThread({
+          threadKey: dmKey,
+          participants: payload.participants,
+          event: {
+            type: "chat:message",
+            threadKey: dmKey,
+            message: msg,
+            bookingConfirmed: true,
+          },
+        });
       }
 
       return NextResponse.json({ ok: true });
@@ -524,7 +530,10 @@ export async function POST(req: NextRequest) {
     const msgBi = await buildChatMessageTraducciones(rawMsgText, hintLang);
     const nowIso = new Date().toISOString();
 
-    const { rowId, payload } = await getOrCreateThread(threadKey, participants);
+    const { fallbackRowId, useDedicatedTable, payload } = await loadThreadByKey(
+      threadKey,
+      participants
+    );
     const newMsg: MessengerMessage = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       senderId: myId,
@@ -543,7 +552,17 @@ export async function POST(req: NextRequest) {
     payload.messages.push(newMsg);
     payload.lastReadBy[String(myId)] = nowIso;
 
-    await saveThread(rowId, payload, myId);
+    await persistThread(fallbackRowId, payload, myId, useDedicatedTable);
+
+    emitChatRealtimeToThread({
+      threadKey,
+      participants: payload.participants,
+      event: {
+        type: "chat:message",
+        threadKey,
+        message: newMsg,
+      },
+    });
 
     return NextResponse.json({
       ok: true,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { notifyBookingInWhatsAppChat } from "@/lib/chat-repository";
 import {
   createInvitationToken,
   SESSION_COOKIE_NAME,
@@ -1860,6 +1861,17 @@ export async function PATCH(req: NextRequest) {
           fecha: String(payload.fecha_sesion || today),
           hora: rawHora || undefined,
           mode: "upsert",
+        }).catch(() => {});
+
+        await notifyBookingInWhatsAppChat({
+          sessionId: inserted.id,
+          requesterUserId: user.id,
+          requesterName: user.nombre || ficha.nombre_paciente || "Paciente",
+          requesterRole: "paciente",
+          healerUserId,
+          fechaSesion: String(payload.fecha_sesion || today),
+          modalidad: String(payload.modalidad || "online"),
+          note: rawSesNote,
         }).catch(() => {});
       }
 

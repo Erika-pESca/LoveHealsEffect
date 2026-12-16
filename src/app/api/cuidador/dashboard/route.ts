@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { notifyBookingInWhatsAppChat } from "@/lib/chat-repository";
 import {
   comparePassword,
   createInvitationToken,
@@ -1501,6 +1502,19 @@ export async function PATCH(req: NextRequest) {
             payload.fecha_sesion || new Date().toLocaleDateString("en-CA")
           ),
           mode: "upsert",
+        }).catch(() => { });
+
+        await notifyBookingInWhatsAppChat({
+          sessionId: inserted.id,
+          requesterUserId: user.id,
+          requesterName: user.nombre || "Cuidador",
+          requesterRole: "cuidador",
+          healerUserId: Number(inserted.sanador_usuario_id || 0),
+          fechaSesion: String(
+            payload.fecha_sesion || new Date().toLocaleDateString("en-CA")
+          ),
+          modalidad: String(payload.modalidad || "online"),
+          note: rawNote,
         }).catch(() => { });
       }
 

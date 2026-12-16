@@ -203,3 +203,17 @@ ALTER TABLE ficha_paciente ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL 
 ALTER TABLE ficha_cuidador ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE citas_y_bitacora_sanador ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE tickets_feedback ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- 9. TABLA: mensajes_chat_hilos (Conversaciones 1 a 1 y sala comunitaria del Messenger interno)
+CREATE TABLE IF NOT EXISTS mensajes_chat_hilos (
+    id SERIAL PRIMARY KEY,
+    thread_key VARCHAR(140) UNIQUE NOT NULL,
+    participants JSONB NOT NULL DEFAULT '[]'::jsonb,
+    messages JSONB NOT NULL DEFAULT '[]'::jsonb,
+    last_read_by JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_mensajes_chat_thread_key ON mensajes_chat_hilos(thread_key);
+ALTER TABLE mensajes_chat_hilos ENABLE ROW LEVEL SECURITY;
