@@ -214,7 +214,7 @@ function resolveDashboardDataForLocale<T>(
 
   const processContentItem = (item: any) => {
     if (!item || typeof item !== "object") return;
-    if (item.nivel === "__WEB_CMS__" || String(item.nivel || "").startsWith("__GOOGLE_CALENDAR")) return;
+    if (String(item.nivel || "").startsWith("__")) return;
 
     if (locale === "en") {
       const srcTitle = String(item.titulo_en || item.titulo_es || "").trim();

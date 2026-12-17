@@ -6,7 +6,10 @@ import { generateAndPersistQuincenalSynthesis } from "@/lib/memoria-quincenal-po
 import { traducirBilingue } from "@/lib/traductor";
 import { sendHealerSessionMessageEmail } from "@/lib/email";
 import { parseSessionChat, serializeSessionChat } from "@/lib/session-chat";
-import { syncSessionToGoogleParticipants } from "@/lib/google-calendar";
+import {
+  resolveSessionParticipantIds,
+  syncSessionToGoogleParticipants,
+} from "@/lib/google-calendar";
 import {
   buildBilingualTraducciones,
   buildChatMessageTraducciones,
@@ -69,7 +72,7 @@ export async function GET(req: NextRequest) {
         (c.tipo_registro === "contenido" || c.tipo_registro === "workshop") &&
         c.nivel !== "__CAT_RECURSO__" &&
         c.nivel !== "__WEB_CMS__" &&
-        !String(c.nivel || "").startsWith("__GOOGLE_CALENDAR")
+        !String(c.nivel || "").startsWith("__")
     );
     const tickets = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
 
@@ -700,11 +703,12 @@ export async function PATCH(req: NextRequest) {
 
         await syncSessionToGoogleParticipants({
           sessionId: sessionRow.id,
-          participantUserIds: [
-            ficha.paciente_usuario_id || 0,
-            ficha.cuidador_usuario_id || 0,
-            user.id,
-          ],
+          participantUserIds: resolveSessionParticipantIds({
+            asistenteRol: sessionRow.asistente_rol,
+            patientUserId: ficha.paciente_usuario_id || 0,
+            caregiverUserId: ficha.cuidador_usuario_id || 0,
+            healerUserId: user.id,
+          }),
           title: baseTitle,
           description: confirmText,
           location: customLink || baseTitle,

@@ -7,10 +7,10 @@ import {
   resolveHintLocale,
 } from "@/lib/registros-bilingues";
 import {
+  appendMessageToThread,
   COMMUNITY_KEY,
   listThreadsForUser,
-  loadThreadByKey,
-  persistThread,
+  markThreadRead,
   type MessengerMessage,
   type ThreadPayload,
 } from "@/lib/chat-repository";
@@ -18,7 +18,10 @@ import {
   emitChatRealtimeToThread,
   getOnlineUserIdsSnapshot,
 } from "@/lib/ws-hub";
-import { syncSessionToGoogleParticipants } from "@/lib/google-calendar";
+import {
+  resolveSessionParticipantIds,
+  syncSessionToGoogleParticipants,
+} from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -371,14 +374,7 @@ export async function POST(req: NextRequest) {
       if (!threadKey) {
         return NextResponse.json({ ok: false, error: "threadKey requerido" }, { status: 400 });
       }
-      const { fallbackRowId, useDedicatedTable, payload } = await loadThreadByKey(
-        threadKey,
-        []
-      );
-      if (payload.messages.length > 0 || fallbackRowId !== null) {
-        payload.lastReadBy[String(myId)] = new Date().toISOString();
-        await persistThread(fallbackRowId, payload, myId, useDedicatedTable);
-      }
+      await markThreadRead({ threadKey, userId: myId });
       return NextResponse.json({ ok: true });
     }
 
@@ -438,24 +434,34 @@ export async function POST(req: NextRequest) {
         .eq("id", sessionId);
 
       let recipientId = targetUserId;
+      let patientId = 0;
       let caregiverId = 0;
+      const healerId = Number(sessionRow.sanador_usuario_id || 0);
       if (sessionRow.ficha_paciente_id) {
         const { data: fp } = await supabaseAdmin
           .from("ficha_paciente")
           .select("paciente_usuario_id, cuidador_usuario_id")
           .eq("id", sessionRow.ficha_paciente_id)
           .maybeSingle();
-        if (!recipientId && fp?.paciente_usuario_id) {
-          recipientId = Number(fp.paciente_usuario_id);
+        if (fp?.paciente_usuario_id) {
+          patientId = Number(fp.paciente_usuario_id);
+          if (!recipientId) recipientId = patientId;
         }
         if (fp?.cuidador_usuario_id) {
           caregiverId = Number(fp.cuidador_usuario_id);
         }
       }
 
+      const acceptParticipants = resolveSessionParticipantIds({
+        asistenteRol: sessionRow.asistente_rol,
+        patientUserId: patientId,
+        caregiverUserId: caregiverId,
+        healerUserId: healerId || myId,
+      });
+
       await syncSessionToGoogleParticipants({
         sessionId,
-        participantUserIds: [recipientId, caregiverId, myId].filter(Boolean),
+        participantUserIds: acceptParticipants,
         title: prevLoc || "Sesión 1:1 · Love Heals Effect",
         description: confirmMsgText,
         location: updatedLoc,
@@ -465,8 +471,6 @@ export async function POST(req: NextRequest) {
 
       if (recipientId > 0) {
         const dmKey = buildDmKey(myId, recipientId);
-        const { fallbackRowId, useDedicatedTable, payload } =
-          await loadThreadByKey(dmKey, [myId, recipientId]);
         const msgBi = await buildChatMessageTraducciones(confirmMsgText, hintLang);
         const nowIso = new Date().toISOString();
         const msg: MessengerMessage = {
@@ -487,14 +491,16 @@ export async function POST(req: NextRequest) {
           },
           createdAt: nowIso,
         };
-        payload.participants = Array.from(new Set([myId, recipientId]));
-        payload.messages.push(msg);
-        payload.lastReadBy[String(myId)] = nowIso;
-        await persistThread(fallbackRowId, payload, myId, useDedicatedTable);
+        const { participants: dmParticipants } = await appendMessageToThread({
+          threadKey: dmKey,
+          participants: [myId, recipientId],
+          message: msg,
+          ownerUserId: myId,
+        });
 
         emitChatRealtimeToThread({
           threadKey: dmKey,
-          participants: payload.participants,
+          participants: dmParticipants,
           event: {
             type: "chat:message",
             threadKey: dmKey,
@@ -505,6 +511,206 @@ export async function POST(req: NextRequest) {
       }
 
       return NextResponse.json({ ok: true });
+    }
+
+    if (action === "reschedule_booking") {
+      const sessionId = Number(body.sessionId || 0);
+      const nuevaFecha = String(body.nueva_fecha || "").trim().slice(0, 10);
+      const nuevaHoraRaw = String(body.nueva_hora || "09:30").trim();
+      const nuevaHora = /^\d{2}:\d{2}/.test(nuevaHoraRaw)
+        ? nuevaHoraRaw.slice(0, 5)
+        : "09:30";
+      const nuevaModalidad =
+        body.modalidad === "presencial" || body.modalidad === "online"
+          ? body.modalidad
+          : "";
+      const note = String(body.mensaje_sanador || body.nota || "").trim();
+      const targetUserId = Number(body.targetUserId || 0);
+
+      if (!sessionId || !nuevaFecha) {
+        return NextResponse.json(
+          { ok: false, error: "Selecciona la nueva fecha y hora para reprogramar." },
+          { status: 400 }
+        );
+      }
+
+      const { data: sessionRow } = await supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .select("*")
+        .eq("id", sessionId)
+        .maybeSingle();
+
+      if (!sessionRow) {
+        return NextResponse.json(
+          { ok: false, error: "Reserva no encontrada." },
+          { status: 404 }
+        );
+      }
+
+      const nextFechaIso = `${nuevaFecha}T${nuevaHora}:00`;
+      const nextModality = nuevaModalidad || String(sessionRow.modalidad || "online");
+      const prevLoc = String(sessionRow.enlace_o_lugar || "")
+        .replace(/^\[CONFIRMADA\]\s*/i, "")
+        .split(" | ")[0]
+        .trim();
+
+      const d = new Date(nextFechaIso);
+      const dateLabelEs = !Number.isNaN(d.getTime())
+        ? d.toLocaleDateString("es-ES", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            hour: "numeric",
+            minute: "2-digit",
+          })
+        : `${nuevaFecha} ${nuevaHora}`;
+      const dateLabelEn = !Number.isNaN(d.getTime())
+        ? d.toLocaleDateString("en-US", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            hour: "numeric",
+            minute: "2-digit",
+          })
+        : `${nuevaFecha} ${nuevaHora}`;
+
+      const modEs = nextModality === "presencial" ? "Presencial" : "Online";
+      const modEn = nextModality === "presencial" ? "In person" : "Online";
+
+      const baseMsgEs = `Sesión reprogramada para ${dateLabelEs} (${modEs}).${
+        note ? `\nNota: ${note}` : ""
+      }`;
+      const baseMsgEn = `Session rescheduled to ${dateLabelEn} (${modEn}).${
+        note ? `\nNote: ${note}` : ""
+      }`;
+      const displayMsg = hintLang === "es" ? baseMsgEs : baseMsgEn;
+
+      const traducciones = await buildSesionSanadorTraducciones(
+        { recomendaciones_dadas: displayMsg },
+        sessionRow,
+        hintLang
+      );
+
+      // Actualizar la cita en la BD (actualiza automáticamente el calendario interno de Paciente, Cuidador y Sanador)
+      await supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .update({
+          fecha_sesion: nextFechaIso,
+          modalidad: nextModality,
+          recomendaciones_dadas: displayMsg,
+          traducciones,
+        })
+        .eq("id", sessionId);
+
+      // Resolver todos los participantes de la célula familiar (Paciente + Cuidador) y el Sanador
+      let recipientId = targetUserId;
+      let patientId = 0;
+      let caregiverId = 0;
+      const healerId = Number(sessionRow.sanador_usuario_id || 0);
+      if (sessionRow.ficha_paciente_id) {
+        const { data: fp } = await supabaseAdmin
+          .from("ficha_paciente")
+          .select("paciente_usuario_id, cuidador_usuario_id")
+          .eq("id", sessionRow.ficha_paciente_id)
+          .maybeSingle();
+        if (fp?.paciente_usuario_id) {
+          patientId = Number(fp.paciente_usuario_id);
+          if (!recipientId && patientId !== myId) recipientId = patientId;
+        }
+        if (fp?.cuidador_usuario_id) {
+          caregiverId = Number(fp.cuidador_usuario_id);
+          if (!recipientId && caregiverId !== myId) recipientId = caregiverId;
+        }
+      }
+      if (!recipientId && healerId && healerId !== myId) {
+        recipientId = healerId;
+      }
+
+      const asistenteRol = String(sessionRow.asistente_rol || "paciente")
+        .toLowerCase()
+        .trim();
+      const rescheduleParticipants = resolveSessionParticipantIds({
+        asistenteRol,
+        patientUserId: patientId,
+        caregiverUserId: caregiverId,
+        healerUserId: healerId,
+      });
+
+      // Sincronizar la nueva fecha en Google Calendar solo para quienes realmente asisten a la sesión
+      await syncSessionToGoogleParticipants({
+        sessionId,
+        participantUserIds: rescheduleParticipants,
+        title: prevLoc || "Sesión 1:1 · Love Heals Effect",
+        description: displayMsg,
+        location: String(sessionRow.enlace_o_lugar || "Love Heals Effect"),
+        fecha: nextFechaIso,
+        mode: "upsert",
+      }).catch(() => {});
+
+      const nowIso = new Date().toISOString();
+      const msg: MessengerMessage = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        senderId: myId,
+        senderName,
+        senderRole,
+        text: displayMsg,
+        idioma_origen: hintLang,
+        traducciones: { es: baseMsgEs, en: baseMsgEn },
+        bookingCard: {
+          sessionId,
+          date: nextFechaIso,
+          modality: nextModality,
+          status: "rescheduled",
+        },
+        createdAt: nowIso,
+      };
+
+      // Enviar mensaje en el chat solo a quienes asisten según `asistente_rol` (paciente, cuidador o ambos)
+      const notifyTargets = new Set<number>();
+      if (recipientId > 0 && recipientId !== myId) notifyTargets.add(recipientId);
+      if (senderRole === "sanador" || senderRole === "admin") {
+        if (
+          (asistenteRol === "ambos" || asistenteRol === "paciente") &&
+          patientId > 0 &&
+          patientId !== myId
+        ) {
+          notifyTargets.add(patientId);
+        }
+        if (
+          (asistenteRol === "ambos" || asistenteRol === "cuidador") &&
+          caregiverId > 0 &&
+          caregiverId !== myId
+        ) {
+          notifyTargets.add(caregiverId);
+        }
+      }
+
+      for (const tId of notifyTargets) {
+        const dmKey = buildDmKey(myId, tId);
+        const msgCopy: MessengerMessage = {
+          ...msg,
+          id: `${Date.now()}-${tId}-${Math.random().toString(36).slice(2, 6)}`,
+        };
+        const { participants: dmParticipants } = await appendMessageToThread({
+          threadKey: dmKey,
+          participants: [myId, tId],
+          message: msgCopy,
+          ownerUserId: myId,
+        });
+
+        emitChatRealtimeToThread({
+          threadKey: dmKey,
+          participants: dmParticipants,
+          event: {
+            type: "chat:message",
+            threadKey: dmKey,
+            message: msgCopy,
+            bookingConfirmed: true,
+          },
+        });
+      }
+
+      return NextResponse.json({ ok: true, fecha_sesion: nextFechaIso });
     }
 
     // Enviar mensaje normal (DM o Comunidad)
@@ -530,10 +736,6 @@ export async function POST(req: NextRequest) {
     const msgBi = await buildChatMessageTraducciones(rawMsgText, hintLang);
     const nowIso = new Date().toISOString();
 
-    const { fallbackRowId, useDedicatedTable, payload } = await loadThreadByKey(
-      threadKey,
-      participants
-    );
     const newMsg: MessengerMessage = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       senderId: myId,
@@ -546,17 +748,16 @@ export async function POST(req: NextRequest) {
       createdAt: nowIso,
     };
 
-    if (!isCommunity) {
-      payload.participants = Array.from(new Set([myId, targetUserId]));
-    }
-    payload.messages.push(newMsg);
-    payload.lastReadBy[String(myId)] = nowIso;
-
-    await persistThread(fallbackRowId, payload, myId, useDedicatedTable);
+    const { participants: savedParticipants } = await appendMessageToThread({
+      threadKey,
+      participants,
+      message: newMsg,
+      ownerUserId: myId,
+    });
 
     emitChatRealtimeToThread({
       threadKey,
-      participants: payload.participants,
+      participants: savedParticipants,
       event: {
         type: "chat:message",
         threadKey,

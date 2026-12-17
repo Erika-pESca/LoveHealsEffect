@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   CalendarCheck2,
+  CalendarClock,
   Check,
   CheckCheck,
   ExternalLink,
@@ -41,7 +42,7 @@ interface MessengerMessage {
     sessionId: number;
     date: string;
     modality: string;
-    status: "confirmed" | "pending";
+    status: "confirmed" | "pending" | "rescheduled";
     linkOrPlace?: string;
   };
   createdAt: string;
@@ -136,11 +137,18 @@ export function MessengerChatHub({
   const [sendError, setSendError] = useState("");
   const pendingTargetRef = useRef<number | null>(null);
 
-  // Aceptar reserva inline dentro del chat (para sanador)
+  // Aceptar o reprogramar reserva inline dentro del chat
   const [acceptingBooking, setAcceptingBooking] = useState<any | null>(null);
   const [acceptLink, setAcceptLink] = useState("");
   const [acceptNote, setAcceptNote] = useState("");
   const [acceptBusy, setAcceptBusy] = useState(false);
+
+  const [reschedulingBooking, setReschedulingBooking] = useState<any | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleTime, setRescheduleTime] = useState("09:30");
+  const [rescheduleModality, setRescheduleModality] = useState<"online" | "presencial">("online");
+  const [rescheduleNote, setRescheduleNote] = useState("");
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -570,9 +578,71 @@ export function MessengerChatHub({
         setAcceptNote("");
         await fetchMessenger(true);
         onBookingAccepted?.();
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("lhe-refresh-dashboard"));
+        }
       }
     } finally {
       setAcceptBusy(false);
+    }
+  };
+
+  const openRescheduleForm = (booking: any) => {
+    setAcceptingBooking(null);
+    setReschedulingBooking(booking);
+    const raw = String(booking?.fecha_sesion || "");
+    const datePart = raw.slice(0, 10) || new Date().toLocaleDateString("en-CA");
+    const timeMatch = raw.match(/T(\d{2}:\d{2})/);
+    setRescheduleDate(datePart);
+    setRescheduleTime(timeMatch ? timeMatch[1] : "09:30");
+    setRescheduleModality(
+      booking?.modalidad === "presencial" ? "presencial" : "online"
+    );
+    setRescheduleNote("");
+  };
+
+  const handleRescheduleBookingInChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reschedulingBooking || !rescheduleDate || rescheduleBusy) return;
+    setRescheduleBusy(true);
+    setSendError("");
+    try {
+      const res = await fetch("/api/mensajes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rol,
+          action: "reschedule_booking",
+          sessionId: reschedulingBooking.id,
+          targetUserId: activeContact?.id || 0,
+          nueva_fecha: rescheduleDate,
+          nueva_hora: rescheduleTime || "09:30",
+          modalidad: rescheduleModality,
+          mensaje_sanador: rescheduleNote.trim(),
+          locale: isEs ? "es" : "en",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok) {
+        setSendError(
+          json?.error ||
+            t("No se pudo reprogramar la reserva.", "Could not reschedule booking.")
+        );
+        return;
+      }
+      setReschedulingBooking(null);
+      setRescheduleNote("");
+      await fetchMessenger(true);
+      onBookingAccepted?.();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("lhe-refresh-dashboard"));
+      }
+    } catch {
+      setSendError(
+        t("Error de conexión al reprogramar.", "Connection error while rescheduling.")
+      );
+    } finally {
+      setRescheduleBusy(false);
     }
   };
 
@@ -1016,7 +1086,13 @@ export function MessengerChatHub({
                   const pendingBookings = activeBookings.filter(
                     (b) => b.estado_cita === "programada" && !b.confirmed
                   );
-                  if (pendingBookings.length === 0 && !acceptingBooking) return null;
+                  if (
+                    pendingBookings.length === 0 &&
+                    !acceptingBooking &&
+                    !reschedulingBooking
+                  ) {
+                    return null;
+                  }
                   return (
                     <div className="border-b border-[#D1D7DB] bg-white px-4 py-2 space-y-2">
                       {pendingBookings.slice(0, 2).map((b) => (
@@ -1036,27 +1112,122 @@ export function MessengerChatHub({
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {rol === "sanador" || rol === "admin" ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAcceptingBooking(b);
-                                  setAcceptLink(b.link || "");
-                                  setAcceptNote("");
-                                }}
-                                className="cursor-pointer rounded-lg bg-[#008069] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
-                              >
-                                {t("Aceptar reserva", "Accept booking")}
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReschedulingBooking(null);
+                                    setAcceptingBooking(b);
+                                    setAcceptLink(b.link || "");
+                                    setAcceptNote("");
+                                  }}
+                                  className="cursor-pointer rounded-lg bg-[#008069] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                                >
+                                  {t("Aceptar reserva", "Accept booking")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openRescheduleForm(b)}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111B21] hover:bg-[#F0F2F5]"
+                                >
+                                  <CalendarClock className="h-3.5 w-3.5 text-[#008069]" />
+                                  <span>{t("Reprogramar", "Reschedule")}</span>
+                                </button>
+                              </>
                             ) : (
-                              <span className="rounded-md bg-[#FFF4D1] px-2 py-0.5 text-[11px] font-semibold text-[#8A6A00]">
-                                {t("Pendiente", "Pending")}
-                              </span>
+                              <>
+                                <span className="rounded-md bg-[#FFF4D1] px-2 py-0.5 text-[11px] font-semibold text-[#8A6A00]">
+                                  {t("Pendiente", "Pending")}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => openRescheduleForm(b)}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111B21] hover:bg-[#F0F2F5]"
+                                >
+                                  <CalendarClock className="h-3.5 w-3.5 text-[#008069]" />
+                                  <span>{t("Reprogramar", "Reschedule")}</span>
+                                </button>
+                              </>
                             )}
                           </div>
                         </div>
                       ))}
+
+                      {reschedulingBooking && (
+                        <form
+                          onSubmit={handleRescheduleBookingInChat}
+                          className="rounded-lg border border-[#D1D7DB] bg-[#F0F2F5] p-3 space-y-2"
+                        >
+                          <p className="text-[11px] font-bold text-[#111B21]">
+                            {t(
+                              "Reprogramar sesión (se actualiza en el calendario del paciente, cuidador y sanador)",
+                              "Reschedule session (updates patient, caregiver & healer calendars)"
+                            )}
+                          </p>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            <input
+                              required
+                              type="date"
+                              value={rescheduleDate}
+                              onChange={(e) => setRescheduleDate(e.target.value)}
+                              className="rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1.5 text-xs focus:outline-none"
+                            />
+                            <input
+                              required
+                              type="time"
+                              value={rescheduleTime}
+                              onChange={(e) => setRescheduleTime(e.target.value)}
+                              className="rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1.5 text-xs focus:outline-none"
+                            />
+                            <select
+                              value={rescheduleModality}
+                              onChange={(e) =>
+                                setRescheduleModality(
+                                  e.target.value === "presencial"
+                                    ? "presencial"
+                                    : "online"
+                                )
+                              }
+                              className="rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1.5 text-xs focus:outline-none"
+                            >
+                              <option value="online">Online</option>
+                              <option value="presencial">
+                                {t("Presencial", "In person")}
+                              </option>
+                            </select>
+                          </div>
+                          <input
+                            type="text"
+                            value={rescheduleNote}
+                            onChange={(e) => setRescheduleNote(e.target.value)}
+                            placeholder={t(
+                              "Nota opcional (ej. ¿te sirve esta nueva hora?)...",
+                              "Optional note (e.g. does this new time work?)..."
+                            )}
+                            className="w-full rounded-lg border border-[#D1D7DB] bg-white px-3 py-1.5 text-xs focus:outline-none"
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setReschedulingBooking(null)}
+                              className="rounded-lg px-3 py-1 text-[11px] font-semibold text-[#54656F] hover:bg-black/5"
+                            >
+                              {t("Cancelar", "Cancel")}
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={rescheduleBusy}
+                              className="rounded-lg bg-[#008069] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+                            >
+                              {rescheduleBusy
+                                ? t("Reprogramando...", "Rescheduling...")
+                                : t("Guardar nueva fecha", "Save new date")}
+                            </button>
+                          </div>
+                        </form>
+                      )}
 
                       {acceptingBooking && (
                         <form
@@ -1188,47 +1359,72 @@ export function MessengerChatHub({
                               const liveBooking = activeBookings.find(
                                 (b) => Number(b.id) === Number(msg.bookingCard?.sessionId)
                               );
+                              const isCardRescheduled =
+                                msg.bookingCard.status === "rescheduled";
                               const isCardConfirmed =
                                 msg.bookingCard.status === "confirmed" ||
                                 Boolean(liveBooking?.confirmed);
+                              const effectiveDate =
+                                isCardRescheduled
+                                  ? msg.bookingCard.date
+                                  : liveBooking?.fecha_sesion || msg.bookingCard.date;
+                              const targetBookingObj = liveBooking || {
+                                id: msg.bookingCard?.sessionId,
+                                modalidad: msg.bookingCard?.modality,
+                                fecha_sesion: effectiveDate,
+                                link: "",
+                              };
                               return (
                                 <div
                                   className={`mb-1.5 rounded-lg px-2.5 py-2 text-[11px] ${
-                                    isCardConfirmed
+                                    isCardConfirmed && !isCardRescheduled
                                       ? "bg-[#E7FCEB] text-[#008069]"
-                                      : "bg-[#FFF4D1] text-[#8A6A00]"
+                                      : isCardRescheduled
+                                        ? "bg-[#E7F3FA] text-[#166064]"
+                                        : "bg-[#FFF4D1] text-[#8A6A00]"
                                   }`}
                                 >
                                   <div className="flex items-center justify-between gap-2 font-semibold">
                                     <span className="inline-flex items-center gap-1.5">
-                                      <CalendarCheck2 className="h-3.5 w-3.5 shrink-0" />
-                                      {isCardConfirmed
-                                        ? t("Reserva confirmada", "Booking confirmed")
-                                        : t("Reserva pendiente", "Pending booking")}{" "}
-                                      · {formatShortDate(msg.bookingCard.date)}
+                                      {isCardRescheduled ? (
+                                        <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+                                      ) : (
+                                        <CalendarCheck2 className="h-3.5 w-3.5 shrink-0" />
+                                      )}
+                                      {isCardRescheduled
+                                        ? t("Reserva reprogramada", "Booking rescheduled")
+                                        : isCardConfirmed
+                                          ? t("Reserva confirmada", "Booking confirmed")
+                                          : t("Reserva pendiente", "Pending booking")}{" "}
+                                      · {formatShortDate(effectiveDate)}
                                     </span>
                                   </div>
-                                  {!isCardConfirmed &&
-                                    (rol === "sanador" || rol === "admin") && (
+                                  {!isCardConfirmed && (
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                      {(rol === "sanador" || rol === "admin") && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setReschedulingBooking(null);
+                                            setAcceptingBooking(targetBookingObj);
+                                            setAcceptLink(liveBooking?.link || "");
+                                            setAcceptNote("");
+                                          }}
+                                          className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#008069] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                                        >
+                                          {t("Confirmar reserva", "Confirm booking")}
+                                        </button>
+                                      )}
                                       <button
                                         type="button"
-                                        onClick={() => {
-                                          setAcceptingBooking(
-                                            liveBooking || {
-                                              id: msg.bookingCard?.sessionId,
-                                              modalidad: msg.bookingCard?.modality,
-                                              fecha_sesion: msg.bookingCard?.date,
-                                              link: "",
-                                            }
-                                          );
-                                          setAcceptLink(liveBooking?.link || "");
-                                          setAcceptNote("");
-                                        }}
-                                        className="mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#008069] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                                        onClick={() => openRescheduleForm(targetBookingObj)}
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#111B21]/15 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111B21] hover:bg-[#F5F6F6]"
                                       >
-                                        {t("Confirmar reserva", "Confirm booking")}
+                                        <CalendarClock className="h-3 w-3 text-[#008069]" />
+                                        <span>{t("Reprogramar", "Reschedule")}</span>
                                       </button>
-                                    )}
+                                    </div>
+                                  )}
                                 </div>
                               );
                             })()}

@@ -799,8 +799,8 @@ export async function syncGoogleCalendarForUser(
   const syncedSessions = { ...(auth.conn.syncedSessions || {}) };
   let sessionsQuery = supabaseAdmin
     .from("citas_y_bitacora_sanador")
-    .select("id, fecha_hora, modalidad, enlace_reunion, estado")
-    .neq("estado", "cancelada");
+    .select("id, fecha_sesion, modalidad, enlace_o_lugar, estado_cita, asistente_rol")
+    .neq("estado_cita", "cancelada");
 
   if (rol === "sanador") {
     sessionsQuery = sessionsQuery.eq("sanador_usuario_id", userId);
@@ -813,15 +813,21 @@ export async function syncGoogleCalendarForUser(
   if (sessionsQuery) {
     const { data: activeSessions } = await sessionsQuery;
     for (const s of activeSessions || []) {
+      const aRol = String((s as any).asistente_rol || "paciente").toLowerCase();
+      if (rol === "paciente" && aRol === "cuidador") continue;
+      if (rol === "cuidador" && aRol === "paciente") continue;
       const sKey = String(s.id);
-      const sDay = String(s.fecha_hora || "").slice(0, 10);
+      const sDay = String((s as any).fecha_sesion || "").slice(0, 10);
       if (syncedSessions[sKey] || (sDay && sDay < minDayStr)) continue;
       const gId = await upsertGoogleCalendarEventForUser({
         userId,
-        title: "Sesión Love Heals Effect",
+        title:
+          String((s as any).enlace_o_lugar || "Sesión Love Heals Effect")
+            .replace(/^\[CONFIRMADA\]\s*/i, "")
+            .split(" | ")[0] || "Sesión Love Heals Effect",
         description: `Modalidad: ${s.modalidad || "online"}`,
-        location: s.enlace_reunion || "Love Heals Effect",
-        fecha: s.fecha_hora,
+        location: (s as any).enlace_o_lugar || "Love Heals Effect",
+        fecha: String((s as any).fecha_sesion || ""),
         timeZoneOverride: detectedTimeZone,
       });
       if (gId) {
@@ -1047,6 +1053,28 @@ export async function syncMedicalApptToGoogle(params: {
   );
 
   return existingMap;
+}
+
+/**
+ * Determina qué usuarios asisten realmente a una sesión según `asistente_rol`
+ * ('paciente' = solo paciente + sanador, 'cuidador' = solo cuidador + sanador, 'ambos' = los tres).
+ */
+export function resolveSessionParticipantIds(params: {
+  asistenteRol?: string | null;
+  patientUserId?: number | null;
+  caregiverUserId?: number | null;
+  healerUserId?: number | null;
+}): number[] {
+  const role = String(params.asistenteRol || "paciente").toLowerCase().trim();
+  const ids: number[] = [];
+  if (role === "ambos" || role === "paciente" || !role) {
+    if (params.patientUserId) ids.push(Number(params.patientUserId));
+  }
+  if (role === "ambos" || role === "cuidador") {
+    if (params.caregiverUserId) ids.push(Number(params.caregiverUserId));
+  }
+  if (params.healerUserId) ids.push(Number(params.healerUserId));
+  return Array.from(new Set(ids.filter((n) => n > 0)));
 }
 
 /**

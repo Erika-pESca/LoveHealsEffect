@@ -217,3 +217,22 @@ CREATE TABLE IF NOT EXISTS mensajes_chat_hilos (
 
 CREATE INDEX IF NOT EXISTS idx_mensajes_chat_thread_key ON mensajes_chat_hilos(thread_key);
 ALTER TABLE mensajes_chat_hilos ENABLE ROW LEVEL SECURITY;
+
+-- 10. TABLA: mensajes_chat (1 fila por cada mensaje, escalable e indexado por hilo y fecha)
+CREATE TABLE IF NOT EXISTS mensajes_chat (
+    id BIGSERIAL PRIMARY KEY,
+    message_uid VARCHAR(64) UNIQUE NOT NULL,
+    thread_key VARCHAR(140) NOT NULL REFERENCES mensajes_chat_hilos(thread_key) ON DELETE CASCADE,
+    sender_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    sender_name VARCHAR(160) NOT NULL,
+    sender_role VARCHAR(30) NOT NULL,
+    texto TEXT NOT NULL,
+    idioma_origen VARCHAR(5) DEFAULT 'es',
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,
+    link TEXT DEFAULT '',
+    booking_card JSONB,
+    creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_mensajes_chat_thread_fecha ON mensajes_chat(thread_key, creado_en ASC);
+ALTER TABLE mensajes_chat ENABLE ROW LEVEL SECURITY;

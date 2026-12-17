@@ -1,6 +1,9 @@
 /**
- * Repositorio de mensajería para Love Heals Effect usando la tabla dedicada `mensajes_chat_hilos` en Supabase
- * (y respaldo automático si aún no se ha ejecutado el SQL de la tabla en Supabase).
+ * Repositorio de mensajería para Love Heals Effect.
+ * Arquitectura relacional de 2 tablas en Supabase:
+ *  - `mensajes_chat_hilos`: cabecera del hilo (thread_key, participants, last_read_by, updated_at)
+ *  - `mensajes_chat`: 1 fila por cada mensaje (sin sobreescribir arreglos JSON ni límite fijo)
+ * Con respaldo automático a `mensajes_chat_hilos.messages` si aún no se ha ejecutado el SQL de `mensajes_chat`.
  */
 
 import { supabaseAdmin } from "@/lib/supabase";
@@ -26,7 +29,7 @@ export interface MessengerMessage {
     sessionId: number;
     date: string;
     modality: string;
-    status: "confirmed" | "pending";
+    status: "confirmed" | "pending" | "rescheduled";
     linkOrPlace?: string;
   };
   createdAt: string;
@@ -57,6 +60,30 @@ function normalizeThread(threadKey: string, raw: any): ThreadPayload {
   };
 }
 
+function mapRowToMessage(row: any): MessengerMessage {
+  const tr =
+    row?.traducciones && typeof row.traducciones === "object"
+      ? row.traducciones
+      : undefined;
+  return {
+    id: String(row.message_uid || row.id),
+    senderId: Number(row.sender_id || 0),
+    senderName: String(row.sender_name || ""),
+    senderRole: (row.sender_role || "paciente") as AppRoleKey,
+    text: String(row.texto || ""),
+    idioma_origen:
+      row.idioma_origen === "en" || row.idioma_origen === "es"
+        ? row.idioma_origen
+        : undefined,
+    traducciones: tr && (tr.es || tr.en) ? tr : undefined,
+    ...(row.link ? { link: String(row.link) } : {}),
+    ...(row.booking_card && typeof row.booking_card === "object"
+      ? { bookingCard: row.booking_card }
+      : {}),
+    createdAt: String(row.creado_en || new Date().toISOString()),
+  };
+}
+
 export async function listThreadsForUser(userId: number): Promise<{
   threadsMap: Record<string, ThreadPayload>;
   communityThread: ThreadPayload;
@@ -70,12 +97,13 @@ export async function listThreadsForUser(userId: number): Promise<{
     updatedAt: "",
   };
 
-  // 1. Intentar leer desde la tabla dedicada `mensajes_chat_hilos` en Supabase
+  // 1. Leer cabeceras de hilos desde `mensajes_chat_hilos`
   const { data: dedicatedRows, error: dedicatedErr } = await supabaseAdmin
     .from("mensajes_chat_hilos")
     .select("id, thread_key, participants, messages, last_read_by, updated_at");
 
   if (!dedicatedErr && Array.isArray(dedicatedRows)) {
+    const relevantKeys: string[] = [COMMUNITY_KEY];
     for (const row of dedicatedRows as any[]) {
       const tk = String(row.thread_key || "").trim();
       if (!tk) continue;
@@ -84,12 +112,45 @@ export async function listThreadsForUser(userId: number): Promise<{
         communityThread = parsed;
       } else if (parsed.participants.includes(userId)) {
         threadsMap[tk] = parsed;
+        relevantKeys.push(tk);
       }
     }
+
+    // 2. Cargar mensajes fila por fila desde `mensajes_chat` (si la tabla ya existe)
+    const { data: msgRows, error: msgErr } = await supabaseAdmin
+      .from("mensajes_chat")
+      .select(
+        "id, message_uid, thread_key, sender_id, sender_name, sender_role, texto, idioma_origen, traducciones, link, booking_card, creado_en"
+      )
+      .in("thread_key", relevantKeys)
+      .order("creado_en", { ascending: true });
+
+    if (!msgErr && Array.isArray(msgRows)) {
+      const byKey = new Map<string, MessengerMessage[]>();
+      for (const r of msgRows as any[]) {
+        const tk = String(r.thread_key || "").trim();
+        if (!tk) continue;
+        const arr = byKey.get(tk) || [];
+        arr.push(mapRowToMessage(r));
+        byKey.set(tk, arr);
+      }
+
+      const commRows = byKey.get(COMMUNITY_KEY);
+      if (commRows && commRows.length > 0) {
+        communityThread.messages = commRows;
+      }
+      for (const tk of Object.keys(threadsMap)) {
+        const dmRows = byKey.get(tk);
+        if (dmRows && dmRows.length > 0) {
+          threadsMap[tk].messages = dmRows;
+        }
+      }
+    }
+
     return { threadsMap, communityThread };
   }
 
-  // 2. Respaldo si aún no han creado `mensajes_chat_hilos` en el SQL Editor de Supabase
+  // 3. Respaldo si aún no existiera `mensajes_chat_hilos`
   const { data: rows } = await supabaseAdmin
     .from("sanadores_y_contenidos")
     .select("id, titulo_es, nivel, disponibilidad_horaria")
@@ -113,7 +174,11 @@ export async function listThreadsForUser(userId: number): Promise<{
 export async function loadThreadByKey(
   threadKey: string,
   defaultParticipants: number[]
-): Promise<{ fallbackRowId: number | null; useDedicatedTable: boolean; payload: ThreadPayload }> {
+): Promise<{
+  fallbackRowId: number | null;
+  useDedicatedTable: boolean;
+  payload: ThreadPayload;
+}> {
   const { data: dedicatedRow, error: dedicatedErr } = await supabaseAdmin
     .from("mensajes_chat_hilos")
     .select("id, thread_key, participants, messages, last_read_by, updated_at")
@@ -141,7 +206,6 @@ export async function loadThreadByKey(
     };
   }
 
-  // Respaldo mientras se ejecuta el SQL de creación de tabla
   const { data: rows } = await supabaseAdmin
     .from("sanadores_y_contenidos")
     .select("id, titulo_es, nivel, disponibilidad_horaria")
@@ -249,6 +313,121 @@ export async function persistThread(
 }
 
 /**
+ * Inserta 1 sola fila en `mensajes_chat` y actualiza únicamente la cabecera en `mensajes_chat_hilos`.
+ * Si `mensajes_chat` aún no existe en Supabase, cae automáticamente al respaldo en `mensajes_chat_hilos`.
+ */
+export async function appendMessageToThread(params: {
+  threadKey: string;
+  participants: number[];
+  message: MessengerMessage;
+  ownerUserId: number;
+}): Promise<{ participants: number[] }> {
+  const { threadKey, message, ownerUserId } = params;
+  const nowIso = message.createdAt || new Date().toISOString();
+  const { fallbackRowId, useDedicatedTable, payload } = await loadThreadByKey(
+    threadKey,
+    params.participants
+  );
+
+  const mergedParticipants =
+    threadKey === COMMUNITY_KEY
+      ? []
+      : Array.from(
+          new Set(
+            [...payload.participants, ...params.participants]
+              .map(Number)
+              .filter((n) => n > 0)
+          )
+        );
+  const nextLastReadBy = {
+    ...payload.lastReadBy,
+    [String(ownerUserId)]: nowIso,
+  };
+
+  if (useDedicatedTable) {
+    // 1. Asegurar cabecera en `mensajes_chat_hilos`
+    if (fallbackRowId) {
+      await supabaseAdmin
+        .from("mensajes_chat_hilos")
+        .update({
+          participants: mergedParticipants,
+          last_read_by: nextLastReadBy,
+          updated_at: nowIso,
+        })
+        .eq("id", fallbackRowId);
+    } else {
+      await supabaseAdmin.from("mensajes_chat_hilos").insert({
+        thread_key: threadKey,
+        participants: mergedParticipants,
+        messages: [],
+        last_read_by: nextLastReadBy,
+        updated_at: nowIso,
+      });
+    }
+
+    // 2. Insertar 1 fila por mensaje en `mensajes_chat`
+    const { error: msgInsertErr } = await supabaseAdmin
+      .from("mensajes_chat")
+      .insert({
+        message_uid: message.id,
+        thread_key: threadKey,
+        sender_id: message.senderId || null,
+        sender_name: message.senderName,
+        sender_role: message.senderRole,
+        texto: message.text,
+        idioma_origen: message.idioma_origen || "es",
+        traducciones: message.traducciones || {},
+        link: message.link || "",
+        booking_card: message.bookingCard || null,
+        creado_en: nowIso,
+      });
+
+    if (!msgInsertErr) {
+      return { participants: mergedParticipants };
+    }
+  }
+
+  // Respaldo si aún no han creado `mensajes_chat` en Supabase
+  payload.participants = mergedParticipants;
+  payload.messages.push(message);
+  payload.lastReadBy = nextLastReadBy;
+  await persistThread(fallbackRowId, payload, ownerUserId, useDedicatedTable);
+  return { participants: mergedParticipants };
+}
+
+/**
+ * Actualiza únicamente la marca de lectura (`last_read_by`) de un usuario en un hilo.
+ */
+export async function markThreadRead(params: {
+  threadKey: string;
+  userId: number;
+}): Promise<void> {
+  const { threadKey, userId } = params;
+  const { fallbackRowId, useDedicatedTable, payload } = await loadThreadByKey(
+    threadKey,
+    []
+  );
+  if (fallbackRowId === null && payload.messages.length === 0) return;
+
+  const nowIso = new Date().toISOString();
+  const nextLastReadBy = {
+    ...payload.lastReadBy,
+    [String(userId)]: nowIso,
+  };
+
+  if (useDedicatedTable && fallbackRowId !== null) {
+    await supabaseAdmin
+      .from("mensajes_chat_hilos")
+      .update({ last_read_by: nextLastReadBy })
+      .eq("id", fallbackRowId);
+    return;
+  }
+
+  payload.lastReadBy = nextLastReadBy;
+  await persistThread(fallbackRowId, payload, userId, useDedicatedTable);
+}
+
+/**
  * Envía automáticamente una tarjeta de nueva reserva al chat 1 a 1 (estilo WhatsApp)
  * entre quien agenda (paciente/cuidador) y el sanador, y notifica por WebSocket en 0ms.
  */
@@ -309,15 +488,11 @@ export async function notifyBookingInWhatsAppChat(params: {
   }`;
 
   const nowIso = new Date().toISOString();
-  const { fallbackRowId, useDedicatedTable, payload } = await loadThreadByKey(
-    dmKey,
-    [requesterUserId, healerUserId]
-  );
-
   const msg: MessengerMessage = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     senderId: requesterUserId,
-    senderName: requesterName || (requesterRole === "cuidador" ? "Cuidador" : "Paciente"),
+    senderName:
+      requesterName || (requesterRole === "cuidador" ? "Cuidador" : "Paciente"),
     senderRole: requesterRole,
     text: textEn,
     traducciones: { es: textEs, en: textEn },
@@ -330,15 +505,16 @@ export async function notifyBookingInWhatsAppChat(params: {
     createdAt: nowIso,
   };
 
-  payload.participants = Array.from(new Set([requesterUserId, healerUserId]));
-  payload.messages.push(msg);
-  payload.lastReadBy[String(requesterUserId)] = nowIso;
-
-  await persistThread(fallbackRowId, payload, requesterUserId, useDedicatedTable);
+  const { participants } = await appendMessageToThread({
+    threadKey: dmKey,
+    participants: [requesterUserId, healerUserId],
+    message: msg,
+    ownerUserId: requesterUserId,
+  });
 
   emitChatRealtimeToThread({
     threadKey: dmKey,
-    participants: payload.participants,
+    participants,
     event: {
       type: "chat:message",
       threadKey: dmKey,

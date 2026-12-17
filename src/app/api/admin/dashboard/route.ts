@@ -75,7 +75,9 @@ export async function GET(req: NextRequest) {
       : [];
     const allContentsRaw = Array.isArray(contentsRes.data) ? contentsRes.data : [];
     const contents = allContentsRaw.filter(
-      (c: any) => !String(c?.nivel || "").startsWith("__GOOGLE_CALENDAR")
+      (c: any) =>
+        !String(c?.nivel || "").startsWith("__GOOGLE_CALENDAR") &&
+        c?.nivel !== "__MESSENGER_THREAD__"
     );
     const gcalPendingUsers = allContentsRaw
       .filter((c: any) => {

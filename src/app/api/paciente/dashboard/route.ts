@@ -28,6 +28,7 @@ import {
   vasosALitrosNumero,
 } from "@/lib/hidratacion-diaria";
 import {
+  resolveSessionParticipantIds,
   syncMedicalApptToGoogle,
   syncSessionToGoogleParticipants,
 } from "@/lib/google-calendar";
@@ -805,7 +806,7 @@ export async function GET(req: NextRequest) {
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
           r.nivel !== "__CAT_RECURSO__" &&
           r.nivel !== "__WEB_CMS__" &&
-          !String(r.nivel || "").startsWith("__GOOGLE_CALENDAR") &&
+          !String(r.nivel || "").startsWith("__") &&
           (r.publico_objetivo === "paciente" || r.publico_objetivo === "ambos") &&
           esRecursoVigenteParaUsuario(r)
       )
@@ -1850,11 +1851,12 @@ export async function PATCH(req: NextRequest) {
       if (inserted?.id) {
         await syncSessionToGoogleParticipants({
           sessionId: inserted.id,
-          participantUserIds: [
-            ficha.paciente_usuario_id,
-            ficha.cuidador_usuario_id,
+          participantUserIds: resolveSessionParticipantIds({
+            asistenteRol: inserted.asistente_rol,
+            patientUserId: ficha.paciente_usuario_id,
+            caregiverUserId: ficha.cuidador_usuario_id,
             healerUserId,
-          ],
+          }),
           title: enlaceFinal.split(" | ")[0] || "Sesión con Sanador · Love Heals Effect",
           description: payload.notas || payload.mensaje || "",
           location: enlaceFinal,
@@ -2055,11 +2057,12 @@ export async function PATCH(req: NextRequest) {
         if (updatedSes) {
           await syncSessionToGoogleParticipants({
             sessionId: updatedSes.id,
-            participantUserIds: [
-              ficha.paciente_usuario_id,
-              ficha.cuidador_usuario_id,
-              updatedSes.sanador_usuario_id,
-            ],
+            participantUserIds: resolveSessionParticipantIds({
+              asistenteRol: updatedSes.asistente_rol,
+              patientUserId: ficha.paciente_usuario_id,
+              caregiverUserId: ficha.cuidador_usuario_id,
+              healerUserId: updatedSes.sanador_usuario_id,
+            }),
             title:
               String(updatedSes.enlace_o_lugar || "Sesión con Sanador").split(" | ")[0],
             description: updatedSes.transcripcion_o_notas || "",
