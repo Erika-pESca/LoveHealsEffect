@@ -1507,7 +1507,8 @@ function PacienteDashboardInner() {
       marks[key][kind]++;
       (eventsByDay[key] = eventsByDay[key] || []).push(ev);
     };
-    (ficha.citas_medicas || []).forEach((c: any, idx: number) =>
+    (ficha.citas_medicas || []).forEach((c: any, idx: number) => {
+      if (c.asistencia === "asistida" || c.asistencia === "no_asistida") return;
       push(
         String(c.fecha).slice(0, 10),
         {
@@ -1524,10 +1525,10 @@ function PacienteDashboardInner() {
           date: String(c.fecha).slice(0, 10),
         },
         "med"
-      )
-    );
+      );
+    });
     (data.healerSessions || [])
-      .filter((s: any) => s.estado_cita !== "cancelada")
+      .filter((s: any) => s.estado_cita !== "cancelada" && s.estado_cita !== "completada")
       .forEach((s: any) => {
         const rawTime = String(s.fecha_sesion || "");
         const parsedDate = rawTime ? new Date(rawTime) : null;

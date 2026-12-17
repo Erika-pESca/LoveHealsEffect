@@ -8,14 +8,12 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
-  MessageCircle,
   PenLine,
   Users,
   Video,
   XCircle,
 } from "lucide-react";
 import { STAGES } from "@/components/paciente/PacienteDashboard";
-import { openMessengerChat } from "@/components/compartido/MessengerChatHub";
 import { parseHealerAvailability } from "@/lib/horarios-sanador";
 import {
   GoogleCalendarSyncBanner,
@@ -633,16 +631,6 @@ export function AgendaSection({
                               <span>{t("Aceptar reserva", "Accept booking")}</span>
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openMessengerChat({ targetUserId: p?.usuario_id })
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#166064]"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            <span>{t("Mensaje", "Message")}</span>
-                          </button>
                           <button
                             type="button"
                             onClick={() => openLog(s.ficha_paciente_id, s.id)}

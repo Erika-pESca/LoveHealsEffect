@@ -804,7 +804,7 @@ export function CuadernoMiCamino({
   /* --------------------------------- Render --------------------------------- */
 
   return (
-    <main className="mt-2 flex flex-1 flex-col font-sans text-[#261C14] lg:min-h-0">
+    <main className="mt-2 flex h-[calc(100vh-155px)] min-h-[520px] flex-col overflow-hidden font-sans text-[#261C14]">
       <input
         ref={fileInputRef}
         type="file"
@@ -823,7 +823,7 @@ export function CuadernoMiCamino({
         <MobileTab id="studio" label={t("Informes", "Reports")} Icon={Sparkles} />
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 lg:min-h-0 lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
         {/* =============================== FUENTES =============================== */}
         {!leftOpen ? (
           <aside className={`${CARD} hidden w-[56px] shrink-0 flex-col items-center gap-2.5 py-3 lg:flex`}>

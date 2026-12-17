@@ -48,10 +48,42 @@ interface CentroNotificacionesProps {
 }
 
 const KIND_META = {
-  dose: { icon: Pill, bg: "bg-[#FCECEE]", text: "text-[#C94A6A]" },
-  appt: { icon: Stethoscope, bg: "bg-[#E6F4F2]", text: "text-[#239BA2]" },
-  water: { icon: Droplets, bg: "bg-[#E5F4FC]", text: "text-[#1B84B8]" },
-  mood: { icon: Sparkles, bg: "bg-[#FFF4D1]", text: "text-[#9A7400]" },
+  dose: {
+    icon: Pill,
+    bg: "bg-[#FCECEE]",
+    text: "text-[#9E2A47]",
+    border: "border-l-[#C94A6A]",
+    tint: "bg-[#FFF9FA]",
+    labelEs: "Medicina",
+    labelEn: "Medication",
+  },
+  appt: {
+    icon: Stethoscope,
+    bg: "bg-[#EAF6F4]",
+    text: "text-[#166064]",
+    border: "border-l-[#239BA2]",
+    tint: "bg-[#F5FBFA]",
+    labelEs: "Cita / Sesión",
+    labelEn: "Appointment",
+  },
+  water: {
+    icon: Droplets,
+    bg: "bg-[#E5F4FC]",
+    text: "text-[#146C96]",
+    border: "border-l-[#1B84B8]",
+    tint: "bg-[#F4FAFD]",
+    labelEs: "Hidratación",
+    labelEn: "Hydration",
+  },
+  mood: {
+    icon: Sparkles,
+    bg: "bg-[#FFF4D1]",
+    text: "text-[#7A5C00]",
+    border: "border-l-[#D49B00]",
+    tint: "bg-[#FFFDF5]",
+    labelEs: "Bienestar",
+    labelEn: "Wellness",
+  },
 } as const;
 
 export function CentroNotificaciones({
@@ -147,46 +179,43 @@ export function CentroNotificaciones({
         onKeyDown={(e) => {
           if (e.key === "Enter") onOpen(n);
         }}
-        className="group relative flex cursor-pointer items-start gap-3 rounded-2xl px-3 py-3 transition hover:bg-[#FAF7F2]"
+        className={`flex cursor-pointer items-start gap-3 rounded-xl border border-[#261C14]/8 border-l-[3px] px-3.5 py-3 transition-colors ${
+          isRead
+            ? "border-l-[#261C14]/15 bg-white opacity-75 hover:bg-[#FAF7F2]"
+            : `${meta.border} ${meta.tint} hover:brightness-[0.98]`
+        }`}
       >
         <span
-          className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${meta.bg} ${meta.text}`}
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.bg} ${meta.text}`}
         >
-          <Icon className="h-[18px] w-[18px]" />
-          {!isRead && (
-            <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-[#D85678] ring-2 ring-white" />
-          )}
+          <Icon className="h-4 w-4" />
         </span>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <p
-              className={`truncate text-[13px] font-bold first-letter:uppercase ${
-                isRead ? "text-[#261C14]/55" : "text-[#261C14]"
-              }`}
-            >
-              {n.title}
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className={`text-[10px] font-extrabold uppercase tracking-wider ${meta.text}`}>
+              {isEs ? meta.labelEs : meta.labelEn}
+            </span>
             <span
-              className={`flex shrink-0 items-center gap-1 whitespace-nowrap text-[10.5px] font-semibold ${
-                n.urgent ? "text-[#C94A6A]" : "text-[#261C14]/40"
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                n.urgent
+                  ? "bg-[#FCECEE] text-[#9E2A47]"
+                  : "bg-[#261C14]/6 text-[#261C14]/65"
               }`}
             >
-              {n.urgent && (
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D85678] opacity-60" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#D85678]" />
-                </span>
-              )}
               {rightLabel(n)}
             </span>
           </div>
-          <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-[#261C14]/55">
+
+          <p className="mt-1 text-[13px] font-bold leading-snug text-[#261C14] first-letter:uppercase">
+            {n.title}
+          </p>
+          <p className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-[#261C14]/70">
             {n.subtitle}
           </p>
 
           {(n.kind === "dose" && n.doseKey) || n.kind === "water" || n.actionUrl ? (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {n.kind === "dose" && n.doseKey && (
                 <button
                   type="button"
@@ -194,7 +223,7 @@ export function CentroNotificaciones({
                     e.stopPropagation();
                     onDose(n);
                   }}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#261C14] px-3 py-1.5 text-[10.5px] font-bold text-white transition hover:bg-[#239BA2] active:scale-95"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#261C14] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#166064]"
                 >
                   <Check className="h-3 w-3" />
                   {doseActionLabel}
@@ -207,7 +236,7 @@ export function CentroNotificaciones({
                     e.stopPropagation();
                     onWater(n);
                   }}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#E5F4FC] px-3 py-1.5 text-[10.5px] font-bold text-[#1B84B8] transition hover:bg-[#1B84B8] hover:text-white active:scale-95"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#1B84B8] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#146C96]"
                 >
                   <Droplets className="h-3 w-3" />
                   {t("+1 vaso (250 ml)", "+1 glass (250 ml)")}
@@ -219,7 +248,7 @@ export function CentroNotificaciones({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#239BA2] px-3 py-1.5 text-[10.5px] font-bold text-white transition hover:bg-[#1A7F86] active:scale-95"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#166064] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0f484b]"
                 >
                   <Video className="h-3 w-3" />
                   {n.actionLabel || t("Entrar a la sala", "Join live room")}
@@ -229,19 +258,19 @@ export function CentroNotificaciones({
           ) : null}
         </div>
 
-        <ChevronRight className="mt-3 h-4 w-4 shrink-0 text-[#261C14]/20 opacity-0 transition group-hover:opacity-100" />
+        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#261C14]/35" />
       </div>
     );
   };
 
   const sectionLabel = (label: string) => (
-    <p className="px-3 pb-1 pt-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#261C14]/35">
+    <p className="px-1 pb-1 pt-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#261C14]/45">
       {label}
     </p>
   );
 
   return (
-    <div className="animate-fade-in absolute right-0 top-[calc(100%+12px)] z-50 w-[340px] overflow-hidden rounded-[26px] bg-white shadow-[0_28px_70px_-18px_rgba(38,28,20,0.35)] ring-1 ring-[#261C14]/[0.06] sm:w-[390px]">
+    <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[350px] overflow-hidden rounded-2xl border border-[#261C14]/12 bg-white shadow-xl sm:w-[410px]">
       {/* Cabecera */}
       <div className="px-5 pb-3 pt-5">
         <div className="flex items-start justify-between gap-3">
@@ -323,7 +352,7 @@ export function CentroNotificaciones({
       </div>
 
       {/* Lista */}
-      <div className="max-h-[390px] overflow-y-auto border-t border-[#261C14]/[0.06] px-2 pb-2 [scrollbar-width:thin]">
+      <div className="max-h-[410px] space-y-2 overflow-y-auto border-t border-[#261C14]/8 bg-[#FAF8F5] px-3 py-2.5 [scrollbar-width:thin]">
         {items.length === 0 || filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#E6F4F2] to-[#FCECEE] text-[#239BA2]">

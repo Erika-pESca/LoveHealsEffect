@@ -440,6 +440,7 @@ export async function notifyBookingInWhatsAppChat(params: {
   fechaSesion: string;
   modalidad: string;
   note?: string;
+  isReschedule?: boolean;
 }) {
   const {
     sessionId,
@@ -450,6 +451,7 @@ export async function notifyBookingInWhatsAppChat(params: {
     fechaSesion,
     modalidad,
     note,
+    isReschedule,
   } = params;
 
   if (!sessionId || !requesterUserId || !healerUserId) return;
@@ -480,12 +482,12 @@ export async function notifyBookingInWhatsAppChat(params: {
   const modEn = modalidad === "presencial" ? "In person" : "Online";
   const cleanNote = (note || "").trim();
 
-  const textEs = `Nueva solicitud de reserva (${dateLabelEs} · ${modEs})${
-    cleanNote ? `\nNota: ${cleanNote}` : ""
-  }`;
-  const textEn = `New booking request (${dateLabelEn} · ${modEn})${
-    cleanNote ? `\nNote: ${cleanNote}` : ""
-  }`;
+  const textEs = `${
+    isReschedule ? "Reserva reprogramada" : "Nueva solicitud de reserva"
+  } (${dateLabelEs} · ${modEs})${cleanNote ? `\nNota: ${cleanNote}` : ""}`;
+  const textEn = `${
+    isReschedule ? "Booking rescheduled" : "New booking request"
+  } (${dateLabelEn} · ${modEn})${cleanNote ? `\nNote: ${cleanNote}` : ""}`;
 
   const nowIso = new Date().toISOString();
   const msg: MessengerMessage = {

@@ -34,7 +34,6 @@ import {
 } from "lucide-react";
 import { inputCls, PrimaryButton } from "@/components/panel/ui";
 import { todayKey } from "@/components/paciente/types";
-import { openMessengerChat } from "@/components/compartido/MessengerChatHub";
 import {
   esRecursoVigenteParaUsuario,
   etiquetaEstadoTiempoEvento,
@@ -319,7 +318,7 @@ export function RecordatoriosSection({
 
   const activeBookings = useMemo(() => {
     return (healerSessions || [])
-      .filter((s: any) => s.estado_cita !== "cancelada")
+      .filter((s: any) => s.estado_cita !== "cancelada" && s.estado_cita !== "completada")
       .map((s: any) => {
         const raw = String(s.fecha_sesion || "");
         const parsedDate = raw ? new Date(raw) : null;
@@ -831,11 +830,11 @@ export function RecordatoriosSection({
             }}
             onOpenProfileSettings={goToTab ? () => goToTab("perfil") : undefined}
           />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* COLUMNA IZQUIERDA (7 cols): Calendario Protagonista + 2 mini bento cards */}
-            <div className="space-y-4 lg:col-span-7">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+            {/* COLUMNA IZQUIERDA (7 cols): Calendario Protagonista */}
+            <div className="flex lg:col-span-7">
               {/* Calendario de Bolitas Pastel Grande */}
-              <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 sm:p-7">
+              <div className="flex w-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 sm:p-7">
                 {/* Cabecera Destacada del Mes */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#261C14]/5 pb-5">
                   <div className="flex items-center gap-3">
@@ -978,66 +977,11 @@ export function RecordatoriosSection({
                   </span>
                 </div>
               </div>
-
-              {/* 2 Tarjetas Bento Pastel compactas que abren su ventana emergente con toda la lista */}
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setListModal("med")}
-                  className="group flex flex-col justify-between rounded-[26px] bg-[#CFEDE8] p-4 text-left transition hover:brightness-97 active:scale-98 sm:p-5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#166064] shadow-2xs">
-                      <Stethoscope className="h-4 w-4" />
-                    </span>
-                    <span className="rounded-full bg-white/75 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#166064]">
-                      {medicalVisits.length} {t("citas", "visits")}
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <p className="text-xl font-bold text-[#166064] sm:text-2xl">
-                      {nextMed ? fmtBadgeDate(nextMed.date) : "--"}
-                    </p>
-                    <p className="truncate text-xs font-bold text-[#166064]/90">
-                      {nextMed ? nextMed.title : t("Mis citas médicas", "My medical visits")}
-                    </p>
-                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#166064]/70 group-hover:text-[#166064]">
-                      {t("Ver todas las citas →", "View all visits →")}
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setListModal("ses")}
-                  className="group flex flex-col justify-between rounded-[26px] bg-[#FFD6E5] p-4 text-left transition hover:brightness-97 active:scale-98 sm:p-5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#9E2A47] shadow-2xs">
-                      <CalendarHeart className="h-4 w-4" />
-                    </span>
-                    <span className="rounded-full bg-white/75 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9E2A47]">
-                      {activeBookings.length} {t("sesiones", "sessions")}
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <p className="text-xl font-bold text-[#9E2A47] sm:text-2xl">
-                      {nextSes ? fmtBadgeDate(nextSes.date) : "--"}
-                    </p>
-                    <p className="truncate text-xs font-bold text-[#9E2A47]/90">
-                      {nextSes ? nextSes.title : t("Citas con sanadores", "Healer sessions")}
-                    </p>
-                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#9E2A47]/70 group-hover:text-[#9E2A47]">
-                      {t("Ver todas las sesiones →", "View all sessions →")}
-                    </p>
-                  </div>
-                </button>
-              </div>
             </div>
 
-            {/* COLUMNA DERECHA (5 cols): Schedule de Tarjetas Pastel Apiladas */}
-            <div className="space-y-4 lg:col-span-5">
-              <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+            {/* COLUMNA DERECHA (5 cols): Agenda del día a la misma altura que el calendario */}
+            <div className="flex lg:col-span-5">
+              <div className="flex w-full flex-col rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
                 {/* Header del Schedule */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -1250,9 +1194,11 @@ export function RecordatoriosSection({
                   </div>
                 )}
               </div>
+            </div>
+          </div>
 
-              {/* Tarjeta compacta de Healing Circles reales creados por Admin */}
-              <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 sm:p-6">
+          {/* Tarjeta ancha de Healing Circles reales creados por Admin (a todo lo largo debajo del calendario y agenda) */}
+          <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 sm:p-6">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-[#261C14]/6 pb-3.5">
                   <div>
                     <h3 className="text-xl font-bold leading-snug tracking-[-0.025em] text-[#261C14] sm:text-2xl">
@@ -1430,8 +1376,6 @@ export function RecordatoriosSection({
                   </div>
                 )}
               </div>
-            </div>
-          </div>
         </div>
       )}
 
@@ -2149,23 +2093,6 @@ export function RecordatoriosSection({
                   </p>
                 )}
               </div>
-            )}
-
-            {detailEvent.kind === "ses" && !detailEvent.isCircle && detailEvent.sessionId && (
-              <button
-                type="button"
-                onClick={() => {
-                  const target = detailEvent;
-                  setDetailEvent(null);
-                  openMessengerChat({
-                    targetUserId: target?.healerUserId || undefined,
-                  });
-                }}
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#239BA2] py-2.5 px-4 text-xs font-bold text-white shadow-2xs transition hover:bg-[#166064]"
-              >
-                <MessageCircle className="h-4 w-4" />
-                <span>{t("Abrir chat con tu sanador", "Open chat with your healer")}</span>
-              </button>
             )}
 
             {detailEvent.kind === "ses" && detailEvent.modalidad !== "presencial" && detailEvent.zoomUrl && (

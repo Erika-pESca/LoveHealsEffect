@@ -294,10 +294,10 @@ export function AgendaSection({
               }
             }}
           />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* IZQUIERDA (7 cols): Calendario grande + 2 Bento cards */}
-            <div className="space-y-4 lg:col-span-7">
-              <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 sm:p-7">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+            {/* IZQUIERDA (7 cols): Calendario grande */}
+            <div className="flex lg:col-span-7">
+              <div className="flex w-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#261C14]/5 pb-5">
                   <div className="flex items-center gap-3">
                     <h3 className="font-serif text-3xl font-bold capitalize tracking-tight text-[#261C14] sm:text-4xl">
@@ -430,60 +430,11 @@ export function AgendaSection({
                   </span>
                 </div>
               </div>
-
-              {/* 2 Bento cards debajo del calendario */}
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => nextMed && (setSelectedDay(nextMed.date), openDetail(nextMed))}
-                  className="flex flex-col justify-between rounded-[26px] bg-[#CFEDE8] p-4 sm:p-5 text-left transition hover:brightness-97 active:scale-98"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#166064]">
-                      <Stethoscope className="h-4 w-4" />
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#166064]/75">
-                      {t("Próxima cita", "Next visit")}
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <p className="text-2xl font-bold text-[#166064]">
-                      {nextMed ? `${nextMed.date.slice(8, 10)}/${nextMed.date.slice(5, 7)}` : "--"}
-                    </p>
-                    <p className="truncate text-xs font-semibold text-[#166064]/80">
-                      {nextMed ? nextMed.title : t("Sin citas", "No visits")}
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => nextSes && (setSelectedDay(nextSes.date), openDetail(nextSes))}
-                  className="flex flex-col justify-between rounded-[26px] bg-[#FFD6E5] p-4 sm:p-5 text-left transition hover:brightness-97 active:scale-98"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#9E2A47]">
-                      <CalendarHeart className="h-4 w-4" />
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#9E2A47]/75">
-                      {t("Sanación", "Healing")}
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <p className="text-2xl font-bold text-[#9E2A47]">
-                      {nextSes ? `${nextSes.date.slice(8, 10)}/${nextSes.date.slice(5, 7)}` : "--"}
-                    </p>
-                    <p className="truncate text-xs font-semibold text-[#9E2A47]/80">
-                      {nextSes ? nextSes.title : t("Reserva gratis", "Book free")}
-                    </p>
-                  </div>
-                </button>
-              </div>
             </div>
 
-            {/* DERECHA (5 cols): Schedule Pastel + Healing Circles */}
-            <div className="space-y-4 lg:col-span-5">
-              <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+            {/* DERECHA (5 cols): Agenda del día a la misma altura que el calendario */}
+            <div className="flex lg:col-span-5">
+              <div className="flex w-full flex-col rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
@@ -608,9 +559,11 @@ export function AgendaSection({
                   </div>
                 )}
               </div>
+            </div>
+          </div>
 
-              {/* Tarjeta Healing Circles idéntica a Paciente */}
-              <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5">
+          {/* Tarjeta Healing Circles a todo lo largo abajo del calendario y agenda */}
+          <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 sm:p-6">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-center">
                   <div className="relative h-44 overflow-hidden rounded-[22px] sm:col-span-5 sm:h-full min-h-[175px]">
                     <img src="/img/love-circle.jpg" alt="Healing Circles" className="h-full w-full object-cover" />
@@ -661,8 +614,6 @@ export function AgendaSection({
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
         </div>
       )}
 

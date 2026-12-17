@@ -2071,6 +2071,20 @@ export async function PATCH(req: NextRequest) {
             hora: payload.hora || undefined,
             mode: "upsert",
           }).catch(() => {});
+
+          if (updatedSes.sanador_usuario_id) {
+            await notifyBookingInWhatsAppChat({
+              sessionId: updatedSes.id,
+              requesterUserId: user.id,
+              requesterName: user.nombre || ficha.nombre_paciente || "Paciente",
+              requesterRole: "paciente",
+              healerUserId: Number(updatedSes.sanador_usuario_id),
+              fechaSesion: String(updatedSes.fecha_sesion || today),
+              modalidad: String(updatedSes.modalidad || "online"),
+              note: String(updatedSes.transcripcion_o_notas || ""),
+              isReschedule: true,
+            }).catch(() => {});
+          }
         }
       }
       return NextResponse.json({ ok: true });

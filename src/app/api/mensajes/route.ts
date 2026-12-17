@@ -407,6 +407,19 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (
+        senderRole !== "admin" &&
+        Number(sessionRow.sanador_usuario_id || 0) !== myId
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "Solo el sanador asignado a esta reserva puede confirmarla.",
+          },
+          { status: 403 }
+        );
+      }
+
       const prevLoc = String(sessionRow.enlace_o_lugar || "")
         .replace(/^\[CONFIRMADA\]\s*/i, "")
         .split(" | ")[0]
@@ -544,6 +557,19 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           { ok: false, error: "Reserva no encontrada." },
           { status: 404 }
+        );
+      }
+
+      if (
+        senderRole !== "admin" &&
+        Number(sessionRow.sanador_usuario_id || 0) !== myId
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "Solo el sanador asignado a esta reserva puede confirmarla.",
+          },
+          { status: 403 }
         );
       }
 

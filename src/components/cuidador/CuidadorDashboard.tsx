@@ -722,7 +722,8 @@ function CuidadorDashboardInner() {
       marks[key][kind]++;
       (eventsByDay[key] = eventsByDay[key] || []).push(ev);
     };
-    (fp.citas_medicas || []).forEach((c: any, idx: number) =>
+    (fp.citas_medicas || []).forEach((c: any, idx: number) => {
+      if (c.asistencia === "asistida" || c.asistencia === "no_asistida") return;
       push(
         String(c.fecha).slice(0, 10),
         {
@@ -739,10 +740,10 @@ function CuidadorDashboardInner() {
           date: String(c.fecha).slice(0, 10),
         },
         "med"
-      )
-    );
+      );
+    });
     (data.healerSessions || [])
-      .filter((s: any) => s.estado_cita !== "cancelada")
+      .filter((s: any) => s.estado_cita !== "cancelada" && s.estado_cita !== "completada")
       .forEach((s: any) => {
         const rawTime = String(s.fecha_sesion || "");
         const parsedDate = rawTime ? new Date(rawTime) : null;
@@ -763,7 +764,9 @@ function CuidadorDashboardInner() {
         const circleMatch = rawLoc.match(/^\[CIRCLE:(\d+)\]\s*/);
         const isCircle = Boolean(circleMatch);
         const circleId = circleMatch ? Number(circleMatch[1]) : undefined;
-        const cleanLoc = rawLoc.replace(/^\[CIRCLE:\d+\]\s*/, "");
+        const cleanLoc = rawLoc
+          .replace(/^\[CIRCLE:\d+\]\s*/i, "")
+          .replace(/^\[CONFIRMADA\]\s*/i, "");
         const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
         push(
           localDay,

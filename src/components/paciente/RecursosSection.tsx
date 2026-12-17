@@ -1170,7 +1170,7 @@ export function RecursosSection({
           </div>
         ) : (
           <div
-            className="grid gap-4 lg:grid-cols-5"
+            className="space-y-4"
             onMouseEnter={() => setHeroPaused(true)}
             onMouseLeave={() => setHeroPaused(false)}
           >
@@ -1185,144 +1185,149 @@ export function RecursosSection({
               const safeIdx = selectedCircleIdx % liveCircles.length;
 
               return (
-                <div className="group relative overflow-hidden rounded-[30px] shadow-[0_18px_40px_rgba(28,46,43,0.28)] lg:col-span-3">
-                  {/* Capas de imagen con crossfade suave */}
-                  {liveCircles.map((circleItem, idx) => {
-                    const imgUrl = circleItem.imagen_url || "/img/love-circle.jpg";
-                    const isCurrent = idx === safeIdx;
-                    return (
-                      <img
-                        key={circleItem.id || idx}
-                        src={imgUrl}
-                        alt=""
-                        aria-hidden={!isCurrent}
-                        className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${isCurrent
-                            ? "opacity-100 scale-100 group-hover:scale-105"
-                            : "pointer-events-none opacity-0 scale-105"
+                <div
+                  onMouseEnter={() => setHeroPaused(true)}
+                  onMouseLeave={() => setHeroPaused(false)}
+                  className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[#261C14]/10 bg-white shadow-sm md:grid-cols-12"
+                >
+                  {/* Bloque multimedia izquierdo: amplio, limpio, sin textos ni cintas flotantes */}
+                  <div
+                    onClick={() => setPreviewCircle(activeCircle)}
+                    className="relative min-h-[260px] cursor-pointer overflow-hidden bg-[#261C14] md:col-span-6 md:min-h-[340px]"
+                  >
+                    {liveCircles.map((circleItem, idx) => {
+                      const imgUrl = circleItem.imagen_url || "/img/love-circle.jpg";
+                      const isCurrent = idx === safeIdx;
+                      return (
+                        <img
+                          key={circleItem.id || idx}
+                          src={imgUrl}
+                          alt={title}
+                          aria-hidden={!isCurrent}
+                          className={`absolute inset-0 h-full w-full object-cover ${
+                            isCurrent ? "opacity-100" : "pointer-events-none opacity-0"
                           }`}
-                      />
-                    );
-                  })}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#172725] via-[#172725]/75 to-[#172725]/15" />
+                        />
+                      );
+                    })}
+                    <div className="pointer-events-none absolute inset-0 bg-black/15" />
 
-                  <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-2">
-                    {liveCircles.length > 1 ? (
-                      <div className="flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1.5 backdrop-blur-md">
+                    {/* Botón Play centrado y limpio */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-[#261C14] shadow-lg">
+                        <Play className="ml-0.5 h-6 w-6 fill-[#261C14]" />
+                      </span>
+                    </div>
+
+                    {liveCircles.length > 1 && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-white"
+                      >
                         <button
                           type="button"
                           onClick={() =>
-                            setSelectedCircleIdx((prev) => (prev - 1 + liveCircles.length) % liveCircles.length)
+                            setSelectedCircleIdx(
+                              (prev) => (prev - 1 + liveCircles.length) % liveCircles.length
+                            )
                           }
                           aria-label={t("Anterior", "Previous")}
-                          className="flex h-5 w-5 items-center justify-center rounded-full text-white/85 transition hover:bg-white/20 hover:text-white"
+                          className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-white/20"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
                         </button>
-                        <div className="flex items-center gap-1">
-                          {liveCircles.map((c, idx) => (
-                            <button
-                              key={c.id || idx}
-                              type="button"
-                              onClick={() => setSelectedCircleIdx(idx)}
-                              aria-label={`${idx + 1}`}
-                              className={`h-1.5 rounded-full transition-all duration-300 ${idx === safeIdx
-                                  ? "w-5 bg-white"
-                                  : "w-1.5 bg-white/45 hover:bg-white/75"
-                                }`}
-                            />
-                          ))}
-                        </div>
+                        <span className="text-[11px] font-bold">
+                          {safeIdx + 1} / {liveCircles.length}
+                        </span>
                         <button
                           type="button"
                           onClick={() =>
                             setSelectedCircleIdx((prev) => (prev + 1) % liveCircles.length)
                           }
                           aria-label={t("Siguiente", "Next")}
-                          className="flex h-5 w-5 items-center justify-center rounded-full text-white/85 transition hover:bg-white/20 hover:text-white"
+                          className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-white/20"
                         >
                           <ChevronRight className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                    ) : (
-                      <span />
                     )}
-
-                    <button
-                      type="button"
-                      onClick={() => setPreviewCircle(activeCircle)}
-                      className="inline-flex items-center gap-2 rounded-full bg-black/45 py-2 pl-3 pr-4 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/65 active:scale-95"
-                    >
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8809A] text-white">
-                        <Play className="ml-0.5 h-3 w-3 fill-white" />
-                      </span>
-                      {promoVid
-                        ? t("Ver video y de qué trata", "Watch video & details")
-                        : t("Ver de qué trata", "See full details")}
-                    </button>
                   </div>
 
-                  <div key={activeCircle.id} className="animate-fade-in relative flex min-h-[340px] flex-col justify-end p-6 md:p-8">
-                    <div className="flex flex-wrap gap-2">
-                      {(() => {
-                        const vig = evaluarVigenciaEvento(activeCircle, nowMs);
-                        const liveTag = etiquetaEstadoTiempoEvento(vig, isEs);
-                        if (!liveTag) return null;
-                        return (
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold text-white shadow-sm ${vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
+                  {/* Bloque informativo derecho: estructurado para invitar a inscribirse */}
+                  <div
+                    key={activeCircle.id}
+                    className="flex flex-col justify-between p-6 md:col-span-6 md:p-8"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(() => {
+                          const vig = evaluarVigenciaEvento(activeCircle, nowMs);
+                          const liveTag = etiquetaEstadoTiempoEvento(vig, isEs);
+                          if (!liveTag) return null;
+                          return (
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white ${
+                                vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
                               }`}
-                          >
-                            {liveTag}
+                            >
+                              {liveTag}
+                            </span>
+                          );
+                        })()}
+                        {activeCircle.nivel && (
+                          <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-bold text-[#166064]">
+                            {activeCircle.nivel}
                           </span>
-                        );
-                      })()}
-                      {activeCircle.nivel && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                          {activeCircle.nivel}
+                        )}
+                        <span className="rounded-full bg-[#E5F6EC] px-2.5 py-0.5 text-[10px] font-bold text-[#2A5C35]">
+                          {t("100% gratis", "100% free")}
                         </span>
-                      )}
-                      <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
-                        📅 {dt.shortFull} {dt.time ? `· ${dt.time}` : ""}
-                        {activeCircle.duracion ? ` (${activeCircle.duracion})` : ""}
-                      </span>
-                      <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
-                        ✓ {t("100% gratis", "100% free")}
-                      </span>
-                    </div>
-                    <h3 className="mt-3 text-2xl font-semibold capitalize leading-tight tracking-[-0.025em] text-white md:text-3xl">
-                      {title}
-                    </h3>
-                    {desc && (
-                      <p className="mt-1.5 max-w-xl line-clamp-2 text-sm leading-relaxed text-white/85">
-                        {desc}
-                      </p>
-                    )}
-                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#CFEDE8]">
-                      <Video className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        {t("En vivo por Meet / Zoom · Con ", "Live on Meet / Zoom · With ")}
-                        <strong className="text-white">{host}</strong>
-                      </span>
-                    </p>
-                    <div className="mt-5 flex flex-wrap gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewCircle(activeCircle)}
-                        className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-[#172725] shadow-lg transition hover:brightness-95 active:scale-95"
-                      >
-                        <Play className="h-3.5 w-3.5 fill-[#172725]" />
-                        {t("Ver detalles del encuentro", "See circle details")}
-                      </button>
+                      </div>
 
+                      <h3 className="mt-3 text-xl font-bold capitalize leading-snug text-[#261C14] sm:text-2xl">
+                        {title}
+                      </h3>
+
+                      {desc && (
+                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#261C14]/70">
+                          {desc}
+                        </p>
+                      )}
+
+                      <div className="mt-4 space-y-1.5 border-t border-[#261C14]/8 pt-3.5 text-xs text-[#261C14]/75">
+                        <p className="flex items-center gap-2 font-semibold">
+                          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#E8809A]" />
+                          <span>
+                            {dt.shortFull}
+                            {dt.time ? ` · ${dt.time}` : ""}
+                            {activeCircle.duracion ? ` (${activeCircle.duracion})` : ""}
+                          </span>
+                        </p>
+                        <p className="flex items-center gap-2 font-semibold">
+                          <Video className="h-3.5 w-3.5 shrink-0 text-[#239BA2]" />
+                          <span>
+                            {t("En vivo por Meet / Zoom · Con ", "Live on Meet / Zoom · With ")}
+                            <button
+                              type="button"
+                              onClick={() => openSheet("meet_founders")}
+                              className="font-bold text-[#166064] underline hover:text-[#239BA2]"
+                            >
+                              {host}
+                            </button>
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-2.5">
                       {registered ? (
                         <button
                           type="button"
                           onClick={() => setRsvpCircle(activeCircle)}
-                          className="inline-flex items-center gap-2 rounded-full bg-[#239BA2] px-5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:brightness-105 active:scale-95"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#166064] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0f484b]"
                         >
                           <CheckCircle2 className="h-4 w-4" />
-                          {t("Inscrito/a · Ver enlace Meet/Zoom", "Registered · View Meet/Zoom link")}
+                          {t("Inscrito/a · Ver enlace", "Registered · View link")}
                         </button>
                       ) : (
                         <button
@@ -1331,7 +1336,7 @@ export function RecursosSection({
                             setRsvpRol("solo");
                             setRsvpCircle(activeCircle);
                           }}
-                          className="inline-flex items-center gap-2 rounded-full bg-[#E8809A] px-5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:brightness-105 active:scale-95"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#E8809A] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#C94A6A]"
                         >
                           <Calendar className="h-4 w-4" />
                           {t("Inscribirme gratis", "Sign up for free")}
@@ -1340,10 +1345,13 @@ export function RecursosSection({
 
                       <button
                         type="button"
-                        onClick={() => openSheet("meet_founders")}
-                        className="rounded-full bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25 active:scale-95"
+                        onClick={() => setPreviewCircle(activeCircle)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#261C14]/15 bg-[#FAF7F2] px-4 py-2.5 text-xs font-bold text-[#261C14] hover:bg-[#FCECEE]"
                       >
-                        {t("Conocer a Kelsie y Omar", "Meet Kelsie & Omar")}
+                        <Play className="h-3.5 w-3.5" />
+                        {promoVid
+                          ? t("Ver video completo", "Watch full video")
+                          : t("Ver detalles", "Details")}
                       </button>
                     </div>
                   </div>
@@ -1351,9 +1359,9 @@ export function RecursosSection({
               );
             })()}
 
-            {/* Próximas fechas reales + scroll suave si hay muchos encuentros */}
-            <div className="flex flex-col gap-3 lg:col-span-2">
-              <div className="rounded-[26px] bg-white p-4 shadow-sm">
+            {/* Próximas fechas reales a lo ancho debajo de la tarjeta principal */}
+            <div>
+              <div className="rounded-3xl border border-[#261C14]/8 bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-espresso/50">
                     {t("Próximas fechas", "Upcoming dates")} ({liveCircles.length})
@@ -1362,7 +1370,7 @@ export function RecursosSection({
                     {t("Toca una fecha para explorar", "Tap a date to explore")}
                   </span>
                 </div>
-                <div className="mt-2.5 max-h-[285px] space-y-1.5 overflow-y-auto pr-1">
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {liveCircles.map((c, idx) => {
                     const isSelected = idx === selectedCircleIdx;
                     const dt = formatCircleShortDate(c.fecha_evento);
