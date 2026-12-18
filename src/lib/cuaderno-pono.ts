@@ -13,6 +13,8 @@ export interface PonoLivingMemory {
 export interface PonoNotebookMessage {
   id: string;
   role: "user" | "assistant";
+  authorRole?: "paciente" | "cuidador";
+  authorName?: string;
   text: string;
   idioma_origen?: "en" | "es";
   traducciones?: {
@@ -503,8 +505,19 @@ export async function processNotebookChatTurn(params: {
   notebook: PonoNotebookState;
   today: string;
   isEs: boolean;
+  speakerRole?: "paciente" | "cuidador";
+  speakerName?: string;
 }) {
-  const { message, ficha, healerSessions, notebook, today, isEs } = params;
+  const {
+    message,
+    ficha,
+    healerSessions,
+    notebook,
+    today,
+    isEs,
+    speakerRole = "paciente",
+    speakerName = "",
+  } = params;
   const apiKey = readGeminiKey();
   if (!apiKey || apiKey.length < 12) {
     return fallbackNotebookReply(params);
@@ -520,19 +533,34 @@ export async function processNotebookChatTurn(params: {
 
   const recentChat = notebook.mensajes
     .slice(-6)
-    .map((m) => `${m.role === "user" ? "Paciente" : "Pono"}: ${cleanLine(m.text, 220)}`)
+    .map((m) => {
+      const who =
+        m.role === "assistant"
+          ? "Pono"
+          : m.authorRole === "cuidador"
+            ? `Cuidador${m.authorName ? ` (${m.authorName})` : ""}`
+            : `Paciente${m.authorName ? ` (${m.authorName})` : ""}`;
+      return `${who}: ${cleanLine(m.text, 220)}`;
+    })
     .join("\n");
 
-  const langLabel = isEs ? "español" : "inglés";
-  const prompt = `Eres PONO, la bitácora inteligente estilo Notebook de "${ficha?.nombre_paciente || "la paciente"}" en Love Heals Effect.
-Tu misión es recordar siempre quién es la paciente, cómo fue diagnosticada, cuál es su proceso, qué dicen los scripts de sus documentos/imágenes subidos y qué escribieron manualmente sus sanadores, para darle respuestas RÁPIDAS, CORTAS y EXACTAS (útiles para ella, sus médicos y sus sanadores).
+  const speakerLabel =
+    speakerRole === "cuidador"
+      ? `el/la CUIDADOR(A)${speakerName ? ` (${speakerName})` : ""} acompañando a "${ficha?.nombre_paciente || "la paciente"}"`
+      : `la PACIENTE${speakerName ? ` (${speakerName})` : ""}`;
 
-REGLAS ESTRICTAS DE BREVEDAD Y EXACTITUD:
-1. PROHIBIDO escribir textos largos o párrafos extensos: responde en MÁXIMO 3 a 5 viñetas cortas ("• ...") o 2 a 3 líneas directas (máximo 450 caracteres en total).
-2. Usa ÚNICAMENTE datos exactos presentes en el EXPEDIENTE UNIFICADO o en lo que la paciente acaba de escribir. NUNCA inventes valores, fechas ni diagnósticos, y nunca cambies dosis médicas.
-3. Si pregunta algo que aún no está en sus documentos ni en su ficha, dilo en 1 sola frase clara.
-4. Si la paciente está contando un avance nuevo, cómo se sintió hoy, cómo fue diagnosticada, un resultado o una cita (no solo haciendo una pregunta), marca "isNewAdvanceOrFact": true, llena "structuredEntry" para guardarlo en su bitácora, y actualiza "updatedMemory" fusionando lo nuevo sin perder quién es ni su diagnóstico base (mantén "avancesClave" en máximo 7 puntos cortos con fecha).
-5. Redacta en ${langLabel} con calidez, orden y precisión clínica.
+  const langLabel = isEs ? "español" : "inglés";
+  const prompt = `Eres PONO, la bitácora inteligente compartida de "${ficha?.nombre_paciente || "la paciente"}" y su cuidador en Love Heals Effect.
+Actualmente te está escribiendo: ${speakerLabel}.
+Tu misión es funcionar como una fuente centralizada de apoyo para la paciente y su familia: recordar quién es la paciente, cómo fue diagnosticada, su proceso, los scripts de documentos/imágenes subidos y las notas de sus sanadores, dando respuestas RÁPIDAS, CORTAS y EXACTAS.
+
+REGLAS ESTRICTAS DE SEGURIDAD Y BREVEDAD:
+1. PROHIBIDO inventar diagnósticos, recomendar tratamientos médicos o dosis, actuar como profesional de la salud o reemplazar al médico. Solo organizas y consultas la información proporcionada por la paciente, su familia y sus documentos.
+2. PROHIBIDO escribir textos largos: responde en MÁXIMO 3 a 5 viñetas cortas ("• ...") o 2 a 3 líneas directas (máximo 450 caracteres en total).
+3. Usa ÚNICAMENTE datos exactos presentes en el EXPEDIENTE UNIFICADO o en lo que acaban de escribir. Si algo no está en sus documentos ni en su ficha, dilo en 1 sola frase clara.
+4. Dirígete con calidez directamente a quien te escribe hoy (${speakerRole === "cuidador" ? "el cuidador" : "la paciente"}).
+5. Si quien escribe cuenta un avance nuevo, cómo se sintió hoy, cómo fue diagnosticada, un resultado o una cita (no solo una pregunta), marca "isNewAdvanceOrFact": true, llena "structuredEntry" y actualiza "updatedMemory" sin perder quién es ni su diagnóstico base (máx 7 puntos en "avancesClave").
+6. Redacta todo en ${langLabel}.
 
 EXPEDIENTE UNIFICADO (SCRIPTS DE DOCUMENTOS + FICHA + SANADORES):
 ${unifiedScript}

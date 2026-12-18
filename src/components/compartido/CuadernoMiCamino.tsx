@@ -1095,6 +1095,14 @@ export function CuadernoMiCamino({
                   {displayMessages.map((msg) =>
                     msg.role === "user" ? (
                       <div key={msg.id} className="flex animate-fade-in flex-col items-end gap-1">
+                        {msg.authorRole && (
+                          <span className="pr-1 text-[10px] font-bold text-[#261C14]/45">
+                            {msg.authorRole === "cuidador"
+                              ? t("Cuidador", "Caregiver")
+                              : t("Paciente", "Patient")}
+                            {msg.authorName ? ` · ${msg.authorName.split(" ")[0]}` : ""}
+                          </span>
+                        )}
                         <div className="max-w-[82%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-gradient-to-br from-[#2E2420] to-[#261C14] px-4 py-2.5 text-[14.5px] leading-relaxed text-white shadow-sm">
                           {msg.text}
                         </div>
@@ -1244,8 +1252,8 @@ export function CuadernoMiCamino({
               </form>
               <p className="mt-2 text-center text-[10.5px] text-[#261C14]/35">
                 {t(
-                  "Pono organiza tu información; no reemplaza el criterio de tu equipo médico.",
-                  "Pono organizes your information; it does not replace your medical team."
+                  "Pono organiza la información de tu familia; no diagnostica ni reemplaza a tu equipo médico.",
+                  "Pono organizes your family's information; it does not diagnose or replace your medical team."
                 )}
               </p>
             </div>
@@ -1276,7 +1284,7 @@ export function CuadernoMiCamino({
             <button
               type="button"
               onClick={() => openConsult("sanador")}
-              title={t("Informe Sanador", "Healer Report")}
+              title={t("Sanación Holística", "Holistic Healing Report")}
               className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FCECEE] text-[#D85678] transition hover:brightness-95"
             >
               <HeartPulse className="h-4 w-4" />
@@ -1291,7 +1299,7 @@ export function CuadernoMiCamino({
             <PanelHeader
               Icon={Sparkles}
               title={t("Resumen e Informes", "Summary & Reports")}
-              subtitle={t("Listo para médicos y sanadores", "Ready for doctors & healers")}
+              subtitle={t("Médico y Sanación Holística", "Medical & Holistic Healing")}
               tone="bg-[#FCECEE] text-[#D85678]"
             >
               <span className="hidden lg:block">
@@ -1331,7 +1339,7 @@ export function CuadernoMiCamino({
                   </span>
                   <span>
                     <span className="block text-[12.5px] font-bold leading-tight text-[#9E2A47]">
-                      {t("Informe sanador", "Healer report")}
+                      {t("Sanación holística", "Holistic healing")}
                     </span>
                     <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#9E2A47]/70">
                       {t("Abrir", "Open")} <ArrowUpRight className="h-3 w-3" />

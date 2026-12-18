@@ -222,6 +222,15 @@ export async function POST(req: NextRequest) {
       .eq("ficha_paciente_id", ficha.id);
     const healerSessions = Array.isArray(sessionsData) ? sessionsData : [];
 
+    const { data: speakerRow } = await supabaseAdmin
+      .from("usuarios")
+      .select("nombre")
+      .eq("id", session.userId)
+      .maybeSingle();
+    const speakerRole: "paciente" | "cuidador" =
+      session.rol === "cuidador" ? "cuidador" : "paciente";
+    const speakerName = String(speakerRow?.nombre || "").trim();
+
     const turnResult = await processNotebookChatTurn({
       message,
       ficha,
@@ -229,6 +238,8 @@ export async function POST(req: NextRequest) {
       notebook: currentNotebook,
       today,
       isEs,
+      speakerRole,
+      speakerName,
     });
 
     const hintLang: "en" | "es" = isEs ? "es" : "en";
@@ -240,6 +251,8 @@ export async function POST(req: NextRequest) {
     const userMsg = {
       id: `msg-${Date.now()}-u`,
       role: "user",
+      authorRole: speakerRole,
+      authorName: speakerName,
       text: message,
       idioma_origen: userMsgTr.idioma_origen,
       traducciones: userMsgTr.traducciones,
@@ -289,6 +302,8 @@ export async function POST(req: NextRequest) {
           lugar: "",
           etiquetas: ["cuaderno-pono"],
           origen: "cuaderno",
+          registradoPor: speakerName,
+          registradoPorRol: speakerRole,
           creado_en: new Date().toISOString(),
         },
         null,

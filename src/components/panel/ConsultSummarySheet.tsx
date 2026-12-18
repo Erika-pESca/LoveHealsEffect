@@ -67,10 +67,15 @@ export function ConsultSummarySheet({
   const [aiSynthesis, setAiSynthesis] = useState<PonoSynthesisView | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [consentAccepted, setConsentAccepted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (open) setConsentAccepted(false);
+  }, [open, audience]);
 
   const fetchQuincenalSynthesis = useCallback(
     async (forceRefresh = false) => {
@@ -185,8 +190,8 @@ export function ConsultSummarySheet({
     lines.push(
       `LOVE HEALS EFFECT · ${
         isDoctor
-          ? t("INFORME CLÍNICO DE LA PACIENTE (15 DÍAS)", "PATIENT CLINICAL REPORT (15 DAYS)")
-          : t("INFORME DE ACOMPAÑAMIENTO PARA SANADOR (15 DÍAS)", "HEALER FOLLOW-UP REPORT (15 DAYS)")
+          ? t("INFORME MÉDICO (FUENTE CLÍNICA EXTERNA)", "MEDICAL REPORT (CLINICAL SOURCE)")
+          : t("INFORME DE SANACIÓN HOLÍSTICA (ACTIVIDAD EN PLATAFORMA)", "HOLISTIC HEALING REPORT (PLATFORM ACTIVITY)")
       }`
     );
     lines.push("------------------------------------------------------------");
@@ -200,61 +205,47 @@ export function ConsultSummarySheet({
     }
     lines.push("");
 
-    if (ficha.historia_medica) {
-      lines.push(`1. ${t("DIAGNÓSTICO Y CONTEXTO DE LA PACIENTE", "DIAGNOSIS & PATIENT CONTEXT")}`);
-      lines.push(ficha.historia_medica);
-      if (!isDoctor && ficha.datos_nutricionales) {
-        lines.push(`${t("Alimentación", "Nutrition")}: ${ficha.datos_nutricionales}`);
+    if (isDoctor) {
+      if (ficha.historia_medica) {
+        lines.push(`1. ${t("DIAGNÓSTICO E HISTORIAL CLÍNICO", "DIAGNOSIS & CLINICAL HISTORY")}`);
+        lines.push(ficha.historia_medica);
+        lines.push("");
       }
-      lines.push("");
-    }
 
-    if (aiSynthesis?.executiveSummary) {
-      lines.push(`2. ${t("SÍNTESIS QUINCENAL (PONO)", "15-DAY SYNTHESIS (PONO)")}`);
-      lines.push(aiSynthesis.executiveSummary);
-      if (aiSynthesis.comparisonWithPrevious) {
+      if (aiSynthesis?.executiveSummary) {
+        lines.push(`2. ${t("SÍNTESIS CLÍNICA QUINCENAL (PONO)", "15-DAY CLINICAL SYNTHESIS (PONO)")}`);
+        lines.push(aiSynthesis.executiveSummary);
+        if (aiSynthesis.comparisonWithPrevious) {
+          lines.push(
+            `${t("Comparación con los 15 días anteriores", "Comparison vs. prior 15 days")}: ${aiSynthesis.comparisonWithPrevious}`
+          );
+        }
+        lines.push("");
+      }
+
+      lines.push(`3. ${t("INDICADORES CLÍNICOS (15 DÍAS)", "CLINICAL INDICATORS (15 DAYS)")}`);
+      lines.push(
+        `- ${t("Cumplimiento de medicación", "Medication adherence")}: ${
+          report.medAdherencePct !== null ? `${report.medAdherencePct}%` : t("Sin registro", "Not logged")
+        }`
+      );
+      lines.push(`- ${t("Consultas médicas realizadas", "Completed medical visits")}: ${report.recentVisits.length}`);
+      lines.push(
+        `- ${t("Hidratación promedio", "Average hydration")}: ${
+          report.avgWater !== null
+            ? `${report.avgWater}/8 ${t("vasos", "glasses")} (${formatearLitros(report.avgWater)})`
+            : t("Sin registro", "Not logged")
+        }`
+      );
+      if (report.topSymptoms.length > 0) {
         lines.push(
-          `${t("Comparación con los 15 días anteriores", "Comparison vs. prior 15 days")}: ${aiSynthesis.comparisonWithPrevious}`
+          `- ${t("Síntomas físicos reportados", "Reported physical symptoms")}: ${report.topSymptoms
+            .map((s) => `${s.name} (${s.count}x)`)
+            .join(", ")}`
         );
       }
       lines.push("");
-    }
 
-    lines.push(`3. ${t("INDICADORES DE LOS ÚLTIMOS 15 DÍAS", "INDICATORS FOR THE PAST 15 DAYS")}`);
-    lines.push(
-      `- ${t("Estado emocional predominante", "Predominant state")}: ${
-        report.topMoods.length > 0
-          ? report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")
-          : t("Sin registro diario", "No daily logs")
-      }`
-    );
-    lines.push(
-      `- ${t("Agua promedio al día", "Average daily water")}: ${
-        report.avgWater !== null
-          ? `${report.avgWater}/8 ${t("vasos", "glasses")} (${formatearLitros(report.avgWater)} de 2.0 L)`
-          : t("Sin registro", "Not logged")
-      }`
-    );
-    lines.push(
-      `- ${t("Cumplimiento de medicación", "Medication adherence")}: ${
-        report.medAdherencePct !== null ? `${report.medAdherencePct}%` : t("Sin registro", "Not logged")
-      }`
-    );
-    lines.push("");
-
-    if (!isDoctor) {
-      lines.push(`4. ${t("PARTICIPACIÓN EN PRÁCTICAS Y ACOMPAÑAMIENTO", "PRACTICE & HEALING PARTICIPATION")}`);
-      participationAreas.forEach((a) => {
-        lines.push(`- ${a.label}: ${a.count}`);
-      });
-      report.resourcesUsed.forEach((r) => {
-        lines.push(`  • ${r.kind}: ${r.title}`);
-      });
-      report.circlesJoined.forEach((c) => {
-        lines.push(`  • ${t("Círculo", "Circle")}: ${c.title} (${c.date})`);
-      });
-      lines.push("");
-    } else {
       lines.push(`4. ${t("MEDICACIÓN ACTIVA", "ACTIVE MEDICATIONS")} (${meds.length})`);
       if (meds.length === 0) {
         lines.push(`- ${t("Sin medicamentos registrados", "No medications recorded")}`);
@@ -269,12 +260,76 @@ export function ConsultSummarySheet({
       }
       if (report.documentInsights.length > 0) {
         lines.push("");
-        lines.push(`5. ${t("ESTUDIOS ADJUNTOS", "ATTACHED STUDIES")}`);
+        lines.push(`5. ${t("EXÁMENES Y DOCUMENTACIÓN CLÍNICA", "EXAMS & CLINICAL DOCUMENTS")}`);
         report.documentInsights.forEach((d) => {
           lines.push(`- [${d.fecha || "-"}] ${d.titulo}${d.resumen ? `: ${d.resumen}` : ""}`);
         });
       }
       lines.push("");
+    } else {
+      lines.push(`1. ${t("PROCESO DE BIENESTAR Y ALIMENTACIÓN", "WELLNESS PROCESS & NUTRITION")}`);
+      if (ficha.datos_nutricionales) {
+        lines.push(`${t("Alimentación consciente", "Mindful nutrition")}: ${ficha.datos_nutricionales}`);
+      } else {
+        lines.push(`- ${t("Etapa de acompañamiento", "Support stage")}: ${stageLabel}`);
+      }
+      lines.push("");
+
+      if (aiSynthesis?.executiveSummary) {
+        lines.push(`2. ${t("SÍNTESIS DE SANACIÓN HOLÍSTICA (PONO)", "HOLISTIC HEALING SYNTHESIS (PONO)")}`);
+        lines.push(aiSynthesis.executiveSummary);
+        if (aiSynthesis.comparisonWithPrevious) {
+          lines.push(
+            `${t("Evolución frente a los 15 días anteriores", "Progress vs. prior 15 days")}: ${aiSynthesis.comparisonWithPrevious}`
+          );
+        }
+        lines.push("");
+      }
+
+      lines.push(`3. ${t("BIENESTAR DIARIO (15 DÍAS)", "DAILY WELLBEING (15 DAYS)")}`);
+      lines.push(
+        `- ${t("Estado emocional predominante", "Predominant emotional state")}: ${
+          report.topMoods.length > 0
+            ? report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")
+            : t("Sin registro diario", "No daily logs")
+        }`
+      );
+      lines.push(
+        `- ${t("Agua promedio al día", "Average daily water")}: ${
+          report.avgWater !== null
+            ? `${report.avgWater}/8 ${t("vasos", "glasses")} (${formatearLitros(report.avgWater)})`
+            : t("Sin registro", "Not logged")
+        }`
+      );
+      lines.push("");
+
+      lines.push(`4. ${t("ACTIVIDADES Y RECURSOS EN LA PLATAFORMA", "PLATFORM ACTIVITIES & RESOURCES")}`);
+      participationAreas.forEach((a) => {
+        lines.push(`- ${a.label}: ${a.count}`);
+      });
+      report.resourcesUsed.forEach((r) => {
+        lines.push(`  • ${r.kind}: ${r.title}`);
+      });
+      report.circlesJoined.forEach((c) => {
+        lines.push(`  • ${t("Círculo", "Circle")}: ${c.title} (${c.date})`);
+      });
+      lines.push("");
+
+      if (supplements.length > 0) {
+        lines.push(`5. ${t("SUPLEMENTOS REGISTRADOS", "REGISTERED SUPPLEMENTS")}`);
+        supplements.forEach((s) => {
+          lines.push(`- ${s.nombre}${s.dosis ? ` · ${s.dosis}` : ""}`);
+        });
+        lines.push("");
+      }
+
+      if (report.healerNotes.length > 0) {
+        lines.push(`6. ${t("SESIONES Y RESÚMENES DE SANADORES", "HEALER SESSIONS & SUMMARIES")}`);
+        report.healerNotes.forEach((h) => {
+          lines.push(`- [${h.date}] ${h.healer}: ${h.observed || h.notes || ""}${h.advised ? ` · ${t("Recomendación", "Advice")}: ${h.advised}` : ""}`);
+        });
+        lines.push("");
+      }
     }
 
     lines.push(`${t("PUNTOS SUGERIDOS PARA REVISAR", "SUGGESTED REVIEW POINTS")}:`);
@@ -282,7 +337,19 @@ export function ConsultSummarySheet({
     return lines.join("\n");
   };
 
+  const ensureConsent = () => {
+    if (consentAccepted) return true;
+    onToast(
+      t(
+        "Marca primero la casilla de consentimiento abajo para compartir o descargar el informe.",
+        "Please check the consent box below before sharing or downloading the report."
+      )
+    );
+    return false;
+  };
+
   const handleCopy = async () => {
+    if (!ensureConsent()) return;
     try {
       await navigator.clipboard.writeText(buildPlainText());
       onToast(t("Informe copiado al portapapeles", "Report copied to clipboard"));
@@ -292,6 +359,7 @@ export function ConsultSummarySheet({
   };
 
   const handleShare = async () => {
+    if (!ensureConsent()) return;
     const text = buildPlainText();
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
@@ -308,6 +376,7 @@ export function ConsultSummarySheet({
   };
 
   const handlePrint = () => {
+    if (!ensureConsent()) return;
     const win = window.open("", "_blank", "width=880,height=980");
     if (!win) {
       onToast(
@@ -386,12 +455,10 @@ export function ConsultSummarySheet({
         : "";
 
     const healerPrintHtml =
-      report.healerNotes.length > 0
+      !isDoctor && report.healerNotes.length > 0
         ? `<h2>${escapeHtml(
-            isDoctor
-              ? t("Acompañamiento complementario", "Integrative support note")
-              : t("Evolución y recomendaciones de sanadores", "Healer evolution & recommendations")
-          )}</h2><ul>${(isDoctor ? report.healerNotes.slice(0, 1) : report.healerNotes)
+            t("Sesiones con sanadores, transcripciones y evolución", "Healer sessions, transcripts & progress")
+          )}</h2><ul>${report.healerNotes
             .map(
               (h) =>
                 `<li><strong>[${escapeHtml(h.date)}] ${escapeHtml(h.healer)}:</strong> ${escapeHtml(
@@ -403,6 +470,16 @@ export function ConsultSummarySheet({
                       )}</strong> ${escapeHtml(h.advised)}</span>`
                     : ""
                 }</li>`
+            )
+            .join("")}</ul>`
+        : "";
+
+    const supplementsPrintHtml =
+      !isDoctor && supplements.length > 0
+        ? `<h2>${escapeHtml(t("Suplementos registrados", "Registered supplements"))}</h2><ul>${supplements
+            .map(
+              (s) =>
+                `<li><strong>${escapeHtml(s.nombre)}</strong>${s.dosis ? ` · ${escapeHtml(s.dosis)}` : ""}</li>`
             )
             .join("")}</ul>`
         : "";
@@ -444,8 +521,8 @@ export function ConsultSummarySheet({
     <div>
       <div class="brand">LOVE HEALS EFFECT · ${escapeHtml(
         isDoctor
-          ? t("INFORME CLÍNICO DE LA PACIENTE", "PATIENT CLINICAL REPORT")
-          : t("INFORME DE ACOMPAÑAMIENTO PARA SANADOR", "HEALER FOLLOW-UP REPORT")
+          ? t("INFORME MÉDICO · FUENTE CLÍNICA", "MEDICAL REPORT · CLINICAL SOURCE")
+          : t("INFORME DE SANACIÓN HOLÍSTICA", "HOLISTIC HEALING REPORT")
       )}</div>
       <h1>${escapeHtml(patientName)}</h1>
       <div class="muted">${escapeHtml(t("Últimos 15 días", "Past 15 days"))}: ${escapeHtml(
@@ -463,9 +540,11 @@ export function ConsultSummarySheet({
       : ""
   }
   ${
-    ficha.historia_medica
-      ? `<h2>${escapeHtml(t("Diagnóstico y contexto de la paciente", "Diagnosis & patient context"))}</h2><p>${escapeHtml(ficha.historia_medica)}</p>`
-      : ""
+    isDoctor && ficha.historia_medica
+      ? `<h2>${escapeHtml(t("Diagnóstico e historial médico", "Diagnosis & clinical history"))}</h2><p>${escapeHtml(ficha.historia_medica)}</p>`
+      : !isDoctor && ficha.datos_nutricionales
+        ? `<h2>${escapeHtml(t("Alimentación consciente y bienestar", "Mindful nutrition & wellness"))}</h2><p>${escapeHtml(ficha.datos_nutricionales)}</p>`
+        : ""
   }
   ${
     aiSynthesis?.executiveSummary
@@ -503,8 +582,7 @@ export function ConsultSummarySheet({
     </tr>
   </table>
   ${participationPrintHtml}
-  <h2>${escapeHtml(isDoctor ? t("Medicación activa", "Active medications") : t("Medicación de referencia", "Reference medications"))}</h2>
-  ${medsTableHtml}
+  ${isDoctor ? `<h2>${escapeHtml(t("Medicación activa", "Active medications"))}</h2>${medsTableHtml}` : supplementsPrintHtml}
   ${docsPrintHtml}
   ${healerPrintHtml}
   <h2>${escapeHtml(t("Puntos sugeridos para revisar", "Suggested points to review"))}</h2>
@@ -550,7 +628,7 @@ export function ConsultSummarySheet({
               }`}
             >
               <HeartPulse className="h-3.5 w-3.5" />
-              {t("Informe sanador", "Healer report")}
+              {t("Sanación holística", "Holistic healing")}
             </button>
           </div>
 
@@ -603,8 +681,8 @@ export function ConsultSummarySheet({
                   >
                     Love Heals Effect ·{" "}
                     {isDoctor
-                      ? t("Informe Clínico de la Paciente", "Patient Clinical Summary")
-                      : t("Informe de Acompañamiento Integrativo", "Integrative Follow-Up Report")}
+                      ? t("Informe Médico · Fuente Clínica Externa", "Medical Report · External Clinical Source")
+                      : t("Informe de Sanación Holística · Actividad en Plataforma", "Holistic Healing Report · Platform Activity")}
                   </p>
                   <h2 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#261C14] sm:text-[26px]">
                     {patientName}
@@ -643,29 +721,50 @@ export function ConsultSummarySheet({
             </header>
 
             <div className="mt-6 space-y-6 text-sm text-[#261C14]">
-              {/* 1. DIAGNÓSTICO Y CONTEXTO DE LA PACIENTE */}
+              {/* 1. CONTEXTO DIFERENCIADO SEGÚN DESTINATARIO */}
               <section>
                 <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
-                  1. {t("Diagnóstico y contexto de la paciente", "Diagnosis & patient context")}
+                  1.{" "}
+                  {isDoctor
+                    ? t("Diagnóstico e historial clínico", "Diagnosis & clinical history")
+                    : t("Proceso holístico y alimentación consciente", "Holistic process & mindful nutrition")}
                 </h3>
                 <div className="mt-2 rounded-xl bg-[#FAF7F2]/70 px-4 py-3 text-xs leading-relaxed text-[#261C14]/85 sm:text-[13px]">
-                  {ficha.historia_medica ? (
-                    <p>{ficha.historia_medica}</p>
+                  {isDoctor ? (
+                    ficha.historia_medica ? (
+                      <p>{ficha.historia_medica}</p>
+                    ) : (
+                      <p className="italic text-[#261C14]/45">
+                        {t(
+                          "Aún no se ha completado la descripción del diagnóstico en la ficha.",
+                          "Diagnosis description has not been filled in yet."
+                        )}
+                      </p>
+                    )
                   ) : (
-                    <p className="italic text-[#261C14]/45">
-                      {t(
-                        "Aún no se ha completado la descripción del diagnóstico en la ficha.",
-                        "Diagnosis description has not been filled in yet."
+                    <>
+                      <p>
+                        <strong className="text-[#9E2A47]">
+                          {t("Etapa actual de acompañamiento:", "Current support stage:")}
+                        </strong>{" "}
+                        {stageLabel}
+                      </p>
+                      {ficha.datos_nutricionales ? (
+                        <p className="mt-1.5 text-xs text-[#261C14]/80">
+                          <strong className="text-[#166064]">
+                            {t("Alimentación consciente:", "Mindful nutrition:")}
+                          </strong>{" "}
+                          {ficha.datos_nutricionales}
+                        </p>
+                      ) : (
+                        <p className="mt-1 italic text-[#261C14]/45">
+                          {t(
+                            "Puedes registrar tus pautas de alimentación consciente en tu ficha.",
+                            "You can log your mindful nutrition habits in your chart."
+                          )}
+                        </p>
                       )}
-                    </p>
-                  )}
-                  {!isDoctor && ficha.datos_nutricionales && (
-                    <p className="mt-2 border-t border-[#261C14]/8 pt-2 text-xs text-[#261C14]/75">
-                      <strong className="text-[#166064]">
-                        {t("Alimentación actual:", "Current nutrition:")}
-                      </strong>{" "}
-                      {ficha.datos_nutricionales}
-                    </p>
+                    </>
                   )}
                 </div>
               </section>
@@ -840,10 +939,33 @@ export function ConsultSummarySheet({
                     )}
                   </section>
 
-                  {/* 5. EVOLUCIÓN PREVIA DE SANADORES */}
+                  {/* 5. SUPLEMENTOS Y EVOLUCIÓN DE SANADORES */}
+                  {supplements.length > 0 && (
+                    <section>
+                      <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
+                        5. {t("Suplementos registrados", "Registered supplements")}
+                      </h3>
+                      <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-[#261C14]/10 p-3.5 text-xs">
+                        {supplements.map((s, i) => (
+                          <span
+                            key={s.id ?? i}
+                            className="rounded-full bg-[#FAF7F2] px-3 py-1 font-semibold text-[#261C14]"
+                          >
+                            {s.nombre}
+                            {s.dosis ? ` · ${s.dosis}` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
                   <section>
                     <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
-                      5. {t("Seguimiento y recomendaciones de sanadores", "Healer follow-up & recommendations")}
+                      {supplements.length > 0 ? "6." : "5."}{" "}
+                      {t(
+                        "Sesiones con sanadores, transcripciones y evolución",
+                        "Healer sessions, transcripts & follow-up"
+                      )}
                     </h3>
                     {report.healerNotes.length === 0 ? (
                       <p className="mt-2 text-xs italic text-[#261C14]/45">
@@ -851,7 +973,7 @@ export function ConsultSummarySheet({
                       </p>
                     ) : (
                       <div className="mt-2 divide-y divide-[#261C14]/8 rounded-xl border border-[#261C14]/10">
-                        {report.healerNotes.slice(0, 3).map((h, i) => (
+                        {report.healerNotes.slice(0, 4).map((h, i) => (
                           <div key={i} className="p-3.5 text-xs">
                             <div className="flex justify-between gap-2 font-bold text-[#261C14]">
                               <span>{h.healer}</span>
@@ -873,45 +995,37 @@ export function ConsultSummarySheet({
                 </>
               ) : (
                 <>
-                  {/* 4. MEDICACIÓN ACTIVA (MÉDICO) */}
+                  {/* 4. MEDICACIÓN ACTIVA (SOLO INFORME MÉDICO) */}
                   <section>
                     <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#261C14]/50">
-                      4. {t("Esquema de medicación y suplementos", "Active medications & supplements")}
+                      4. {t("Esquema de medicación activa", "Active medications")}
                     </h3>
-                    {meds.length === 0 && supplements.length === 0 ? (
+                    {meds.length === 0 ? (
                       <p className="mt-2 text-xs italic text-[#261C14]/45">
                         {t("Sin medicamentos registrados.", "No medications recorded.")}
                       </p>
                     ) : (
                       <div className="mt-2 overflow-hidden rounded-xl border border-[#261C14]/10">
-                        {meds.length > 0 && (
-                          <table className="w-full border-collapse text-left text-xs">
-                            <thead className="bg-[#FAF7F2] text-[10px] uppercase tracking-wider text-[#261C14]/55">
-                              <tr>
-                                <th className="px-3.5 py-2 font-bold">{t("Medicamento", "Medication")}</th>
-                                <th className="px-3.5 py-2 font-bold">{t("Dosis", "Dose")}</th>
-                                <th className="px-3.5 py-2 font-bold">{t("Horario", "Schedule")}</th>
-                                <th className="px-3.5 py-2 font-bold">{t("Indicaciones", "Notes")}</th>
+                        <table className="w-full border-collapse text-left text-xs">
+                          <thead className="bg-[#FAF7F2] text-[10px] uppercase tracking-wider text-[#261C14]/55">
+                            <tr>
+                              <th className="px-3.5 py-2 font-bold">{t("Medicamento", "Medication")}</th>
+                              <th className="px-3.5 py-2 font-bold">{t("Dosis", "Dose")}</th>
+                              <th className="px-3.5 py-2 font-bold">{t("Horario", "Schedule")}</th>
+                              <th className="px-3.5 py-2 font-bold">{t("Indicaciones", "Notes")}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#261C14]/8">
+                            {meds.map((m, idx) => (
+                              <tr key={m.id ?? idx}>
+                                <td className="px-3.5 py-2 font-bold text-[#261C14]">{m.nombre}</td>
+                                <td className="px-3.5 py-2 text-[#261C14]/80">{m.dosis || "-"}</td>
+                                <td className="px-3.5 py-2 text-[#261C14]/80">{m.horario || "-"}</td>
+                                <td className="px-3.5 py-2 text-[#261C14]/65">{m.indicaciones || "-"}</td>
                               </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#261C14]/8">
-                              {meds.map((m, idx) => (
-                                <tr key={m.id ?? idx}>
-                                  <td className="px-3.5 py-2 font-bold text-[#261C14]">{m.nombre}</td>
-                                  <td className="px-3.5 py-2 text-[#261C14]/80">{m.dosis || "-"}</td>
-                                  <td className="px-3.5 py-2 text-[#261C14]/80">{m.horario || "-"}</td>
-                                  <td className="px-3.5 py-2 text-[#261C14]/65">{m.indicaciones || "-"}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        )}
-                        {supplements.length > 0 && (
-                          <div className="border-t border-[#261C14]/8 bg-[#FAF7F2]/60 px-3.5 py-2 text-xs text-[#261C14]/75">
-                            <strong>{t("Suplementos:", "Supplements:")}</strong>{" "}
-                            {supplements.map((s) => `${s.nombre}${s.dosis ? ` (${s.dosis})` : ""}`).join(" · ")}
-                          </div>
-                        )}
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     )}
                   </section>
@@ -1009,31 +1123,47 @@ export function ConsultSummarySheet({
           </article>
         </div>
 
-        {/* Pie discreto */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#261C14]/8 bg-white px-4 py-2.5 sm:px-6">
-          <p className="text-[11px] text-[#261C14]/50">
-            {t(
-              "Love Heals Effect · Informe quincenal centrado en la paciente.",
-              "Love Heals Effect · Patient-centered 15-day summary."
-            )}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleCopy()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#261C14]/80 ring-1 ring-[#261C14]/10 hover:bg-white"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              {t("Copiar texto", "Copy text")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleShare()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#261C14]/80 ring-1 ring-[#261C14]/10 hover:bg-white"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              {t("Compartir", "Share")}
-            </button>
+        {/* Consentimiento explícito + Pie de acciones */}
+        <div className="space-y-2.5 border-t border-[#261C14]/8 bg-white px-4 py-3 sm:px-6">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-[#FAF7F2] px-3 py-2 text-[11px] leading-snug text-[#261C14]/80 ring-1 ring-[#261C14]/10">
+            <input
+              type="checkbox"
+              checked={consentAccepted}
+              onChange={(e) => setConsentAccepted(e.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#239BA2]"
+            />
+            <span>
+              {t(
+                "Confirmo que deseo compartir o descargar este resumen bajo mi propia autorización. Entiendo que es una herramienta personal de organización y bienestar que no sustituye una historia clínica oficial ni criterio médico.",
+                "I confirm that I authorize sharing or downloading this summary. I understand it is a personal organization and wellness tool and does not replace an official medical record or medical advice."
+              )}
+            </span>
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-[#261C14]/50">
+              {t(
+                "Love Heals Effect · Tus datos son privados y tú decides cuándo compartirlos.",
+                "Love Heals Effect · Your data is private and you control when to share it."
+              )}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#261C14]/80 ring-1 ring-[#261C14]/10 hover:bg-white"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {t("Copiar texto", "Copy text")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleShare()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#261C14]/80 ring-1 ring-[#261C14]/10 hover:bg-white"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                {t("Compartir", "Share")}
+              </button>
+            </div>
           </div>
         </div>
       </div>
