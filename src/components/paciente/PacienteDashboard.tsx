@@ -1,6 +1,7 @@
 "use client";
 
 import { CentroNotificaciones } from "@/components/compartido/CentroNotificaciones";
+import { DatePickerField } from "@/components/compartido/DatePickerField";
 import { MessengerChatHub } from "@/components/compartido/MessengerChatHub";
 import { SoporteSugerenciasSheet } from "@/components/compartido/SoporteSugerenciasSheet";
 import { AlertaCirculoEnVivo } from "@/components/compartido/AlertaCirculoEnVivo";
@@ -85,6 +86,7 @@ import {
   getScheduleForModality,
   getUpcomingAvailableDatesForModality,
   isDateAvailableForHealer,
+  isSlotPastForDate,
   parseHealerAvailability,
   slotToMinutes,
 } from "@/lib/horarios-sanador";
@@ -895,9 +897,13 @@ function PacienteDashboardInner() {
     toastTimerRef.current = setTimeout(() => setToast(null), 1900);
   };
 
-  const fetchDashboard = async () => {
+  const fetchingRef = useRef(false);
+
+  const fetchDashboard = async (silent = false) => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     try {
-      const res = await fetch("/api/paciente/dashboard");
+      const res = await fetch("/api/paciente/dashboard", { cache: "no-store" });
       const json = await res.json();
       if (res.status === 401 || json.unauthorized) {
         router.replace("/auth/login?rol=paciente");
@@ -905,11 +911,17 @@ function PacienteDashboardInner() {
       }
       if (json.ok) {
         setData(json);
-        setDiary(json.ficha.bienestar_diario || {});
+        const activeTag =
+          typeof document !== "undefined" ? document.activeElement?.tagName : "";
+        const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA";
+        if (!silent || !isTyping) {
+          setDiary(json.ficha.bienestar_diario || {});
+        }
       }
     } catch (err) {
       console.error("Error cargando panel de la paciente:", err);
     } finally {
+      fetchingRef.current = false;
       setLoading(false);
     }
   };
@@ -943,12 +955,29 @@ function PacienteDashboardInner() {
   };
 
   useEffect(() => {
-    fetchDashboard();
+    void fetchDashboard();
     const onRefresh = () => {
-      void fetchDashboard();
+      void fetchDashboard(true);
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void fetchDashboard(true);
+      }
+    };
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchDashboard(true);
+      }
+    }, 12000);
     window.addEventListener("lhe-refresh-dashboard", onRefresh);
-    return () => window.removeEventListener("lhe-refresh-dashboard", onRefresh);
+    window.addEventListener("focus", onRefresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("lhe-refresh-dashboard", onRefresh);
+      window.removeEventListener("focus", onRefresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -3267,14 +3296,14 @@ function PacienteDashboardInner() {
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("Fecha", "Date")}>
-              <input
-                required
-                type="date"
-                className={inputCls}
+              <DatePickerField
                 value={fv("fecha")}
-                onChange={(e) => {
+                minDate={todayKey()}
+                accent="rose"
+                isEs={isEs}
+                onChange={(val) => {
                   setApptConflict(null);
-                  setForm((p) => ({ ...p, fecha: e.target.value, _forceOverlap: "0" }));
+                  setForm((p) => ({ ...p, fecha: val, _forceOverlap: "0" }));
                 }}
               />
             </Field>
@@ -3364,7 +3393,7 @@ function PacienteDashboardInner() {
         </form>
       </Sheet>
 
-      <Sheet open={sheet === "book"} onClose={() => setSheet(null)} title={t("Reservar con un sanador", "Book with a healer")}>
+      <Sheet open={sheet === "book"} onClose={() => setSheet(null)} title={t("Reservar con un sanador", "Book with a healer")} maxWidth="max-w-3xl">
         {(() => {
           const selectedHealer =
             healers.find((x) => String(x.id) === fv("healer")) || healers[0];
@@ -3430,7 +3459,8 @@ function PacienteDashboardInner() {
           });
 
           const isSlotOccupied = (slot: string) =>
-            occupiedMinutesOnDate.has(slotToMinutes(slot));
+            occupiedMinutesOnDate.has(slotToMinutes(slot)) ||
+            isSlotPastForDate(datePicked, slot);
 
           const freeHealerSlots = healerSlots.filter((s) => !isSlotOccupied(s));
           const currentHourVal =
@@ -3440,7 +3470,7 @@ function PacienteDashboardInner() {
 
           return (
             <form
-              className="space-y-4"
+              className="space-y-3 overflow-x-hidden"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (submittingAction) return;
@@ -3512,7 +3542,9 @@ function PacienteDashboardInner() {
                 }
               }}
             >
-              <div className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+                <div className="min-w-0 space-y-3">
+                  <div className="space-y-2">
                 {healers.map((h) => {
                   const active = String(h.id) === String(selectedHealer?.id);
                   const rawSpec = String(h.especialidad || "");
@@ -3555,7 +3587,7 @@ function PacienteDashboardInner() {
                           modalidad: nextMod,
                         }));
                       }}
-                      className={`flex w-full items-center gap-3 rounded-3xl border-2 p-3.5 text-left transition ${active
+                      className={`flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-2xl border-2 p-3 text-left transition ${active
                         ? "border-[#D85678] bg-[#FCECEE]/60"
                         : "border-transparent bg-[#FAF7F2]"
                         }`}
@@ -3564,84 +3596,110 @@ function PacienteDashboardInner() {
                         <img
                           src={h.imagen_url}
                           alt={name}
-                          className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white"
+                          className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
                         />
                       ) : (
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F49678] to-[#D85678] text-lg font-bold text-white">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F49678] to-[#D85678] text-base font-bold text-white">
                           {name.charAt(0).toUpperCase()}
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-baseline gap-1.5">
-                          <span className="text-sm font-bold text-espresso">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-bold text-espresso">
                             {name}
                           </span>
-                          {specialty && (
-                            <span className="text-[11px] font-semibold text-[#166064]">
-                              · {specialty}
-                            </span>
-                          )}
+                          <span className="shrink-0 rounded-full bg-[#EAF6F4] px-2 py-0.5 text-[10px] font-bold text-[#166064]">
+                            {t("Gratuita", "Free")}
+                          </span>
                         </span>
-                        <span className="block truncate text-xs text-espresso/60">
-                          {isEs ? h.short_bio_es : h.short_bio_en || h.short_bio_es}
-                        </span>
-                        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-espresso/70">
-                          <Clock className="h-3 w-3 shrink-0 text-[#D85678]" />
-                          <span className="truncate">
+                        {specialty && (
+                          <span className="block truncate text-[11px] font-semibold text-[#166064]">
+                            {specialty}
+                          </span>
+                        )}
+                        <span className="mt-1 flex w-full min-w-0 items-start gap-1 text-[11px] font-medium leading-snug text-espresso/75">
+                          <Clock className="mt-0.5 h-3 w-3 shrink-0 text-[#D85678]" />
+                          <span className="min-w-0 flex-1 whitespace-normal break-words">
                             {formatAvailabilitySummary(cardAvail, isEs, hModRaw)}
                           </span>
                         </span>
                       </span>
-                      <span className="shrink-0 rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[11px] font-bold text-[#166064]">
-                        {t("Gratuita", "Free")}
-                      </span>
                     </button>
                   );
                 })}
-              </div>
+                  </div>
 
-              {/* Selector de modalidad con cambio automático de fecha y horarios */}
-              <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
-                {([
-                  ["online", "Online", allowsOnline],
-                  ["presencial", t("En persona", "In person"), allowsPresencial],
-                ] as const).map(([id, label, enabled]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    disabled={!enabled}
-                    onClick={() => {
-                      const nextSched = getScheduleForModality(healerAvail, id);
-                      const curFecha = fv("fecha", todayKey());
-                      const validFecha = isDateAvailableForHealer(
-                        curFecha,
-                        healerAvail,
-                        id
-                      )
-                        ? curFecha
-                        : getNextAvailableDateForHealer(
+                  {/* Selector de modalidad con cambio automático de fecha y horarios */}
+                  <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+                    {([
+                      ["online", "Online", allowsOnline],
+                      ["presencial", t("En persona", "In person"), allowsPresencial],
+                    ] as const).map(([id, label, enabled]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={!enabled}
+                        onClick={() => {
+                          const nextSched = getScheduleForModality(healerAvail, id);
+                          const curFecha = fv("fecha", todayKey());
+                          const validFecha = isDateAvailableForHealer(
+                            curFecha,
                             healerAvail,
-                            todayKey(),
                             id
-                          );
-                      setForm((p) => ({
-                        ...p,
-                        modalidad: id,
-                        fecha: validFecha,
-                        hora: nextSched.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
-                      }));
-                    }}
-                    className={`rounded-full py-2 text-xs font-bold transition ${currentMod === id
-                      ? "bg-espresso text-white"
-                      : enabled
-                        ? "text-espresso/60 hover:text-espresso"
-                        : "cursor-not-allowed text-espresso/30 line-through"
-                      }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+                          )
+                            ? curFecha
+                            : getNextAvailableDateForHealer(
+                                healerAvail,
+                                todayKey(),
+                                id
+                              );
+                          setForm((p) => ({
+                            ...p,
+                            modalidad: id,
+                            fecha: validFecha,
+                            hora: nextSched.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
+                          }));
+                        }}
+                        className={`rounded-full py-2 text-xs font-bold transition ${currentMod === id
+                          ? "bg-espresso text-white"
+                          : enabled
+                            ? "text-espresso/60 hover:text-espresso"
+                            : "cursor-not-allowed text-espresso/30 line-through"
+                          }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <Field label={t("¿Quién asiste?", "Who is attending?")}>
+                    <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+                      {(
+                        [
+                          ["paciente", t("Solo yo (paciente)", "Just me (patient)")],
+                          ["ambos", t("Yo y mi cuidador", "Me & caregiver")],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() =>
+                            setForm((p) => ({ ...p, rol_asistente: id }))
+                          }
+                          className={`truncate rounded-full py-2 px-3 text-xs font-bold transition ${
+                            fv("rol_asistente", "paciente") === id
+                              ? "bg-espresso text-white"
+                              : "text-espresso/60 hover:text-espresso"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+                </div>
+
+                <div className="min-w-0 space-y-3">
 
               <Field
                 label={t(
@@ -3649,13 +3707,15 @@ function PacienteDashboardInner() {
                   `${currentMod === "presencial" ? "In-person" : "Online"} date (available: ${formatAvailabilityDays(healerAvail, false, currentMod)})`
                 )}
               >
-                <input
-                  required
-                  type="date"
-                  min={todayKey()}
-                  className={inputCls}
+                <DatePickerField
                   value={datePicked}
-                  onChange={fs("fecha")}
+                  minDate={todayKey()}
+                  isDateDisabled={(d) =>
+                    !isDateAvailableForHealer(d, healerAvail, currentMod)
+                  }
+                  accent="rose"
+                  isEs={isEs}
+                  onChange={(val) => setForm((p) => ({ ...p, fecha: val }))}
                 />
 
                 {/* Atajos rápidos en 1 clic a los próximos días válidos de esta modalidad */}
@@ -3711,52 +3771,46 @@ function PacienteDashboardInner() {
                 )}
               </Field>
 
-              <Field
-                label={t(
-                  `Horarios ${currentMod === "presencial" ? "Presenciales" : "Online"} disponibles`,
-                  `Available ${currentMod === "presencial" ? "In-person" : "Online"} times`
-                )}
-              >
-                <div className="flex flex-wrap gap-2">
-                  {healerSlots.map((slot) => {
-                    const occupied = isSlotOccupied(slot);
-                    const active = !occupied && currentHourVal === slot;
-                    return (
-                      <button
-                        key={slot}
-                        type="button"
-                        disabled={occupied}
-                        onClick={() => setForm((p) => ({ ...p, hora: slot }))}
-                        className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
-                          occupied
-                            ? "cursor-not-allowed bg-[#FAF7F2] text-espresso/35 line-through ring-1 ring-espresso/8"
-                            : active
-                              ? "bg-gradient-to-r from-[#D85678] to-[#C84A6B] text-white shadow-sm"
-                              : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#F3ECE2]"
-                        }`}
-                      >
-                        {slot}
-                        {occupied ? ` · ${t("Ocupado", "Booked")}` : ""}
-                      </button>
-                    );
-                  })}
-                </div>
-              </Field>
-
-              <Field label={t("¿Quién asiste?", "Who is attending?")}>
-                <select
-                  className={inputCls}
-                  value={fv("rol_asistente", "paciente")}
-                  onChange={fs("rol_asistente")}
+              {dayIsAvailable ? (
+                <Field
+                  label={t(
+                    `Horarios ${currentMod === "presencial" ? "Presenciales" : "Online"} disponibles`,
+                    `Available ${currentMod === "presencial" ? "In-person" : "Online"} times`
+                  )}
                 >
-                  <option value="paciente">
-                    {t("Solo yo (paciente)", "Just me (patient)")}
-                  </option>
-                  <option value="ambos">
-                    {t("Yo y mi cuidador juntos", "Me and my caregiver together")}
-                  </option>
-                </select>
-              </Field>
+                  <div className="flex flex-wrap gap-2">
+                    {healerSlots.map((slot) => {
+                      const occupied = isSlotOccupied(slot);
+                      const active = !occupied && currentHourVal === slot;
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          disabled={occupied}
+                          onClick={() => setForm((p) => ({ ...p, hora: slot }))}
+                          className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                            occupied
+                              ? "cursor-not-allowed bg-[#FAF7F2] text-espresso/35 line-through ring-1 ring-espresso/8"
+                              : active
+                                ? "bg-gradient-to-r from-[#D85678] to-[#C84A6B] text-white shadow-sm"
+                                : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#F3ECE2]"
+                          }`}
+                        >
+                          {slot}
+                          {occupied ? ` · ${t("Ocupado", "Booked")}` : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Field>
+              ) : (
+                <div className="rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3.5 py-2.5 text-xs font-semibold text-[#9E2A47]">
+                  {t(
+                    "No hay horarios disponibles porque el sanador no trabaja este día.",
+                    "No time slots available because the healer does not work on this day."
+                  )}
+                </div>
+              )}
 
               <Field
                 label={t(
@@ -3766,7 +3820,7 @@ function PacienteDashboardInner() {
               >
                 <textarea
                   rows={2}
-                  className={`${inputCls} resize-y`}
+                  className={`${inputCls} resize-none`}
                   value={fv("notas")}
                   onChange={fs("notas")}
                   placeholder={t(
@@ -3775,6 +3829,8 @@ function PacienteDashboardInner() {
                   )}
                 />
               </Field>
+                </div>
+              </div>
 
               <PrimaryButton
                 type="submit"

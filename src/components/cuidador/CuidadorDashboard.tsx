@@ -1,6 +1,7 @@
 "use client";
 
 import { CentroNotificaciones } from "@/components/compartido/CentroNotificaciones";
+import { DatePickerField } from "@/components/compartido/DatePickerField";
 import { MessengerChatHub } from "@/components/compartido/MessengerChatHub";
 import { SoporteSugerenciasSheet } from "@/components/compartido/SoporteSugerenciasSheet";
 import { AlertaCirculoEnVivo } from "@/components/compartido/AlertaCirculoEnVivo";
@@ -11,6 +12,18 @@ import {
   type ResourcesUserState,
 } from "@/components/compartido/ReproductorRecursos";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ALL_HALF_HOUR_SLOTS,
+  formatAvailabilityDays,
+  formatAvailabilitySummary,
+  getNextAvailableDateForHealer,
+  getScheduleForModality,
+  getUpcomingAvailableDatesForModality,
+  isDateAvailableForHealer,
+  isSlotPastForDate,
+  parseHealerAvailability,
+  slotToMinutes,
+} from "@/lib/horarios-sanador";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
@@ -252,9 +265,13 @@ function CuidadorDashboardInner() {
     setTimeout(() => setToast(null), 1900);
   };
 
-  const fetchDashboard = async () => {
+  const fetchingRef = useRef(false);
+
+  const fetchDashboard = async (silent = false) => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     try {
-      const res = await fetch("/api/cuidador/dashboard");
+      const res = await fetch("/api/cuidador/dashboard", { cache: "no-store" });
       const json = await res.json();
       if (res.status === 401 || json.unauthorized) {
         router.replace("/auth/login?rol=cuidador");
@@ -262,23 +279,46 @@ function CuidadorDashboardInner() {
       }
       if (json.ok) {
         setData(json);
-        setDiary(json.fichaCuidador?.bienestar_diario || {});
-        setPatientDiary(json.fichaPaciente?.bienestar_diario || {});
+        const activeTag =
+          typeof document !== "undefined" ? document.activeElement?.tagName : "";
+        const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA";
+        if (!silent || !isTyping) {
+          setDiary(json.fichaCuidador?.bienestar_diario || {});
+          setPatientDiary(json.fichaPaciente?.bienestar_diario || {});
+        }
       }
     } catch (err) {
       console.error("Error cargando panel del cuidador:", err);
     } finally {
+      fetchingRef.current = false;
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchDashboard();
+    void fetchDashboard();
     const onRefresh = () => {
-      void fetchDashboard();
+      void fetchDashboard(true);
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void fetchDashboard(true);
+      }
+    };
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchDashboard(true);
+      }
+    }, 12000);
     window.addEventListener("lhe-refresh-dashboard", onRefresh);
-    return () => window.removeEventListener("lhe-refresh-dashboard", onRefresh);
+    window.addEventListener("focus", onRefresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("lhe-refresh-dashboard", onRefresh);
+      window.removeEventListener("focus", onRefresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -738,6 +778,16 @@ function CuidadorDashboardInner() {
           notas: c.notas || "",
           asistencia: c.asistencia || "pendiente",
           date: String(c.fecha).slice(0, 10),
+          source: c.source || "manual",
+          isGoogle: c.source === "google",
+          gcalOwnerId: c.gcalOwnerId,
+          htmlLink: c.htmlLink || "",
+          ownerRole:
+            c.source === "google"
+              ? Number(c.gcalOwnerId || 0) === Number(user.id)
+                ? "cuidador"
+                : "paciente"
+              : "paciente",
         },
         "med"
       );
@@ -781,6 +831,13 @@ function CuidadorDashboardInner() {
             sub: `${s.modalidad === "presencial" ? (isEs ? "Presencial Honolulu" : "In-person Honolulu") : isCircle ? (isEs ? "Encuentro en vivo" : "Live gathering") : "Meet / Zoom en vivo"}`,
             modalidad: s.modalidad || "online",
             estado: s.estado_cita || "programada",
+            confirmedByHealer: /^\[CONFIRMADA\]/i.test(rawLoc),
+            ownerRole:
+              s.asistente_rol === "ambos" ||
+              s.asistente_rol === "cuidador" ||
+              s.asistente_rol === "paciente"
+                ? s.asistente_rol
+                : "paciente",
             gratis: Boolean(s.es_sesion_gratuita_mensual),
             zoomUrl: (extractedLink || "").trim() || s.zoom_url || "",
             date: localDay,
@@ -1920,14 +1977,14 @@ function CuidadorDashboardInner() {
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("Fecha", "Date")}>
-              <input
-                required
-                type="date"
-                className={inputCls}
+              <DatePickerField
                 value={fv("fecha")}
-                onChange={(e) => {
+                minDate={todayKey()}
+                accent="teal"
+                isEs={isEs}
+                onChange={(val) => {
                   setApptConflict(null);
-                  setForm((p) => ({ ...p, fecha: e.target.value, _forceOverlap: "0" }));
+                  setForm((p) => ({ ...p, fecha: val, _forceOverlap: "0" }));
                 }}
               />
             </Field>
@@ -1992,67 +2049,443 @@ function CuidadorDashboardInner() {
         </form>
       </Sheet>
 
-      <Sheet open={sheet === "book"} onClose={() => setSheet(null)} title={t("Reservar con un sanador", "Book with a healer")}>
-        <form
-          className="space-y-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const h = healers.find((x) => String(x.id) === fv("healer"));
-            const name = String(h?.especialidad || "Sanador").split("·")[0].trim();
-            const modal = fv("modalidad", "online");
-            const ok = await runAction(
-              "book_healer_session",
-              {
-                asistente_rol: fv("para", "cuidador"),
-                modalidad: modal,
-                fecha_sesion: new Date(`${fv("fecha")}T10:00:00`).toISOString(),
-                es_sesion_gratuita_mensual: fv("gratis") === "1",
-                enlace_o_lugar: `${name} · ${modal === "online" ? t("Videollamada", "Video call") : t("Presencial", "In person")}`,
-              },
-              t("¡Sesión reservada!", "Session booked!")
-            );
-            if (ok) setSheet(null);
-          }}
-        >
-          <div className="space-y-2.5">
-            {healers.map((h) => {
-              const active = String(h.id) === fv("healer");
-              const name = String(h.especialidad).split("·")[0].trim();
-              return (
-                <button key={h.id} type="button" onClick={() => setForm((p) => ({ ...p, healer: String(h.id) }))} className={`flex w-full items-center gap-3 rounded-3xl border-2 p-3.5 text-left transition ${active ? "border-[#239BA2] bg-[#E3F1EF]/70" : "border-transparent bg-[#F2FAF8]"}`}>
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-lg font-bold text-white">{name.charAt(0)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-espresso">{name}</span>
-                    <span className="block truncate text-xs text-espresso/60">{isEs ? h.short_bio_es : h.short_bio_en || h.short_bio_es}</span>
-                  </span>
-                  <span className="text-xs font-bold text-[#239BA2]">${h.tarifa_hora_usd}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
-            {([["cuidador", t("Para mí", "For me")], ["paciente", patientFirst], ["ambos", t("Ambos", "Both")]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, para: id }))} className={`truncate rounded-full py-2 text-xs font-bold ${fv("para", "cuidador") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
-            {([["online", "Online"], ["presencial", t("En persona", "In person")]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, modalidad: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("modalidad", "online") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <Field label={t("Fecha", "Date")}>
-            <input required type="date" className={inputCls} value={fv("fecha")} onChange={fs("fecha")} />
-          </Field>
-          <label className="flex items-center gap-3 rounded-2xl bg-[#E3F1EF] px-4 py-3 text-sm font-semibold text-espresso">
-            <input type="checkbox" checked={fv("gratis") === "1"} onChange={(e) => setForm((p) => ({ ...p, gratis: e.target.checked ? "1" : "0" }))} className="h-5 w-5 accent-[#239BA2]" />
-            {t("Usar la sesión gratuita del mes", "Use this month's free session")}
-          </label>
-          <PrimaryButton type="submit" color={TEAL}>{t("Confirmar reserva", "Confirm booking")}</PrimaryButton>
-        </form>
+      <Sheet open={sheet === "book"} onClose={() => setSheet(null)} title={t("Reservar con un sanador", "Book with a healer")} maxWidth="max-w-3xl">
+        {(() => {
+          const selectedHealer =
+            healers.find((x) => String(x.id) === fv("healer")) || healers[0];
+          const healerAvail = parseHealerAvailability(
+            selectedHealer?.disponibilidad_horaria
+          );
+          const healerMod = String(
+            selectedHealer?.modalidades || "ambas"
+          ).toLowerCase();
+          const allowsOnline = healerMod !== "presencial";
+          const allowsPresencial = healerMod !== "online";
+          const currentMod: "online" | "presencial" =
+            fv("modalidad", allowsOnline ? "online" : "presencial") === "presencial" &&
+            allowsPresencial
+              ? "presencial"
+              : allowsOnline
+                ? "online"
+                : "presencial";
+
+          const modSchedule = getScheduleForModality(healerAvail, currentMod);
+          const healerSlots =
+            modSchedule.franjas.length > 0
+              ? modSchedule.franjas
+              : ALL_HALF_HOUR_SLOTS;
+
+          const defaultBookDate = getNextAvailableDateForHealer(
+            healerAvail,
+            todayKey(),
+            currentMod
+          );
+          const datePicked = fv("fecha") || defaultBookDate;
+          const dayIsAvailable = isDateAvailableForHealer(
+            datePicked,
+            healerAvail,
+            currentMod
+          );
+          const nextAvailableDate = getNextAvailableDateForHealer(
+            healerAvail,
+            datePicked,
+            currentMod
+          );
+          const upcomingValidDates = getUpcomingAvailableDatesForModality(
+            healerAvail,
+            currentMod,
+            5,
+            todayKey()
+          );
+
+          const occupiedMinutesOnDate = new Set<number>();
+          (data?.healerSessions || []).forEach((occ: any) => {
+            if (
+              Number(occ?.sanador_usuario_id) !==
+              Number(selectedHealer?.sanador_usuario_id)
+            ) {
+              return;
+            }
+            if (occ?.estado_cita === "cancelada") return;
+            const dt = new Date(occ.fecha_sesion);
+            if (Number.isNaN(dt.getTime())) return;
+            if (dt.toLocaleDateString("en-CA") === datePicked) {
+              occupiedMinutesOnDate.add(dt.getHours() * 60 + dt.getMinutes());
+            }
+          });
+
+          const isSlotOccupied = (slot: string) =>
+            occupiedMinutesOnDate.has(slotToMinutes(slot)) ||
+            isSlotPastForDate(datePicked, slot);
+
+          const freeHealerSlots = healerSlots.filter((s) => !isSlotOccupied(s));
+          const currentHourVal =
+            healerSlots.includes(fv("hora")) && !isSlotOccupied(fv("hora"))
+              ? fv("hora")
+              : freeHealerSlots[0] || "";
+
+          return (
+            <form
+              className="space-y-3 overflow-x-hidden"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (submittingAction) return;
+                if (!dayIsAvailable) {
+                  showToast(
+                    t(
+                      `En modalidad ${currentMod === "presencial" ? "Presencial" : "Online"} atiende: ${formatAvailabilityDays(healerAvail, true, currentMod)}. Elige un día disponible.`,
+                      `For ${currentMod === "presencial" ? "In-person" : "Online"} sessions, available on: ${formatAvailabilityDays(healerAvail, false, currentMod)}.`
+                    )
+                  );
+                  return;
+                }
+                if (!currentHourVal) {
+                  showToast(
+                    t(
+                      "Todos los horarios de este día ya están reservados. Elige otra fecha.",
+                      "All slots on this day are already booked. Please choose another date."
+                    )
+                  );
+                  return;
+                }
+                const h = selectedHealer;
+                const name =
+                  h?.healerName ||
+                  String(h?.especialidad || "Love Heals").split("·")[0].trim();
+                const horaPicked = currentHourVal;
+
+                const timeMatch = horaPicked
+                  .trim()
+                  .toUpperCase()
+                  .match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/);
+                let hh = 10;
+                let mm = 0;
+                if (timeMatch) {
+                  hh = Number(timeMatch[1]);
+                  mm = Number(timeMatch[2]);
+                  if (timeMatch[3] === "PM" && hh < 12) hh += 12;
+                  if (timeMatch[3] === "AM" && hh === 12) hh = 0;
+                }
+                const isoTime = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:00`;
+                const localDateObj = new Date(`${datePicked}T${isoTime}`);
+                const fechaSesionIso = !Number.isNaN(localDateObj.getTime())
+                  ? localDateObj.toISOString()
+                  : `${datePicked}T${isoTime}`;
+
+                const ok = await runAction(
+                  "book_healer_session",
+                  {
+                    sanador_usuario_id: h?.sanador_usuario_id || 3,
+                    asistente_rol: fv("para", "cuidador"),
+                    modalidad: currentMod,
+                    fecha_sesion: fechaSesionIso,
+                    hora: horaPicked,
+                    es_sesion_gratuita_mensual: true,
+                    enlace_o_lugar: `${t("Sesión con", "Session with")} ${name} (${currentMod === "online" ? "Online" : t("Presencial", "In person")})`,
+                    notas: fv("notas"),
+                  },
+                  t(
+                    "¡Sesión reservada! El sanador ya puede verla en su agenda.",
+                    "Session booked! The healer can now see it in their schedule."
+                  )
+                );
+                if (ok) {
+                  setSelectedDay(datePicked);
+                  setSheet(null);
+                }
+              }}
+            >
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+                <div className="min-w-0 space-y-3">
+                  <div className="space-y-2">
+                {healers.map((h) => {
+                  const active = String(h.id) === String(selectedHealer?.id);
+                  const rawSpec = String(h.especialidad || "");
+                  const name =
+                    h.healerName ||
+                    rawSpec.split("·")[0].trim() ||
+                    t("Sanador", "Healer");
+                  const specialty = rawSpec.includes("·")
+                    ? rawSpec.split("·").slice(1).join("·").trim()
+                    : h.healerName
+                      ? rawSpec
+                      : "";
+                  const cardAvail = parseHealerAvailability(h.disponibilidad_horaria);
+                  const hModRaw = String(h.modalidades || "ambas").toLowerCase();
+                  return (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => {
+                        const nextMod: "online" | "presencial" =
+                          hModRaw === "presencial" ? "presencial" : "online";
+                        const targetSched = getScheduleForModality(cardAvail, nextMod);
+                        const curFecha = fv("fecha", todayKey());
+                        const nextFecha = isDateAvailableForHealer(
+                          curFecha,
+                          cardAvail,
+                          nextMod
+                        )
+                          ? curFecha
+                          : getNextAvailableDateForHealer(
+                              cardAvail,
+                              curFecha,
+                              nextMod
+                            );
+                        setForm((p) => ({
+                          ...p,
+                          healer: String(h.id),
+                          fecha: nextFecha,
+                          hora: targetSched.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
+                          modalidad: nextMod,
+                        }));
+                      }}
+                      className={`flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-2xl border-2 p-3 text-left transition ${
+                        active
+                          ? "border-[#239BA2] bg-[#E3F1EF]/70"
+                          : "border-transparent bg-[#F2FAF8]"
+                      }`}
+                    >
+                      {h.imagen_url ? (
+                        <img
+                          src={h.imagen_url}
+                          alt={name}
+                          className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
+                        />
+                      ) : (
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-base font-bold text-white">
+                          {name.charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-bold text-espresso">
+                            {name}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-[#EAF6F4] px-2 py-0.5 text-[10px] font-bold text-[#166064]">
+                            {t("Gratuita", "Free")}
+                          </span>
+                        </span>
+                        {specialty && (
+                          <span className="block truncate text-[11px] font-semibold text-[#166064]">
+                            {specialty}
+                          </span>
+                        )}
+                        <span className="mt-1 flex w-full min-w-0 items-start gap-1 text-[11px] font-medium leading-snug text-espresso/75">
+                          <Clock className="mt-0.5 h-3 w-3 shrink-0 text-[#239BA2]" />
+                          <span className="min-w-0 flex-1 whitespace-normal break-words">
+                            {formatAvailabilitySummary(cardAvail, isEs, hModRaw)}
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
+                    {([["cuidador", t("Para mí", "For me")], ["paciente", patientFirst], ["ambos", t("Ambos", "Both")]] as const).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, para: id }))}
+                        className={`truncate rounded-full py-2 text-xs font-bold ${
+                          fv("para", "cuidador") === id
+                            ? "bg-espresso text-white"
+                            : "text-espresso/60"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
+                    {([
+                      ["online", "Online", allowsOnline],
+                      ["presencial", t("En persona", "In person"), allowsPresencial],
+                    ] as const).map(([id, label, enabled]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={!enabled}
+                        onClick={() => {
+                          const nextSched = getScheduleForModality(healerAvail, id);
+                          const curFecha = fv("fecha", todayKey());
+                          const validFecha = isDateAvailableForHealer(
+                            curFecha,
+                            healerAvail,
+                            id
+                          )
+                            ? curFecha
+                            : getNextAvailableDateForHealer(
+                                healerAvail,
+                                todayKey(),
+                                id
+                              );
+                          setForm((p) => ({
+                            ...p,
+                            modalidad: id,
+                            fecha: validFecha,
+                            hora: nextSched.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
+                          }));
+                        }}
+                        className={`rounded-full py-2 text-xs font-bold transition ${
+                          currentMod === id
+                            ? "bg-espresso text-white"
+                            : enabled
+                              ? "text-espresso/60 hover:text-espresso"
+                              : "cursor-not-allowed text-espresso/30 line-through"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="min-w-0 space-y-3">
+
+              <Field
+                label={t(
+                  `Fecha ${currentMod === "presencial" ? "Presencial" : "Online"} (atiende: ${formatAvailabilityDays(healerAvail, true, currentMod)})`,
+                  `${currentMod === "presencial" ? "In-person" : "Online"} date (available: ${formatAvailabilityDays(healerAvail, false, currentMod)})`
+                )}
+              >
+                <DatePickerField
+                  value={datePicked}
+                  minDate={todayKey()}
+                  isDateDisabled={(d) =>
+                    !isDateAvailableForHealer(d, healerAvail, currentMod)
+                  }
+                  accent="teal"
+                  isEs={isEs}
+                  onChange={(val) => setForm((p) => ({ ...p, fecha: val }))}
+                />
+
+                {upcomingValidDates.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-espresso/45">
+                      {t("Próximos días:", "Upcoming days:")}
+                    </span>
+                    {upcomingValidDates.map((dKey) => {
+                      const activeDay = dKey === datePicked;
+                      const lbl = new Date(`${dKey}T12:00:00`).toLocaleDateString(
+                        isEs ? "es-ES" : "en-US",
+                        { weekday: "short", day: "numeric", month: "short" }
+                      );
+                      return (
+                        <button
+                          key={dKey}
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, fecha: dKey }))}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize transition ${
+                            activeDay
+                              ? "bg-[#239BA2] text-white shadow-2xs"
+                              : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#EAF6F4]"
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {!dayIsAvailable && (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3 py-2 text-xs text-espresso/80">
+                    <span>
+                      {t(
+                        `En modalidad ${currentMod === "presencial" ? "Presencial" : "Online"} no atiende el día seleccionado.`,
+                        `Not available for ${currentMod === "presencial" ? "In-person" : "Online"} sessions on this day.`
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((p) => ({ ...p, fecha: nextAvailableDate }))
+                      }
+                      className="rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white transition hover:brightness-105"
+                    >
+                      {t("Ir al próximo día disponible", "Next available day")}
+                    </button>
+                  </div>
+                )}
+              </Field>
+
+              {dayIsAvailable ? (
+                <Field
+                  label={t(
+                    `Horarios ${currentMod === "presencial" ? "Presenciales" : "Online"} disponibles`,
+                    `Available ${currentMod === "presencial" ? "In-person" : "Online"} times`
+                  )}
+                >
+                  <div className="flex flex-wrap gap-2">
+                    {healerSlots.map((slot) => {
+                      const occupied = isSlotOccupied(slot);
+                      const active = !occupied && currentHourVal === slot;
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          disabled={occupied}
+                          onClick={() => setForm((p) => ({ ...p, hora: slot }))}
+                          className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                            occupied
+                              ? "cursor-not-allowed bg-[#FAF7F2] text-espresso/35 line-through ring-1 ring-espresso/8"
+                              : active
+                                ? "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-sm"
+                                : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#EAF6F4]"
+                          }`}
+                        >
+                          {slot}
+                          {occupied ? ` · ${t("Ocupado", "Booked")}` : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Field>
+              ) : (
+                <div className="rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3.5 py-2.5 text-xs font-semibold text-[#9E2A47]">
+                  {t(
+                    "No hay horarios disponibles porque el sanador no trabaja este día.",
+                    "No time slots available because the healer does not work on this day."
+                  )}
+                </div>
+              )}
+
+              <Field
+                label={t(
+                  "Motivo o nota para el sanador (opcional)",
+                  "Note for the healer (optional)"
+                )}
+              >
+                <textarea
+                  rows={2}
+                  className={`${inputCls} resize-none`}
+                  value={fv("notas")}
+                  onChange={fs("notas")}
+                  placeholder={t(
+                    "Ej. Respiración, manejo de ansiedad, acompañamiento BAM...",
+                    "E.g. Breathwork, anxiety relief, BAM support..."
+                  )}
+                />
+              </Field>
+                </div>
+              </div>
+
+              <PrimaryButton
+                type="submit"
+                disabled={submittingAction || !dayIsAvailable || !currentHourVal}
+                color={TEAL}
+              >
+                {submittingAction
+                  ? t("Reservando...", "Booking...")
+                  : t("Confirmar reserva", "Confirm booking")}
+              </PrimaryButton>
+            </form>
+          );
+        })()}
       </Sheet>
 
       <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title={t("Mi foto y ficha de cuidador", "My photo & caregiver profile")}>

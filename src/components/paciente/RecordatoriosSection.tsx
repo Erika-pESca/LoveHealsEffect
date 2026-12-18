@@ -40,7 +40,8 @@ import {
   evaluarVigenciaEvento,
 } from "@/lib/eventos-vigencia";
 import { resolveEmbedVideoUrl } from "@/components/compartido/ReproductorRecursos";
-import { GoogleCalendarSyncBanner } from "@/components/compartido/GoogleCalendarSyncCard";
+import { GoogleCalendarGate } from "@/components/compartido/GoogleCalendarSyncCard";
+import { DatePickerField } from "@/components/compartido/DatePickerField";
 
 interface RecordatoriosSectionProps {
   t: (es: string, en: string) => string;
@@ -262,6 +263,9 @@ export function RecordatoriosSection({
   const [savingDetail, setSavingDetail] = useState(false);
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState(false);
   const [copiedZoom, setCopiedZoom] = useState(false);
+  const [caregiverEventFilter, setCaregiverEventFilter] = useState<
+    "paciente" | "cuidador"
+  >("paciente");
 
   const [medModal, setMedModal] = useState<{
     open: boolean;
@@ -311,6 +315,17 @@ export function RecordatoriosSection({
         lugar: c.lugar || "",
         medico: c.medico || "",
         notas: c.notas || "",
+        asistencia: c.asistencia || "pendiente",
+        source: c.source || "manual",
+        isGoogle: c.source === "google",
+        gcalOwnerId: c.gcalOwnerId,
+        htmlLink: c.htmlLink || "",
+        ownerRole:
+          c.source === "google"
+            ? caregiver?.id && Number(c.gcalOwnerId || 0) === Number(caregiver.id)
+              ? ("cuidador" as const)
+              : ("paciente" as const)
+            : ("paciente" as const),
         sub: `${c.hora || ""}${c.hora && c.lugar ? " · " : ""}${c.lugar || ""}`.trim(),
       }))
       .sort((a: any, b: any) => a.date.localeCompare(b.date));
@@ -361,6 +376,12 @@ export function RecordatoriosSection({
           circleId,
           confirmedByHealer,
           healerMessage,
+          ownerRole:
+            s.asistente_rol === "ambos" ||
+            s.asistente_rol === "cuidador" ||
+            s.asistente_rol === "paciente"
+              ? (s.asistente_rol as "ambos" | "cuidador" | "paciente")
+              : ("paciente" as const),
           healerUserId: Number(s.sanador_usuario_id || 0),
           healerName,
           healerSpecialty,
@@ -425,9 +446,20 @@ export function RecordatoriosSection({
 
   /* Sólo citas y sesiones en el calendario (cero medicinas) */
   const selectedDayEvents = useMemo(() => {
-    const list = eventsByDay[selectedDay] || [];
-    return list.filter((ev: any) => ev.kind === "med" || ev.kind === "ses");
-  }, [eventsByDay, selectedDay]);
+    const list = (eventsByDay[selectedDay] || []).filter(
+      (ev: any) => ev.kind === "med" || ev.kind === "ses"
+    );
+    if (audienceVariant !== "cuidador") {
+      return list;
+    }
+    return list.filter((ev: any) => {
+      const owner = ev.ownerRole || "paciente";
+      if (caregiverEventFilter === "paciente") {
+        return owner === "paciente" || owner === "ambos";
+      }
+      return owner === "cuidador" || owner === "ambos";
+    });
+  }, [eventsByDay, selectedDay, audienceVariant, caregiverEventFilter]);
 
   const nextMed = medicalVisits.find((v: any) => v.date >= todayKey()) || medicalVisits[0];
   const nextSes = activeBookings.find((b: any) => b.date >= todayKey()) || activeBookings[0];
@@ -439,7 +471,14 @@ export function RecordatoriosSection({
       .filter((ev: any) => {
         if (!ev.date || ev.date < today) return false;
         if (ev.date === today && typeof ev.startMs === "number") {
-          return nowMs < ev.startMs + 60 * 60_000;
+          if (nowMs >= ev.startMs + 60 * 60_000) return false;
+        }
+        if (audienceVariant === "cuidador") {
+          const owner = ev.ownerRole || "paciente";
+          if (caregiverEventFilter === "paciente") {
+            return owner === "paciente" || owner === "ambos";
+          }
+          return owner === "cuidador" || owner === "ambos";
         }
         return true;
       })
@@ -449,7 +488,7 @@ export function RecordatoriosSection({
         return String(a.hora || "").localeCompare(String(b.hora || ""));
       });
     return allFuture.slice(0, 3);
-  }, [medicalVisits, activeBookings, nowMs]);
+  }, [medicalVisits, activeBookings, nowMs, audienceVariant, caregiverEventFilter]);
 
   const daysUntilLabel = (dateStr: string) => {
     const today = new Date(`${todayKey()}T00:00:00`);
@@ -743,6 +782,11 @@ export function RecordatoriosSection({
   };
 
   const todayStr = todayKey();
+  const isCaregiverView = audienceVariant === "cuidador";
+  const patientInitials = (patientName || (isEs ? "Paciente" : "Patient"))
+    .trim()
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <main className="mt-6 space-y-6 pb-12 font-sans text-[#261C14]">
@@ -786,8 +830,12 @@ export function RecordatoriosSection({
               type="button"
               onClick={() => setTab("calendario")}
               className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${tab === "calendario"
-                ? "bg-gradient-to-r from-[#E8809A] to-[#D85678] text-white shadow-[0_6px_16px_rgba(232,128,154,0.32)]"
-                : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#C94A6A]"
+                ? isCaregiverView
+                  ? "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-[0_6px_16px_rgba(35,155,162,0.30)]"
+                  : "bg-gradient-to-r from-[#E8809A] to-[#D85678] text-white shadow-[0_6px_16px_rgba(232,128,154,0.32)]"
+                : isCaregiverView
+                  ? "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#166064]"
+                  : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#C94A6A]"
                 }`}
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -797,7 +845,9 @@ export function RecordatoriosSection({
               type="button"
               onClick={() => setTab("medicinas")}
               className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${tab === "medicinas"
-                ? "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)]"
+                ? isCaregiverView
+                  ? "bg-gradient-to-r from-[#5C8D67] to-[#2A5C35] text-white shadow-[0_6px_16px_rgba(42,92,53,0.28)]"
+                  : "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)]"
                 : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#239BA2]"
                 }`}
             >
@@ -820,7 +870,7 @@ export function RecordatoriosSection({
       {/* ================================================================================= */}
       {tab === "calendario" && (
         <div className="space-y-6 animate-fade-in">
-          <GoogleCalendarSyncBanner
+          <GoogleCalendarGate
             rol={audienceVariant || "paciente"}
             isEs={isEs}
             onSynced={() => {
@@ -829,7 +879,7 @@ export function RecordatoriosSection({
               }
             }}
             onOpenProfileSettings={goToTab ? () => goToTab("perfil") : undefined}
-          />
+          >
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
             {/* COLUMNA IZQUIERDA (7 cols): Calendario Protagonista */}
             <div className="flex lg:col-span-7">
@@ -844,7 +894,13 @@ export function RecordatoriosSection({
                         { month: "long" }
                       )}
                     </h3>
-                    <span className="rounded-full bg-[#FCECEE] px-3 py-1 text-xs font-extrabold text-[#C94A6A]">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-extrabold ${
+                        isCaregiverView
+                          ? "bg-[#EAF6F4] text-[#166064]"
+                          : "bg-[#FCECEE] text-[#C94A6A]"
+                      }`}
+                    >
                       {viewDate.y}
                     </span>
                   </div>
@@ -875,7 +931,9 @@ export function RecordatoriosSection({
                           type="button"
                           onClick={() => setViewDate({ y: d.getFullYear(), m: d.getMonth() })}
                           className={`rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition ${isCurrentView
-                            ? "bg-[#E8809A] text-white shadow-[0_4px_12px_rgba(232,128,154,0.35)]"
+                            ? isCaregiverView
+                              ? "bg-[#239BA2] text-white shadow-[0_4px_12px_rgba(35,155,162,0.35)]"
+                              : "bg-[#E8809A] text-white shadow-[0_4px_12px_rgba(232,128,154,0.35)]"
                             : "text-[#261C14]/60 hover:bg-white/80 hover:text-[#261C14]"
                             }`}
                         >
@@ -916,19 +974,48 @@ export function RecordatoriosSection({
                     const hasSes = Boolean(mark?.ses);
                     const isSelected = selectedDay === cell.key;
                     const isToday = todayStr === cell.key;
+                    const dayEvs = isCaregiverView
+                      ? (eventsByDay[cell.key] || []).filter(
+                          (ev: any) => ev.kind === "med" || ev.kind === "ses"
+                        )
+                      : [];
+                    const hasPatientEv =
+                      isCaregiverView &&
+                      dayEvs.some(
+                        (ev: any) =>
+                          (ev.ownerRole || "paciente") === "paciente" ||
+                          ev.ownerRole === "ambos"
+                      );
+                    const hasCaregiverEv =
+                      isCaregiverView &&
+                      dayEvs.some(
+                        (ev: any) =>
+                          ev.ownerRole === "cuidador" || ev.ownerRole === "ambos"
+                      );
 
                     let bubbleCls = "bg-[#FAF7F2] text-[#261C14]/80 hover:bg-[#F0EAE0]";
-                    if (hasMed && hasSes) {
-                      bubbleCls = "bg-[#CBEFFF] text-[#115D78] font-bold";
-                    } else if (hasMed) {
-                      bubbleCls = "bg-[#CFEDE8] text-[#166064] font-bold";
-                    } else if (hasSes) {
-                      bubbleCls = "bg-[#FFD6E5] text-[#9E2A47] font-bold";
+                    if (isCaregiverView) {
+                      if (hasPatientEv && hasCaregiverEv) {
+                        bubbleCls = "bg-[#CBEFFF] text-[#115D78] font-bold";
+                      } else if (hasPatientEv) {
+                        bubbleCls = "bg-[#EDE4FF] text-[#5B35A3] font-bold";
+                      } else if (hasCaregiverEv || hasMed || hasSes) {
+                        bubbleCls = "bg-[#CFEDE8] text-[#166064] font-bold";
+                      }
+                    } else {
+                      if (hasMed && hasSes) {
+                        bubbleCls = "bg-[#CBEFFF] text-[#115D78] font-bold";
+                      } else if (hasMed) {
+                        bubbleCls = "bg-[#CFEDE8] text-[#166064] font-bold";
+                      } else if (hasSes) {
+                        bubbleCls = "bg-[#FFD6E5] text-[#9E2A47] font-bold";
+                      }
                     }
 
                     if (isSelected) {
-                      bubbleCls =
-                        "bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-white font-bold shadow-[0_6px_16px_rgba(201,74,106,0.35)] scale-105";
+                      bubbleCls = isCaregiverView
+                        ? "bg-gradient-to-br from-[#239BA2] to-[#166064] text-white font-bold shadow-[0_6px_16px_rgba(22,96,100,0.35)] scale-105"
+                        : "bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-white font-bold shadow-[0_6px_16px_rgba(201,74,106,0.35)] scale-105";
                     }
 
                     return (
@@ -936,22 +1023,48 @@ export function RecordatoriosSection({
                         key={cell.key}
                         type="button"
                         onClick={() => setSelectedDay(cell.key)}
-                        className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${isToday && !isSelected ? "ring-2 ring-[#E8809A]" : ""
-                          }`}
+                        className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${
+                          isToday && !isSelected
+                            ? isCaregiverView
+                              ? "ring-2 ring-[#239BA2]"
+                              : "ring-2 ring-[#E8809A]"
+                            : ""
+                        }`}
                       >
+                        {hasPatientEv && (
+                          <span
+                            className={`absolute -right-1 -top-1 rounded-full px-1 text-[8px] font-extrabold leading-[14px] shadow-2xs ${
+                              isSelected
+                                ? "bg-white text-[#166064]"
+                                : "bg-[#6D4AFF] text-white"
+                            }`}
+                          >
+                            {patientInitials}
+                          </span>
+                        )}
                         <span>{cell.day}</span>
                         {(hasMed || hasSes) && (
                           <span className="mt-0.5 flex gap-0.5">
                             {hasMed && (
                               <span
-                                className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-[#CFEDE8]" : "bg-[#239BA2]"
-                                  }`}
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  isSelected
+                                    ? "bg-[#CFEDE8]"
+                                    : isCaregiverView && hasPatientEv
+                                      ? "bg-[#6D4AFF]"
+                                      : "bg-[#239BA2]"
+                                }`}
                               />
                             )}
                             {hasSes && (
                               <span
-                                className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-[#FFD6E5]" : "bg-[#E8809A]"
-                                  }`}
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  isSelected
+                                    ? "bg-[#FFD6E5]"
+                                    : isCaregiverView && hasPatientEv
+                                      ? "bg-[#6D4AFF]"
+                                      : "bg-[#E8809A]"
+                                }`}
                               />
                             )}
                           </span>
@@ -963,18 +1076,39 @@ export function RecordatoriosSection({
 
                 {/* Leyenda limpia de bolitas */}
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#261C14]/5 pt-4 text-xs font-semibold text-[#261C14]/65">
-                  <span className="flex items-center gap-2">
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#CFEDE8]" />
-                    {t("Cita médica", "Medical visit")}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#FFD6E5]" />
-                    {t("Sanador / Círculo", "Healer / Circle")}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#E8809A]" />
-                    {t("Seleccionado", "Selected")}
-                  </span>
+                  {isCaregiverView ? (
+                    <>
+                      <span className="flex items-center gap-2">
+                        <span className="inline-flex h-4 min-w-[20px] items-center justify-center rounded-full bg-[#6D4AFF] px-1 text-[9px] font-extrabold text-white">
+                          {patientInitials}
+                        </span>
+                        {patientName || t("Paciente", "Patient")}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#CFEDE8]" />
+                        {t("Míos", "Mine")}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#239BA2]" />
+                        {t("Seleccionado", "Selected")}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="flex items-center gap-2">
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#CFEDE8]" />
+                        {t("Cita médica", "Medical visit")}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#FFD6E5]" />
+                        {t("Sanador / Círculo", "Healer / Circle")}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#E8809A]" />
+                        {t("Seleccionado", "Selected")}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -1019,6 +1153,36 @@ export function RecordatoriosSection({
                     </button>
                   </div>
                 </div>
+
+                {/* Pestañas limpias para alternar entre eventos del Paciente y Míos */}
+                {audienceVariant === "cuidador" && (
+                  <div className="mt-4 inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/5">
+                    {(
+                      [
+                        [
+                          "paciente",
+                          patientName
+                            ? `${t("Paciente", "Patient")} (${patientName})`
+                            : t("Paciente", "Patient"),
+                        ],
+                        ["cuidador", t("Míos", "Mine")],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setCaregiverEventFilter(id)}
+                        className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                          caregiverEventFilter === id
+                            ? "bg-[#239BA2] text-white shadow-xs"
+                            : "text-[#261C14]/65 hover:text-[#261C14]"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {/* Lista de tarjetas pastel del día seleccionado (o próximos si está vacío) */}
                 <div className="mt-5 space-y-3">
@@ -1101,6 +1265,28 @@ export function RecordatoriosSection({
                               {ev.confirmedByHealer && (
                                 <span className="rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[10px] font-bold text-[#166064]">
                                   {t("Confirmada", "Confirmed")}
+                                </span>
+                              )}
+                              {audienceVariant === "cuidador" && (
+                                <span
+                                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                                    ev.ownerRole === "cuidador"
+                                      ? "bg-[#EEF2FF] text-[#3730A3]"
+                                      : ev.ownerRole === "ambos"
+                                        ? "bg-[#EAF6F4] text-[#166064]"
+                                        : "bg-white/85 text-[#9E2A47]"
+                                  }`}
+                                >
+                                  {ev.ownerRole === "cuidador"
+                                    ? t("Cuidador", "Caregiver")
+                                    : ev.ownerRole === "ambos"
+                                      ? t("Ambos", "Both")
+                                      : patientName || t("Paciente", "Patient")}
+                                </span>
+                              )}
+                              {ev.isGoogle && (
+                                <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold text-[#1E747A]">
+                                  Google
                                 </span>
                               )}
                             </div>
@@ -1376,6 +1562,7 @@ export function RecordatoriosSection({
                   </div>
                 )}
               </div>
+          </GoogleCalendarGate>
         </div>
       )}
 
@@ -2197,15 +2384,16 @@ export function RecordatoriosSection({
                     <label className="mb-1 block text-[11px] font-bold text-[#261C14]/70">
                       {t("Nueva fecha", "New date")}
                     </label>
-                    <input
-                      type="date"
+                    <DatePickerField
                       value={rescheduleDate}
-                      onChange={(e) => {
-                        setRescheduleDate(e.target.value);
+                      minDate={todayKey()}
+                      accent={isCaregiverView ? "teal" : "rose"}
+                      isEs={isEs}
+                      onChange={(val) => {
+                        setRescheduleDate(val);
                         setRescheduleError("");
                         setRescheduleOverlap(null);
                       }}
-                      className={inputCls}
                     />
                   </div>
                   <div>

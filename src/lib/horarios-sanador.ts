@@ -272,6 +272,77 @@ export function isDateAvailableForHealer(
   return targetDias.includes(dayId);
 }
 
+/** Verifica si la modalidad solicitada está habilitada para el sanador. */
+export function isModalityAllowedForHealer(
+  rawModalidades: any,
+  modality: SessionModalityKey
+): boolean {
+  const mod = String(rawModalidades || "ambas").trim().toLowerCase();
+  if (mod === "online" && modality === "presencial") return false;
+  if (mod === "presencial" && modality === "online") return false;
+  return true;
+}
+
+/** Verifica si un horario (en minutos o string) ya pasó en el día de hoy. */
+export function isSlotPastForDate(
+  dateStr: string,
+  slotOrMinutes: string | number
+): boolean {
+  const today = new Date().toLocaleDateString("en-CA");
+  const cleanDate = String(dateStr || "").slice(0, 10);
+  if (!cleanDate) return false;
+  if (cleanDate < today) return true;
+  if (cleanDate > today) return false;
+  const mins =
+    typeof slotOrMinutes === "number"
+      ? slotOrMinutes
+      : slotToMinutes(slotOrMinutes);
+  if (!Number.isFinite(mins) || mins < 0) return false;
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  return mins <= nowMins;
+}
+
+/** Verifica si la hora solicitada coincide con las franjas configuradas del sanador. */
+export function isTimeAvailableForHealer(
+  slotOrMinutes: string | number,
+  avail: HealerAvailability,
+  modality: SessionModalityKey
+): boolean {
+  const sched = getScheduleForModality(avail, modality);
+  if (!sched.franjas || sched.franjas.length === 0) return true;
+  const mins =
+    typeof slotOrMinutes === "number"
+      ? slotOrMinutes
+      : slotToMinutes(slotOrMinutes);
+  if (!Number.isFinite(mins) || mins < 0) return false;
+  return sched.franjas.some((f) => slotToMinutes(f) === mins);
+}
+
+/** Extrae fecha local YYYY-MM-DD y minutos del día desde fecha_sesion / hora. */
+export function extractDateAndMinutes(
+  fechaSesion: string,
+  horaFallback?: string
+): { dateStr: string; minutes: number } | null {
+  const raw = String(fechaSesion || "").trim();
+  if (!raw) return null;
+  const dt = new Date(raw);
+  if (!Number.isNaN(dt.getTime())) {
+    const dateStr = dt.toLocaleDateString("en-CA");
+    const minutes = horaFallback
+      ? slotToMinutes(horaFallback)
+      : dt.getHours() * 60 + dt.getMinutes();
+    if (minutes >= 0) {
+      return { dateStr, minutes };
+    }
+    return { dateStr, minutes: dt.getHours() * 60 + dt.getMinutes() };
+  }
+  const dateStr = raw.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+  const mins = horaFallback ? slotToMinutes(horaFallback) : 10 * 60;
+  return { dateStr, minutes: mins >= 0 ? mins : 10 * 60 };
+}
+
 export function getNextAvailableDateForHealer(
   avail: HealerAvailability,
   startDateStr?: string,

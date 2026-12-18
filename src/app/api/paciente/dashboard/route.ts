@@ -23,6 +23,7 @@ import {
   aiStructureEntry,
 } from "@/lib/pono-ai";
 import { esRecursoVigenteParaUsuario } from "@/lib/eventos-vigencia";
+import { validateHealerSlotAvailability } from "@/lib/validar-disponibilidad-sanador";
 import {
   consolidarDiasCerradosHidratacion,
   vasosALitrosNumero,
@@ -1599,6 +1600,13 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "add_medical_appointment") {
+      const reqDate = String(payload.fecha || today).trim().slice(0, 10);
+      if (reqDate < today) {
+        return NextResponse.json(
+          { ok: false, error: "No se pueden agendar citas en fechas anteriores a hoy." },
+          { status: 400 }
+        );
+      }
       const current = Array.isArray(ficha.citas_medicas)
         ? ficha.citas_medicas
         : [];
@@ -1756,6 +1764,13 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "book_healer_session") {
+      const reqDate = String(payload.fecha_sesion || "").trim().slice(0, 10);
+      if (!reqDate || reqDate < today) {
+        return NextResponse.json(
+          { ok: false, error: "No se pueden agendar sesiones en fechas anteriores a hoy." },
+          { status: 400 }
+        );
+      }
       let healerUserId = Number(payload.sanador_usuario_id || 0);
       if (!healerUserId) {
         const { data: firstHealer } = await supabaseAdmin
@@ -1765,6 +1780,20 @@ export async function PATCH(req: NextRequest) {
           .limit(1)
           .maybeSingle();
         healerUserId = firstHealer?.id || 1;
+      }
+
+      const reqMod = payload.modalidad === "presencial" ? "presencial" : "online";
+      const availCheck = await validateHealerSlotAvailability({
+        healerUserId,
+        fechaSesion: String(payload.fecha_sesion || ""),
+        hora: payload.hora ? String(payload.hora) : undefined,
+        modalidad: reqMod,
+      });
+      if (!availCheck.ok) {
+        return NextResponse.json(
+          { ok: false, error: availCheck.error },
+          { status: availCheck.status }
+        );
       }
 
       const rawHora = String(payload.hora || "").trim();
@@ -2037,7 +2066,44 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "reschedule_healer_session") {
+      if (payload.fecha_sesion) {
+        const reqDate = String(payload.fecha_sesion).trim().slice(0, 10);
+        if (reqDate < today) {
+          return NextResponse.json(
+            { ok: false, error: "No se pueden reprogramar sesiones a fechas anteriores a hoy." },
+            { status: 400 }
+          );
+        }
+      }
       if (payload.id) {
+        if (payload.fecha_sesion) {
+          const { data: existingSes } = await supabaseAdmin
+            .from("citas_y_bitacora_sanador")
+            .select("id, sanador_usuario_id, modalidad, enlace_o_lugar")
+            .eq("id", Number(payload.id))
+            .maybeSingle();
+          if (
+            existingSes &&
+            !/\[CIRCLE:\d+\]/i.test(String(existingSes.enlace_o_lugar || ""))
+          ) {
+            const check = await validateHealerSlotAvailability({
+              healerUserId: Number(existingSes.sanador_usuario_id || 1),
+              fechaSesion: String(payload.fecha_sesion),
+              hora: payload.hora ? String(payload.hora) : undefined,
+              modalidad:
+                (payload.modalidad || existingSes.modalidad) === "presencial"
+                  ? "presencial"
+                  : "online",
+              excludeSessionId: Number(payload.id),
+            });
+            if (!check.ok) {
+              return NextResponse.json(
+                { ok: false, error: check.error },
+                { status: check.status }
+              );
+            }
+          }
+        }
         const patch: Record<string, any> = {
           estado_cita: "programada",
         };
@@ -2121,6 +2187,15 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "update_medical_appointment") {
+      if (payload.fecha) {
+        const reqDate = String(payload.fecha).trim().slice(0, 10);
+        if (reqDate < today) {
+          return NextResponse.json(
+            { ok: false, error: "No se pueden reprogramar citas a fechas anteriores a hoy." },
+            { status: 400 }
+          );
+        }
+      }
       const base = Array.isArray(ficha.citas_medicas) ? [...ficha.citas_medicas] : [];
       const idx = Number(payload.index);
       if (!Number.isInteger(idx) || !base[idx]) {

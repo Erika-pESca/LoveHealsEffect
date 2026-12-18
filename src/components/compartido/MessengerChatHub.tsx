@@ -1,6 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DatePickerField } from "@/components/compartido/DatePickerField";
+import {
+  ALL_HALF_HOUR_SLOTS,
+  formatAvailabilityDays,
+  getNextAvailableDateForHealer,
+  getScheduleForModality,
+  isDateAvailableForHealer,
+  isModalityAllowedForHealer,
+  isSlotPastForDate,
+  parseHealerAvailability,
+  slotToMinutes,
+} from "@/lib/horarios-sanador";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
@@ -149,12 +161,26 @@ export function MessengerChatHub({
   const [rescheduleModality, setRescheduleModality] = useState<"online" | "presencial">("online");
   const [rescheduleNote, setRescheduleNote] = useState("");
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [rescheduleCtx, setRescheduleCtx] = useState<{
+    loading: boolean;
+    asistenteRol: "paciente" | "cuidador" | "ambos";
+    patientName: string;
+    healerAvailability: any;
+    healerModalidades: string;
+    busySlots: Array<{
+      dateStr: string;
+      minutes: number;
+      ownerLabel: string;
+      title: string;
+    }>;
+  } | null>(null);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
 
   const fetchMessenger = useCallback(
     async (silent = true) => {
       if (!silent) setLoading(true);
+      const startedAtMs = Date.now();
       try {
         const res = await fetch(`/api/mensajes?rol=${rol}`, { cache: "no-store" });
         const json = await res.json();
@@ -164,8 +190,53 @@ export function MessengerChatHub({
           setCommunityMembers(
             Array.isArray(json.communityMembers) ? json.communityMembers : []
           );
-          setThreads(json.threads || {});
-          if (json.communityThread) setCommunityThread(json.communityThread);
+          const mergeMsgs = (
+            serverMsgs: MessengerMessage[],
+            prevMsgs: MessengerMessage[]
+          ): MessengerMessage[] => {
+            const ids = new Set(serverMsgs.map((m) => m.id));
+            const keepLocal = prevMsgs.filter((m) => {
+              if (ids.has(m.id)) return false;
+              if (String(m.id).startsWith("temp-")) return true;
+              const tMs = m.createdAt ? new Date(m.createdAt).getTime() : 0;
+              return tMs >= startedAtMs - 2000;
+            });
+            return keepLocal.length > 0 ? [...serverMsgs, ...keepLocal] : serverMsgs;
+          };
+
+          const nextThreads = (json.threads || {}) as Record<string, ThreadPayload>;
+          setThreads((prev) => {
+            const merged: Record<string, ThreadPayload> = {};
+            const allKeys = new Set([
+              ...Object.keys(nextThreads),
+              ...Object.keys(prev),
+            ]);
+            allKeys.forEach((k) => {
+              const sTh = nextThreads[k];
+              const pTh = prev[k];
+              if (sTh && pTh) {
+                merged[k] = {
+                  ...sTh,
+                  messages: mergeMsgs(sTh.messages || [], pTh.messages || []),
+                };
+              } else if (sTh) {
+                merged[k] = sTh;
+              } else if (pTh && (pTh.messages || []).some((m) => String(m.id).startsWith("temp-"))) {
+                merged[k] = pTh;
+              }
+            });
+            return merged;
+          });
+
+          if (json.communityThread) {
+            setCommunityThread((prev) => ({
+              ...json.communityThread,
+              messages: mergeMsgs(
+                json.communityThread.messages || [],
+                prev.messages || []
+              ),
+            }));
+          }
           setBookingsByUserId(json.bookingsByUserId || {});
           setUnreadByThread(json.unreadByThread || {});
           setUnreadTotal(Number(json.unreadTotal || 0));
@@ -185,10 +256,25 @@ export function MessengerChatHub({
   useEffect(() => {
     void fetchMessenger(false);
     const interval = window.setInterval(
-      () => void fetchMessenger(true),
-      wsConnected ? 30000 : open ? 4500 : 12000
+      () => {
+        if (typeof document === "undefined" || document.visibilityState === "visible") {
+          void fetchMessenger(true);
+        }
+      },
+      open ? (wsConnected ? 4000 : 1800) : 12000
     );
-    return () => window.clearInterval(interval);
+    const onFocusOrVis = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        void fetchMessenger(true);
+      }
+    };
+    window.addEventListener("focus", onFocusOrVis);
+    document.addEventListener("visibilitychange", onFocusOrVis);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocusOrVis);
+      document.removeEventListener("visibilitychange", onFocusOrVis);
+    };
   }, [fetchMessenger, open, wsConnected]);
 
   // Conexión WebSocket nativa propia (/ws/chat)
@@ -492,25 +578,99 @@ export function MessengerChatHub({
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if ((!draft.trim() && !draftLink.trim()) || sending) return;
+    const isComm = selectedKey === COMMUNITY_KEY;
+    const tkCurrent = selectedKey;
+    const rawText = draft.trim();
+    const rawLink = draftLink.trim();
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const optimisticMsg: MessengerMessage = {
+      id: tempId,
+      senderId: Number(me?.id || 0),
+      senderName: me?.nombre || "",
+      senderRole: rol,
+      text: rawText || (isEs ? `Enlace compartido: ${rawLink}` : `Shared link: ${rawLink}`),
+      ...(rawLink ? { link: rawLink } : {}),
+      createdAt: new Date().toISOString(),
+    };
+
+    // Mostrar inmediatamente en pantalla antes de esperar al servidor
+    if (isComm) {
+      setCommunityThread((prev) => ({
+        ...prev,
+        messages: [...(prev.messages || []), optimisticMsg],
+        updatedAt: optimisticMsg.createdAt,
+      }));
+    } else if (tkCurrent) {
+      setThreads((prev) => {
+        const prevMsgs = prev[tkCurrent]?.messages || [];
+        return {
+          ...prev,
+          [tkCurrent]: {
+            threadKey: tkCurrent,
+            participants: prev[tkCurrent]?.participants || [],
+            lastReadBy: prev[tkCurrent]?.lastReadBy || {},
+            messages: [...prevMsgs, optimisticMsg],
+            updatedAt: optimisticMsg.createdAt,
+          },
+        };
+      });
+    }
+
+    setDraft("");
+    setDraftLink("");
+    setShowLinkInput(false);
     setSending(true);
     setSendError("");
+
+    const removeOptimistic = (tk: string) => {
+      if (isComm) {
+        setCommunityThread((prev) => ({
+          ...prev,
+          messages: (prev.messages || []).filter((m) => m.id !== tempId),
+        }));
+      } else {
+        setThreads((prev) => {
+          const cur = prev[tk];
+          if (!cur) return prev;
+          return {
+            ...prev,
+            [tk]: {
+              ...cur,
+              messages: (cur.messages || []).filter((m) => m.id !== tempId),
+            },
+          };
+        });
+      }
+    };
+
     try {
-      const isComm = selectedKey === COMMUNITY_KEY;
+      const dmParts = !isComm && tkCurrent.startsWith("dm:") ? tkCurrent.split(":") : [];
+      const fallbackTargetId =
+        dmParts.length === 3 && me?.id
+          ? Number(dmParts[1]) === Number(me.id)
+            ? Number(dmParts[2])
+            : Number(dmParts[1])
+          : 0;
+      const targetUserId = isComm ? 0 : activeContact?.id || fallbackTargetId || 0;
+
       const res = await fetch("/api/mensajes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           rol,
           action: "send",
-          threadKey: selectedKey,
-          targetUserId: isComm ? 0 : activeContact?.id || 0,
-          text: draft.trim(),
-          link: draftLink.trim(),
+          threadKey: tkCurrent,
+          targetUserId,
+          text: rawText,
+          link: rawLink,
           locale: isEs ? "es" : "en",
         }),
       });
       const json = await res.json();
       if (!res.ok || !json?.ok) {
+        removeOptimistic(tkCurrent);
+        setDraft(rawText);
+        setDraftLink(rawLink);
         setSendError(json?.error || t("No se pudo enviar el mensaje.", "Could not send message."));
         return;
       }
@@ -518,18 +678,29 @@ export function MessengerChatHub({
         const sentMsg = json.message as MessengerMessage;
         if (isComm) {
           setCommunityThread((prev) => {
-            if ((prev.messages || []).some((m) => m.id === sentMsg.id)) return prev;
+            const withoutTemp = (prev.messages || []).filter((m) => m.id !== tempId);
+            if (withoutTemp.some((m) => m.id === sentMsg.id)) {
+              return { ...prev, messages: withoutTemp };
+            }
             return {
               ...prev,
-              messages: [...(prev.messages || []), sentMsg],
+              messages: [...withoutTemp, sentMsg],
               updatedAt: sentMsg.createdAt,
             };
           });
-        } else if (json.threadKey) {
-          const tk = String(json.threadKey);
+        } else {
+          const tk = String(json.threadKey || tkCurrent);
           setThreads((prev) => {
-            const prevMsgs = prev[tk]?.messages || [];
-            if (prevMsgs.some((m) => m.id === sentMsg.id)) return prev;
+            const prevMsgs = (prev[tk]?.messages || []).filter((m) => m.id !== tempId);
+            if (prevMsgs.some((m) => m.id === sentMsg.id)) {
+              return {
+                ...prev,
+                [tk]: {
+                  ...(prev[tk] || { threadKey: tk, participants: [], lastReadBy: {} }),
+                  messages: prevMsgs,
+                },
+              };
+            }
             return {
               ...prev,
               [tk]: {
@@ -543,10 +714,11 @@ export function MessengerChatHub({
           });
         }
       }
-      setDraft("");
-      setDraftLink("");
-      setShowLinkInput(false);
+      void fetchMessenger(true);
     } catch {
+      removeOptimistic(tkCurrent);
+      setDraft(rawText);
+      setDraftLink(rawLink);
       setSendError(t("Error de conexión al enviar.", "Connection error while sending."));
     } finally {
       setSending(false);
@@ -587,18 +759,82 @@ export function MessengerChatHub({
     }
   };
 
+  const to24hFromSlot = (slot: string): string => {
+    const mins = slotToMinutes(slot);
+    if (mins < 0) return "09:30";
+    const hh = Math.floor(mins / 60);
+    const mm = mins % 60;
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  };
+
   const openRescheduleForm = (booking: any) => {
     setAcceptingBooking(null);
     setReschedulingBooking(booking);
+    const todayStr = new Date().toLocaleDateString("en-CA");
     const raw = String(booking?.fecha_sesion || "");
-    const datePart = raw.slice(0, 10) || new Date().toLocaleDateString("en-CA");
-    const timeMatch = raw.match(/T(\d{2}:\d{2})/);
+    const dt = raw ? new Date(raw) : null;
+    const rawDate =
+      dt && !Number.isNaN(dt.getTime())
+        ? dt.toLocaleDateString("en-CA")
+        : raw.slice(0, 10) || todayStr;
+    const datePart = rawDate < todayStr ? todayStr : rawDate;
+    const hhmm =
+      dt && !Number.isNaN(dt.getTime())
+        ? `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`
+        : "09:30";
+    const initMod: "online" | "presencial" =
+      booking?.modalidad === "presencial" ? "presencial" : "online";
     setRescheduleDate(datePart);
-    setRescheduleTime(timeMatch ? timeMatch[1] : "09:30");
-    setRescheduleModality(
-      booking?.modalidad === "presencial" ? "presencial" : "online"
-    );
+    setRescheduleTime(hhmm);
+    setRescheduleModality(initMod);
     setRescheduleNote("");
+    setRescheduleCtx({
+      loading: true,
+      asistenteRol: "paciente",
+      patientName: "Paciente",
+      healerAvailability: null,
+      healerModalidades: "ambas",
+      busySlots: [],
+    });
+
+    if (booking?.id) {
+      void fetch(
+        `/api/mensajes?rol=${rol}&action=reschedule_context&sessionId=${booking.id}`,
+        { cache: "no-store" }
+      )
+        .then((r) => r.json())
+        .then((json) => {
+          if (!json?.ok) {
+            setRescheduleCtx((prev) => (prev ? { ...prev, loading: false } : null));
+            return;
+          }
+          const avail = parseHealerAvailability(json.healerAvailability);
+          const nextMod: "online" | "presencial" = isModalityAllowedForHealer(
+            json.healerModalidades,
+            initMod
+          )
+            ? initMod
+            : initMod === "online"
+              ? "presencial"
+              : "online";
+          const validDate = isDateAvailableForHealer(datePart, avail, nextMod)
+            ? datePart
+            : getNextAvailableDateForHealer(avail, datePart, nextMod);
+          setRescheduleModality(nextMod);
+          setRescheduleDate(validDate);
+          setRescheduleCtx({
+            loading: false,
+            asistenteRol: json.asistenteRol || "paciente",
+            patientName: json.patientName || "Paciente",
+            healerAvailability: json.healerAvailability,
+            healerModalidades: json.healerModalidades || "ambas",
+            busySlots: Array.isArray(json.busySlots) ? json.busySlots : [],
+          });
+        })
+        .catch(() => {
+          setRescheduleCtx((prev) => (prev ? { ...prev, loading: false } : null));
+        });
+    }
   };
 
   const handleRescheduleBookingInChat = async (e: React.FormEvent) => {
@@ -1155,49 +1391,206 @@ export function MessengerChatHub({
                         </div>
                       ))}
 
-                      {reschedulingBooking && (
+                      {reschedulingBooking && (() => {
+                        const todayStr = new Date().toLocaleDateString("en-CA");
+                        const parsedAvail = parseHealerAvailability(
+                          rescheduleCtx?.healerAvailability
+                        );
+                        const allowsOnline = isModalityAllowedForHealer(
+                          rescheduleCtx?.healerModalidades || "ambas",
+                          "online"
+                        );
+                        const allowsPresencial = isModalityAllowedForHealer(
+                          rescheduleCtx?.healerModalidades || "ambas",
+                          "presencial"
+                        );
+                        const modSched = getScheduleForModality(
+                          parsedAvail,
+                          rescheduleModality
+                        );
+                        const slots =
+                          modSched.franjas.length > 0
+                            ? modSched.franjas
+                            : ALL_HALF_HOUR_SLOTS;
+                        const dayIsAvailable = isDateAvailableForHealer(
+                          rescheduleDate,
+                          parsedAvail,
+                          rescheduleModality
+                        );
+                        const nextAvailableDate = getNextAvailableDateForHealer(
+                          parsedAvail,
+                          rescheduleDate || todayStr,
+                          rescheduleModality
+                        );
+                        const busyByMinute = new Map<number, string>();
+                        (rescheduleCtx?.busySlots || []).forEach((bs) => {
+                          if (bs.dateStr === rescheduleDate && !busyByMinute.has(bs.minutes)) {
+                            busyByMinute.set(bs.minutes, bs.ownerLabel);
+                          }
+                        });
+                        const currentTimeMins = slotToMinutes(rescheduleTime);
+                        const isSlotDisabled = (slot: string) => {
+                          const mins = slotToMinutes(slot);
+                          return (
+                            isSlotPastForDate(rescheduleDate, mins) ||
+                            busyByMinute.has(mins)
+                          );
+                        };
+                        const firstFreeSlot = slots.find((s) => !isSlotDisabled(s));
+                        const selectedSlotValid =
+                          dayIsAvailable &&
+                          slots.some(
+                            (s) =>
+                              slotToMinutes(s) === currentTimeMins &&
+                              !isSlotDisabled(s)
+                          );
+                        const participantLabel =
+                          rescheduleCtx?.asistenteRol === "ambos"
+                            ? t("Ambos (Paciente + Cuidador)", "Both (Patient + Caregiver)")
+                            : rescheduleCtx?.asistenteRol === "cuidador"
+                              ? t("Solo Cuidador", "Caregiver only")
+                              : rescheduleCtx?.patientName || t("Paciente", "Patient");
+
+                        return (
                         <form
-                          onSubmit={handleRescheduleBookingInChat}
-                          className="rounded-lg border border-[#D1D7DB] bg-[#F0F2F5] p-3 space-y-2"
+                          onSubmit={(e) => {
+                            if (!selectedSlotValid && firstFreeSlot) {
+                              e.preventDefault();
+                              setRescheduleTime(to24hFromSlot(firstFreeSlot));
+                              return;
+                            }
+                            void handleRescheduleBookingInChat(e);
+                          }}
+                          className="rounded-xl border border-[#D1D7DB] bg-[#F0F2F5] p-3.5 space-y-2.5"
                         >
-                          <p className="text-[11px] font-bold text-[#111B21]">
-                            {t(
-                              "Reprogramar sesión (se actualiza en el calendario del paciente, cuidador y sanador)",
-                              "Reschedule session (updates patient, caregiver & healer calendars)"
-                            )}
-                          </p>
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                            <input
-                              required
-                              type="date"
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[11px] font-bold text-[#111B21]">
+                              {t(
+                                "Reprogramar sesión",
+                                "Reschedule session"
+                              )}
+                            </p>
+                            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#008069] ring-1 ring-[#008069]/20">
+                              {t("Participan:", "Participants:")} {participantLabel}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <DatePickerField
                               value={rescheduleDate}
-                              onChange={(e) => setRescheduleDate(e.target.value)}
-                              className="rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1.5 text-xs focus:outline-none"
-                            />
-                            <input
-                              required
-                              type="time"
-                              value={rescheduleTime}
-                              onChange={(e) => setRescheduleTime(e.target.value)}
-                              className="rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1.5 text-xs focus:outline-none"
-                            />
-                            <select
-                              value={rescheduleModality}
-                              onChange={(e) =>
-                                setRescheduleModality(
-                                  e.target.value === "presencial"
-                                    ? "presencial"
-                                    : "online"
+                              minDate={todayStr}
+                              isDateDisabled={(d) =>
+                                !isDateAvailableForHealer(
+                                  d,
+                                  parsedAvail,
+                                  rescheduleModality
                                 )
                               }
-                              className="rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1.5 text-xs focus:outline-none"
-                            >
-                              <option value="online">Online</option>
-                              <option value="presencial">
-                                {t("Presencial", "In person")}
-                              </option>
-                            </select>
+                              accent="teal"
+                              isEs={isEs}
+                              onChange={(val) => {
+                                setRescheduleDate(val);
+                                const nextFree = slots.find((s) => {
+                                  const m = slotToMinutes(s);
+                                  const busy = (rescheduleCtx?.busySlots || []).some(
+                                    (b) => b.dateStr === val && b.minutes === m
+                                  );
+                                  return !busy && !isSlotPastForDate(val, m);
+                                });
+                                if (nextFree) {
+                                  setRescheduleTime(to24hFromSlot(nextFree));
+                                }
+                              }}
+                            />
+
+                            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 border border-[#261C14]/10">
+                              {(
+                                [
+                                  ["online", "Online", allowsOnline],
+                                  ["presencial", t("Presencial", "In person"), allowsPresencial],
+                                ] as const
+                              ).map(([id, label, enabled]) => (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  disabled={!enabled}
+                                  onClick={() => {
+                                    setRescheduleModality(id);
+                                    if (!isDateAvailableForHealer(rescheduleDate, parsedAvail, id)) {
+                                      setRescheduleDate(
+                                        getNextAvailableDateForHealer(parsedAvail, todayStr, id)
+                                      );
+                                    }
+                                  }}
+                                  className={`rounded-xl py-1.5 text-[11px] font-bold transition ${
+                                    rescheduleModality === id
+                                      ? "bg-[#008069] text-white"
+                                      : enabled
+                                        ? "text-[#54656F] hover:bg-[#F0F2F5]"
+                                        : "cursor-not-allowed text-[#54656F]/35 line-through"
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
                           </div>
+
+                          {rescheduleCtx?.loading ? (
+                            <p className="text-[11px] font-semibold text-[#54656F]">
+                              {t("Consultando disponibilidad y choques de horario...", "Checking availability and schedule conflicts...")}
+                            </p>
+                          ) : !dayIsAvailable ? (
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F2C6B6] bg-[#FFF5F0] px-3 py-2 text-[11px] text-[#111B21]">
+                              <span>
+                                {t(
+                                  `El sanador atiende: ${formatAvailabilityDays(parsedAvail, true, rescheduleModality)}`,
+                                  `Healer available: ${formatAvailabilityDays(parsedAvail, false, rescheduleModality)}`
+                                )}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setRescheduleDate(nextAvailableDate)}
+                                className="rounded-full bg-[#008069] px-2.5 py-1 text-[10px] font-bold text-white"
+                              >
+                                {t("Próximo día disponible", "Next available day")}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="space-y-1.5">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#54656F]">
+                                {t("Horarios disponibles (cruce de agendas)", "Available times (combined schedules)")}
+                              </p>
+                              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                                {slots.map((slot) => {
+                                  const mins = slotToMinutes(slot);
+                                  const busyOwner = busyByMinute.get(mins);
+                                  const past = isSlotPastForDate(rescheduleDate, mins);
+                                  const disabled = Boolean(busyOwner) || past;
+                                  const active = !disabled && currentTimeMins === mins;
+                                  return (
+                                    <button
+                                      key={slot}
+                                      type="button"
+                                      disabled={disabled}
+                                      onClick={() => setRescheduleTime(to24hFromSlot(slot))}
+                                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                                        disabled
+                                          ? "cursor-not-allowed bg-white/70 text-[#54656F]/45 line-through"
+                                          : active
+                                            ? "bg-[#008069] text-white shadow-xs"
+                                            : "bg-white text-[#111B21] hover:bg-[#E7F8F3]"
+                                      }`}
+                                    >
+                                      {slot}
+                                      {busyOwner ? ` · ${busyOwner}` : ""}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
                           <input
                             type="text"
                             value={rescheduleNote}
@@ -1218,7 +1611,12 @@ export function MessengerChatHub({
                             </button>
                             <button
                               type="submit"
-                              disabled={rescheduleBusy}
+                              disabled={
+                                rescheduleBusy ||
+                                Boolean(rescheduleCtx?.loading) ||
+                                !dayIsAvailable ||
+                                (!selectedSlotValid && !firstFreeSlot)
+                              }
                               className="rounded-lg bg-[#008069] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
                             >
                               {rescheduleBusy
@@ -1227,7 +1625,8 @@ export function MessengerChatHub({
                             </button>
                           </div>
                         </form>
-                      )}
+                        );
+                      })()}
 
                       {acceptingBooking && (
                         <form

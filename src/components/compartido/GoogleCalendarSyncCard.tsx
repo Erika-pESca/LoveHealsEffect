@@ -3,8 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  AlertTriangle,
   Calendar,
   CalendarCheck2,
+  Lock,
   Unlink,
   X,
 } from "lucide-react";
@@ -198,14 +200,26 @@ export function useGoogleCalendarSync(
     [rol, syncNow]
   );
 
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
   const disconnect = useCallback(async () => {
+    if (syncing) return;
     setSyncing(true);
+    setFeedback("");
     try {
-      await fetch("/api/google-calendar/disconnect", {
+      const res = await fetch("/api/google-calendar/disconnect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rol }),
       });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) {
+        throw new Error(json?.error || "No se pudo desconectar.");
+      }
       setStatus((prev) => ({
         ...prev,
         connected: false,
@@ -215,16 +229,24 @@ export function useGoogleCalendarSync(
       }));
       onSyncedRef.current?.([]);
       setFeedback("✓ Google Calendar desconectado.");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("lhe-refresh-dashboard"));
+      }
+    } catch (err: any) {
+      setFeedback(err?.message || "No se pudo desconectar.");
     } finally {
       setSyncing(false);
     }
-  }, [rol]);
+  }, [rol, syncing]);
 
   const connectUrl = (returnTo?: string) => {
-    const fallback =
-      typeof window !== "undefined"
-        ? `${window.location.pathname}${window.location.search}`
-        : `/${rol}`;
+    let fallback = `/${rol}`;
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("gcal");
+      url.searchParams.delete("gcalMsg");
+      fallback = `${url.pathname}${url.search}`;
+    }
     return `/api/google-calendar/connect?rol=${rol}&returnTo=${encodeURIComponent(
       returnTo || fallback
     )}`;
@@ -370,6 +392,119 @@ export function GoogleCalendarSyncBanner({
 }
 
 /**
+ * Envuelve el calendario de la aplicación: si el usuario no está conectado a
+ * Google Calendar, muestra una alerta encima y bloquea/sombrea en gris el
+ * calendario hasta que complete la conexión.
+ */
+export function GoogleCalendarGate({
+  rol,
+  isEs,
+  onSynced,
+  onOpenProfileSettings,
+  children,
+}: {
+  rol: PanelRole;
+  isEs: boolean;
+  onSynced?: (events: GoogleCalendarEventItem[]) => void;
+  onOpenProfileSettings?: () => void;
+  children: React.ReactNode;
+}) {
+  const { status, feedback, connectUrl } = useGoogleCalendarSync(rol, onSynced);
+  const isBlocked = !status.loading && !status.connected;
+
+  return (
+    <div className="space-y-4">
+      {isBlocked && (
+        <div
+          role="alert"
+          className="flex flex-col gap-4 rounded-[26px] border border-[#E5A93C]/45 bg-[#FFF8EB] p-4 text-[#261C14] shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        >
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8C8] text-[#9A5D12]">
+              <AlertTriangle className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-extrabold text-[#261C14] sm:text-base">
+                  {isEs
+                    ? "Conecta Google Calendar para usar el calendario"
+                    : "Connect Google Calendar to use the calendar"}
+                </h3>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#261C14]/8 px-2.5 py-0.5 text-[11px] font-bold text-[#261C14]/75">
+                  <Lock className="h-3 w-3" />
+                  {isEs ? "Bloqueado" : "Locked"}
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[#261C14]/75">
+                {isEs
+                  ? "El calendario de la aplicación permanece bloqueado hasta que conectes tu cuenta de Google Calendar. Una vez conectado, podrás usarlo normalmente."
+                  : "The app calendar remains locked until you connect your Google Calendar account. Once connected, it will work normally."}
+              </p>
+              {!status.configured && (
+                <p className="mt-1.5 text-[11px] font-semibold text-[#C94A6A]">
+                  {isEs
+                    ? "Faltan las credenciales de Google Calendar en el servidor."
+                    : "Google Calendar credentials are not configured on the server."}
+                </p>
+              )}
+              {feedback && (
+                <p className="mt-1.5 text-[11px] font-semibold text-[#C94A6A]">
+                  {feedback}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <a
+              href={connectUrl()}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#239BA2] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85]"
+            >
+              <Calendar className="h-4 w-4" />
+              <span>
+                {isEs ? "Conectar Google Calendar" : "Connect Google Calendar"}
+              </span>
+            </a>
+            {onOpenProfileSettings && (
+              <button
+                type="button"
+                onClick={onOpenProfileSettings}
+                className="cursor-pointer rounded-full border border-[#261C14]/15 bg-white px-4 py-2.5 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#FAF8F5]"
+              >
+                {isEs ? "Ir a Perfil" : "Go to Profile"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className={isBlocked ? "relative select-none" : undefined}>
+        <div
+          aria-hidden={isBlocked || undefined}
+          className={
+            isBlocked
+              ? "pointer-events-none opacity-45 grayscale transition duration-200"
+              : undefined
+          }
+        >
+          {children}
+        </div>
+        {isBlocked && (
+          <div
+            aria-label={
+              isEs
+                ? "Calendario bloqueado hasta conectar Google Calendar"
+                : "Calendar locked until Google Calendar is connected"
+            }
+            className="absolute inset-0 z-10 cursor-not-allowed rounded-[32px] bg-[#261C14]/[0.07]"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Tarjeta sencilla en Perfil: solo Conectado (Sincronizar / Desconectar) o Desconectado (Conectar directo).
  */
 export function GoogleCalendarProfileCard({
@@ -393,6 +528,7 @@ export function GoogleCalendarProfileCard({
   const { pedirConfirmacion, modalProps } = useModalConfirmacion();
 
   const handleDisconnect = async () => {
+    if (syncing || status.loading) return;
     const ok = await pedirConfirmacion({
       tone: "warning",
       title: isEs
@@ -458,15 +594,27 @@ export function GoogleCalendarProfileCard({
         </div>
 
         <div className="flex items-center gap-2">
-          {status.connected ? (
+          {status.loading ? (
+            <span className="rounded-full bg-[#FAF8F5] px-3.5 py-2 text-xs font-semibold text-[#261C14]/45">
+              {isEs ? "Verificando..." : "Checking..."}
+            </span>
+          ) : status.connected ? (
             <button
               type="button"
               onClick={handleDisconnect}
               disabled={syncing}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCECEE] px-3.5 py-2 text-xs font-bold text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCECEE] px-3.5 py-2 text-xs font-bold text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
             >
               <Unlink className="h-3.5 w-3.5" />
-              <span>{isEs ? "Desconectar" : "Disconnect"}</span>
+              <span>
+                {syncing
+                  ? isEs
+                    ? "Desconectando..."
+                    : "Disconnecting..."
+                  : isEs
+                    ? "Desconectar"
+                    : "Disconnect"}
+              </span>
             </button>
           ) : (
             <a

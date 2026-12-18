@@ -15,6 +15,7 @@ import {
   sendPatientInvitationEmail,
 } from "@/lib/email";
 import { validatePassword } from "@/lib/validation";
+import { validateHealerSlotAvailability } from "@/lib/validar-disponibilidad-sanador";
 import { deleteLocalDocument } from "@/lib/local-documents";
 import { deleteFromR2 } from "@/lib/almacenamiento-nube";
 import {
@@ -1143,6 +1144,14 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "add_medical_appointment") {
+      const todayStr = new Date().toLocaleDateString("en-CA");
+      const reqDate = String(payload.fecha || "").trim().slice(0, 10);
+      if (!reqDate || reqDate < todayStr) {
+        return NextResponse.json(
+          { ok: false, error: "No se pueden agendar citas en fechas anteriores a hoy." },
+          { status: 400 }
+        );
+      }
       const current = Array.isArray(fichaPaciente.citas_medicas)
         ? fichaPaciente.citas_medicas
         : [];
@@ -1180,6 +1189,16 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "update_medical_appointment") {
+      if (payload.fecha) {
+        const todayStr = new Date().toLocaleDateString("en-CA");
+        const reqDate = String(payload.fecha).trim().slice(0, 10);
+        if (reqDate < todayStr) {
+          return NextResponse.json(
+            { ok: false, error: "No se pueden reprogramar citas a fechas anteriores a hoy." },
+            { status: 400 }
+          );
+        }
+      }
       const current = Array.isArray(fichaPaciente.citas_medicas)
         ? [...fichaPaciente.citas_medicas]
         : [];
@@ -1218,7 +1237,46 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "reschedule_healer_session") {
+      if (payload.fecha_sesion) {
+        const todayStr = new Date().toLocaleDateString("en-CA");
+        const reqDate = String(payload.fecha_sesion).trim().slice(0, 10);
+        if (reqDate < todayStr) {
+          return NextResponse.json(
+            { ok: false, error: "No se pueden reprogramar sesiones a fechas anteriores a hoy." },
+            { status: 400 }
+          );
+        }
+      }
       const sessionId = Number(payload.id ?? payload.sessionId);
+      if (sessionId && payload.fecha_sesion) {
+        const { data: existingSes } = await supabaseAdmin
+          .from("citas_y_bitacora_sanador")
+          .select("id, sanador_usuario_id, modalidad, enlace_o_lugar")
+          .eq("id", sessionId)
+          .eq("ficha_paciente_id", fichaPaciente.id)
+          .maybeSingle();
+        if (
+          existingSes &&
+          !/\[CIRCLE:\d+\]/i.test(String(existingSes.enlace_o_lugar || ""))
+        ) {
+          const check = await validateHealerSlotAvailability({
+            healerUserId: Number(existingSes.sanador_usuario_id || 3),
+            fechaSesion: String(payload.fecha_sesion),
+            hora: payload.hora ? String(payload.hora) : undefined,
+            modalidad:
+              (payload.modalidad || existingSes.modalidad) === "presencial"
+                ? "presencial"
+                : "online",
+            excludeSessionId: sessionId,
+          });
+          if (!check.ok) {
+            return NextResponse.json(
+              { ok: false, error: check.error },
+              { status: check.status }
+            );
+          }
+        }
+      }
       if (sessionId) {
         const { data: updatedSes } = await supabaseAdmin
           .from("citas_y_bitacora_sanador")
@@ -1476,6 +1534,20 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "book_healer_session") {
+      const healerIdNum = Number(payload.sanador_usuario_id || 3);
+      const reqMod = payload.modalidad === "presencial" ? "presencial" : "online";
+      const availCheck = await validateHealerSlotAvailability({
+        healerUserId: healerIdNum,
+        fechaSesion: String(payload.fecha_sesion || ""),
+        hora: payload.hora ? String(payload.hora) : undefined,
+        modalidad: reqMod,
+      });
+      if (!availCheck.ok) {
+        return NextResponse.json(
+          { ok: false, error: availCheck.error },
+          { status: availCheck.status }
+        );
+      }
       const rawNote = String(payload.transcripcion_o_notas || payload.notas || "").trim();
       const sesTrad = rawNote
         ? await buildSesionSanadorTraducciones(

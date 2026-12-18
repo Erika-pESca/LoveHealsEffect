@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { validateHealerSlotAvailability } from "@/lib/validar-disponibilidad-sanador";
+import { extractDateAndMinutes, slotToMinutes } from "@/lib/horarios-sanador";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyRoleSessionFromCookies, type AppRoleKey } from "@/lib/auth";
 import {
@@ -59,6 +61,182 @@ export async function GET(req: NextRequest) {
   }
 
   const myId = Number(auth.userId);
+
+  if (searchParams.get("action") === "reschedule_context") {
+    const sessionId = Number(searchParams.get("sessionId") || 0);
+    if (!sessionId) {
+      return NextResponse.json(
+        { ok: false, error: "Sesión inválida" },
+        { status: 400 }
+      );
+    }
+
+    const { data: sessionRow } = await supabaseAdmin
+      .from("citas_y_bitacora_sanador")
+      .select("*")
+      .eq("id", sessionId)
+      .maybeSingle();
+
+    if (!sessionRow) {
+      return NextResponse.json(
+        { ok: false, error: "Reserva no encontrada" },
+        { status: 404 }
+      );
+    }
+
+    const fichaId = Number(sessionRow.ficha_paciente_id || 0);
+    const healerId = Number(sessionRow.sanador_usuario_id || 0);
+
+    const [{ data: ficha }, { data: healerProf }, { data: healerSessions }, { data: cellSessions }] =
+      await Promise.all([
+        fichaId
+          ? supabaseAdmin
+              .from("ficha_paciente")
+              .select("id, nombre_paciente, paciente_usuario_id, cuidador_usuario_id, citas_medicas")
+              .eq("id", fichaId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        healerId
+          ? supabaseAdmin
+              .from("sanadores_y_contenidos")
+              .select("disponibilidad_horaria, modalidades")
+              .eq("tipo_registro", "perfil_sanador")
+              .eq("sanador_usuario_id", healerId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        healerId
+          ? supabaseAdmin
+              .from("citas_y_bitacora_sanador")
+              .select("id, fecha_sesion, enlace_o_lugar, estado_cita")
+              .eq("sanador_usuario_id", healerId)
+              .in("estado_cita", ["programada", "reprogramada"])
+          : Promise.resolve({ data: [] }),
+        fichaId
+          ? supabaseAdmin
+              .from("citas_y_bitacora_sanador")
+              .select("id, fecha_sesion, enlace_o_lugar, asistente_rol, estado_cita")
+              .eq("ficha_paciente_id", fichaId)
+              .in("estado_cita", ["programada", "reprogramada"])
+          : Promise.resolve({ data: [] }),
+      ]);
+
+    const isParticipant =
+      auth.rol === "admin" ||
+      healerId === myId ||
+      (ficha &&
+        (Number(ficha.paciente_usuario_id || 0) === myId ||
+          Number(ficha.cuidador_usuario_id || 0) === myId));
+
+    if (!isParticipant) {
+      return NextResponse.json(
+        { ok: false, error: "No autorizado para consultar esta reserva" },
+        { status: 403 }
+      );
+    }
+
+    const asistenteRol =
+      sessionRow.asistente_rol === "ambos" ||
+      sessionRow.asistente_rol === "cuidador" ||
+      sessionRow.asistente_rol === "paciente"
+        ? (sessionRow.asistente_rol as "ambos" | "cuidador" | "paciente")
+        : "paciente";
+
+    const patientName = String(ficha?.nombre_paciente || "Paciente")
+      .trim()
+      .split(" ")[0];
+
+    const busySlots: Array<{
+      dateStr: string;
+      minutes: number;
+      ownerLabel: string;
+      title: string;
+    }> = [];
+
+    const seenKeys = new Set<string>();
+    const addBusy = (
+      dateStr: string,
+      minutes: number,
+      ownerLabel: string,
+      title: string
+    ) => {
+      if (!dateStr || !Number.isFinite(minutes) || minutes < 0) return;
+      const key = `${dateStr}|${minutes}|${ownerLabel}`;
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      busySlots.push({ dateStr, minutes, ownerLabel, title });
+    };
+
+    // 1. Ocupación del sanador
+    (healerSessions || []).forEach((s: any) => {
+      if (Number(s.id) === sessionId) return;
+      if (/\[CIRCLE:\d+\]/i.test(String(s.enlace_o_lugar || ""))) return;
+      const ex = extractDateAndMinutes(String(s.fecha_sesion || ""));
+      if (ex) {
+        addBusy(ex.dateStr, ex.minutes, "Sanador", String(s.enlace_o_lugar || "Sesión"));
+      }
+    });
+
+    // 2. Sesiones y círculos de la célula familiar según quién participa
+    (cellSessions || []).forEach((s: any) => {
+      if (Number(s.id) === sessionId) return;
+      const sRol = String(s.asistente_rol || "paciente");
+      const conflictsWithRole =
+        asistenteRol === "ambos" ||
+        sRol === "ambos" ||
+        sRol === asistenteRol;
+      if (!conflictsWithRole) return;
+      const ex = extractDateAndMinutes(String(s.fecha_sesion || ""));
+      if (ex) {
+        const lbl =
+          sRol === "cuidador"
+            ? "Cuidador"
+            : sRol === "ambos"
+              ? "Ambos"
+              : patientName;
+        addBusy(ex.dateStr, ex.minutes, lbl, String(s.enlace_o_lugar || "Sesión"));
+      }
+    });
+
+    // 3. Citas médicas y eventos de Google Calendar de la ficha
+    const todayStr = new Date().toLocaleDateString("en-CA");
+    const citas = Array.isArray(ficha?.citas_medicas) ? ficha.citas_medicas : [];
+    citas.forEach((c: any) => {
+      if (c?.asistencia === "asistida" || c?.asistencia === "no_asistida") return;
+      const dStr = String(c?.fecha || "").slice(0, 10);
+      if (!dStr || dStr < todayStr) return;
+      const mins = slotToMinutes(String(c?.hora || ""));
+      if (mins < 0) return;
+
+      const isGoogle = c?.source === "google";
+      const evOwner =
+        isGoogle &&
+        ficha?.cuidador_usuario_id &&
+        Number(c?.gcalOwnerId || 0) === Number(ficha.cuidador_usuario_id)
+          ? "cuidador"
+          : "paciente";
+
+      const conflictsWithRole =
+        asistenteRol === "ambos" || evOwner === asistenteRol;
+      if (!conflictsWithRole) return;
+
+      addBusy(
+        dStr,
+        mins,
+        evOwner === "cuidador" ? "Cuidador" : patientName,
+        String(c?.titulo || "Cita")
+      );
+    });
+
+    return NextResponse.json({
+      ok: true,
+      sessionId,
+      asistenteRol,
+      patientName,
+      healerAvailability: healerProf?.disponibilidad_horaria || null,
+      healerModalidades: healerProf?.modalidades || "ambas",
+      busySlots,
+    });
+  }
 
   const [
     usersRes,
@@ -407,14 +585,30 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (
-        senderRole !== "admin" &&
-        Number(sessionRow.sanador_usuario_id || 0) !== myId
-      ) {
+      let canReschedule =
+        senderRole === "admin" ||
+        Number(sessionRow.sanador_usuario_id || 0) === myId;
+
+      if (!canReschedule && sessionRow.ficha_paciente_id) {
+        const { data: fpPerm } = await supabaseAdmin
+          .from("ficha_paciente")
+          .select("paciente_usuario_id, cuidador_usuario_id")
+          .eq("id", sessionRow.ficha_paciente_id)
+          .maybeSingle();
+        if (
+          fpPerm &&
+          (Number(fpPerm.paciente_usuario_id || 0) === myId ||
+            Number(fpPerm.cuidador_usuario_id || 0) === myId)
+        ) {
+          canReschedule = true;
+        }
+      }
+
+      if (!canReschedule) {
         return NextResponse.json(
           {
             ok: false,
-            error: "Solo el sanador asignado a esta reserva puede confirmarla.",
+            error: "No tienes permiso para reprogramar esta reserva.",
           },
           { status: 403 }
         );
@@ -547,6 +741,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const todayStr = new Date().toLocaleDateString("en-CA");
+      if (nuevaFecha < todayStr) {
+        return NextResponse.json(
+          { ok: false, error: "No se pueden reprogramar sesiones a fechas anteriores a hoy." },
+          { status: 400 }
+        );
+      }
+
       const { data: sessionRow } = await supabaseAdmin
         .from("citas_y_bitacora_sanador")
         .select("*")
@@ -560,14 +762,30 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (
-        senderRole !== "admin" &&
-        Number(sessionRow.sanador_usuario_id || 0) !== myId
-      ) {
+      let canReschedule =
+        senderRole === "admin" ||
+        Number(sessionRow.sanador_usuario_id || 0) === myId;
+
+      if (!canReschedule && sessionRow.ficha_paciente_id) {
+        const { data: fpPerm } = await supabaseAdmin
+          .from("ficha_paciente")
+          .select("paciente_usuario_id, cuidador_usuario_id")
+          .eq("id", sessionRow.ficha_paciente_id)
+          .maybeSingle();
+        if (
+          fpPerm &&
+          (Number(fpPerm.paciente_usuario_id || 0) === myId ||
+            Number(fpPerm.cuidador_usuario_id || 0) === myId)
+        ) {
+          canReschedule = true;
+        }
+      }
+
+      if (!canReschedule) {
         return NextResponse.json(
           {
             ok: false,
-            error: "Solo el sanador asignado a esta reserva puede confirmarla.",
+            error: "No tienes permiso para reprogramar esta reserva.",
           },
           { status: 403 }
         );
@@ -575,6 +793,21 @@ export async function POST(req: NextRequest) {
 
       const nextFechaIso = `${nuevaFecha}T${nuevaHora}:00`;
       const nextModality = nuevaModalidad || String(sessionRow.modalidad || "online");
+      if (!/\[CIRCLE:\d+\]/i.test(String(sessionRow.enlace_o_lugar || ""))) {
+        const check = await validateHealerSlotAvailability({
+          healerUserId: Number(sessionRow.sanador_usuario_id || 0),
+          fechaSesion: nextFechaIso,
+          hora: nuevaHora,
+          modalidad: nextModality === "presencial" ? "presencial" : "online",
+          excludeSessionId: sessionId,
+        });
+        if (!check.ok) {
+          return NextResponse.json(
+            { ok: false, error: check.error },
+            { status: check.status }
+          );
+        }
+      }
       const prevLoc = String(sessionRow.enlace_o_lugar || "")
         .replace(/^\[CONFIRMADA\]\s*/i, "")
         .split(" | ")[0]

@@ -111,20 +111,47 @@ function SanadorDashboardInner() {
     setTimeout(() => setToast(null), 3200);
   };
 
+  const fetchingRef = useRef(false);
+
   const fetchDashboard = async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     try {
-      const res = await fetch("/api/sanador/dashboard");
+      const res = await fetch("/api/sanador/dashboard", { cache: "no-store" });
       const json = await res.json();
       if (json.ok) setData(json);
     } catch (err) {
       console.error("Error cargando portal sanador:", err);
     } finally {
+      fetchingRef.current = false;
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchDashboard();
+    void fetchDashboard();
+    const onRefresh = () => {
+      void fetchDashboard();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void fetchDashboard();
+      }
+    };
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchDashboard();
+      }
+    }, 12000);
+    window.addEventListener("lhe-refresh-dashboard", onRefresh);
+    window.addEventListener("focus", onRefresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("lhe-refresh-dashboard", onRefresh);
+      window.removeEventListener("focus", onRefresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

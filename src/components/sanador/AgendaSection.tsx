@@ -16,7 +16,7 @@ import {
 import { STAGES } from "@/components/paciente/PacienteDashboard";
 import { parseHealerAvailability } from "@/lib/horarios-sanador";
 import {
-  GoogleCalendarSyncBanner,
+  GoogleCalendarGate,
   type GoogleCalendarEventItem,
 } from "@/components/compartido/GoogleCalendarSyncCard";
 
@@ -220,12 +220,11 @@ export function AgendaSection({
         </div>
       </div>
 
-      <GoogleCalendarSyncBanner
+      <GoogleCalendarGate
         rol="sanador"
         isEs={isEs}
         onSynced={setGoogleEvents}
-      />
-
+      >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* IZQUIERDA (7 cols): Calendario de bolitas pastel + 2 Bento cards (estilo Paciente / Cuidador) */}
         <div className="space-y-4 lg:col-span-7">
@@ -663,6 +662,7 @@ export function AgendaSection({
           )}
         </div>
       </div>
+      </GoogleCalendarGate>
 
       {/* Modal Aceptar reserva pidiendo enlace (Online) o dirección (Presencial) */}
       {acceptSession && (() => {
