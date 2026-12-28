@@ -42,23 +42,30 @@ export function Sheet({
       />
       <div className={`relative z-10 max-h-[92vh] w-full ${maxWidth} animate-sheet-up overflow-y-auto rounded-t-[32px] bg-white p-6 pb-10 shadow-2xl sm:rounded-[32px] sm:pb-6`}>
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-espresso/15 sm:hidden" />
-        <div className="mb-4 flex items-start justify-between gap-3">
-          {title ? (
+        {title ? (
+          <div className="mb-4 flex items-start justify-between gap-3">
             <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em] text-espresso">
               {title}
             </h3>
-          ) : (
-            <span />
-          )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/70 transition hover:bg-[#FDECEF] hover:text-[#ec3657]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/70 transition hover:bg-[#FDECEF] hover:text-[#ec3657]"
+            className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/70 shadow-2xs transition hover:bg-[#FDECEF] hover:text-[#ec3657]"
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        )}
         {children}
       </div>
     </div>

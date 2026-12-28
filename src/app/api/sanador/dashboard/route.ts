@@ -202,12 +202,12 @@ export async function PATCH(req: NextRequest) {
 
       const prevSession = sessionId
         ? (
-            await supabaseAdmin
-              .from("citas_y_bitacora_sanador")
-              .select("*")
-              .eq("id", sessionId)
-              .maybeSingle()
-          ).data
+          await supabaseAdmin
+            .from("citas_y_bitacora_sanador")
+            .select("*")
+            .eq("id", sessionId)
+            .maybeSingle()
+        ).data
         : null;
 
       const sesFields = {
@@ -340,13 +340,12 @@ export async function PATCH(req: NextRequest) {
         forceRefresh: true,
       });
 
-      const summary = `${synthesis.executiveSummary}\n\n• ${
-        isEs
-          ? "Comparativa frente a los 15 días anteriores"
-          : "Comparison with previous 15 days"
-      }: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
-        ? `\n• ${isEs ? "Puntos clave" : "Key highlights"}:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
-        : ""
+      const summary = `${synthesis.executiveSummary}\n\n• ${isEs
+        ? "Comparativa frente a los 15 días anteriores"
+        : "Comparison with previous 15 days"
+        }: ${synthesis.comparisonWithPrevious}${synthesis.keyHighlights.length > 0
+          ? `\n• ${isEs ? "Puntos clave" : "Key highlights"}:\n  - ${synthesis.keyHighlights.join("\n  - ")}`
+          : ""
         }`;
 
       const fichaTrad = await buildFichaPacienteTraducciones(
@@ -416,15 +415,15 @@ export async function PATCH(req: NextRequest) {
       const [trTitle, trDesc] = await Promise.all([
         hasPreTitle
           ? Promise.resolve({
-              es: String(payload.titulo_es).trim(),
-              en: String(payload.titulo_en).trim(),
-            })
+            es: String(payload.titulo_es).trim(),
+            en: String(payload.titulo_en).trim(),
+          })
           : traducirBilingue(rawTitle),
         hasPreDesc
           ? Promise.resolve({
-              es: String(payload.descripcion_es).trim(),
-              en: String(payload.descripcion_en).trim(),
-            })
+            es: String(payload.descripcion_es).trim(),
+            en: String(payload.descripcion_en).trim(),
+          })
           : traducirBilingue(rawDesc),
       ]);
 
@@ -434,7 +433,10 @@ export async function PATCH(req: NextRequest) {
         ? 0
         : Math.max(0, Number(payload.costo_usd || 0));
 
-      const { error: insertErr } = await supabaseAdmin.from("sanadores_y_contenidos").insert({
+      const moodTags = Array.isArray(payload.mood_tags)
+        ? payload.mood_tags.map((x: any) => String(x).trim()).filter(Boolean)
+        : [];
+      const rowData: Record<string, any> = {
         sanador_usuario_id: user.id,
         tipo_registro: isWorkshop ? "workshop" : "contenido",
         tipo_contenido: payload.tipo_contenido || "video_bam",
@@ -446,12 +448,25 @@ export async function PATCH(req: NextRequest) {
         imagen_url: payload.imagen_url || "",
         duracion: payload.duracion || "15 min",
         nivel: payload.nivel || "",
+        etiquetas_emocionales: moodTags,
         fecha_evento: payload.fecha_evento || null,
+        disponibilidad_horaria: { mood_tags: moodTags },
         publico_objetivo: payload.publico_objetivo || "ambos",
         es_gratuito: esGratuito,
         costo_usd: costoUsd,
         estado: "activo",
-      });
+      };
+
+      let { error: insertErr } = await supabaseAdmin
+        .from("sanadores_y_contenidos")
+        .insert(rowData);
+      if (insertErr && /etiquetas_emocionales/i.test(insertErr.message || "")) {
+        const { etiquetas_emocionales: _omit, ...fallbackRow } = rowData;
+        const retry = await supabaseAdmin
+          .from("sanadores_y_contenidos")
+          .insert(fallbackRow);
+        insertErr = retry.error;
+      }
 
       if (insertErr) {
         return NextResponse.json(
@@ -484,15 +499,15 @@ export async function PATCH(req: NextRequest) {
       const [trTitle, trDesc] = await Promise.all([
         hasPreTitle
           ? Promise.resolve({
-              es: String(payload.titulo_es).trim(),
-              en: String(payload.titulo_en).trim(),
-            })
+            es: String(payload.titulo_es).trim(),
+            en: String(payload.titulo_en).trim(),
+          })
           : traducirBilingue(rawTitle),
         hasPreDesc
           ? Promise.resolve({
-              es: String(payload.descripcion_es).trim(),
-              en: String(payload.descripcion_en).trim(),
-            })
+            es: String(payload.descripcion_es).trim(),
+            en: String(payload.descripcion_en).trim(),
+          })
           : traducirBilingue(rawDesc),
       ]);
       const esGratuito =
@@ -501,26 +516,42 @@ export async function PATCH(req: NextRequest) {
         ? 0
         : Math.max(0, Number(payload.costo_usd || 0));
 
-      const { error: updErr } = await supabaseAdmin
+      const moodTags = Array.isArray(payload.mood_tags)
+        ? payload.mood_tags.map((x: any) => String(x).trim()).filter(Boolean)
+        : [];
+      const updData: Record<string, any> = {
+        tipo_registro: isWorkshop ? "workshop" : "contenido",
+        tipo_contenido: payload.tipo_contenido || "video_bam",
+        titulo_es: trTitle.es,
+        titulo_en: trTitle.en,
+        descripcion_es: trDesc.es,
+        descripcion_en: trDesc.en,
+        media_url: payload.media_url || "",
+        imagen_url: payload.imagen_url || "",
+        duracion: payload.duracion || "15 min",
+        nivel: payload.nivel || "",
+        etiquetas_emocionales: moodTags,
+        fecha_evento: payload.fecha_evento || null,
+        disponibilidad_horaria: { mood_tags: moodTags },
+        publico_objetivo: payload.publico_objetivo || "ambos",
+        es_gratuito: esGratuito,
+        costo_usd: costoUsd,
+      };
+
+      let { error: updErr } = await supabaseAdmin
         .from("sanadores_y_contenidos")
-        .update({
-          tipo_registro: isWorkshop ? "workshop" : "contenido",
-          tipo_contenido: payload.tipo_contenido || "video_bam",
-          titulo_es: trTitle.es,
-          titulo_en: trTitle.en,
-          descripcion_es: trDesc.es,
-          descripcion_en: trDesc.en,
-          media_url: payload.media_url || "",
-          imagen_url: payload.imagen_url || "",
-          duracion: payload.duracion || "15 min",
-          nivel: payload.nivel || "",
-          fecha_evento: payload.fecha_evento || null,
-          publico_objetivo: payload.publico_objetivo || "ambos",
-          es_gratuito: esGratuito,
-          costo_usd: costoUsd,
-        })
+        .update(updData)
         .eq("id", contentId)
         .eq("sanador_usuario_id", user.id);
+      if (updErr && /etiquetas_emocionales/i.test(updErr.message || "")) {
+        const { etiquetas_emocionales: _omit, ...fallbackUpd } = updData;
+        const retry = await supabaseAdmin
+          .from("sanadores_y_contenidos")
+          .update(fallbackUpd)
+          .eq("id", contentId)
+          .eq("sanador_usuario_id", user.id);
+        updErr = retry.error;
+      }
 
       if (updErr) {
         return NextResponse.json(
@@ -566,7 +597,7 @@ export async function PATCH(req: NextRequest) {
           title: "Sesión cancelada",
           fecha: String(sesRow.fecha_sesion || ""),
           mode: "delete",
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       return NextResponse.json({ ok: true });
@@ -714,7 +745,7 @@ export async function PATCH(req: NextRequest) {
           location: customLink || baseTitle,
           fecha: String(sessionRow.fecha_sesion || ""),
           mode: "upsert",
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       return NextResponse.json({ ok: true, emailSent });
@@ -761,12 +792,12 @@ export async function PATCH(req: NextRequest) {
 
       const incomingAvail =
         payload.disponibilidad_horaria &&
-        typeof payload.disponibilidad_horaria === "object"
+          typeof payload.disponibilidad_horaria === "object"
           ? payload.disponibilidad_horaria
           : {
-              dias: "Lunes a Viernes",
-              horas: "9:00 AM - 5:00 PM HST",
-            };
+            dias: "Lunes a Viernes",
+            horas: "9:00 AM - 5:00 PM HST",
+          };
 
       const fullSpec =
         payload.especialidad ||

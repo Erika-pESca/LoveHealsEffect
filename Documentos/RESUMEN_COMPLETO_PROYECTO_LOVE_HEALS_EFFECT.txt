@@ -1,0 +1,1343 @@
+================================================================================
+                        LOVE HEALS EFFECT (LHEAPP V1.0)
+         DOCUMENTO INTEGRAL DE ARQUITECTURA, MODULOS Y FUNCIONALIDADES
+                  RESUMEN COMPLETO DEL TRABAJO DESARROLLADO
+================================================================================
+
+Fecha de generacion : 22 de diciembre de 2026
+Plataforma          : Love Heals Effect (Acompanamiento integral oncologico)
+Idiomas soportados  : Ingles (EN) y Espanol (ES) - Bilingue automatizado
+Despliegue          : Vercel (Produccion) + PostgreSQL en Supabase
+
+--------------------------------------------------------------------------------
+INDICE GENERAL DEL DOCUMENTO
+--------------------------------------------------------------------------------
+  1. Portada, Vision y Ficha Tecnica Ejecutiva
+  2. Pagina de Inicio Publica (Landing Page), Navegacion y Pie de Pagina
+  3. Sistema de Autenticacion, Registro, Invitaciones y Seguridad
+  4. Sistema Completo de Correos Electronicos Automaticos (Gmail / SMTP)
+  5. Sistema Global de Notificaciones, Alertas en Vivo y Mensajeria en Tiempo Real
+  6. Panel del Paciente (/paciente) - Detalle Completo Pestana por Pestana
+  7. Panel del Cuidador (/cuidador) - Detalle Completo Pestana por Pestana
+  8. Panel del Sanador (/sanador) - Detalle Completo Pestana por Pestana
+  9. Panel del Administrador (/admin) y CMS del Sitio Web en Vivo
+ 10. Integracion Bidireccional con Google Calendar (OAuth 2.0)
+ 11. Inteligencia Artificial PONO, Lector de Documentos e Informes de 30 Dias
+ 12. Almacenamiento Multi-Nube, Visores y Sistema Bilingue Automatico (ES / EN)
+ 13. Arquitectura de Base de Datos (PostgreSQL / Supabase) y Estandares de Calidad
+
+
+================================================================================
+1. PORTADA, VISION Y FICHA TECNICA EJECUTIVA
+================================================================================
+
+Love Heals Effect es una plataforma web integral disenada para el acompanamiento
+de celulas familiares compuestas por Paciente (en proceso de cancer de mama) y
+Cuidador/a, integrando en un mismo ecosistema a los Sanadores especialistas y al
+equipo de Administracion.
+
+El proyecto NO es un sitio web estatico ni un prototipo visual: es una aplicacion
+full-stack en produccion con base de datos relacional real, cuatro paneles
+independientes por rol, mensajeria en tiempo real, integracion bidireccional con
+Google Calendar, inteligencia artificial aplicada (PONO IA), lectura automatica
+de documentos medicos (PDF, Word e imagenes escaneadas), streaming profesional
+de video, almacenamiento privado cifrado para estudios clinicos, 12 correos
+electronicos automatizados, sistema bilingue completo y un editor visual CMS
+para modificar la pagina web sin depender de un programador.
+
+--------------------------------------------------------------------------------
+1.1 CIFRAS REALES DEL PROYECTO CONSTRUIDO (AUDITADO DIRECTAMENTE EN CODIGO)
+--------------------------------------------------------------------------------
+  • Archivos de codigo fuente en src/       : 148 archivos
+  • Paginas de la aplicacion (app/)         : 8 rutas principales
+  • Endpoints API backend (route.ts)        : 32 APIs de servidor
+  • Componentes visuales reutilizables      : 67 componentes en src/components/
+  • Librerias y motores de negocio          : 32 modulos en src/lib/
+  • Paneles independientes por rol          : 4 (Paciente, Cuidador, Sanador, Admin)
+  • Tablas relacionales en PostgreSQL       : 10 tablas (Supabase)
+  • Correos electronicos automatizados      : 12 plantillas HTML via Gmail/SMTP
+  • Bloques editables en el CMS Web         : 12 bloques (Landing, Auth, Layout y SEO)
+  • Acciones backend en Paciente            : 34 acciones PATCH + 4 acciones IA POST
+  • Acciones backend en Cuidador            : 34 acciones PATCH + 4 acciones IA POST
+  • Acciones backend en Sanador             : 10 acciones PATCH + GET enriquecido
+  • Acciones backend en Admin               : 12 acciones PATCH + 5 acciones Google Calendar
+
+--------------------------------------------------------------------------------
+1.2 STACK TECNOLOGICO UTILIZADO
+--------------------------------------------------------------------------------
+  • Frontend y SSR        : Next.js 15 (App Router) + React 19 + TypeScript
+  • Estilos y UX          : Tailwind CSS + Lucide Icons + diseno responsive movil/PC
+  • Base de Datos         : PostgreSQL administrado en Supabase (10 tablas + JSONB)
+  • Inteligencia Artificial: Google Gemini API (Flash / Flash-Lite + Vision multimodal)
+  • Agenda externa        : Google Calendar API (OAuth 2.0 bidireccional)
+  • Videos profesionales  : Bunny Stream (subida directa TUS + streaming adaptativo HLS)
+  • Archivos e imagenes   : Cloudflare R2 (bucket publico y bucket privado firmado SigV4)
+  • Correos electronicos  : Nodemailer directo sobre SMTP / Gmail (App Password)
+  • Tiempo real           : WebSockets nativos (server.mjs) + polling adaptativo (Vercel)
+  • Seguridad             : bcryptjs + tokens firmados HMAC-SHA256 + cookies HttpOnly
+  • Procesamiento docs    : Parsers nativos PDF/DOCX + traduccion con reconstruccion visual
+  • Hosting / Produccion  : Vercel (serverless compatible + endpoint /api/health)
+
+
+================================================================================
+2. PAGINA DE INICIO PUBLICA (LANDING PAGE), NAVEGACION Y PIE DE PAGINA
+================================================================================
+
+La pagina de inicio publica (/) funciona como carta de presentacion institucional
+y puerta de entrada al ecosistema. Su caracteristica principal es que el 100% de
+sus textos (EN/ES), fotografias, videos, botones, enlaces y metadatos SEO se
+alimentan en vivo desde la tabla web_cms en la base de datos.
+
+--------------------------------------------------------------------------------
+2.1 METADATOS SEO, IDIOMA INICIAL Y ESTRUCTURA RAIZ
+--------------------------------------------------------------------------------
+  • Renderizado dinamico en servidor (force-dynamic) para reflejar al instante
+    cualquier cambio publicado desde el CMS del Administrador.
+  • SEO y Open Graph dinamicos: titulo de pestana, descripcion para Google/WhatsApp
+    e imagen de previsualizacion (ogImageUrl) leidos desde la base de datos.
+  • Resolucion inteligente del idioma inicial: consulta primero la cookie lhe_lang
+    del visitante (en o es); si no existe, aplica el idioma nativo configurado por
+    el Administrador en la base de datos (web_cms, fila __config__).
+  • Traductor global de interfaz montado en la raiz (TraductorGlobalPagina) para
+    garantizar experiencia fluida en ingles y espanol sin romper la interfaz.
+  • Proteccion de rutas inexistentes (not-found.tsx): cualquier URL invalida
+    redirige limpiamente a /auth/login.
+
+--------------------------------------------------------------------------------
+2.2 MENU SUPERIOR FLOTANTE (Navbar)
+--------------------------------------------------------------------------------
+  • Diseno capsula flotante estilo cristal esmerilado (glassmorphism), visible en
+    la pagina de inicio y en las pantallas de autenticacion. Se oculta de forma
+    automatica dentro de los 4 paneles para dar espacio completo de trabajo.
+  • Elementos incluidos:
+    - Logo circular institucional (editable desde el CMS).
+    - Nombre de marca en dos tonos ("Love Heals · Effect", editable desde el CMS).
+    - 5 enlaces centrales de navegacion hacia las secciones de la portada (Inicio,
+      Que brindamos, Equipo especializado, Que encuentras, Bitacora y trazabilidad).
+      Cada enlace se puede renombrar, redirigir o esconder dejandolo vacio en el CMS.
+    - Selector rapido de idioma EN / ES sincronizado entre pestanas y con cookie.
+    - Boton principal CTA ("Empieza aqui" / "Start here") que lleva al acceso.
+
+--------------------------------------------------------------------------------
+2.3 LAS 6 SECCIONES DE LA PORTADA EN ORDEN EXACTO
+--------------------------------------------------------------------------------
+  1) SECCION HERO / PORTADA PRINCIPAL (#inicio)
+     - Permite alternar entre fotografia de alta calidad o video en bucle silencioso
+       (.mp4 en Cloudflare R2 o embed de Bunny Stream) en el fondo derecho.
+     - Incluye insignia superior con indicador verde, titulo principal en 4 lineas
+       (con linea destacada en cursiva rosada) y descripcion emocional.
+     - Dos botones de accion:
+       • Boton primario (pildora rosa con circulo y flecha): "Registrarme gratis"
+         -> redirige a /auth/registro (editable desde CMS).
+       • Enlace secundario subrayado: "Ya tengo cuenta" -> redirige a /auth/login.
+
+  2) CINTA MARQUESINA ANIMADA CONTINUA (MarqueeRibbon)
+     - Franja horizontal en movimiento infinito con frases clave separadas por puntos
+       rosas, alternando tipografia regular y cursiva con contorno.
+     - Todas las palabras y frases se editan, agregan, reordenan o eliminan desde
+       el CMS en ambos idiomas.
+
+  3) CARRUSEL INTERACTIVO "NUESTRA ESENCIA" (#que-brindamos)
+     - Presenta la historia y proposito mediante pestanas seleccionables en pildora
+       (por defecto 3 diapositivas: 01 Quienes somos, 02 Que hacemos, 03 Nuestro objetivo).
+     - Cuenta con auto-rotacion automatica cada 5 segundos y barra de progreso animada
+       en la pestana activa, ademas de transicion suave (cross-fade) al cambiar.
+     - Cada diapositiva muestra fotografia con etiqueta flotante, numero decorativo,
+       titulo en 3 partes, parrafo descriptivo, 3 vinetas con check y boton CTA.
+
+  4) EQUIPO HUMANO Y ACOMPAÑAMIENTO ESPECIALIZADO (#equipo-especializado)
+     - Grilla adaptable (1 a 4 columnas) con tarjetas de especialidades (por defecto:
+       Terapia Emocional & Presencia, Sonoterapia & Musica Curativa, Celula 1:1 &
+       Circulos de Apoyo, Liberacion Somatica & Nutricion).
+     - Cada tarjeta incluye fotografia, etiqueta flotante, icono circular rosa
+       configurable (entre 10 iconos), nombre del equipo, titulo, descripcion, sello
+       de certificacion y enlace opcional al hacer clic.
+
+  5) BIBLIOTECA ACTIVA EN PORTADA (#que-encuentras)
+     - Diseno Bento Grid asimetrico que muestra anticipadamente el tipo de contenido
+       disponible dentro de la plataforma (Meditaciones de autosanacion, Autorregulacion
+       del cuidador, Respiracion consciente, Tapping EFT, Cocina saludable, etc.).
+     - Cada tarjeta muestra badge verde, icono circular diferenciando Audio o Video,
+       titulo, duracion/metadatos y enlace directo al registro.
+
+  6) BITACORA MEDICA, TRAZABILIDAD Y TESTIMONIO (#bitacora-trazabilidad)
+     - Columna izquierda: explica el valor de la trazabilidad con 3 mini-tarjetas
+       (Control de Medicamentos, Citas/Fechas/Quimios y Trazabilidad Sin Repetir).
+     - Columna derecha: tarjeta interactiva mockup de la "Bitacora Medica de la Celula"
+       (con estado verde pulsante "Sincronizado", ejemplo de medicina, consulta medica
+       y nota de seguimiento) completamente editable desde el CMS o reemplazable por
+       una imagen propia.
+     - Bloque inferior de cierre: cita/testimonio destacado en dos estilos tipograficos,
+       firma de autor y boton CTA final ("Empieza aqui — Es gratis").
+
+--------------------------------------------------------------------------------
+2.4 PIE DE PAGINA (Footer) Y ACCESOS ESPECIALES DE STAFF
+--------------------------------------------------------------------------------
+  • Muestra logo, nombre de marca, subtitulo institucional y derechos de autor.
+  • Enlaces principales: Inicio (/), Entrar (/auth/login), Registro (/auth/registro).
+  • ACCESOS ESPECIALES EN LA PARTE INFERIOR (separados visualmente):
+    - Enlace "Sanadores" (color teal) -> /auth/login?tipo=sanador
+    - Enlace "Admin" (color rosa oscuro) -> /auth/login?tipo=admin
+    (Estos accesos permiten mantener el portal de familias limpio y reservar los
+    ingresos del equipo profesional y administrativo en un canal separado).
+  • Fila opcional de contacto y redes sociales (se muestra automaticamente si el
+    Admin configura correo, telefono, WhatsApp o Instagram en el CMS).
+
+--------------------------------------------------------------------------------
+2.5 BARRA DE NAVEGACION INFERIOR EN PANELES (MobileBottomNav)
+--------------------------------------------------------------------------------
+  • Visible exclusivamente dentro de los 4 paneles (/paciente, /cuidador, /sanador,
+    /admin) con diseno flotante fijo inferior en formato app movil y de escritorio.
+  • Incorpora motor de fisica animada "Trampolin Liquido V2" a 60 FPS (curva SVG
+    deformable en la parte superior + burbuja 3D que salta suavemente entre pestanas,
+    respetando la preferencia de movimiento reducido del sistema operativo).
+  • Pestanas exactas por rol:
+    - Paciente (5): Recursos | Mi Camino | Inicio | Recordatorios | Mi Perfil
+    - Cuidador (5): Autocuidado | Ficha Paciente | Centro Familiar | Agenda y Avisos | Mi Perfil
+    - Sanador  (5): Recursos BAM | Fichas + IA | Agenda y Sesiones | Reservas | Mi Perfil
+    - Admin    (6): Recursos | Familias | Inicio | Pagina Web | Soporte | Mi Perfil
+
+
+================================================================================
+3. SISTEMA DE AUTENTICACION, REGISTRO, INVITACIONES Y SEGURIDAD
+================================================================================
+
+La plataforma implementa un sistema de autenticacion propio, seguro, con roles
+estrictamente separados y sin depender de intermediarios externos rigidos.
+
+--------------------------------------------------------------------------------
+3.1 INICIO DE SESION (/auth/login - LoginForm.tsx)
+--------------------------------------------------------------------------------
+  • Estetica a pantalla completa con fondo multimedia configurable desde el CMS
+    (video de olas en bucle .mp4 por defecto o imagen) y tarjeta cristalina.
+  • Tres modos de portal detectados automaticamente por URL:
+    1) PORTAL FAMILIAS (sin parametro ?tipo=):
+       - Conmutador superior Login / Registro.
+       - Selector visual: "Soy la Paciente" vs "Soy Cuidador" (preseleccionable
+         con ?rol=paciente o ?rol=cuidador).
+       - Enlace inferior para crear cuenta nueva: "Crear tu Celula Familiar ->".
+    2) PORTAL SANADORES (?tipo=sanador):
+       - Oculta el selector de familias y oculta el registro publico.
+       - Muestra aviso claro: "Solo inicio de sesion · Registro gestionado por Admin".
+       - Permite precargar el correo automaticamente mediante ?correo=... (usado por
+         los enlaces de invitacion enviados por el Administrador).
+       - Boton "Ir a familias" para volver al acceso general si alguien llego por error.
+    3) PORTAL ADMINISTRACION (?tipo=admin):
+       - Acceso exclusivo para administradores con banner dedicado, sin opcion de
+         auto-registro y con precarga automatica de correo via ?correo=...
+  • Controles y validaciones:
+    - Correo electronico (validacion de formato real) y contrasena con boton Mostrar/Ocultar.
+    - Enlace "¿Olvidaste tu contrasena?" -> /auth/recuperar-password.
+    - Verificacion de credenciales en backend con bcryptjs (hash seguro con salt).
+    - Bloqueo de cuentas deshabilitadas por el Administrador (estado = "inactivo" -> HTTP 403).
+    - Proteccion estricta contra cruce de portales: si una paciente intenta entrar en
+      la pestana de cuidador, o si un sanador/admin intenta entrar por el portal de
+      familias, el sistema rechaza el ingreso e indica exactamente que pestana o
+      enlace del pie de pagina debe utilizar.
+    - Redireccion automatica al panel correspondiente (/paciente, /cuidador, /sanador, /admin).
+
+--------------------------------------------------------------------------------
+3.2 CAMBIO OBLIGATORIO DE CONTRASENA EN PRIMER INICIO (first-password)
+--------------------------------------------------------------------------------
+  • Cuando el Administrador crea un nuevo Sanador o un nuevo Administrador desde su
+    panel, el usuario nace con estado = "pendiente_activacion" y una contrasena
+    temporal (editable al crearlo; por defecto "Sanador123" o "admin321").
+  • Al iniciar sesion por primera vez con esas credenciales temporales:
+    1) El backend valida las credenciales, detecta estado = "pendiente_activacion"
+       y responde con mustChangePassword = true.
+    2) LoginForm intercepta la respuesta y NO deja entrar al panel todavia: transforma
+       la tarjeta en la pantalla obligatoria de "Primer ingreso".
+    3) Muestra aviso amarillo indicando que debe crear una contrasena personal segura
+       (minimo 6 caracteres, al menos 1 mayuscula y al menos 1 numero).
+    4) Al guardar y confirmar, llama a POST /api/auth/first-password, que:
+       - Valida la fortaleza de la nueva contrasena.
+       - Guarda el nuevo hash bcrypt en la tabla usuarios.
+       - Cambia el estado de "pendiente_activacion" a "activo".
+       - Activa la bandera unica de bienvenida (_welcome_pending_<id>) para que al
+         entrar por primera vez vea su guia de bienvenida/configuracion inicial.
+       - Redirige automaticamente a su panel (/sanador o /admin).
+
+--------------------------------------------------------------------------------
+3.3 ASISTENTE DE REGISTRO PASO A PASO (/auth/registro - RegisterWizard.tsx)
+--------------------------------------------------------------------------------
+  • Soporta enlaces inteligentes de invitacion con token criptografico HMAC-SHA256
+    valido por 14 dias (GET /api/auth/verify-invitation?token=...), ademas de
+    prellenado de rol, correo y nombre desde invitaciones del Administrador.
+  • Flujo de 4 pasos claros:
+    - PASO 0 (Eleccion de Rol): tarjetas visuales "Soy la Paciente" y "Soy Familiar
+      o Cuidador". Si viene de una invitacion o parametro ?rol=, salta directo al Paso 1.
+    - PASO 1 (Tus Datos):
+      • Nombre completo (sanitizacion en tiempo real que impide digitar numeros).
+      • Correo electronico (validacion de formato y unicidad en base de datos).
+      • Telefono / celular opcional (sanitizacion que impide digitar letras, min. 7 digitos).
+      • Contrasena con boton mostrar/ocultar e INDICADOR VISUAL DE FORTALEZA
+        (PasswordStrengthIndicator): barra de 3 segmentos (Debil / Fuerza media /
+        Segura y lista) verificando en vivo minimo 6 caracteres, 1 mayuscula y 1 numero.
+      • Si viene por enlace de invitacion, muestra banner verde confirmando el vinculo.
+    - PASO 2 (Acompanamiento - adaptado dinamicamente a 4 escenarios):
+      • Paciente SIN invitacion: permite decidir si invita ahora a su cuidador
+        (nombre, correo y parentesco con opcion "Otro" personalizada) y elige su
+        etapa actual (Diagnostico, Tratamiento activo, Cirugia/Recuperacion, Post-tratamiento).
+      • Paciente CON invitacion (del cuidador): muestra aviso "Ya estas conectada con
+        {nombre}" y solicita unicamente su etapa actual.
+      • Cuidador CON invitacion (de la paciente): muestra aviso "Vas a acompanar a
+        {nombre}" y solicita parentesco y horarios de acompanamiento.
+      • Cuidador SIN invitacion: solicita obligatoriamente nombre de la paciente,
+        parentesco, correo opcional de la paciente y horarios de acompanamiento.
+    - PASO 3 (Confirmacion "Tu cuenta esta lista!"):
+      • Informa si hubo auto-vinculacion inmediata o envio de invitacion por correo.
+      • Cuando se genero un enlace de invitacion, ofrece dos botones practicos:
+        "Enviar por WhatsApp" (abre wa.me con mensaje listo) y "Copiar enlace".
+      • Boton directo "Iniciar Sesion".
+  • Vinculacion inteligente automatica (POST /api/auth/register):
+    - Si la paciente o el cuidador ingresan el correo de un familiar que YA estaba
+      registrado o tenia una ficha pendiente, el sistema NO crea un duplicado: los
+      AUTO-VINCULA en la misma celula familiar al instante y envia un correo de
+      notificacion automatica a la contraparte.
+    - Si la contraparte aun no tiene cuenta, genera un enlace firmado (14 dias) y
+      le envia invitacion automatica por correo electronico.
+
+--------------------------------------------------------------------------------
+3.4 RECUPERACION Y RESTABLECIMIENTO DE CONTRASENA (/auth/recuperar-password)
+--------------------------------------------------------------------------------
+  • Modo Solicitud (sin ?token=):
+    - El usuario ingresa su correo -> POST /api/auth/forgot-password.
+    - Verifica que el correo exista en usuarios.
+    - Genera un token criptografico HMAC-SHA256 con expiracion de 1 HORA.
+    - Envia correo HTML por Gmail/SMTP con el enlace seguro de restablecimiento.
+    - Muestra tarjeta verde de confirmacion con acceso para volver al Login.
+  • Modo Restablecimiento (con ?token=):
+    - Permite escribir y confirmar la nueva contrasena con PasswordStrengthIndicator.
+    - Valida firma y expiracion del token (1 hora) en POST /api/auth/reset-password.
+    - Actualiza el hash bcrypt en usuarios, asegura estado = "activo" y permite entrar.
+
+--------------------------------------------------------------------------------
+3.5 ARQUITECTURA DE SESIONES Y COOKIES AISLADAS POR ROL
+--------------------------------------------------------------------------------
+  • Tokens propios firmados con HMAC-SHA256 (sin dependencias pesadas), verificados
+    en tiempo constante contra ataques de temporizacion.
+  • Vigencias exactas: Sesion de usuario = 7 dias | Invitacion = 14 dias |
+    Recuperacion de contrasena = 1 hora.
+  • Estrategia de doble cookie HttpOnly (secure en produccion, SameSite=Lax):
+    - lhe_session_<rol> (paciente, cuidador, sanador, admin): permite mantener
+      sesiones simultaneas de distintos roles en un mismo navegador para pruebas y
+      administracion sin cerrar la sesion de otro rol.
+    - lhe_session: cookie general de consulta de sesion y cambio de primera clave.
+  • Cierre de sesion limpio (POST /api/auth/logout): detecta el rol activo desde
+    el query param o el encabezado referer y cierra unicamente la cookie de ese rol
+    (o todas si no se especifica).
+
+
+================================================================================
+4. SISTEMA COMPLETO DE CORREOS ELECTRONICOS AUTOMATICOS (GMAIL / SMTP)
+================================================================================
+
+El proyecto utiliza Nodemailer conectado directamente por SMTP (compatible con
+Gmail + App Password y cualquier servidor SMTP corporativo), sin intermediarios
+pagos. Incluye plantilla HTML institucional responsiva en tonos crema y rosa
+pastel con encabezado de marca "Love Heals Effect · Honolulu, Hawai".
+
+Ademas cuenta con un modo seguro de respaldo: si en un entorno local aun no hay
+credenciales SMTP cargadas, el servidor registra el correo y enlace en consola
+sin bloquear ningun flujo de prueba.
+
+--------------------------------------------------------------------------------
+4.1 CATALOGO COMPLETO DE LOS 12 CORREOS AUTOMATICOS QUE ENVIA EL SISTEMA
+--------------------------------------------------------------------------------
+
+  1) INVITACION DE PACIENTE A CUIDADOR (sendCaregiverInvitationEmail)
+     - Se dispara cuando: la paciente invita a su cuidador al registrarse o desde
+       la pestana Perfil -> Mi cuidador.
+     - Destinatario: correo del cuidador.
+     - Contenido: saludo personalizado, nombre de la paciente, beneficios de la
+       celula familiar y boton al enlace firmado (/auth/registro?token=...&rol=cuidador).
+
+  2) INVITACION DE CUIDADOR A PACIENTE (sendPatientInvitationEmail)
+     - Se dispara cuando: el cuidador registra a su paciente al crear su cuenta o
+       desde Perfil -> Vinculo con mi paciente.
+     - Destinatario: correo de la paciente.
+     - Contenido: aviso de que su familiar preparo su espacio de sanacion y boton
+       al enlace firmado (/auth/registro?token=...&rol=paciente).
+
+  3) INVITACION DEL ADMINISTRADOR A PACIENTE O CUIDADOR (sendPlatformRegisterInvitationEmail)
+     - Se dispara cuando: el Admin usa "Nuevo usuario / Invitar usuario" eligiendo
+       rol Paciente o Cuidador.
+     - Destinatario: correo ingresado por el Admin.
+     - Contenido: invitacion formal con rol asignado y enlace directo al registro
+       con correo y nombre prellenados (/auth/registro?rol=...&correo=...&nombre=...).
+
+  4) INVITACION CON CREDENCIALES A NUEVO SANADOR (sendHealerInvitationEmail)
+     - Se dispara cuando: el Admin crea un nuevo usuario con rol Sanador.
+     - Destinatario: correo del sanador.
+     - Contenido: bienvenida, especialidad, correo de acceso, CONTRASENA TEMPORAL
+       en recuadro destacado, aviso de cambio obligatorio en primer ingreso y boton
+       directo al portal exclusivo /auth/login?tipo=sanador&correo=...
+
+  5) INVITACION CON CREDENCIALES A NUEVO ADMINISTRADOR (sendAdminInvitationEmail)
+     - Se dispara cuando: el Admin crea otro usuario con rol Administrador.
+     - Destinatario: correo del nuevo administrador.
+     - Contenido: correo de acceso, CONTRASENA TEMPORAL destacada, advertencia de
+       actualizacion obligatoria al entrar y boton al portal /auth/login?tipo=admin.
+
+  6) RECUPERACION DE CONTRASENA (sendPasswordResetEmail)
+     - Se dispara cuando: un usuario envia su correo en /auth/recuperar-password.
+     - Destinatario: correo del usuario.
+     - Contenido: instrucciones claras, aviso de validez estricta por 1 hora y boton
+       con el token de restablecimiento.
+
+  7) AVISO DE AUTO-VINCULACION EXITOSA (sendAutoLinkedNotificationEmail)
+     - Se dispara cuando: alguien se registra y el sistema detecta que su familiar
+       ya tenia cuenta o ficha en la plataforma, vinculandolos automaticamente.
+     - Destinatario: el familiar ya existente (paciente o cuidador).
+     - Contenido: confirmacion de sincronizacion de la celula familiar y acceso al panel.
+
+  8) CONFIRMACION DE INSCRIPCION A HEALING CIRCLE (sendHealingCircleConfirmationEmail)
+     - Se dispara cuando: paciente o cuidador se inscriben a un Healing Circle en vivo.
+     - Destinatario: usuario que realiza la inscripcion.
+     - Contenido: titulo del encuentro, anfitrion (ej. Kelsie & Omar), fecha y hora,
+       descripcion, aviso si asistiran "En familia" y boton directo a Google Meet/Zoom.
+
+  9) INVITACION AL ACOMPANANTE EN HEALING CIRCLE (sendHealingCircleCompanionEmail)
+     - Se dispara cuando: al inscribirse a un Healing Circle el usuario elige la opcion
+       "En familia: Paciente y Cuidador" (asistente_rol = "ambos").
+     - Destinatario: correo del acompanante vinculado (o pendiente de invitacion).
+     - Contenido: quien lo invito, detalles del circulo, opciones para conectarse juntos
+       o por separado y enlace directo a la sala en vivo.
+
+ 10) RECORDATORIO 10 MINUTOS ANTES DE UN HEALING CIRCLE (sendHealingCircleStartingSoonEmail)
+     - Se dispara desde: /api/circles/reminders (activado por AlertaCirculoEnVivo)
+       una unica vez por evento dentro de la ventana de -5 min a +12 min del inicio.
+     - Destinatario: todos los inscritos no cancelados (incluyendo ambos miembros de
+       la familia si se inscribieron en pareja).
+     - Contenido: aviso urgente de minutos restantes, titulo, anfitrion y boton a la sala.
+
+ 11) CONFIRMACION DE SESION 1:1 / MENSAJE DEL SANADOR (sendHealerSessionMessageEmail)
+     - Se dispara cuando: el sanador acepta/confirma una reserva enviando enlace o
+       direccion, o cuando el sanador escribe un mensaje en el chat contextual de la sesion.
+     - Destinatario: correo de la paciente (y copia al cuidador cuando en confirmacion
+       el asistente_rol es "ambos").
+     - Contenido: nombre del sanador, fecha/hora, modalidad (Online/Presencial),
+       direccion o boton "Entrar a la sesion en vivo ->", y el mensaje del sanador.
+
+ 12) HABILITACION DE GOOGLE CALENDAR (sendGoogleCalendarApprovedEmail)
+     - Se dispara cuando: el Admin aprueba un usuario en el backend de piloto Google
+       Calendar (con opcion de envio de correo activa).
+     - Destinatario: correo del usuario habilitado.
+     - Contenido: confirmacion del correo autorizado y enlace al panel para completar
+       la conexion OAuth en un clic.
+
+--------------------------------------------------------------------------------
+4.2 TRANSPARENCIA: EVENTOS QUE NOTIFICAN DENTRO DE LA APP (Y NO ENVIAN CORREO)
+--------------------------------------------------------------------------------
+  • Registro publico normal: no envia correo de verificacion bloqueante para que el
+    usuario pueda ingresar de inmediato a su espacio sin friccion.
+  • Reserva o reprogramacion de sesion 1:1 hecha por Paciente o Cuidador: NO envia
+    correo externo; notifica en tiempo real mediante tarjeta interactiva dentro del
+    Chat Messenger del sanador (WebSocket) y sincroniza Google Calendar.
+  • Cancelacion de sesion 1:1: actualiza la agenda de ambos roles y elimina el evento
+    del Google Calendar de los participantes (no envia correo).
+  • Creacion o respuesta de tickets de soporte/sugerencias: notifica de forma inmediata
+    en el panel del Administrador (campana + tabla de tickets) y en el historial de
+    soporte del usuario (no envia correo).
+  • Cambio de contrasena o publicacion de nuevos recursos: se reflejan al instante en
+    la base de datos y paneles (no envian correo).
+
+
+================================================================================
+5. SISTEMA GLOBAL DE NOTIFICACIONES, ALERTAS EN VIVO Y MENSAJERIA EN TIEMPO REAL
+================================================================================
+
+--------------------------------------------------------------------------------
+5.1 CENTRO DE NOTIFICACIONES (CAMPANA - CentroNotificaciones.tsx)
+--------------------------------------------------------------------------------
+Presente en la cabecera de los 4 paneles con badge numerico de no leidas (tope 9+).
+Persiste el estado de lectura por usuario, rol y dia en localStorage para que el
+usuario no pierda control de lo ya revisado durante la jornada.
+
+  • Como llegan y se clasifican por rol:
+    - Paciente y Cuidador:
+      • Tomas de medicinas/suplementos pendientes del dia (marca urgente cuando la
+        hora actual alcanza la hora de la toma).
+      • Sesiones confirmadas por el sanador o con mensaje nuevo (urgentes, con boton
+        directo "Entrar a la sala" si traen enlace HTTP).
+      • Proximas citas medicas, sesiones y Healing Circles (si faltan <= 15 min para
+        un circulo o esta en curso, muestra badge "En vivo" / "En X min").
+      • Hidratacion diaria evaluada por ritmo horario (muestra vasos/litros actuales).
+      • Recordatorio de check-in emocional si aun no registro su animo del dia.
+    - Sanador:
+      • Proximas 4 sesiones programadas con pacientes (lleva a Reservas).
+      • Recordatorio si aun no ha publicado su primer recurso (lleva a Contenidos).
+      • Recordatorio si no ha subido foto de perfil (lleva a Perfil).
+    - Administrador:
+      • Hasta 4 tickets de soporte abiertos (urgentes, lleva a Soporte).
+      • Proximos 3 Healing Circles con conteo de inscritos (lleva a Contenidos).
+      • Sanadores pendientes por activar cuenta (lleva a Familias).
+      • Solicitudes pendientes de Google Calendar con badge "Chulear" (lleva a Familias).
+
+  • Interacciones dentro del popover de la campana:
+    - Filtros por categoria: Todas | Medicinas | Citas | Bienestar (oculta los vacios).
+    - Separacion visual entre avisos de "Hoy" y "Proximos dias".
+    - Acciones directas SIN salir de la notificacion:
+      • Boton "Tomada / Dada" para marcar una medicina desde el aviso.
+      • Boton "+1 vaso (250 ml)" para registrar agua desde el aviso.
+      • Boton "Entrar a la sala" para abrir Meet/Zoom en pestana nueva.
+    - Al hacer clic en cualquier aviso: lo marca como leido, cierra la ventana y
+      redirige automaticamente a la pestana correspondiente.
+    - Boton "Marcar todo" para limpiar el contador en un clic.
+    - Banner para activar NOTIFICACIONES NATIVAS DEL NAVEGADOR (Web Push gratuito)
+      con Notification.requestPermission() y aviso de confirmacion.
+    - Accesos rapidos en el pie del popover hacia Botiquin/Contenidos/Soporte y Agenda.
+
+  • Alertas Toast automaticas en segundo plano (Paciente):
+    - Revisa cada 25 segundos si alguna toma pendiente esta en la ventana de 0 a 90
+      minutos desde su hora y muestra un toast de recordatorio (1 vez por toma/dia).
+    - Revisa cada 35 segundos los hitos de hidratacion (09:30, 12:30, 16:00 y 19:00)
+      y lanza toast recordatorio (1 vez por franja/dia).
+
+--------------------------------------------------------------------------------
+5.2 ALERTA DE CIRCULO EN VIVO (AlertaCirculoEnVivo.tsx + /api/circles/reminders)
+--------------------------------------------------------------------------------
+  • Evalua cada 20 segundos si la paciente o el cuidador tienen un Healing Circle
+    inscrito activo entre 10 MINUTOS ANTES y 60 MINUTOS DESPUES de su inicio.
+  • Despliega un banner destacado en la parte superior del panel con indicador
+    animado pulsante, cuenta regresiva o estado "En vivo ahora · finaliza en X min",
+    boton directo "Entrar a la sala" y boton X para ocultarlo temporalmente.
+  • Dispara una notificacion nativa del dispositivo (1 vez por circulo) cuando el
+    usuario otorgo permisos en el navegador.
+  • Cada 45 segundos ejecuta un ping silencioso a POST /api/circles/reminders, el
+    cual detecta circulos proximos (-5 a +12 min), protege contra envios duplicados
+    mediante bandera atomica en BD y despacha los correos de recordatorio por Gmail.
+
+--------------------------------------------------------------------------------
+5.3 CHAT MESSENGER EN TIEMPO REAL (MessengerChatHub.tsx)
+--------------------------------------------------------------------------------
+Hub de mensajeria estilo WhatsApp disponible mediante boton flotante en los 4 paneles
+con insignia verde de mensajes sin leer (tope 99+).
+
+  • Canales disponibles:
+    - COMUNIDAD GENERAL ("community:general"): sala compartida para todos los roles
+      con insignias de Sanador/Admin y panel deslizable de "Miembros" con buscador
+      para iniciar mensajes privados con cualquier usuario en 1 clic.
+    - CHATS PRIVADOS 1 A 1 ("dm:{idA}:{idB}"):
+      • Admin ve a todos los usuarios activos.
+      • Sanador ve pacientes y cuidadores vinculados por sesiones e historial.
+      • Paciente y Cuidador ven a todos los sanadores y a su familiar vinculado.
+
+  • Capacidades de tiempo real y UX:
+    - Envio optimista inmediato (sin esperar respuesta del servidor), doble check
+      de lectura, indicador "En linea" (punto verde) e indicador "esta escribiendo..."
+    - Soporte para adjuntar enlaces externos (Zoom, Meet, guias, eventos).
+    - Traduccion automatica ES / EN por mensaje (guardada en BD y traducida en vivo).
+    - Conteo de no leidos por hilo y marcado automatico como leido al abrir la charla.
+
+  • Gestion de reservas directamente DENTRO del chat (tarjetas interactivas):
+    - Cada vez que se crea o reprograma una cita 1:1, se genera automaticamente una
+      tarjeta bookingCard dentro del chat entre la familia y el sanador.
+    - CONFIRMAR RESERVA (Sanador/Admin): permite ingresar enlace Zoom/Meet o direccion
+      presencial + nota opcional directamente en la cabecera del chat o sobre la tarjeta.
+      Actualiza BD a [CONFIRMADA], sincroniza Google Calendar de los participantes,
+      emite evento en tiempo real y refresca los paneles.
+    - REPROGRAMAR RESERVA (Sanador, Admin, Paciente y Cuidador): abre formulario inline
+      con DatePickerField (bloquea fechas pasadas y dias no laborables del sanador),
+      selector de modalidad (Online/Presencial) y cruce real de agendas ocupadas
+      (sanador + familia + citas medicas/Google segun asistente_rol). Al confirmar,
+      valida en backend, actualiza BD, sincroniza Google Calendar y envia nueva tarjeta
+      con estado "rescheduled" en el chat.
+
+  • Arquitectura hibrida WebSocket + Polling compatible con Vercel:
+    - En servidor Node (server.mjs + ws-hub.ts): servidor WebSocket nativo en
+      /ws/chat?rol={rol} autenticado por cookies HMAC, con heartbeat cada 25 s y
+      entrega instantanea en 0 ms.
+    - En Vercel (serverless): reconexion y degradacion automatica transparente a
+      polling adaptativo (1.8 s abierto sin WS, 4 s abierto con WS, 12 s cerrado),
+      fusionando mensajes sin parpadeos ni perdida de estado.
+    - Persistencia relacional en PostgreSQL: tablas mensajes_chat_hilos y mensajes_chat
+      (1 fila por mensaje escalable e indexada por hilo y fecha).
+
+--------------------------------------------------------------------------------
+5.4 CHAT CONTEXTUAL POR SESION (SessionChatModal.tsx + /api/sesiones/chat)
+--------------------------------------------------------------------------------
+  • Backend y componente modal contextual vinculado a una sesion especifica
+    (sessionId) de citas_y_bitacora_sanador, con control de acceso por ficha.
+  • Permite conversar sobre una cita puntual, mostrar el enlace de Zoom/Meet fijo
+    en la franja superior y, cuando escribe el sanador, enviar automaticamente el
+    correo electronico de notificacion a la paciente.
+
+
+================================================================================
+6. PANEL DEL PACIENTE (/paciente) - DETALLE COMPLETO PESTANA POR PESTANA
+================================================================================
+
+El panel del Paciente es el nucleo operativo de la celula familiar. Protegido
+por sesion valida de rol "paciente", con cabecera personalizada (avatar editable,
+saludo dinamico por hora "Aloha, {nombre}", selector EN/ES, campana de
+notificaciones y menu desplegable tipo app con acceso a perfil, foto, cambio de
+contrasena, membresia, soporte y cierre de sesion).
+
+Funciones transversales del panel:
+  • Auto-refresco silencioso cada 12 segundos (y al volver a la pestana/foco) sin
+    interrumpir lo que el usuario este escribiendo en formularios.
+  • Reinicio diario automatico a medianoche (00:00) para medicinas, agua y animo.
+  • Modal de Bienvenida Primera Vez (WelcomeGuideModal): se muestra una sola vez
+    explicando etapa/ficha, medicamentos, fechas/citas y recursos; se marca visto
+    en base de datos para no volver a molestar.
+  • Modal Obligatorio de Confirmacion de Asistencia (en Inicio): 30 minutos
+    despues de una cita medica o sesion confirmada con sanador, pregunta
+    "¿Pudiste asistir a esta reunion?" con opciones "Sí, asistí" o "No pude asistir",
+    registrando automaticamente la respuesta en la bitacora clinica.
+  • Mini-Reproductor de Audio Flotante persistente (al minimizar cualquier audio).
+
+--------------------------------------------------------------------------------
+6.1 PESTANA 1: INICIO (InicioSection.tsx)
+--------------------------------------------------------------------------------
+  • Cabecera Serena PONO + Racha + Tira Semanal (L-D):
+    - Muestra insignia de racha de dias consecutivos registrando animo, agua o
+      habitos, mensaje personalizado diario generado por PONO IA (ai_briefing) y
+      tarjetas de alertas inteligentes con acceso directo a bitacora o informes.
+  • Tarjeta "Tus medicinas de hoy":
+    - Filtra automaticamente que medicamentos y suplementos corresponden hoy segun
+      su frecuencia (todos los dias, dias especificos de la semana o por X dias).
+    - Muestra dosis, indicaciones, proxima hora pendiente, barra de progreso global
+      e individual, y botones para marcar cada toma (1a toma, 2a toma, etc.).
+    - Al completar el 100%, colapsa en una Tarjeta de Logro del Dia y abre un
+      Modal de Logro Desbloqueado (con opcion de volver a ver o editar las tomas).
+  • Tarjeta "Hidratacion del dia" (1 vaso = 250 ml | Meta: 8 vasos = 2.0 L):
+    - 8 gotas interactivas (tope 16 vasos / 4.0 L), boton "+ Sumar 1 vaso (250 ml)"
+      y 4 botones directos por litros (0.5 L, 1.0 L, 1.5 L, 2.0 L).
+    - Evaluacion automatica por ritmo horario (manana, mediodia, tarde y cierre).
+    - Al llegar a 2.0 L abre Modal de Logro Desbloqueado.
+    - Recuperacion de ayer: muestra cuanto quedo guardado automaticamente el dia
+      anterior y, si quedo en 0, ofrece 3 botones de un toque (1.0 L, 1.5 L, 2.0 L).
+  • Tarjeta "Reflexion diaria - ¿Como te sientes hoy?":
+    - Cuadricula de 6 estados de animo (Radiante, Tranquila, Cansada, Ansiosa,
+      Triste, Con molestias).
+    - Al elegir uno, guarda el estado y consulta a PONO IA (ai_recommend),
+      mostrando un mensaje empatico y recursos recomendados abribles al instante.
+    - Incluye campo de texto libre ("Cuentame un poco mas...") para afinar la
+      recomendacion de la IA.
+  • Carrusel Hero de Healing Circles en vivo:
+    - Auto-rotacion cada 5.5 s de circulos vigentes con etiqueta de estado en vivo,
+      anfitrion, fecha/hora y modal de inscripcion gratuita (RSVP):
+      • Si no esta inscrita: elige "Asistiré yo" o "En familia: Paciente y Cuidador",
+        crea la inscripcion, envia Gmail de confirmacion (y copia al acompanante
+        si eligio En familia) y sincroniza Google Calendar.
+      • Si ya esta inscrita: muestra enlace directo a Meet/Zoom, boton "Copiar
+        enlace" y boton "No podré asistir · Cancelar inscripción".
+  • Tarjeta "Tu agenda y mi camino":
+    - Accesos rapidos a etapa actual, proxima cita, estado de vinculacion del
+      cuidador, ultimo registro de bitacora, recordatorio extra de PONO IA,
+      boton "+ Bitacora" y boton "Preparar cita" (abre Informe Medico).
+
+--------------------------------------------------------------------------------
+6.2 PESTANA 2: RECURSOS (RecursosSection.tsx)
+--------------------------------------------------------------------------------
+  • Tres vistas completas navegables:
+    1) HUB PRINCIPAL:
+       - Carrusel de Healing & Love Circles con video promocional embebible, boton
+         para conocer a Kelsie y Omar, modal de inscripcion gratuita y proximas fechas.
+       - Seccion "Tu espacio guardado · Continuar y Favoritos" estilo Netflix con
+         barra de progreso o marca de completado.
+       - Colecciones por categoria (9 base: Musica y frecuencias, Meditaciones,
+         Movimiento BAM, Libros, Podcast, Musicoterapia, Tapping y respiracion,
+         Cocina saludable, Guias descargables + las nuevas que cree el Admin).
+       - Seccion "Explorar por Sanador" con foto, especialidad, bio y total de recursos.
+       - Banner "The Love Heals Effect Academy" (contenido de suscripcion $10 USD/mes).
+    2) VISTA DE COLECCION DETALLADA:
+       - Portada, explicacion de beneficios, buscador por texto, filtros por sanador,
+         formatos visuales adaptados (filas de pistas, tarjetas 16:9 de video,
+         portadas 3D de libros, guias PDF) y paginacion "Ver mas" de 8 en 8.
+    3) VISTA DE PERFIL DE SANADOR:
+       - Retrato, especialidad, biografia, boton directo "Reservar sesion con {Nombre}"
+         y carruseles con todos sus recursos agrupados por tipo.
+  • Reproductor Propio Integrado (ReproductorPropio):
+    - Soporta videos de Bunny Stream (HLS adaptativo), YouTube, MP4/R2 con controles
+      de velocidad y saltos de -15s/+15s, audio propio minimizable con temporizador
+      de sueno, libros 3D con visor PDF y modo Practica Guiada con guia de respiracion
+      (Inhala / Exhala) y sintetizador armonico Web Audio (216 Hz, 432 Hz, 528 Hz).
+    - Guarda progreso automaticamente, permite marcar favoritos, completar y pasar
+      al siguiente recurso. Los recursos de pago abren hoja informativa con solicitud
+      de activacion de membresia hacia soporte.
+
+--------------------------------------------------------------------------------
+6.3 PESTANA 3: MI CAMINO / BITACORA (CuadernoMiCamino.tsx)
+--------------------------------------------------------------------------------
+Implementada como un Cuaderno Clinico Inteligente de 3 paneles (estilo NotebookLM),
+adaptado a pestanas moviles (Fuentes | Pono | Informes):
+
+  • PANEL IZQUIERDO — FUENTES (Documentos clinicos y holísticos):
+    - Subida por clic o arrastrar y soltar (PDF, DOC, DOCX, JPG, PNG, WEBP hasta 10 MB)
+      con barra de progreso en porcentaje y boton Cancelar.
+    - Al subir, el servidor ejecuta en paralelo: lectura automatica por IA
+      (extraccion de texto/valores de laboratorio o Vision para fotos/escaneos,
+      generando resumen, hallazgos clave y clasificacion medico vs sanador) +
+      almacenamiento en Cloudflare R2 privado.
+    - Buscador de fuentes, eliminacion segura (borra tambien el archivo en la nube)
+      y Modal Visor con barra "Lo que leyo Pono", boton Descargar y conmutador
+      ORIGINAL vs TRADUCIDO (ES/EN) que reconstruye encabezados, tablas y vinetas.
+
+  • PANEL CENTRAL — CHAT DEL CUADERNO PONO (compartido con el cuidador):
+    - 4 preguntas rapidas sugeridas (ultimos avances, resumen para medico, resumen
+      para sanador, que dicen los ultimos estudios).
+    - Responde citando las fuentes reales conectadas (documentos, diagnostico,
+      medicacion y notas de sanadores).
+    - AUTO-GUARDADO INTELIGENTE: cuando detecta un avance, cita o dato relevante,
+      lo guarda automaticamente en bitacora_clinica mostrando insignia
+      "Guardado en la bitacora", actualiza la memoria viva e invalida la cache de
+      informes para reflejar la novedad.
+    - Boton Copiar por respuesta, adjuntar archivos directo desde la barra de chat y
+      boton "Nueva conversacion" (limpia mensajes pero conserva la memoria viva).
+
+  • PANEL DERECHO — RESUMEN E INFORMES:
+    - Dos botones diferenciados que abren ConsultSummarySheet (30 dias):
+      1) "Informe Medico" (verde/teal): datos estrictamente clinicos externos.
+      2) "Sanacion Holistica" (rosa/rojo): habitos, practicas, sesiones y sintesis
+         mensual redactada por PONO IA.
+      (Ambos incluyen casilla de consentimiento explicito obligatoria antes de
+      copiar, compartir o imprimir/descargar PDF).
+    - Tarjeta de Diagnostico con acceso a VentanaDiagnosticoModal (edita etapa,
+      historia medica, alergias y alimentacion/hidratacion habitual).
+    - Linea de tiempo de "Ultimos avances" y tarjeta "Nota del sanador".
+    - Dos modales rapidos al pie: "Medicinas" (ver y marcar dosis del dia o agregar)
+      y "Medicos" (directorio de medicos tratantes y contactos).
+
+  • Hoja auxiliar de Bitacora manual (accesible desde Inicio):
+    - 8 tipos de evento, titulo, fecha, medico, lugar, etiquetas y detalle con
+      DICTADO POR VOZ (Web Speech API) y organizacion automatica con PONO IA.
+
+--------------------------------------------------------------------------------
+6.4 PESTANA 4: RECORDATORIOS Y CALENDARIO (RecordatoriosSection.tsx)
+--------------------------------------------------------------------------------
+Dividida en 2 sub-vistas superiores:
+
+  A) SUB-VISTA "CALENDARIO Y CITAS" (protegida por GoogleCalendarGate):
+     - Bloqueada y sombreada en gris con alerta superior directa para conectar
+       Google Calendar mientras el usuario no haya completado la conexion.
+     - Una vez conectada: calendario mensual de bolitas pastel (turquesa cita medica,
+       rosa sanador/circulo, celeste ambos), permitiendo ver TODO el historial pasado.
+     - Boton "+ Nueva cita": abre hoja con DatePickerField (bloqueo estricto de
+       fechas anteriores a hoy), hora cada 30 min, lugar y deteccion automatica de
+       duplicados o empalmes horarios (con confirmacion explicita). Sincroniza a
+       Google Calendar de la celula familiar.
+     - Boton "Sanador" (Reserva 1:1): selector de sanador con resumen de horario,
+       modalidad (Online / En persona), selector de asistente ("Solo yo" vs "Yo y
+       mi cuidador"), DatePickerField bloqueando fechas pasadas y dias no habiles,
+       5 chips de proximos dias disponibles y grilla de horas bloqueando cupos
+       ocupados o pasados de hoy. Valida disponibilidad en backend, crea la reserva,
+       sincroniza Google Calendar de los participantes reales y envia tarjeta
+       interactiva al Chat Messenger del sanador.
+     - Modal de Detalle de Evento: check-in manual de asistencia ("Sí asistí" /
+       "No pude asistir"), enlace directo Meet/Zoom + Copiar enlace, reprogramacion
+       (DatePickerField sin fechas pasadas + deteccion de empalmes) y cancelacion.
+     - Bloque inferior de Healing Circles en vivo con modal de inscripcion.
+
+  B) SUB-VISTA "BOTIQUIN Y HORARIOS":
+     - Contadores de Medicamentos prescritos y Suplementos y apoyo, CRUD completo.
+     - Modal Crear/Editar: nombre, dosis con 6 chips rapidos, frecuencia (1 a 6 veces
+       al dia o "Solo si lo necesito / SOS"), selector de hora por cada toma (sin
+       duplicados, con atajos como Desayuno 8AM o Antes de dormir 10PM), repeticion
+       (Todos los dias, Ciertos dias Lun-Dom, o Solo por X dias de 1 a 365) e
+       indicaciones.
+     - Marcado interactivo de tomas del dia directamente en cada tarjeta con aviso
+       de dia completado al 100%.
+
+--------------------------------------------------------------------------------
+6.5 PESTANA 5: MI PERFIL (PerfilSection.tsx)
+--------------------------------------------------------------------------------
+  • Cabecera con foto grande (recorte automatico cuadrado a 256x256 JPEG o eleccion
+    entre 5 avatares botanicos SVG: Hibisco, Flor de Loto, Calma Verde, Renacer,
+    Luz Aloha), nombre, correo, etapa, familia y plan.
+  • 3 KPIs: Dias de racha, Entradas en bitacora, Proximas citas.
+  • Tarjeta Google Calendar (GoogleCalendarProfileCard): estado en vivo, boton
+    Conectar/Desconectar (protegido contra doble clic y con modal de confirmacion)
+    e interruptor de privacidad "Compartir mis citas de Google en la celula familiar".
+  • Menu completo de cuenta (8 opciones):
+    - Mis datos (foto, nombre, telefono, idioma).
+    - Cambiar contrasena (verifica clave actual + reglas de seguridad).
+    - Mi cuidador (muestra vinculo actual con opcion de cambiar en 2 pasos, o
+      formulario para invitar por Gmail + botones WhatsApp y Copiar enlace).
+    - Membresia (beneficios del plan $10 USD/mes y solicitud de activacion).
+    - Mis contactos (CRUD de contactos personales / medicos).
+    - Idioma (ES / EN).
+    - Soporte y sugerencias (SoporteSugerenciasSheet con 3 tipos de ticket e
+      historial mostrando respuestas oficiales del Admin).
+    - Cerrar sesion.
+
+
+================================================================================
+7. PANEL DEL CUIDADOR (/cuidador) - DETALLE COMPLETO PESTANA POR PESTANA
+================================================================================
+
+El panel del Cuidador comparte en tiempo real la celula familiar de su paciente,
+combinando el seguimiento clinico/rutinario de la paciente con un espacio dedicado
+al bienestar y autocuidado del propio acompanante.
+
+--------------------------------------------------------------------------------
+7.1 PESTANA 1: CENTRO FAMILIAR / INICIO (InicioSection.tsx)
+--------------------------------------------------------------------------------
+  • Cabecera pastel con racha propia de dias cuidando, nombre/etapa de la paciente,
+    relacion familiar, tira semanal L-D con checks y acceso directo a la ficha.
+  • Control compartido en vivo de MEDICINAS DE HOY de la paciente (tomas clicables,
+    progreso, colapso y modal de logro al 100%).
+  • Control compartido en vivo de HIDRATACION de la paciente (vasos/litros, ritmo
+    horario, modal de logro al 100% y recuperacion de ayer).
+  • Bloque propio "Mis pausas de autocuidado hoy": 3 habitos diarios del cuidador
+    (Mi pausa de 8 minutos, Aire libre o caminata, Pedir o aceptar ayuda).
+  • Check-in emocional propio ("Y tu, ¿como estas hoy?"): 6 animos especificos del
+    cuidador (Con energia, Tranquilo/a, Agotado/a, Estresado/a, Abrumado/a,
+    Agradecido/a) con mensaje empatico y recurso de autocuidado sugerido abrible.
+  • Selector de etapa actual de la paciente, 4 accesos rapidos, tarjeta de proxima
+    cita y carrusel de Healing Circles en vivo con inscripcion gratuita ("Asistiré yo"
+    como cuidador o "En familia: Paciente y Cuidador").
+
+--------------------------------------------------------------------------------
+7.2 PESTANA 2: FICHA DEL PACIENTE (FichaPacienteSection -> CuadernoMiCamino)
+--------------------------------------------------------------------------------
+  • Comparte el Cuaderno PONO de 3 paneles con la paciente:
+    - Los mensajes y aportes del cuidador quedan identificados claramente con la
+      etiqueta "Cuidador · {PrimerNombre}" y se sincronizan en la bitacora comun.
+    - Subida, analisis por IA, visor y traduccion estructural de documentos clinicos.
+    - Edicion de diagnostico, etapa, alergias y alimentacion (VentanaDiagnosticoModal).
+    - Generacion del Informe Medico y del Informe de Sanacion Holistica (30 dias).
+    - Acceso rapido a medicinas activas y directorio de medicos.
+  • Hoja auxiliar de Bitacora con dictado por voz y organizacion por PONO IA.
+
+--------------------------------------------------------------------------------
+7.3 PESTANA 3: AGENDA Y AVISOS (RecordatoriosSection adaptado a Cuidador)
+--------------------------------------------------------------------------------
+  • Sub-vista "Calendario y Citas" (protegida por GoogleCalendarGate):
+    - Diferenciacion visual exclusiva en el calendario: eventos de la paciente
+      (lila con sus iniciales), eventos propios del cuidador (turquesa "Míos") y
+      eventos de ambos (celeste).
+    - Pestana de filtro "Paciente ({Nombre})" vs "Míos".
+    - Respeta privacidad familiar de Google Calendar: oculta eventos marcados como
+      privados (gcalPrivate) que pertenezcan al calendario personal de la paciente.
+    - Boton "Nueva cita" (DatePickerField sin fechas pasadas, sincroniza ambos
+      calendarios de Google) y boton "Sanador" con TRES opciones de asistencia:
+      • "Para mí" (solo cuidador + sanador en Google Calendar).
+      • "{Nombre Paciente}" (solo paciente + sanador).
+      • "Ambos" (paciente + cuidador + sanador).
+    - Modal de detalle con asistencia manual, reprogramacion sin fechas pasadas y
+      cancelacion.
+    - Carrusel y modal de inscripcion a Healing Circles ("Asistiré yo" o "En familia").
+  • Sub-vista "Botiquín y Horarios": administracion completa y marcado diario de
+    medicamentos y suplementos de la paciente.
+
+--------------------------------------------------------------------------------
+7.4 PESTANA 4: AUTOCUIDADO / RECURSOS (RecursosSection adaptado a Cuidador)
+--------------------------------------------------------------------------------
+  • Catalogo filtrado en servidor para publico "cuidador" y "ambos" (y vigente).
+  • Healing Circles, seccion Continuar/Favoritos, colecciones de bienestar para
+    cuidadores, perfiles de sanadores con reserva directa, Academia LHE y reproductor
+    completo con mini-reproductor flotante.
+
+--------------------------------------------------------------------------------
+7.5 PESTANA 5: MI PERFIL (PerfilSection.tsx)
+--------------------------------------------------------------------------------
+  • Cabecera con avatar/foto, nombre, correo, relacion familiar y 3 KPIs (racha,
+    tareas hoy, proximas citas).
+  • Tarjeta Google Calendar con interruptor "Compartir mis citas de Google en la
+    celula familiar" y desconexion protegida con modal de confirmacion.
+  • Ficha especializada de cuidador: foto/5 avatares SVG, nombre, relacion familiar,
+    nivel de experiencia (Inicial/Intermedio/Experimentado), horarios disponibles,
+    areas donde necesita apoyo y habitos de autocuidado.
+  • Vinculo con mi paciente: muestra estado de vinculacion o permite actualizar datos
+    y enviar invitacion por Gmail + botones WhatsApp y Copiar enlace.
+  • Contactos de emergencia/medicos, cambio de contrasena (desde el menu desplegable
+    de perfil en cabecera), idioma, soporte/sugerencias y cierre de sesion.
+
+
+================================================================================
+8. PANEL DEL SANADOR (/sanador) - DETALLE COMPLETO PESTANA POR PESTANA
+================================================================================
+
+El panel del Sanador ofrece gestion profesional integral de agenda, horarios,
+expedientes consolidados de pacientes, bitacoras post-sesion y publicacion de
+contenidos multimedia. Al ingresar por primera vez, auto-crea el perfil publico
+y activa el modal de bienvenida onboarding con acceso directo a configurar su
+especialidad y disponibilidad horaria.
+
+Modal proactivo obligatorio post-encuentro (+30 min): en Inicio, si ya transcurrieron
+30 minutos desde una sesion confirmada o circulo, pregunta "¿Pudieron realizar esta
+sesion?" permitiendo marcarla como "No se realizó" (cancelada y borrada de Google
+Calendar) o "Sí, ir a bitácora" para cerrarla con su informe de evolucion.
+
+--------------------------------------------------------------------------------
+8.1 PESTANA 1: INICIO / AGENDA Y SESIONES (InicioSection.tsx)
+--------------------------------------------------------------------------------
+  • Cabecera serena con tira semanal interactiva de 7 dias (filtra sesiones por dia)
+    y contador de reservas por confirmar.
+  • Avisos inteligentes accionables (reservas pendientes de aceptar, sesiones pasadas
+    sin bitacora o invitacion a configurar horario).
+  • Bloque "Tus sesiones y reservas": filtros rapidos (Próximas | Por aceptar | Hoy),
+    tarjeta destacada con etapa, tiempo relativo, motivo, boton "Aceptar y enviar
+    enlace", "Entrar a la reunión", "Ver expediente" y "Bitácora".
+  • Sub-panel "Tu horario visible para pacientes": dias activos, franjas, modalidad
+    (con conmutador Online/Presencial si maneja horarios separados) y boton Editar.
+  • Columna derecha: tarjeta coral "Tu agenda" (CTA Registrar bitácora), 3 KPIs
+    clicables (Pacientes, Programadas, Recursos) y 4 accesos rapidos.
+  • Fila inferior: showcase de biblioteca propia (con Play para vista previa) y
+    pacientes en seguimiento.
+
+--------------------------------------------------------------------------------
+8.2 PESTANA 2: AGENDA, RESERVAS Y CONFIGURADOR DE HORARIOS
+--------------------------------------------------------------------------------
+  • AgendaSection (envuelta en GoogleCalendarGate):
+    - 3 pildoras metricas (programadas, completadas, proximas).
+    - Calendario mensual con codificacion pastel (rosa programadas, turquesa
+      completadas/Google, amarillo mixto) e historial completo de fechas pasadas.
+    - Tarjeta de eventos sincronizados de Google Calendar con enlace "Ver".
+    - Tarjetas de reservas mostrando modalidad, quien asiste (Paciente, Cuidador o
+      Ambos), motivo y estado.
+    - MODAL "ACEPTAR RESERVA": precarga automaticamente el enlace Zoom/Meet o direccion
+      habitual del sanador segun la modalidad, permite agregar mensaje/indicacion
+      personalizada y al confirmar: marca [CONFIRMADA], guarda en chat, envia correo
+      con boton "Entrar a la sesión en vivo" (sendHealerSessionMessageEmail) y crea/
+      actualiza el evento en el Google Calendar de los participantes reales.
+    - Acciones adicionales: Expediente, Bitacora y Cancelar (borra evento de Google
+      Calendar de los participantes).
+    - Reprogramacion integrada desde el Messenger interno: usa DatePickerField
+      bloqueando fechas pasadas y dias no habiles, cruce de agendas y validacion
+      en backend (validateHealerSlotAvailability).
+
+  • Configurador Profesional de Horarios (ConfiguradorHorariosSanador.tsx):
+    - Modalidad: Online y Presencial (ambas), Solo Online o Solo Presencial.
+    - Opcion de horarios independientes por modalidad con atajos de un clic
+      ("Usar los días libres de Online/Presencial" y "Copiar horario").
+    - Paso 1: selector de dias con plantillas rapidas (Lun-Vie, L-M-V, Mar-Jue, Sab-Dom).
+    - Paso 2: generador automatico de horas con 4 plantillas (Mañanas 8-12, Tardes 2-6,
+      Día 9-5 + pausa, Noches 5-8), rango personalizado (06:00 AM a 09:00 PM),
+      intervalo (30 o 60 min) y pausa de almuerzo.
+    - Paso 3: ajuste fino por hora individual y adicion de horas puntuales.
+    - Paso 4: enlace habitual de Zoom/Meet (Online) y direccion habitual (Presencial)
+      que se autorrellenan al aceptar cada reserva.
+
+--------------------------------------------------------------------------------
+8.3 PESTANA 3: PACIENTES / FICHAS + IA (PacientesSection.tsx)
+--------------------------------------------------------------------------------
+  • Buscador inteligente sin acentos (por nombre de paciente, cuidador o etapa) y
+    filtro desplegable por etapa oncologica.
+  • Tarjetas con contadores de estudios y medicinas, cuidador vinculado, vista previa
+    de la ultima bitacora y dos acciones directas:
+    1) EXPEDIENTE CONSOLIDADO (Sheet "patient"):
+       - Alerta destacada de alergias y precauciones.
+       - 4 KPIs de los ultimos 30 dias (estado emocional, hidratacion media, recursos
+         practicados, citas realizadas).
+       - Historia medica, pautas nutricionales y boton "Actualizar" para regenerar
+         la sintesis de PONO IA bajo demanda.
+       - Desglose de participacion en 6 areas (Meditacion, Sanacion y circulos,
+         Coaching, Movimiento BAM, Lectura, Alimentacion) y circulos asistidos.
+       - Medicacion/suplementos activos, documentos clinicos con visor autenticado
+         e historial de informes de avance de sanadores.
+    2) BITACORA POST-SESION (Sheet "log"):
+       - Selector de paciente y selector opcional de cita agendada a cerrar.
+       - Modalidad (Online / Presencial).
+       - Campo "¿Cómo la viste hoy?" con 6 etiquetas rapidas de un clic (Más
+         tranquila, Buena energía, Con fatiga, Ansiedad pre-consulta, Malestar físico,
+         Buen descanso).
+       - Desarrollo de la sesion con boton de DICTADO POR VOZ (Web Speech API).
+       - Recomendaciones para el proximo periodo y adjunto opcional.
+       - Al guardar: cierra la sesion como "completada", guarda traducciones
+         bilingues y REGENERA AUTOMATICAMENTE la sintesis de PONO IA en la ficha.
+
+--------------------------------------------------------------------------------
+8.4 PESTANA 4: CONTENIDOS Y ESTUDIO DE PUBLICACION (EstudioPublicacionSanador.tsx)
+--------------------------------------------------------------------------------
+  • Gestion de recursos propios con filtros por categoria, vista previa real con
+    ReproductorPropio, edicion y eliminacion con confirmacion inline.
+  • Estudio de Publicacion en 2 columnas (formulario de 5 pasos + vista previa
+    sticky en vivo con selector "En Biblioteca" vs "Al abrir"):
+    - Paso 1: 9 categorias (Movimiento BAM, Tapping/Respiracion, Cocina saludable,
+      Meditaciones, Musicoterapia, Musica y frecuencias, Podcast, Libros 3D, Guias PDF).
+    - Paso 2: publico objetivo (Paciente y Cuidador, Solo Paciente, Solo Cuidador).
+    - Paso 3: cargador inteligente multi-nube (videos directos via TUS a Bunny Stream
+      con lectura automatica de duracion; audios, imagenes y PDFs a Cloudflare R2;
+      barra de progreso, cancelar y reemplazo con limpieza remota) o enlace directo.
+    - Paso 4: diseno de portada adaptado al formato (6 colores de pasta 3D para
+      libros, caratula 1:1 para audios, presets de ambiente y captura de
+      fotograma de video).
+    - Paso 5: metadatos (titulo, duracion/paginas, autor o etiquetas, descripcion
+      auto-traducida ES/EN) y monetizacion (Gratuito o De pago en USD).
+
+--------------------------------------------------------------------------------
+8.5 PESTANA 5: MI PERFIL (PerfilSection.tsx)
+--------------------------------------------------------------------------------
+  • Avatar/foto (subida a nube o 5 avatares botanicos SVG), nombre, correo y
+    especialidad, 3 KPIs (Recursos publicados, Sesiones agendadas, Horarios activos).
+  • Tarjeta Google Calendar (verificacion inicial, Conectar/Desconectar protegido).
+  • Edicion de perfil publico, especialidad, modalidad, configurador de horarios y
+    biografia bilingue. Idioma, soporte/sugerencias con historial y cierre de sesion.
+
+
+================================================================================
+9. PANEL DEL ADMINISTRADOR (/admin) Y CMS DEL SITIO WEB EN VIVO
+================================================================================
+
+El panel de Administracion ofrece gobierno centralizado de usuarios, familias,
+recursos, encuentros en vivo, soporte, solicitudes de Google Calendar, respaldos
+de base de datos y un Estudio Visual CMS para editar el sitio web completo sin
+necesidad de un desarrollador.
+
+--------------------------------------------------------------------------------
+9.1 PESTANA 1: INICIO - PANEL EJECUTIVO (InicioSection.tsx)
+--------------------------------------------------------------------------------
+  • Alertas operativas clicables en tiempo real (tickets de soporte sin resolver y
+    cuentas pendientes por activar).
+  • 4 botones de accion rapida: Invitar usuario | Publicar recurso | Programar
+    circulo | Respaldo JSON completo.
+  • 4 Tarjetas KPI ejecutivas clicables hacia su modulo:
+    - Comunidad (total usuarios, activos vs pendientes).
+    - Familias registradas (celulas vinculadas vs sin cuidador aun).
+    - Recursos y encuentros (total biblioteca, circulos e inscripciones).
+    - Pagos de recursos (recaudado en USD, recursos de pago vs gratuitos).
+  • Control de participacion en Healing Circles ("¿Quien se inscribio y quien falta?"):
+    - Selector de encuentros con barra de progreso porcentual de asistencia.
+    - Dos listas comparativas en vivo: "Ya inscritos" (con rol de asistencia) y
+      "Faltan por inscribirse" (familias/cuidadores elegibles con clic directo).
+  • Catalogo de recursos recientes (conteo Videos / Audios / Guias y edicion rapida).
+  • Grafico Donut SVG de usuarios por rol y barras de familias por etapa oncologica.
+  • Pulso de pagos de recursos, pulso de citas 1:1 (confirmadas, pendientes y
+    bitacoras completadas) y buzon rapido de ultimos mensajes de soporte.
+
+--------------------------------------------------------------------------------
+9.2 PESTANA 2: FAMILIAS Y USUARIOS (FamiliasSection.tsx)
+--------------------------------------------------------------------------------
+  • PANEL PILOTO DE GOOGLE CALENDAR (GoogleCalendarPilotoCard):
+    - Tabla informativa priorizada: 1) Pendientes de agregar, 2) Aprobados, 3) Conectados.
+    - Boton individual para copiar cada correo.
+    - Boton masivo "Copiar correos pendientes (N)" para pegar rapidamente en la
+      lista de Test Users de Google Cloud Console.
+    - Checkbox "Agregado en Google" para chulear en 1 clic que ya fue autorizado.
+
+  • Directorio con buscador sin acentos, filtro por vista (Todos, Familias,
+    Pacientes, Cuidadores, Sanadores, Admins), filtro por estado (Activos, Por
+    activar, Deshabilitados) y paginacion de 15 registros por pagina.
+
+  • FLUJO COMPLETO AL CREAR O INVITAR UN NUEVO USUARIO (Hoja "new-user"):
+    A) Si el Admin elige PACIENTE o CUIDADOR:
+       - Valida correo y unicidad en BD.
+       - Envia Gmail con enlace de autoregistro prellenado (/auth/registro?rol=...&
+         correo=...&nombre=...) via sendPlatformRegisterInvitationEmail.
+       - Mantiene abierto el modal con panel verde de respaldo para Enviar por
+         WhatsApp, Copiar enlace o Copiar mensaje.
+    B) Si el Admin elige SANADOR o ADMINISTRADOR:
+       - Formulario con nombre, correo, especialidad (para sanador) y contrasena
+         temporal editable (default "Sanador123" o "admin321").
+       - Hashea la contrasena temporal con bcrypt e inserta el usuario en BD con
+         estado = "pendiente_activacion" (bandera de primer inicio obligatorio).
+       - Si es sanador, crea automaticamente su perfil base en sanadores_y_contenidos
+         con bandera de bienvenida inicial.
+       - Envia Gmail con las CREDENCIALES TEMPORALES y enlace al portal exclusivo
+         (/auth/login?tipo=sanador o ?tipo=admin).
+       - Mantiene abierto el modal mostrando confirmacion del correo enviado y
+         3 botones de respaldo manual: Enviar por WhatsApp, Copiar enlace y
+         Copiar mensaje completo con credenciales.
+       - Al ingresar por primera vez, el usuario es obligado a cambiar su clave
+         temporal por una personal antes de acceder a su panel (ver seccion 3.2).
+
+  • GESTION INDIVIDUAL DE CADA USUARIO (Hoja "user"):
+    - Habilitar o deshabilitar cuenta (activo / inactivo).
+    - Editar nombre, correo y telefono.
+    - Cambiar rol (paciente, cuidador, sanador, admin).
+    - Gestionar suscripcion (Gratuita vs ★ $10 USD/mes, generando automaticamente
+      el registro completado en pagos_y_suscripciones por 30 dias).
+    - Bloque de re-envio manual de invitacion/enlace para Sanadores (WhatsApp y Copiar).
+    - Eliminacion permanente con ModalConfirmacion de peligro (protegida en servidor
+      contra auto-eliminacion del propio administrador).
+
+--------------------------------------------------------------------------------
+9.3 PESTANA 3: CONTENIDOS Y RECURSOS (ContenidosSection.tsx)
+--------------------------------------------------------------------------------
+  • HEALING CIRCLES (Exclusivo Admin):
+    - Hoja "healing-circle" con vista previa en vivo (pestanas "Tarjeta" y "Video /
+      Detalles"), titulo/descripcion auto-traducidos ES/EN, anfitriones, publico
+      objetivo, fecha/hora, duracion, enlace Meet/Zoom, imagen de portada y video
+      promocional opcional (subido a la nube).
+    - Tarjetas con link directo a sala, edicion, eliminacion y boton
+      "N inscritos · Ver lista" -> abre hoja "circle-attendees" mostrando todos los
+      participantes y un desplegable "Ver ficha y bitacora" con el resumen PONO IA,
+      medicamentos actuales y ultimas 4 notas clinicas de cada familia.
+  • GESTOR DE TARJETAS DE CATEGORIAS:
+    - Permite editar las 9 categorias base o crear nuevas categorias personalizadas
+      (titulo, descripcion bilingue, portada, 10 iconos, 7 colores y layout), con
+      vista previa en vivo y opcion de ocultar/mostrar sin perder datos.
+  • BIBLIOTECA GLOBAL DE RECURSOS:
+    - Lista todos los recursos publicados por el Admin y por los Sanadores (tipo,
+      autor, publico, precio). Permite publicar nuevos, editar cualquiera o eliminar
+      utilizando el mismo Estudio de Publicacion visual de 5 pasos.
+
+--------------------------------------------------------------------------------
+9.4 PESTANA 4: PAGINA WEB Y LOGIN - CMS EN VIVO (SitioWebSection.tsx)
+--------------------------------------------------------------------------------
+Estudio visual profesional ("100% autogestionable") que permite al equipo de
+Love Heals Effect modificar toda la web publica y las pantallas de acceso sin
+depender de programadores.
+
+  • Selector del idioma nativo por defecto del sitio en BD ("Nativo BD: EN | ES").
+  • Tres areas y 12 bloques editables independientes:
+    1) AREA PAGINA DE INICIO (6 bloques):
+       - hero     : visibilidad, badge, titulo 4 lineas, descripcion, 2 botones,
+                    imagen o video en bucle (.mp4 / Bunny Stream).
+       - marquee  : visibilidad y gestor para agregar/reordenar/borrar frases.
+       - story    : visibilidad, titulo, boton y gestor de diapositivas (agregar,
+                    duplicar, reordenar, ocultar, 3 bullets y foto por slide).
+       - team     : visibilidad, encabezado y gestor de tarjetas de especialidades
+                    (10 iconos, certificacion, foto, enlace opcional).
+       - library  : visibilidad, encabezado y gestor de tarjetas del Bento Grid
+                    (tipo audio/video, foto, subtitulo y enlace).
+       - bitacora : visibilidad, textos, 3 mini-tarjetas, tarjeta derecha editable
+                    en 13 campos (o reemplazo por imagen propia), testimonio y CTA.
+    2) AREA LOGIN Y REGISTRO (3 bloques):
+       - login    : fondo multimedia compartido (video/imagen) y todos los textos
+                    de Login Familias, Portal Sanadores y Portal Admin.
+       - register : encabezados y textos de tarjetas de eleccion de rol.
+       - recover  : textos de la pantalla de recuperacion de contrasena.
+    3) AREA MENU, PIE Y SEO (3 bloques):
+       - navbar   : logo, nombre de marca, 5 enlaces editables y boton CTA.
+       - footer   : visibilidad, copyright, enlaces, toggle de accesos de Sanadores
+                    y Admin, y contactos/redes opcionales (correo, telefono,
+                    WhatsApp e Instagram).
+       - seo      : titulo web, meta descripcion e imagen Open Graph (1200x630).
+
+  • MODOS DE EDICION Y VALIDADOR INTELIGENTE DE IDIOMA (validador-idioma-cms.ts):
+    - Modos: English | Español | ES + EN (lado a lado).
+    - Detecta automaticamente si el usuario escribio en el idioma contrario al de
+      la pestana activa, reubica el texto al idioma correcto, intercambia pares
+      invertidos y completa traducciones faltantes en lote.
+
+  • VISTA PREVIA INTERACTIVA EN VIVO (VistaPreviaEnVivo.tsx):
+    - Renderiza la pagina REAL dentro de un iframe escalado dinamicamente con modos
+      Escritorio (1366 px), Celular (390 px con marco), Pantalla Completa y abrir
+      en nueva pestana.
+    - Envia cada tecla en tiempo real via postMessage ANTES de guardar, sincroniza
+      el idioma y hace scroll automatico interno al bloque que se esta editando.
+    - Proteccion contra perdida de cambios sin guardar (ModalConfirmacion),
+      publicacion inmediata sin cache (PUT /api/web-cms) y boton "Restaurar
+      original" por bloque (DELETE /api/web-cms?block=...).
+
+--------------------------------------------------------------------------------
+9.5 PESTANA 5: SOPORTE Y SUGERENCIAS / TICKETS (TicketsSection.tsx)
+--------------------------------------------------------------------------------
+  • Bandeja unificada de tickets enviados por Pacientes, Cuidadores y Sanadores.
+  • 3 tarjetas resumen clicables: Nuevos por atender (abierto) | En revision |
+    Resueltos.
+  • Filtros por busqueda libre sin acentos, categoria (Sugerencias, Soporte/Ayuda,
+    Fallas), rol y estado.
+  • Hoja de respuesta con datos del remitente, 3 plantillas rapidas en 1 clic
+    (Agradecer sugerencia, En revision, Confirmar solucion), botones "Guardar en
+    revision" y "Responder y resolver", y traduccion automatica ES/EN de la
+    respuesta reflejada de inmediato en el historial del usuario.
+
+--------------------------------------------------------------------------------
+9.6 PESTANA 6: MI PERFIL Y RESPALDOS (PerfilSection.tsx)
+--------------------------------------------------------------------------------
+  • Edicion de nombre, telefono y foto de perfil (subida a nube).
+  • Panel de estado en vivo de la base de datos (conteo por tabla).
+  • EXPORTACION COMPLETA DE BASE DE DATOS EN JSON (respaldo descargable
+    love-heals-effect-db-YYYY-MM-DD.json con todas las entidades operativas).
+  • Tarjeta Google Calendar del Administrador, idioma y cierre de sesion.
+
+
+================================================================================
+10. INTEGRACION BIDIRECCIONAL CON GOOGLE CALENDAR (OAUTH 2.0)
+================================================================================
+
+Implementada transversalmente para los 4 roles (paciente, cuidador, sanador, admin):
+
+  • Regla obligatoria de UX (GoogleCalendarGate):
+    - Todos los calendarios de la aplicacion muestran una alerta superior y quedan
+      sombreados/bloqueados hasta que el usuario conecta su cuenta de Google Calendar.
+    - Al conectarse, se desbloquean automaticamente y mantienen los datos en sincronia.
+  • Flujo OAuth 2.0 seguro:
+    - /api/google-calendar/connect valida la sesion, registra la solicitud en el
+      panel piloto del Admin, firma un parametro state con HMAC-SHA256 (15 min) y
+      redirige a Google con scopes calendar.events y userinfo.email (acceso offline).
+    - /api/google-calendar/callback intercambia el codigo, guarda tokens en BD y
+      ejecuta la primera sincronizacion inmediata.
+    - Renovacion automatica transparente de accessToken usando refreshToken antes
+      de su vencimiento.
+  • Sincronizacion Bidireccional (auto-sync silencioso cada > 3 min):
+    - IMPORTACION (Google -> Plataforma): trae eventos desde los ultimos 30 dias
+      hasta los proximos 120 dias, evita bucles excluyendo eventos creados por la
+      misma app (extendedProperties.private.lheSource) y respeta el interruptor de
+      privacidad familiar (shareWithCell / gcalPrivate).
+    - EXPORTACION (Plataforma -> Google): sube y actualiza citas medicas, sesiones
+      1:1 y Healing Circles respetando estrictamente quien asiste (asistente_rol:
+      paciente, cuidador o ambos), recreando el evento si fue borrado en Google.
+  • Desconexion segura (/api/google-calendar/disconnect):
+    - Proteccion contra multiples clics (disabled={syncing}) y modal de confirmacion;
+      revoca tokens locales y limpia los eventos importados de Google de la agenda.
+
+
+================================================================================
+11. INTELIGENCIA ARTIFICIAL PONO, LECTOR DE DOCUMENTOS E INFORMES DE 30 DIAS
+================================================================================
+
+PONO IA actua como asistente de organizacion, sintesis y acompanamiento bajo
+reglas eticas estrictas: NUNCA diagnostica, NUNCA receta ni cambia dosis, NUNCA
+inventa datos faltantes y cuenta con motores locales de respaldo si falla la API.
+
+--------------------------------------------------------------------------------
+11.1 LECTOR HIBRIDO DE DOCUMENTOS MEDICOS (src/lib/lector-documentos.ts)
+--------------------------------------------------------------------------------
+  • Extraccion local sin costo de API para:
+    - Word (.docx): descompresion nativa ZIP/XML en Node.js.
+    - PDF con capa de texto: parser nativo con soporte de FlateDecode, ASCII85,
+      tablas ToUnicode CMap y operadores de texto.
+    - TXT / CSV: lectura directa UTF-8.
+  • Reconocimiento multimodal Gemini Vision: se activa automaticamente para
+    imagenes (.jpg, .png, .webp) y PDFs escaneados sin texto digital (<= 8 MB).
+  • Analisis estructurado: clasifica automaticamente origen ("medico" vs "sanador"),
+    detecta 10 patrones de laboratorio (Hemoglobina, Leucocitos, Neutrofilos,
+    Plaquetas, Glucosa, Creatinina, CA 15-3, Ki-67, Adherencia, Hidratacion),
+    extrae hallazgos clave y genera un resumen ejecutivo limpio.
+
+--------------------------------------------------------------------------------
+11.2 CUADERNO VIVO COMPARTIDO (CuadernoMiCamino + /api/pono/cuaderno)
+--------------------------------------------------------------------------------
+  • Compartido entre Paciente y Cuidador dentro de ficha_paciente.bienestar_diario.
+  • Recuperacion inteligente de fuentes: siempre incluye los 5 documentos mas
+    recientes y, por relevancia semantica de la pregunta, hasta 5 documentos
+    historicos adicionales.
+  • Mantiene una memoria viva (identidad/diagnostico, proceso actual y ultimos 8
+    avances clave) que sobrevive incluso cuando se inicia una "Nueva conversacion".
+  • Auto-registro inteligente en bitacora_clinica cuando el usuario relata un
+    avance, sintoma o evento relevante.
+
+--------------------------------------------------------------------------------
+11.3 DOS INFORMES DIFERENCIADOS DE 30 DIAS (ConsultSummarySheet.tsx)
+--------------------------------------------------------------------------------
+Respondiendo directamente a las recomendaciones estrategicas del proyecto, los
+informes evaluan una ventana de 30 DIAS (1 mes) con separacion estricta de proposito
+y memoria comparativa contra el mes anterior:
+
+  1) INFORME MEDICO (Boton verde/teal - fuente clinica externa):
+     - Orientado al medico tratante / oncologo con tono formal y objetivo.
+     - Incluye: diagnostico e historial, alerta de alergias y precauciones,
+       sintesis clinica mensual PONO + comparativa vs 30 dias previos, 4 KPIs
+       (consultas cumplidas, medicacion activa, adherencia %, documentos clinicos),
+       tabla de medicacion activa, citas realizadas y sintomas reportados, estudios
+       y archivos clinicos, registro de eventos clinicos y preguntas sugeridas.
+     - Excluye practicas holisticas, meditaciones y notas de sanadores.
+
+  2) INFORME DE SANACION HOLISTICA (Boton rosa/rojo - actividad en plataforma):
+     - Orientado al equipo de bienestar y sanacion integral.
+     - Incluye: etapa y alimentacion consciente, sintesis holistica mensual PONO +
+       comparativa vs 30 dias previos, 4 KPIs (estado emocional predominante,
+       hidratacion media en vasos y litros, dias registrados / 30, practicas y
+       sesiones), participacion en 6 areas de la plataforma (Meditacion, Sanacion
+       y circulos, Coaching, Movimiento BAM, Lectura, Alimentacion), suplementos
+       registrados y enfoque sugerido.
+     - SINTESIS MENSUAL CONSOLIDADA DE ENCUENTROS POR PONO IA (sin listar sesiones
+       crudas ni notas repetitivas una por una):
+       • Que se trabajo y avances del mes.
+       • Aspectos por fortalecer.
+       • Recomendaciones integradas para el equipo.
+       • Sintesis de notas personales y familiares (filtrando textos de prueba o ruido).
+
+  • Cache inteligente por hash SHA-1 (no gasta llamadas a IA si nada cambio) y boton
+    para regenerar bajo demanda.
+  • CONSENTIMIENTO EXPLICITO OBLIGATORIO: antes de Copiar texto, Compartir o
+    Imprimir / Descargar PDF institucional, el usuario debe marcar una casilla de
+    consentimiento informado (que se reinicia desmarcada al abrir cada informe).
+
+
+================================================================================
+12. ALMACENAMIENTO MULTI-NUBE, VISORES Y SISTEMA BILINGUE AUTOMATICO (ES / EN)
+================================================================================
+
+--------------------------------------------------------------------------------
+12.1 ALMACENAMIENTO MULTI-NUBE SEGURO (src/lib/almacenamiento-nube.ts)
+--------------------------------------------------------------------------------
+  • CLOUDFLARE R2 (implementado con firma AWS Signature V4 nativa):
+    - Bucket PUBLICO: imagenes, portadas, audios, PDFs de biblioteca y videos cortos
+      de fondo (subida directa presignada > 4 MB o servidor <= 4 MB).
+    - Bucket PRIVADO (r2-private://): exclusivo para estudios medicos, recetas y
+      documentos de pacientes. Nunca se exponen con URL publica; se sirven mediante
+      el proxy autenticado /api/documentos/cloud verificando que el solicitante
+      pertenezca a esa ficha familiar (o sea sanador/admin autorizado).
+  • BUNNY STREAM (videos profesionales de cursos, BAM y talleres):
+    - Subida directa desde el navegador via protocolo TUS 1.0.0 (no consume RAM del
+      servidor ni topa con el limite de 4.5 MB de Vercel).
+    - Entrega streaming adaptativo HLS (calidad automatica 360p/720p/1080p) y
+      borrado automatico del video remoto al cancelar subida o eliminar recurso.
+  • Proxy PDF seguro (/api/media/pdf) y visor .docx nativo en navegador.
+
+--------------------------------------------------------------------------------
+12.2 TRADUCCION ESTRUCTURAL DE DOCUMENTOS (PDF Y DOCX)
+--------------------------------------------------------------------------------
+  • Endpoint POST /api/documentos/translate: parsea la estructura 2D de archivos
+    PDF (bloques, colores, negritas, tablas y anchos de columna) y archivos DOCX,
+    traduce en lote respetando codigos, cifras y fechas, y devuelve paginas
+    reconstruidas fielmente para que la familia pueda leer sus informes en ES o EN.
+
+--------------------------------------------------------------------------------
+12.3 SISTEMA BILINGUE INTEGRAL (INGLES / ESPANOL)
+--------------------------------------------------------------------------------
+  • LanguageContext: sincronizacion por cookie (lhe_lang), localStorage, pestanas
+    del navegador y configuracion global del CMS en BD.
+  • Traductor DOM global seguro para React 19 (TraductorGlobalPagina): usa WeakMap
+    y MutationObserver (respetando exclusiones data-no-auto-translate) para traducir
+    interfaces dinamicas sin parpadeo ni romper el renderizado de React.
+  • Cascada de traduccion de servidor (src/lib/traductor.ts):
+    1) Glosario exacto del dominio Love Heals Effect (0 ms).
+    2) Gemini API por lotes JSON con reglas de terminologia.
+    3) Google Translate GTX como respaldo por lotes.
+    4) MyMemory como respaldo adicional.
+    (Con cache LRU en memoria de servidor y cache persistente en navegador).
+  • Traducciones persistidas en BD: columnas traducciones (JSONB) en fichas,
+    sesiones de sanadores, tickets, chat y CMS, garantizando lectura instantanea en
+    el idioma de cada persona sin re-traducir en cada visita.
+
+
+================================================================================
+13. ARQUITECTURA DE BASE DE DATOS (POSTGRESQL / SUPABASE) Y ESTANDARES
+================================================================================
+
+--------------------------------------------------------------------------------
+13.1 INVENTARIO COMPLETO DE LAS 10 TABLAS RELACIONALES (database/schema.sql)
+--------------------------------------------------------------------------------
+  1) usuarios               : credenciales (bcrypt), rol, suscripcion, idioma y estado
+                              (activo, pendiente_activacion, inactivo).
+  2) ficha_paciente         : eje central de la celula familiar (paciente + cuidador),
+                              etapa, historia, alergias, nutricion, resumen PONO IA,
+                              traducciones y 8 estructuras JSONB (suplementos,
+                              laboratorios, medicamentos, citas/Google, documentos,
+                              contactos, bienestar diario/cuaderno/cache, bitacora).
+  3) ficha_cuidador         : perfil propio del cuidador, relacion, experiencia,
+                              autocuidado, horarios, bienestar diario y estado vinculo.
+  4) sanadores_y_contenidos : perfiles de sanadores (disponibilidad y horarios),
+                              recursos multimedia (13 tipos), Healing Circles/workshops,
+                              categorias personalizadas y configuraciones internas de
+                              Google Calendar (__GOOGLE_CALENDAR__).
+  5) citas_y_bitacora_sanador: reservas 1:1, inscripciones a Healing Circles,
+                              asistente_rol (paciente/cuidador/ambos), modalidad,
+                              estado, bitacora post-sesion, transcripcion y chat contextual.
+  6) pagos_y_suscripciones  : registro de suscripciones familiares ($10 USD/mes),
+                              compras de recursos y talleres con estado y referencia.
+  7) tickets_feedback       : sistema de soporte, sugerencias y reporte de fallas de
+                              todos los roles, estados y respuesta bilingue del Admin.
+  8) web_cms                : configuracion de idioma nativo (__config__) y los 12
+                              bloques editables de la web separados en datos_compartidos
+                              y traducciones JSONB (extensible a mas idiomas sin ALTER).
+  9) mensajes_chat_hilos    : cabeceras de conversaciones del Messenger (sala comun
+                              y DMs 1 a 1), participantes y control de lectura.
+ 10) mensajes_chat          : almacenamiento escalable (1 fila por mensaje) con texto,
+                              traducciones bilingues, enlaces y tarjetas bookingCard.
+
+--------------------------------------------------------------------------------
+13.2 ESTANDARES TRANSVERSALES Y REGLAS DE CALIDAD IMPLEMENTADAS
+--------------------------------------------------------------------------------
+  • Bloqueo universal GoogleCalendarGate en todo calendario de todos los roles.
+  • Prohibicion estricta de agendar o reprogramar reuniones en fechas anteriores a
+    hoy tanto en Frontend (minDate) como en Backend (respuesta HTTP 400), manteniendo
+    siempre visible el historial de fechas pasadas para consulta.
+  • Selector de fecha estandar DatePickerField con diseno pastel propio de la app.
+  • Modales propios de confirmacion (ModalConfirmacion) en lugar de alertas nativas
+    del navegador (window.alert / window.confirm).
+  • Proteccion de rutas y sesiones con cookies HttpOnly aisladas por rol.
+  • Compatibilidad verificada con despliegue en produccion en Vercel (incluido
+    endpoint de salud /api/health y degradacion automatica de WebSockets a polling).
+
+================================================================================
+FIN DEL DOCUMENTO - LOVE HEALS EFFECT (RESUMEN TECNICO Y FUNCIONAL COMPLETO)
+================================================================================

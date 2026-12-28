@@ -514,6 +514,11 @@ export function ContenidosSection({
                         imagenUrl: c.imagen_url || "",
                         duracion: c.duracion || "",
                         nivel: c.nivel || "",
+                        moodTags: Array.isArray(c.etiquetas_emocionales) && c.etiquetas_emocionales.length > 0
+                          ? c.etiquetas_emocionales.join(",")
+                          : Array.isArray(c.disponibilidad_horaria?.mood_tags)
+                            ? c.disponibilidad_horaria.mood_tags.join(",")
+                            : "",
                         es_gratuito: c.es_gratuito === false ? "false" : "true",
                         costo_usd: c.costo_usd ? String(c.costo_usd) : "",
                       })

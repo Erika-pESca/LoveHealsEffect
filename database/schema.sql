@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS sanadores_y_contenidos (
     imagen_url TEXT DEFAULT '',
     duracion VARCHAR(60) DEFAULT '',
     nivel VARCHAR(80) DEFAULT '',
+    etiquetas_emocionales JSONB NOT NULL DEFAULT '[]'::jsonb, -- Estados emocionales de la paciente para PONO IA
     fecha_evento TIMESTAMP WITH TIME ZONE,             -- Para Workshops / Love Circles sin cruce de horarios
     publico_objetivo VARCHAR(30) DEFAULT 'ambos' CHECK (publico_objetivo IN ('paciente', 'cuidador', 'ambos')),
     es_gratuito BOOLEAN DEFAULT TRUE,
@@ -203,6 +204,8 @@ ALTER TABLE ficha_paciente ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL 
 ALTER TABLE ficha_cuidador ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE citas_y_bitacora_sanador ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE tickets_feedback ADD COLUMN IF NOT EXISTS traducciones JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE sanadores_y_contenidos ADD COLUMN IF NOT EXISTS etiquetas_emocionales JSONB NOT NULL DEFAULT '[]'::jsonb;
+CREATE INDEX IF NOT EXISTS idx_contenidos_etiquetas_emocionales ON sanadores_y_contenidos USING GIN (etiquetas_emocionales);
 
 -- 9. TABLA: mensajes_chat_hilos (Conversaciones 1 a 1 y sala comunitaria del Messenger interno)
 CREATE TABLE IF NOT EXISTS mensajes_chat_hilos (
@@ -236,3 +239,52 @@ CREATE TABLE IF NOT EXISTS mensajes_chat (
 
 CREATE INDEX IF NOT EXISTS idx_mensajes_chat_thread_fecha ON mensajes_chat(thread_key, creado_en ASC);
 ALTER TABLE mensajes_chat ENABLE ROW LEVEL SECURITY;
+
+-- 11. TABLA UNIFICADA: rutinas_bienestar_paciente (Medicamentos, Suplementos y Body Movements)
+-- Diseño escalable para miles de usuarios: 1 sola tabla indexada por ficha y categoría.
+CREATE TABLE IF NOT EXISTS rutinas_bienestar_paciente (
+    id BIGSERIAL PRIMARY KEY,
+    ficha_paciente_id INT NOT NULL REFERENCES ficha_paciente(id) ON DELETE CASCADE,
+    paciente_usuario_id INT REFERENCES usuarios(id) ON DELETE CASCADE,
+    categoria VARCHAR(30) NOT NULL CHECK (categoria IN ('medicamento', 'suplemento', 'movimiento')),
+    nombre VARCHAR(255) NOT NULL,
+    dosis_o_meta VARCHAR(150) DEFAULT '',
+    indicaciones TEXT DEFAULT '',
+    frecuencia VARCHAR(60) DEFAULT '1_vez',
+    horarios JSONB NOT NULL DEFAULT '["08:00 AM"]'::jsonb,
+    repeticion VARCHAR(30) DEFAULT 'todos' CHECK (repeticion IN ('todos', 'dias_semana', 'por_dias')),
+    dias_semana JSONB NOT NULL DEFAULT '[]'::jsonb,
+    fecha_inicio DATE,
+    duracion_dias INT,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_rutinas_bienestar_ficha_cat
+    ON rutinas_bienestar_paciente(ficha_paciente_id, categoria, activo);
+CREATE INDEX IF NOT EXISTS idx_rutinas_bienestar_usuario
+    ON rutinas_bienestar_paciente(paciente_usuario_id, categoria);
+ALTER TABLE rutinas_bienestar_paciente ENABLE ROW LEVEL SECURITY;
+
+-- 12. TABLA: bienestar_diario_registros (Historial ilimitado de ánimo, hidratación, sueño y checks)
+CREATE TABLE IF NOT EXISTS bienestar_diario_registros (
+    id BIGSERIAL PRIMARY KEY,
+    ficha_paciente_id INT NOT NULL REFERENCES ficha_paciente(id) ON DELETE CASCADE,
+    paciente_usuario_id INT REFERENCES usuarios(id) ON DELETE CASCADE,
+    fecha DATE NOT NULL,
+    mood VARCHAR(50) DEFAULT '',
+    water INT NOT NULL DEFAULT 0,
+    litros NUMERIC(4, 2) NOT NULL DEFAULT 0,
+    sleep_hours NUMERIC(4, 1) DEFAULT NULL,
+    sleep_goal NUMERIC(4, 1) NOT NULL DEFAULT 8.0,
+    habits_checks JSONB NOT NULL DEFAULT '{}'::jsonb,
+    practicas JSONB NOT NULL DEFAULT '[]'::jsonb,
+    creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (ficha_paciente_id, fecha)
+);
+
+CREATE INDEX IF NOT EXISTS idx_bienestar_diario_ficha_fecha
+    ON bienestar_diario_registros(ficha_paciente_id, fecha DESC);
+ALTER TABLE bienestar_diario_registros ENABLE ROW LEVEL SECURITY;

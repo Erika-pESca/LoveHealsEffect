@@ -241,6 +241,41 @@ export function EstudioPublicacionSanador({
           .filter(Boolean),
     [initialValues.nivel, initialValues.tipo]
   );
+  const initialMoodTags = useMemo(
+    () =>
+      (initialValues.moodTags || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [initialValues.moodTags]
+  );
+  const [moodTags, setMoodTags] = useState<string[]>(initialMoodTags);
+  const [moodError, setMoodError] = useState(false);
+
+  const MOOD_OPTIONS = useMemo(
+    () => [
+      { id: "radiante", emoji: "😄", es: "Radiante", en: "Radiant" },
+      { id: "tranquila", emoji: "😌", es: "Tranquila", en: "Calm" },
+      { id: "cansada", emoji: "😴", es: "Cansada", en: "Tired" },
+      { id: "ansiosa", emoji: "😟", es: "Ansiosa", en: "Anxious" },
+      { id: "triste", emoji: "😢", es: "Triste", en: "Sad" },
+      { id: "dolor", emoji: "🤕", es: "Con molestias", en: "In discomfort" },
+    ],
+    []
+  );
+
+  const toggleMoodTag = (id: string) => {
+    setMoodError(false);
+    setMoodTags((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const selectAllMoods = () => {
+    setMoodError(false);
+    setMoodTags((prev) =>
+      prev.length === MOOD_OPTIONS.length ? [] : MOOD_OPTIONS.map((m) => m.id)
+    );
+  };
+
   const [customTags, setCustomTags] = useState<string[]>(initialTags);
   const [tagDraft, setTagDraft] = useState("");
 
@@ -348,6 +383,10 @@ export function EstudioPublicacionSanador({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!titulo.trim() || !descripcion.trim()) return;
+    if (moodTags.length === 0) {
+      setMoodError(true);
+      return;
+    }
     setSaving(true);
     try {
       const pendingTag = tagDraft.trim();
@@ -377,6 +416,7 @@ export function EstudioPublicacionSanador({
         imagen_url: effectiveImagenUrl,
         duracion: duracion.trim() || defaultDurationPlaceholder,
         nivel: finalNivel,
+        mood_tags: moodTags,
         fecha_evento: isLiveEvent && fechaEvento ? fechaEvento : null,
         es_gratuito: esGratuito,
         costo_usd: parsedCost,
@@ -897,6 +937,60 @@ export function EstudioPublicacionSanador({
               )}
             </div>
           )}
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-espresso/85">
+                {t(
+                  "¿Para qué estado emocional ayuda este recurso? *",
+                  "Which emotional state does this resource support? *"
+                )}
+              </label>
+              <button
+                type="button"
+                onClick={selectAllMoods}
+                className="text-[11px] font-bold text-[#4c0eb3] hover:underline"
+              >
+                {moodTags.length === MOOD_OPTIONS.length
+                  ? t("Limpiar selección", "Clear selection")
+                  : t("Todos los estados", "All states")}
+              </button>
+            </div>
+            <p className="mb-2 text-[11px] text-espresso/55">
+              {t(
+                "PONO usará estas etiquetas para recomendar este recurso cuando la paciente elija cómo se siente hoy.",
+                "PONO will use these tags to recommend this resource when the patient selects how she feels today."
+              )}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {MOOD_OPTIONS.map((m) => {
+                const selected = moodTags.includes(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => toggleMoodTag(m.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                      selected
+                        ? "bg-[#4c0eb3] text-white shadow-2xs ring-2 ring-[#4c0eb3]/30"
+                        : "bg-[#FAF8F5] text-espresso/75 ring-1 ring-espresso/12 hover:bg-[#4c0eb3]/10"
+                    }`}
+                  >
+                    <span>{m.emoji}</span>
+                    <span>{isEs ? m.es : m.en}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {moodError && (
+              <p className="mt-1.5 text-[11px] font-bold text-[#ec3657]">
+                {t(
+                  "Selecciona al menos un estado emocional para que PONO pueda clasificar y recomendar este recurso.",
+                  "Select at least one emotional state so PONO can classify and recommend this resource."
+                )}
+              </p>
+            )}
+          </div>
 
           {isLiveEvent && (
             <div>

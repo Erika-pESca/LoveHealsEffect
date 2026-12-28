@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
       });
 
     if (diaryChanged) {
-      const nextSummary = `${synthesis.executiveSummary}\n\n${isEs ? "Comparativa 15 días" : "15-day comparison"}: ${synthesis.comparisonWithPrevious}`;
+      const nextSummary = `${synthesis.executiveSummary}\n\n${isEs ? "Comparativa 30 días" : "30-day comparison"}: ${synthesis.comparisonWithPrevious}`;
       const fichaTrad = await buildFichaPacienteTraducciones(
         { resumen_ia_pono: nextSummary },
         ficha,

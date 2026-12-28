@@ -347,14 +347,16 @@ export function ReproductorPropio({
         ? "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=400&q=80"
         : "";
 
+  const isLandscapeVideo = !compact && mediaKind === "video" && Boolean(mediaUrl);
+
   return (
-    <div className="-mt-2 space-y-4">
+    <div className={isLandscapeVideo ? "grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center" : "space-y-4"}>
       {/* ==================== REPRODUCTOR DE VIDEO ESTILO NETFLIX ==================== */}
       {mediaKind === "video" && mediaUrl ? (
         (() => {
           const embedSrc = resolveEmbedVideoUrl(mediaUrl, !compact);
           return (
-            <div className="overflow-hidden rounded-[26px] bg-[#161210] shadow-lg">
+            <div className={isLandscapeVideo ? "overflow-hidden rounded-[26px] bg-[#161210] shadow-lg lg:col-span-7" : "overflow-hidden rounded-[26px] bg-[#161210] shadow-lg"}>
               <div className="relative aspect-video w-full bg-black">
                 {embedSrc ? (
                   <iframe
@@ -749,9 +751,11 @@ export function ReproductorPropio({
         </div>
       )}
 
+      {/* ==================== COLUMNA DERECHA (INFO Y ACCIONES) ==================== */}
+      <div className={isLandscapeVideo ? "space-y-3.5 text-center lg:col-span-5 lg:px-2" : "space-y-4"}>
       {/* ==================== BARRA DE ACCIONES PROPIAS (FAVORITO, COMPLETADO, SIGUIENTE) ==================== */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] bg-[#FAF8F5] px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className={`flex flex-wrap items-center gap-2 rounded-[20px] bg-[#FAF8F5] px-4 py-3 ${isLandscapeVideo ? "justify-center" : "justify-between"}`}>
+        <div className={`flex flex-wrap items-center gap-2 ${isLandscapeVideo ? "justify-center" : ""}`}>
           {onToggleFavorite && (
             <button
               type="button"
@@ -800,12 +804,12 @@ export function ReproductorPropio({
 
       {/* ==================== DESCRIPCIÓN LIMPIA Y ESPECIALISTA ==================== */}
       {desc && (
-        <p className="px-1 text-sm leading-relaxed text-espresso/80">{desc}</p>
+        <p className={`px-1 text-sm leading-relaxed text-espresso/80 ${isLandscapeVideo ? "text-center" : ""}`}>{desc}</p>
       )}
 
       {primaryHealerName && primaryHealerName !== "Love Heals Effect" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-espresso/10 bg-white p-4 shadow-2xs">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className={`flex flex-wrap items-center gap-3 rounded-2xl border border-espresso/10 bg-white p-4 shadow-2xs ${isLandscapeVideo ? "flex-col justify-center text-center" : "justify-between"}`}>
+          <div className={`flex items-center gap-3 min-w-0 ${isLandscapeVideo ? "flex-col text-center" : ""}`}>
             {healerPortrait ? (
               <img
                 src={healerPortrait}
@@ -825,7 +829,7 @@ export function ReproductorPropio({
             </div>
           </div>
           {(onViewHealer || onBookHealer) && (
-            <div className="flex flex-wrap gap-2">
+            <div className={`flex flex-wrap gap-2 ${isLandscapeVideo ? "justify-center" : ""}`}>
               {onViewHealer && (
                 <button
                   type="button"
@@ -848,6 +852,7 @@ export function ReproductorPropio({
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

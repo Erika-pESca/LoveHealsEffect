@@ -431,8 +431,8 @@ const LIBRARY_SEED = [
   { id: 512, tipo_contenido: "podcast", titulo_es: "Ep. 2 · Cuidar sin agotarse", titulo_en: "Ep. 2 · Caring without burning out", descripcion_es: "Omar habla con cuidadores sobre límites, descanso y pedir ayuda.", descripcion_en: "Omar talks with caregivers about limits, rest and asking for help.", media_url: "https://open.spotify.com/search/caregiver%20podcast", imagen_url: "/img/love-circle.jpg", duracion: "28 min", instructor: "Omar Melero", nivel: "Episodio 2" },
   { id: 513, tipo_contenido: "podcast", titulo_es: "Ep. 3 · Comer con amor durante el tratamiento", titulo_en: "Ep. 3 · Eating with love during treatment", descripcion_es: "Ideas sencillas para cuando no hay apetito o hay náuseas.", descripcion_en: "Simple ideas for when appetite is low or nausea shows up.", media_url: "https://open.spotify.com/search/nutrition%20cancer%20podcast", imagen_url: "/img/healthy-cooking.jpg", duracion: "25 min", instructor: "Kelsie Reynolds", nivel: "Episodio 3" },
   // ---------- Libros ----------
-  { id: 521, tipo_contenido: "libro", titulo_es: "Radical Remission", titulo_en: "Radical Remission", autor: "Kelly A. Turner", color: "#DC5678", descripcion_es: "Los 9 factores comunes en personas que superaron el cáncer contra todo pronóstico.", descripcion_en: "The 9 common factors among people who beat the odds.", media_url: "https://www.amazon.com/s?k=Radical+Remission+Kelly+Turner", duracion: "336 págs", instructor: "Kelsie Reynolds", nivel: "Recomendado" },
-  { id: 522, tipo_contenido: "libro", titulo_es: "Anticáncer", titulo_en: "Anticancer: A New Way of Life", autor: "David Servan-Schreiber", color: "#239BA2", descripcion_es: "Hábitos de alimentación, movimiento y emoción que apoyan al cuerpo.", descripcion_en: "Food, movement and emotional habits that support the body.", media_url: "https://www.amazon.com/s?k=Anticancer+Servan-Schreiber", duracion: "400 págs", instructor: "Omar Melero", nivel: "Recomendado" },
+  { id: 521, tipo_contenido: "libro", titulo_es: "Radical Remission", titulo_en: "Radical Remission", autor: "Kelly A. Turner", color: "#ec3657", descripcion_es: "Los 9 factores comunes en personas que superaron el cáncer contra todo pronóstico.", descripcion_en: "The 9 common factors among people who beat the odds.", media_url: "https://www.amazon.com/s?k=Radical+Remission+Kelly+Turner", duracion: "336 págs", instructor: "Kelsie Reynolds", nivel: "Recomendado" },
+  { id: 522, tipo_contenido: "libro", titulo_es: "Anticáncer", titulo_en: "Anticancer: A New Way of Life", autor: "David Servan-Schreiber", color: "#0e32f0", descripcion_es: "Hábitos de alimentación, movimiento y emoción que apoyan al cuerpo.", descripcion_en: "Food, movement and emotional habits that support the body.", media_url: "https://www.amazon.com/s?k=Anticancer+Servan-Schreiber", duracion: "400 págs", instructor: "Omar Melero", nivel: "Recomendado" },
   { id: 523, tipo_contenido: "libro", titulo_es: "The Cancer Journals", titulo_en: "The Cancer Journals", autor: "Audre Lorde", color: "#7A4FD1", descripcion_es: "Un diario honesto y poderoso sobre vivir el cáncer de mama.", descripcion_en: "An honest, powerful journal about living with breast cancer.", media_url: "https://www.amazon.com/s?k=The+Cancer+Journals+Audre+Lorde", duracion: "96 págs", instructor: "Kelsie Reynolds", nivel: "Recomendado" },
   { id: 524, tipo_contenido: "libro", titulo_es: "Crazy Sexy Cancer Tips", titulo_en: "Crazy Sexy Cancer Tips", autor: "Kris Carr", color: "#E8A23A", descripcion_es: "Consejos prácticos y con humor para atravesar el tratamiento.", descripcion_en: "Practical, funny tips for getting through treatment.", media_url: "https://www.amazon.com/s?k=Crazy+Sexy+Cancer+Tips", duracion: "208 págs", instructor: "Kelsie Reynolds", nivel: "Recomendado" },
   // ---------- Guías descargables ----------
@@ -702,6 +702,120 @@ async function resolvePatientAndFicha(req: NextRequest) {
   return { user, ficha };
 }
 
+/**
+ * Lee las tablas relacionales escalables (rutinas_bienestar_paciente y bienestar_diario_registros)
+ * con respaldo silencioso si aún no se ha ejecutado la migración SQL en Supabase.
+ */
+async function readScalableWellness(fichaId: number): Promise<{
+  bodyMovements: any[] | null;
+  dailyRows: any[] | null;
+}> {
+  try {
+    const [rutinasRes, diarioRes] = await Promise.all([
+      supabaseAdmin
+        .from("rutinas_bienestar_paciente")
+        .select("*")
+        .eq("ficha_paciente_id", fichaId)
+        .eq("activo", true)
+        .order("id", { ascending: true }),
+      supabaseAdmin
+        .from("bienestar_diario_registros")
+        .select("*")
+        .eq("ficha_paciente_id", fichaId)
+        .order("fecha", { ascending: false })
+        .limit(180),
+    ]);
+
+    const bodyMovements = !rutinasRes.error && Array.isArray(rutinasRes.data)
+      ? rutinasRes.data
+          .filter((r: any) => r.categoria === "movimiento")
+          .map((r: any) => ({
+            id: r.id,
+            nombre: r.nombre,
+            dosis: r.dosis_o_meta || "",
+            indicaciones: r.indicaciones || "",
+            frecuencia: r.frecuencia || "1x",
+            horarios: Array.isArray(r.horarios) && r.horarios.length > 0 ? r.horarios : ["08:00 AM"],
+            horario: Array.isArray(r.horarios) && r.horarios.length > 0 ? r.horarios.join(" · ") : "08:00 AM",
+            repeticion: r.repeticion || "todos",
+            dias_semana: Array.isArray(r.dias_semana) ? r.dias_semana : ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+            fecha_inicio: r.fecha_inicio || null,
+            duracion_dias: r.duracion_dias ?? null,
+          }))
+      : null;
+
+    const dailyRows = !diarioRes.error && Array.isArray(diarioRes.data) ? diarioRes.data : null;
+    return { bodyMovements, dailyRows };
+  } catch {
+    return { bodyMovements: null, dailyRows: null };
+  }
+}
+
+async function syncRutinaCategoriaToSql(
+  fichaId: number,
+  patientUserId: number | null | undefined,
+  categoria: "medicamento" | "suplemento" | "movimiento",
+  items: any[]
+): Promise<void> {
+  try {
+    const del = await supabaseAdmin
+      .from("rutinas_bienestar_paciente")
+      .delete()
+      .eq("ficha_paciente_id", fichaId)
+      .eq("categoria", categoria);
+    if (del.error) return;
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    const rows = items.map((m: any) => ({
+      ficha_paciente_id: fichaId,
+      paciente_usuario_id: patientUserId || null,
+      categoria,
+      nombre: String(m.nombre || "").slice(0, 250),
+      dosis_o_meta: String(m.dosis || "").slice(0, 140),
+      indicaciones: String(m.indicaciones || ""),
+      frecuencia: String(m.frecuencia || "1x"),
+      horarios: Array.isArray(m.horarios) && m.horarios.length > 0 ? m.horarios : [m.horario || "08:00 AM"],
+      repeticion: m.repeticion || "todos",
+      dias_semana: Array.isArray(m.dias_semana) ? m.dias_semana : ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+      fecha_inicio: m.fecha_inicio ? String(m.fecha_inicio).slice(0, 10) : null,
+      duracion_dias: m.duracion_dias ? Number(m.duracion_dias) : null,
+      activo: true,
+    }));
+    await supabaseAdmin.from("rutinas_bienestar_paciente").insert(rows);
+  } catch {
+    // Silencioso si la tabla relacional aún no existe en Supabase
+  }
+}
+
+async function syncDailyRecordToSql(
+  fichaId: number,
+  patientUserId: number | null | undefined,
+  fecha: string,
+  dayEntry: Record<string, any>,
+  defaultSleepGoal = 8
+): Promise<void> {
+  try {
+    await supabaseAdmin.from("bienestar_diario_registros").upsert(
+      {
+        ficha_paciente_id: fichaId,
+        paciente_usuario_id: patientUserId || null,
+        fecha,
+        mood: String(dayEntry?.mood || ""),
+        water: Number(dayEntry?.water || 0),
+        litros: Number(dayEntry?.litros || 0),
+        sleep_hours: dayEntry?.sleep !== undefined && dayEntry?.sleep !== null ? Number(dayEntry.sleep) : null,
+        sleep_goal: Number(dayEntry?.sleepGoal || defaultSleepGoal || 8),
+        habits_checks: dayEntry?.habits && typeof dayEntry.habits === "object" ? dayEntry.habits : {},
+        practicas: Array.isArray(dayEntry?.practicas) ? dayEntry.practicas : [],
+        actualizado_en: new Date().toISOString(),
+      },
+      { onConflict: "ficha_paciente_id,fecha" }
+    );
+  } catch {
+    // Silencioso si la tabla relacional aún no existe en Supabase
+  }
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { user, ficha } = await resolvePatientAndFicha(req);
@@ -855,8 +969,39 @@ export async function GET(req: NextRequest) {
         : [];
 
     const todayLocal = new Date().toLocaleDateString("en-CA");
-    const { diary: consolidatedDiary, changed: diaryClosedChanged } =
-      consolidarDiasCerradosHidratacion(ficha.bienestar_diario, todayLocal);
+    const [{ diary: consolidatedDiary, changed: diaryClosedChanged }, scalable] =
+      await Promise.all([
+        Promise.resolve(
+          consolidarDiasCerradosHidratacion(ficha.bienestar_diario, todayLocal)
+        ),
+        readScalableWellness(ficha.id),
+      ]);
+
+    if (Array.isArray(scalable.dailyRows)) {
+      for (const row of scalable.dailyRows) {
+        const fk = String(row.fecha || "").slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fk)) continue;
+        const cur = consolidatedDiary[fk] || {};
+        consolidatedDiary[fk] = {
+          ...cur,
+          ...(row.mood ? { mood: row.mood } : {}),
+          ...(typeof row.water === "number" && (cur.water === undefined || row.water > 0)
+            ? { water: row.water, litros: Number(row.litros || 0) }
+            : {}),
+          ...(row.sleep_hours !== null && row.sleep_hours !== undefined
+            ? { sleep: Number(row.sleep_hours) }
+            : {}),
+          ...(row.sleep_goal !== null && row.sleep_goal !== undefined
+            ? { sleepGoal: Number(row.sleep_goal) }
+            : {}),
+          habits: {
+            ...(cur.habits || {}),
+            ...(row.habits_checks && typeof row.habits_checks === "object" ? row.habits_checks : {}),
+          },
+        };
+      }
+    }
+
     if (diaryClosedChanged) {
       await supabaseAdmin
         .from("ficha_paciente")
@@ -864,9 +1009,20 @@ export async function GET(req: NextRequest) {
         .eq("id", ficha.id);
     }
 
+    const fallbackMovements = Array.isArray(consolidatedDiary._body_movements)
+      ? consolidatedDiary._body_movements
+      : [];
+    const bodyMovements =
+      Array.isArray(scalable.bodyMovements) && scalable.bodyMovements.length > 0
+        ? scalable.bodyMovements
+        : fallbackMovements;
+    const sleepGoal = Number(consolidatedDiary._sleep_goal || 8);
+
     return NextResponse.json({
       ok: true,
       user,
+      bodyMovements,
+      sleepGoal,
       ficha: {
         ...ficha,
         etapa_actual: ficha.etapa_actual || "diagnostico",
@@ -882,12 +1038,12 @@ export async function GET(req: NextRequest) {
           : [],
         citas_medicas: Array.isArray(ficha.citas_medicas)
           ? ficha.citas_medicas.filter(
-              (c: any) =>
-                !(
-                  c?.gcalPrivate &&
-                  Number(c?.gcalOwnerId || 0) !== Number(user.id)
-                )
-            )
+            (c: any) =>
+              !(
+                c?.gcalPrivate &&
+                Number(c?.gcalOwnerId || 0) !== Number(user.id)
+              )
+          )
           : [],
         documentos_oncologo: Array.isArray(ficha.documentos_oncologo)
           ? ficha.documentos_oncologo
@@ -1195,12 +1351,33 @@ export async function PATCH(req: NextRequest) {
           next.cierreDiaGuardado = true;
         }
       }
+      if (payload.sleep !== undefined) {
+        const hrs = Math.max(0, Math.min(24, Math.round((Number(payload.sleep) || 0) * 2) / 2));
+        next.sleep = hrs;
+        next.sleepUpdatedAt = new Date().toISOString();
+      }
+      if (payload.sleepGoal !== undefined) {
+        const goal = Math.max(4, Math.min(14, Number(payload.sleepGoal) || 8));
+        next.sleepGoal = goal;
+        diary._sleep_goal = goal;
+      }
       if (payload.habits) {
-        next.habits = { ...(prev.habits || {}), ...payload.habits };
+        const prevHabits: Record<string, boolean> =
+          prev.habits && typeof prev.habits === "object" ? { ...prev.habits } : {};
+        const incoming: Record<string, boolean> =
+          payload.habits && typeof payload.habits === "object" ? payload.habits : {};
+        for (const [k, v] of Object.entries(incoming)) {
+          // Una vez completado el logro del día, no se permite revertir a false
+          if (k.startsWith("logro_") && prevHabits[k] === true && v === false) {
+            continue;
+          }
+          prevHabits[k] = Boolean(v);
+        }
+        next.habits = prevHabits;
       }
       diary[date] = next;
 
-      // Conservar solo los últimos 120 días (sin borrar claves de metadatos como _profile_avatar o _welcome_seen)
+      // Conservar solo los últimos 120 días en JSONB (la tabla SQL guarda historial ilimitado)
       const keys = Object.keys(diary)
         .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k))
         .sort();
@@ -1208,10 +1385,19 @@ export async function PATCH(req: NextRequest) {
         keys.slice(0, keys.length - 120).forEach((k) => delete diary[k]);
       }
 
-      const { error } = await supabaseAdmin
-        .from("ficha_paciente")
-        .update({ bienestar_diario: diary })
-        .eq("id", ficha.id);
+      const [{ error }] = await Promise.all([
+        supabaseAdmin
+          .from("ficha_paciente")
+          .update({ bienestar_diario: diary })
+          .eq("id", ficha.id),
+        syncDailyRecordToSql(
+          ficha.id,
+          ficha.paciente_usuario_id || user.id,
+          date,
+          next,
+          Number(diary._sleep_goal || 8)
+        ),
+      ]);
 
       if (error) {
         return NextResponse.json(
@@ -1371,6 +1557,7 @@ export async function PATCH(req: NextRequest) {
           { status: 500 }
         );
       }
+      await syncRutinaCategoriaToSql(ficha.id, ficha.paciente_usuario_id || user.id, "medicamento", updated);
       return NextResponse.json({ ok: true, items: updated });
     }
 
@@ -1408,6 +1595,7 @@ export async function PATCH(req: NextRequest) {
           .from("ficha_paciente")
           .update({ medicamentos_y_horarios: current })
           .eq("id", ficha.id);
+        await syncRutinaCategoriaToSql(ficha.id, ficha.paciente_usuario_id || user.id, "medicamento", current);
       }
       return NextResponse.json({ ok: true, items: current });
     }
@@ -1429,6 +1617,7 @@ export async function PATCH(req: NextRequest) {
           { status: 500 }
         );
       }
+      await syncRutinaCategoriaToSql(ficha.id, ficha.paciente_usuario_id || user.id, "medicamento", updated);
       return NextResponse.json({ ok: true, items: updated });
     }
 
@@ -1467,6 +1656,7 @@ export async function PATCH(req: NextRequest) {
           { status: 500 }
         );
       }
+      await syncRutinaCategoriaToSql(ficha.id, ficha.paciente_usuario_id || user.id, "suplemento", updated);
       return NextResponse.json({ ok: true, items: updated });
     }
 
@@ -1501,6 +1691,7 @@ export async function PATCH(req: NextRequest) {
           .from("ficha_paciente")
           .update({ suplementos: current })
           .eq("id", ficha.id);
+        await syncRutinaCategoriaToSql(ficha.id, ficha.paciente_usuario_id || user.id, "suplemento", current);
       }
       return NextResponse.json({ ok: true, items: current });
     }
@@ -1522,7 +1713,159 @@ export async function PATCH(req: NextRequest) {
           { status: 500 }
         );
       }
+      await syncRutinaCategoriaToSql(ficha.id, ficha.paciente_usuario_id || user.id, "suplemento", updated);
       return NextResponse.json({ ok: true, items: updated });
+    }
+
+    if (action === "add_body_movement") {
+      const curDiary: Record<string, any> =
+        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
+          ? { ...ficha.bienestar_diario }
+          : {};
+      const current = Array.isArray(curDiary._body_movements)
+        ? [...curDiary._body_movements]
+        : [];
+      const horarios =
+        Array.isArray(payload.horarios) && payload.horarios.length > 0
+          ? payload.horarios
+          : [payload.horario || "09:00 AM"];
+      const newMov = await enrichMedicationBilingue(
+        {
+          id: Date.now(),
+          nombre: payload.nombre,
+          dosis: payload.dosis || "",
+          horario: horarios.join(" · "),
+          horarios,
+          frecuencia: payload.frecuencia || "1x",
+          repeticion: payload.repeticion || "todos",
+          dias_semana: Array.isArray(payload.dias_semana)
+            ? payload.dias_semana
+            : ["lun", "mar", "mie", "jue", "vie", "sab", "dom"],
+          duracion_dias: payload.duracion_dias ? Number(payload.duracion_dias) : null,
+          fecha_inicio: payload.fecha_inicio || today,
+          indicaciones: payload.indicaciones || "",
+        },
+        null,
+        hintLang
+      );
+      const updated = [...current, newMov];
+      curDiary._body_movements = updated;
+      await Promise.all([
+        supabaseAdmin
+          .from("ficha_paciente")
+          .update({ bienestar_diario: curDiary })
+          .eq("id", ficha.id),
+        syncRutinaCategoriaToSql(
+          ficha.id,
+          ficha.paciente_usuario_id || user.id,
+          "movimiento",
+          updated
+        ),
+      ]);
+      return NextResponse.json({ ok: true, items: updated });
+    }
+
+    if (action === "update_body_movement") {
+      const curDiary: Record<string, any> =
+        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
+          ? { ...ficha.bienestar_diario }
+          : {};
+      const current = Array.isArray(curDiary._body_movements)
+        ? [...curDiary._body_movements]
+        : [];
+      const idx = Number(payload.index);
+      if (current[idx]) {
+        const horarios =
+          Array.isArray(payload.horarios) && payload.horarios.length > 0
+            ? payload.horarios
+            : payload.horario
+              ? [payload.horario]
+              : current[idx].horarios || [current[idx].horario || "09:00 AM"];
+        current[idx] = await enrichMedicationBilingue(
+          {
+            ...current[idx],
+            nombre: payload.nombre ?? current[idx].nombre,
+            dosis: payload.dosis ?? current[idx].dosis,
+            horario: horarios.join(" · "),
+            horarios,
+            frecuencia: payload.frecuencia ?? current[idx].frecuencia ?? "1x",
+            repeticion: payload.repeticion ?? current[idx].repeticion ?? "todos",
+            dias_semana: Array.isArray(payload.dias_semana)
+              ? payload.dias_semana
+              : current[idx].dias_semana,
+            duracion_dias:
+              payload.duracion_dias !== undefined
+                ? payload.duracion_dias
+                  ? Number(payload.duracion_dias)
+                  : null
+                : current[idx].duracion_dias,
+            indicaciones: payload.indicaciones ?? current[idx].indicaciones,
+          },
+          current[idx],
+          hintLang
+        );
+        curDiary._body_movements = current;
+        await Promise.all([
+          supabaseAdmin
+            .from("ficha_paciente")
+            .update({ bienestar_diario: curDiary })
+            .eq("id", ficha.id),
+          syncRutinaCategoriaToSql(
+            ficha.id,
+            ficha.paciente_usuario_id || user.id,
+            "movimiento",
+            current
+          ),
+        ]);
+      }
+      return NextResponse.json({ ok: true, items: current });
+    }
+
+    if (action === "delete_body_movement") {
+      const curDiary: Record<string, any> =
+        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
+          ? { ...ficha.bienestar_diario }
+          : {};
+      const current = Array.isArray(curDiary._body_movements)
+        ? [...curDiary._body_movements]
+        : [];
+      const updated = current.filter((_: any, idx: number) => idx !== payload.index);
+      curDiary._body_movements = updated;
+      await Promise.all([
+        supabaseAdmin
+          .from("ficha_paciente")
+          .update({ bienestar_diario: curDiary })
+          .eq("id", ficha.id),
+        syncRutinaCategoriaToSql(
+          ficha.id,
+          ficha.paciente_usuario_id || user.id,
+          "movimiento",
+          updated
+        ),
+      ]);
+      return NextResponse.json({ ok: true, items: updated });
+    }
+
+    if (action === "update_wellness_goals") {
+      const curDiary: Record<string, any> =
+        ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
+          ? { ...ficha.bienestar_diario }
+          : {};
+      if (payload.sleepGoal !== undefined) {
+        curDiary._sleep_goal = Math.max(4, Math.min(14, Number(payload.sleepGoal) || 8));
+      }
+      if (payload.waterGoal !== undefined) {
+        curDiary._water_goal = Math.max(4, Math.min(16, Number(payload.waterGoal) || 8));
+      }
+      await supabaseAdmin
+        .from("ficha_paciente")
+        .update({ bienestar_diario: curDiary })
+        .eq("id", ficha.id);
+      return NextResponse.json({
+        ok: true,
+        sleepGoal: curDiary._sleep_goal ?? 8,
+        waterGoal: curDiary._water_goal ?? 8,
+      });
     }
 
     if (action === "add_document") {
@@ -1634,7 +1977,7 @@ export async function PATCH(req: NextRequest) {
         if (Object.keys(gcalEventMap).length > 0) {
           newAppt.gcalEventMap = gcalEventMap;
         }
-      } catch {}
+      } catch { }
       const updated = [...current, newAppt];
       await supabaseAdmin
         .from("ficha_paciente")
@@ -1748,7 +2091,7 @@ export async function PATCH(req: NextRequest) {
           ficha,
           appt: removed,
           mode: "delete",
-        }).catch(() => {});
+        }).catch(() => { });
       }
       const updated = current.filter((c: any, idx: number) => {
         if (payload.id !== undefined && payload.id !== null && c.id !== undefined) {
@@ -1846,10 +2189,10 @@ export async function PATCH(req: NextRequest) {
       const rawSesNote = String(payload.notas || payload.mensaje || "").trim();
       const sesTrad = rawSesNote
         ? await buildSesionSanadorTraducciones(
-            { transcripcion_o_notas: rawSesNote },
-            null,
-            hintLang
-          )
+          { transcripcion_o_notas: rawSesNote },
+          null,
+          hintLang
+        )
         : {};
 
       const { data: inserted, error: insErr } = await supabaseAdmin
@@ -1892,7 +2235,7 @@ export async function PATCH(req: NextRequest) {
           fecha: String(payload.fecha_sesion || today),
           hora: rawHora || undefined,
           mode: "upsert",
-        }).catch(() => {});
+        }).catch(() => { });
 
         await notifyBookingInWhatsAppChat({
           sessionId: inserted.id,
@@ -1903,7 +2246,7 @@ export async function PATCH(req: NextRequest) {
           fechaSesion: String(payload.fecha_sesion || today),
           modalidad: String(payload.modalidad || "online"),
           note: rawSesNote,
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       return NextResponse.json({ ok: true, session: inserted });
@@ -2031,7 +2374,7 @@ export async function PATCH(req: NextRequest) {
           location: meetLink || "Zoom · Love Heals Effect",
           fecha: String(eventDate),
           mode: "upsert",
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       return NextResponse.json({ ok: true, session: inserted, meetingLink: meetLink });
@@ -2059,7 +2402,7 @@ export async function PATCH(req: NextRequest) {
             title: "Love Circle cancelado",
             fecha: today,
             mode: "delete",
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
       return NextResponse.json({ ok: true });
@@ -2136,7 +2479,7 @@ export async function PATCH(req: NextRequest) {
             fecha: String(updatedSes.fecha_sesion || today),
             hora: payload.hora || undefined,
             mode: "upsert",
-          }).catch(() => {});
+          }).catch(() => { });
 
           if (updatedSes.sanador_usuario_id) {
             await notifyBookingInWhatsAppChat({
@@ -2149,7 +2492,7 @@ export async function PATCH(req: NextRequest) {
               modalidad: String(updatedSes.modalidad || "online"),
               note: String(updatedSes.transcripcion_o_notas || ""),
               isReschedule: true,
-            }).catch(() => {});
+            }).catch(() => { });
           }
         }
       }
@@ -2180,7 +2523,7 @@ export async function PATCH(req: NextRequest) {
             title: "Sesión cancelada",
             fecha: today,
             mode: "delete",
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
       return NextResponse.json({ ok: true });
@@ -2225,7 +2568,7 @@ export async function PATCH(req: NextRequest) {
         if (Object.keys(gcalEventMap).length > 0) {
           nextAppt.gcalEventMap = gcalEventMap;
         }
-      } catch {}
+      } catch { }
       base[idx] = nextAppt;
       await supabaseAdmin
         .from("ficha_paciente")
@@ -2411,7 +2754,11 @@ export async function POST(req: NextRequest) {
       const db = rows.filter(
         (r) =>
           (r.tipo_registro === "contenido" || r.tipo_registro === "workshop") &&
-          (r.publico_objetivo === "paciente" || r.publico_objetivo === "ambos")
+          r.nivel !== "__CAT_RECURSO__" &&
+          r.nivel !== "__WEB_CMS__" &&
+          !String(r.nivel || "").startsWith("__") &&
+          (r.publico_objetivo === "paciente" || r.publico_objetivo === "ambos") &&
+          esRecursoVigenteParaUsuario(r)
       );
       return db;
     };

@@ -580,6 +580,9 @@ export async function PATCH(req: NextRequest) {
         ? true
         : payload.es_gratuito !== false && payload.es_gratuito !== "false";
       const costoUsd = esGratuito ? 0 : Math.max(0, Number(payload.costo_usd || 0));
+      const moodTags = Array.isArray(payload.mood_tags)
+        ? payload.mood_tags.map((x: any) => String(x).trim()).filter(Boolean)
+        : [];
       const rowData: Record<string, any> = {
         tipo_registro: isCircle ? "workshop" : "contenido",
         tipo_contenido: payload.tipo_contenido || "love_circle",
@@ -591,11 +594,13 @@ export async function PATCH(req: NextRequest) {
         imagen_url: payload.imagen_url || "",
         duracion: payload.duracion || "60 min",
         nivel: typeof payload.nivel === "string" ? payload.nivel.trim() : "",
+        etiquetas_emocionales: moodTags,
         fecha_evento: payload.fecha_evento || null,
         disponibilidad_horaria: {
           video_promo_url: payload.video_promo_url || "",
           anfitrion: payload.anfitrion || "Kelsie & Omar",
           modalidad_evento: payload.modalidad_evento || "online",
+          mood_tags: moodTags,
         },
         publico_objetivo: payload.publico_objetivo || "ambos",
         es_gratuito: esGratuito,
@@ -604,20 +609,38 @@ export async function PATCH(req: NextRequest) {
       };
 
       if (action === "update_cms_content" && payload.id) {
-        const { error: updErr } = await supabaseAdmin
+        let { error: updErr } = await supabaseAdmin
           .from("sanadores_y_contenidos")
           .update(rowData)
           .eq("id", Number(payload.id));
+        if (updErr && /etiquetas_emocionales/i.test(updErr.message || "")) {
+          const { etiquetas_emocionales: _omit, ...fallbackRow } = rowData;
+          const retry = await supabaseAdmin
+            .from("sanadores_y_contenidos")
+            .update(fallbackRow)
+            .eq("id", Number(payload.id));
+          updErr = retry.error;
+        }
         if (updErr) {
           return NextResponse.json({ ok: false, error: updErr.message }, { status: 400 });
         }
       } else {
-        const { error: insErr } = await supabaseAdmin
+        let { error: insErr } = await supabaseAdmin
           .from("sanadores_y_contenidos")
           .insert({
             sanador_usuario_id: adminUser.id,
             ...rowData,
           });
+        if (insErr && /etiquetas_emocionales/i.test(insErr.message || "")) {
+          const { etiquetas_emocionales: _omit, ...fallbackRow } = rowData;
+          const retry = await supabaseAdmin
+            .from("sanadores_y_contenidos")
+            .insert({
+              sanador_usuario_id: adminUser.id,
+              ...fallbackRow,
+            });
+          insErr = retry.error;
+        }
         if (insErr) {
           return NextResponse.json({ ok: false, error: insErr.message }, { status: 400 });
         }
@@ -692,7 +715,7 @@ export async function PATCH(req: NextRequest) {
         disponibilidad_horaria: {
           categoryId: catKey,
           iconKey: payload.iconKey || "sparkles",
-          accent: payload.accent || "#239BA2",
+          accent: payload.accent || "#0e32f0",
           layout: payload.layout || "guides",
           types: Array.isArray(payload.types) && payload.types.length > 0 ? payload.types : [catKey],
         },

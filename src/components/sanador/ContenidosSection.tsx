@@ -104,11 +104,10 @@ export function ContenidosSection({
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  filter === f.id
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${filter === f.id
                     ? "bg-[#4c0eb3] text-white"
                     : "bg-white text-[#1E192B]/65 ring-1 ring-[#1E192B]/8 hover:text-[#1E192B]"
-                }`}
+                  }`}
               >
                 {f.label}
               </button>
@@ -294,6 +293,11 @@ export function ContenidosSection({
                               imagenUrl: item.imagen_url || "",
                               duracion: item.duracion || "15 min",
                               nivel: item.nivel || "",
+                              moodTags: Array.isArray(item.etiquetas_emocionales) && item.etiquetas_emocionales.length > 0
+                                ? item.etiquetas_emocionales.join(",")
+                                : Array.isArray(item.disponibilidad_horaria?.mood_tags)
+                                  ? item.disponibilidad_horaria.mood_tags.join(",")
+                                  : "",
                               desc: item.descripcion_es || "",
                               descEn: item.descripcion_en || "",
                               fecha: item.fecha_evento ? String(item.fecha_evento).slice(0, 16) : "",

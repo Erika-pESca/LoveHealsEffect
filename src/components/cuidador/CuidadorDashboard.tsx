@@ -1593,7 +1593,7 @@ function CuidadorDashboardInner() {
           setSheet(null);
           setPlayerItem(null);
         }}
-        maxWidth="max-w-4xl lg:overflow-visible"
+        maxWidth="max-w-5xl"
       >
         {playerItem && (() => {
           const allRes = data?.resources || [];

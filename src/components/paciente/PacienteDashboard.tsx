@@ -898,6 +898,8 @@ function PacienteDashboardInner() {
   };
 
   const fetchingRef = useRef(false);
+  const lastDailyMutationAtRef = useRef(0);
+  const pendingDailyMutationsRef = useRef(0);
 
   const fetchDashboard = async (silent = false) => {
     if (fetchingRef.current) return;
@@ -914,7 +916,10 @@ function PacienteDashboardInner() {
         const activeTag =
           typeof document !== "undefined" ? document.activeElement?.tagName : "";
         const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA";
-        if (!silent || !isTyping) {
+        const hasRecentMutation =
+          pendingDailyMutationsRef.current > 0 ||
+          Date.now() - lastDailyMutationAtRef.current < 8000;
+        if (!silent || (!isTyping && !hasRecentMutation)) {
           setDiary(json.ficha.bienestar_diario || {});
         }
       }
@@ -1095,6 +1100,8 @@ function PacienteDashboardInner() {
   const updateDaily = (patch: {
     mood?: string;
     water?: number;
+    sleep?: number;
+    sleepGoal?: number;
     habits?: Record<string, boolean>;
     date?: string;
   }) => {
@@ -1109,6 +1116,8 @@ function PacienteDashboardInner() {
           ...(patch.water !== undefined
             ? { water: patch.water, litros: vasosALitrosNumero(patch.water) }
             : {}),
+          ...(patch.sleep !== undefined ? { sleep: patch.sleep } : {}),
+          ...(patch.sleepGoal !== undefined ? { sleepGoal: patch.sleepGoal } : {}),
           ...(patch.habits ? { habits: { ...(cur.habits || {}), ...patch.habits } } : {}),
         },
       };
@@ -1121,7 +1130,22 @@ function PacienteDashboardInner() {
         )
       );
     }
-    runAction("update_daily", { date: key, ...patch }, "", { refetch: false });
+    if (patch.date && patch.date !== todayKey() && patch.sleep !== undefined) {
+      showToast(
+        t(
+          `Sueño de ayer guardado: ${patch.sleep} h 🌙`,
+          `Yesterday's sleep saved: ${patch.sleep} h 🌙`
+        )
+      );
+    }
+    lastDailyMutationAtRef.current = Date.now();
+    pendingDailyMutationsRef.current += 1;
+    void runAction("update_daily", { date: key, ...patch }, "", { refetch: false }).finally(
+      () => {
+        pendingDailyMutationsRef.current = Math.max(0, pendingDailyMutationsRef.current - 1);
+        lastDailyMutationAtRef.current = Date.now();
+      }
+    );
   };
 
   /** Elige un ánimo y pide a PONO IA recursos acordes. */
@@ -1303,6 +1327,11 @@ function PacienteDashboardInner() {
   const todayLog = diary[currentDateKey] || {};
   const todayHabits: Record<string, boolean> = todayLog.habits || {};
   const water: number = todayLog.water || 0;
+  const sleep: number | null =
+    typeof todayLog.sleep === "number" ? todayLog.sleep : null;
+  const sleepGoal: number = Number(
+    todayLog.sleepGoal || diary._sleep_goal || data?.sleepGoal || 8
+  );
   const currentMood = MOODS.find((m) => m.id === todayLog.mood) || null;
   const avatarUrl: string =
     diary._profile_avatar ?? ficha?.bienestar_diario?._profile_avatar ?? "";
@@ -1439,6 +1468,68 @@ function PacienteDashboardInner() {
     pushItems(ficha.suplementos || [], "supp");
     return list;
   }, [ficha]);
+
+  const movementReminders = useMemo(() => {
+    const rawMovements = Array.isArray(data?.bodyMovements) && data.bodyMovements.length > 0
+      ? data.bodyMovements
+      : Array.isArray(diary?._body_movements)
+        ? diary._body_movements
+        : [];
+    const dayMap = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"];
+    const todayDow = dayMap[new Date().getDay()];
+    const todayStr = todayKey();
+    const list: Array<{
+      key: string;
+      mainKey: string;
+      kind: "mov";
+      label: string;
+      dosis: string;
+      indicaciones: string;
+      sub: string;
+      horarios: string[];
+      doses: Array<{ key: string; time: string; idx: number }>;
+    }> = [];
+
+    rawMovements.forEach((m: any, i: number) => {
+      if (
+        m.repeticion === "dias_semana" &&
+        Array.isArray(m.dias_semana) &&
+        m.dias_semana.length > 0 &&
+        !m.dias_semana.includes(todayDow)
+      ) {
+        return;
+      }
+      if (m.repeticion === "por_dias" && m.fecha_inicio && m.duracion_dias) {
+        const start = new Date(`${String(m.fecha_inicio).slice(0, 10)}T12:00:00`);
+        const now = new Date(`${todayStr}T12:00:00`);
+        const diffDays = Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0 || diffDays >= Number(m.duracion_dias)) return;
+      }
+      const id = m.id ?? i;
+      const horarios: string[] =
+        Array.isArray(m.horarios) && m.horarios.length > 0
+          ? m.horarios
+          : [m.horario || "09:00 AM"];
+      const doses = horarios.map((h, dIdx) => ({
+        key: `mov-${id}-${dIdx}`,
+        time: h,
+        idx: dIdx,
+      }));
+      list.push({
+        key: `mov-${id}`,
+        mainKey: `mov-${id}`,
+        kind: "mov",
+        label: m.nombre,
+        dosis: m.dosis || "",
+        indicaciones: m.indicaciones || "",
+        sub: `${m.dosis || ""}${horarios.length ? ` · ${horarios.join(" · ")}` : ""}`,
+        horarios,
+        doses,
+      });
+    });
+
+    return list;
+  }, [data?.bodyMovements, diary?._body_movements]);
 
   const { medsDone, medsPct } = useMemo(() => {
     if (!medReminders.length) return { medsDone: 0, medsPct: 0 };
@@ -1964,7 +2055,7 @@ function PacienteDashboardInner() {
 
   const healers: any[] = data.healers || [];
   const recoItems = (reco?.picks || [])
-    .map((p: any) => ({ ...p, item: resources.find((r) => r.id === p.id) }))
+    .map((p: any) => ({ ...p, item: resources.find((r) => Number(r.id) === Number(p.id)) }))
     .filter((p: any) => p.item);
 
   const otherReminders = (briefing?.reminders || []).filter((r: any) => r.kind !== "med");
@@ -2363,6 +2454,9 @@ function PacienteDashboardInner() {
             upcoming={upcoming}
             caregiver={caregiver}
             water={water}
+            sleep={sleep}
+            sleepGoal={sleepGoal}
+            movementReminders={movementReminders}
             diary={diary}
             streak={streak}
             ficha={ficha}
@@ -2485,7 +2579,7 @@ function PacienteDashboardInner() {
           setSheet(null);
           setPlayerItem(null);
         }}
-        maxWidth="max-w-4xl lg:overflow-visible"
+        maxWidth="max-w-5xl"
       >
         {playerItem && (() => {
           const sameType = (resources || []).filter(

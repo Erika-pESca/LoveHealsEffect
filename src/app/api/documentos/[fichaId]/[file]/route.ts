@@ -18,23 +18,23 @@ function buildDocxPreviewHtml(bodyHtml: string): string {
 <style>
   body {
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    color: #262322;
+    color: #1E192B;
     background: #ffffff;
     margin: 0;
     padding: 24px 28px;
     line-height: 1.6;
     font-size: 14px;
   }
-  h1, h2, h3, h4 { color: #262322; margin-top: 1.2em; margin-bottom: 0.5em; line-height: 1.25; }
+  h1, h2, h3, h4 { color: #1E192B; margin-top: 1.2em; margin-bottom: 0.5em; line-height: 1.25; }
   h1 { font-size: 20px; border-bottom: 1px solid #edecdb; padding-bottom: 6px; }
-  h2 { font-size: 17px; color: #239BA2; }
+  h2 { font-size: 17px; color: #0e32f0; }
   h3 { font-size: 15px; }
   p { margin: 0.6em 0; }
   ul, ol { padding-left: 22px; margin: 0.6em 0; }
   li { margin: 0.25em 0; }
   table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 13px; }
   th, td { border: 1px solid #e5e2d9; padding: 8px 10px; text-align: left; }
-  th { background: #faf7f2; font-weight: 700; }
+  th { background: #FAF8F5; font-weight: 700; }
   img { max-width: 100%; height: auto; border-radius: 8px; }
 </style>
 </head>

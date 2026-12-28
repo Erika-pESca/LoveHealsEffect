@@ -5,6 +5,13 @@
  * La IA NO diagnostica ni cambia tratamientos: organiza, resume y recomienda recursos.
  */
 import { geminiConfig } from "@/lib/gemini";
+import {
+  getLocalMoodRecommendation,
+  getResourceMoodTags,
+  MOOD_TYPES,
+  rankResourcesByMood,
+  type RankedMoodPick,
+} from "@/lib/pono-mood";
 
 export type Lang = "es" | "en";
 type Source = "gemini-api" | "pono-engine";
@@ -69,113 +76,67 @@ const daysBetween = (a: string, b: string) =>
 /*  1. Recomendar recursos según cómo se siente                        */
 /* ------------------------------------------------------------------ */
 
-const MOOD_TYPES: Record<string, string[]> = {
-  radiante: ["video_bam", "guia_autocuidado"],
-  tranquila: ["meditacion_audio", "guia_autocuidado"],
-  cansada: ["musicoterapia", "meditacion_audio"],
-  ansiosa: ["meditacion_audio", "musicoterapia"],
-  triste: ["meditacion_audio", "love_circle"],
-  dolor: ["guia_autocuidado", "meditacion_audio"],
-};
-
-const MOOD_MSG: Record<string, Record<Lang, string>> = {
-  radiante: {
-    es: "¡Qué hermoso verte radiante! Aprovecha esa energía con algo de movimiento suave.",
-    en: "How lovely to see you radiant! Use that energy with some gentle movement.",
-  },
-  tranquila: {
-    es: "Qué bien que estés en calma. Estas prácticas ayudan a sostenerla.",
-    en: "Great that you feel calm. These practices help sustain it.",
-  },
-  cansada: {
-    es: "Descansar también es sanar. Hoy elige algo suave, sin exigirte.",
-    en: "Resting is healing too. Pick something gentle today, no pressure.",
-  },
-  ansiosa: {
-    es: "Respira conmigo. Estas prácticas están pensadas para calmar la mente.",
-    en: "Breathe with me. These practices are made to calm the mind.",
-  },
-  triste: {
-    es: "Está bien sentirlo. No estás sola; esto puede acompañarte hoy.",
-    en: "It's okay to feel it. You're not alone; this can keep you company today.",
-  },
-  dolor: {
-    es: "Gracias por contarlo. Si las molestias son nuevas o intensas, avísale a tu equipo médico. Mientras tanto, esto puede aliviar.",
-    en: "Thanks for sharing. If discomfort is new or intense, tell your medical team. Meanwhile, this may help.",
-  },
-};
-
-const NOTE_KEYWORDS: Array<[RegExp, string]> = [
-  [/(dormir|sueñ|insomn|noche|sleep)/i, "musicoterapia"],
-  [/(náusea|nausea|comer|apetito|aliment|cocina|nutri|eat)/i, "guia_autocuidado"],
-  [/(miedo|ansied|nervi|resultado|cita|scan|fear|anxi|worr)/i, "meditacion_audio"],
-  [/(sola|soledad|llor|apoyo|lonely|cry|support)/i, "love_circle"],
-  [/(dolor|molest|pain|ache)/i, "guia_autocuidado"],
-  [/(energ|mover|rigid|cuerpo|stretch|body)/i, "video_bam"],
-];
-
-const REASON: Record<string, Record<Lang, string>> = {
-  video_bam: { es: "Movimiento suave que reconecta con tu cuerpo.", en: "Gentle movement that reconnects you with your body." },
-  meditacion_audio: { es: "Una pausa guiada para calmar tu mente.", en: "A guided pause to calm your mind." },
-  musicoterapia: { es: "Sonidos que invitan al descanso profundo.", en: "Sounds that invite deep rest." },
-  guia_autocuidado: { es: "Información práctica para cuidarte mejor.", en: "Practical information to care for yourself." },
-  love_circle: { es: "Comunidad: compartir con quienes te entienden.", en: "Community: share with people who understand." },
-  workshop: { es: "Un espacio para aprender y acompañarte.", en: "A space to learn and feel supported." },
-};
-
 export async function aiRecommend(input: {
   mood: string;
   note?: string;
   resources: any[];
   lang: Lang;
-}): Promise<{ message: string; picks: Array<{ id: number; reason: string }>; source: Source }> {
+}): Promise<{ message: string; picks: RankedMoodPick[]; source: Source }> {
   const { mood, note = "", resources, lang } = input;
-  const pool = resources.slice(0, 24);
-
-  const fallback = () => {
-    const types = MOOD_TYPES[mood] || ["meditacion_audio", "guia_autocuidado"];
-    const noteTypes = NOTE_KEYWORDS.filter(([re]) => re.test(note)).map(([, t]) => t);
-    const scored = pool
-      .map((r) => {
-        let s = 0;
-        if (r.tipo_contenido === types[0]) s += 3;
-        if (r.tipo_contenido === types[1]) s += 2;
-        if (noteTypes.includes(r.tipo_contenido)) s += 3;
-        if (r.es_gratuito !== false) s += 0.5;
-        return { r, s };
-      })
-      .filter((x) => x.s > 0)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 3);
-    return {
-      message: (MOOD_MSG[mood] || MOOD_MSG.tranquila)[lang],
-      picks: scored.map(({ r }) => ({
-        id: r.id,
-        reason: (REASON[r.tipo_contenido] || REASON.guia_autocuidado)[lang],
-      })),
-      source: "pono-engine" as Source,
-    };
-  };
+  const localRanked = rankResourcesByMood(resources, mood, note, lang);
+  const pool = resources.slice(0, 30);
 
   const list = pool
-    .map((r) => `${r.id}|${r.tipo_contenido}|${r.titulo_es}|${r.descripcion_es || ""}`)
+    .map((r) => {
+      const tags = getResourceMoodTags(r).join(",");
+      return `${r.id}|${r.tipo_contenido}|tags:${tags}|${r.titulo_es}|${r.descripcion_es || ""}`;
+    })
     .join("\n");
   const prompt = `Eres PONO IA, acompañante de una paciente con cáncer de mama en Love Heals Effect. ${
     lang === "es" ? SAFETY_ES : SAFETY_EN
   }
 Hoy ella se siente: "${mood}". ${note ? `Nos cuenta: "${note}".` : ""}
-Elige de 1 a 3 recursos de esta lista (id|tipo|título|descripción) que más le ayuden y explica en una frase por qué.
+Prioriza los recursos cuyas etiquetas (tags:) incluyan "${mood}". Elige los 2 mejores recursos de esta lista que más le ayuden y explica en una frase por qué.
 ${list}
 Responde SOLO JSON: {"message":"frase breve y empática en ${lang === "es" ? "español" : "inglés"}","picks":[{"id":number,"reason":"por qué en ${lang === "es" ? "español" : "inglés"}"}]}`;
 
   const gem = parseJson<{ message?: string; picks?: Array<{ id: number; reason: string }> }>(
     await callGemini(prompt, true)
   );
-  const valid = (gem?.picks || []).filter((p) => pool.some((r) => r.id === p.id)).slice(0, 3);
-  if (gem?.message && valid.length > 0) {
-    return { message: gem.message, picks: valid, source: "gemini-api" };
+  const hasAnyTagged = pool.some((r) => getResourceMoodTags(r).length > 0);
+  if (hasAnyTagged && localRanked.length === 0) {
+    return {
+      message:
+        gem?.message ||
+        getLocalMoodRecommendation(mood, resources, lang, note).message,
+      picks: [],
+      source: gem?.message ? "gemini-api" : "pono-engine",
+    };
   }
-  return fallback();
+
+  const valid = (gem?.picks || []).filter((p) => pool.some((r) => r.id === p.id)).slice(0, 2);
+  if (gem?.message && valid.length > 0) {
+    const validRanked: RankedMoodPick[] = valid
+      .map((p) => {
+        const resObj = resources.find((r) => r.id === p.id);
+        const explicitTags = getResourceMoodTags(resObj);
+        return {
+          id: Number(p.id),
+          reason: p.reason,
+          matchedByTag: explicitTags.includes(mood.toLowerCase()),
+        };
+      })
+      .filter((p) => (!hasAnyTagged ? true : p.matchedByTag));
+    const taggedFirst = localRanked.filter((p) => p.matchedByTag);
+    const merged: RankedMoodPick[] = [];
+    for (const item of [...validRanked, ...taggedFirst, ...localRanked]) {
+      if (!merged.some((x) => x.id === item.id)) {
+        merged.push(item);
+      }
+    }
+    return { message: gem.message, picks: merged.slice(0, 10), source: "gemini-api" };
+  }
+  return getLocalMoodRecommendation(mood, resources, lang, note);
 }
 
 /* ------------------------------------------------------------------ */

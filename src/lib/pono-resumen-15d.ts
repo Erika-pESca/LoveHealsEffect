@@ -12,6 +12,8 @@ export interface Pono15DayReport {
   medAdherencePct: number | null;
   topSymptoms: Array<{ name: string; count: number }>;
   recentEntries: any[];
+  clinicalEntries: any[];
+  holisticEntries: any[];
   recentVisits: Array<{ fecha: string; titulo: string; lugar: string; hora?: string }>;
   missedVisits: Array<{ fecha: string; titulo: string }>;
   upcomingVisits: any[];
@@ -49,6 +51,14 @@ export interface Pono15DayReport {
     notes: string;
   }>;
   documentInsights: Array<{
+    titulo: string;
+    tipo: string;
+    fecha: string;
+    resumen: string;
+    keywords: string[];
+    categoriaOrigen: "medico" | "sanador";
+  }>;
+  medicalDocuments: Array<{
     titulo: string;
     tipo: string;
     fecha: string;
@@ -151,7 +161,7 @@ export function buildPono15DayReport(params: {
 }): Pono15DayReport {
   const { ficha, timeline = [], healerSessions = [], resources = [], isEs } = params;
   const windowEnd = toDateKey(new Date());
-  const windowStart = addDaysKey(windowEnd, -14); // Ventana exacta de 15 días
+  const windowStart = addDaysKey(windowEnd, -29); // Ventana exacta de 30 días
 
   // 1. Reconteo diario (hidratación, estado emocional y medicación)
   const diary =
@@ -238,14 +248,35 @@ export function buildPono15DayReport(params: {
       count,
     }));
 
-  // 2. Registros de evolución y síntomas en los últimos 15 días (excluyendo recordatorios futuros)
+  // 2. Registros de evolución y síntomas en los últimos 15 días (separados por origen clínico vs holístico)
+  const CLINICAL_TYPES = new Set([
+    "cita",
+    "procedimiento",
+    "medicamento",
+    "diagnostico",
+    "documento",
+  ]);
   const recentEntries = (Array.isArray(timeline) ? timeline : [])
     .filter((e) => {
       const d = String(e.fecha || "").slice(0, 10);
       return d >= windowStart && d <= windowEnd;
     })
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
-    .slice(0, 10);
+    .slice(0, 12);
+
+  const clinicalEntries = recentEntries
+    .filter((e) => CLINICAL_TYPES.has(String(e.tipo || "").toLowerCase()))
+    .slice(0, 6);
+  const holisticEntries = recentEntries
+    .filter((e) => {
+      const tipo = String(e.tipo || "").toLowerCase();
+      if (CLINICAL_TYPES.has(tipo)) return false;
+      const tit = String(e.titulo || "").toLowerCase();
+      // Evitar duplicar asistencias a círculos que ya aparecen en la sección de participación
+      if (tit.startsWith("asistió a:") || tit.startsWith("attended:")) return false;
+      return true;
+    })
+    .slice(0, 4);
 
   const symCounts: Record<string, number> = {};
   recentEntries.forEach((e) => {
@@ -392,26 +423,31 @@ export function buildPono15DayReport(params: {
 
   resourcesSummary.sanacion += circlesJoined.length + healingSessionsCount;
 
-  // 5. Evolución y notas clínicas/holísticas registradas por los Sanadores
+  // 5. Evolución y notas registradas por los Sanadores ESTRICTAMENTE en los últimos 15 días (máx 4)
   const healerNotes = (healerSessions || [])
-    .filter(
-      (s: any) =>
-        s.estado_cita === "completada" &&
-        (s.estado_observado_paciente ||
+    .filter((s: any) => {
+      if (s.estado_cita !== "completada") return false;
+      const d = String(s.fecha_sesion || "").slice(0, 10);
+      if (!d || d < windowStart || d > windowEnd) return false;
+      return Boolean(
+        s.estado_observado_paciente ||
           s.patrones_detectados ||
           s.recomendaciones_dadas ||
-          s.transcripcion_o_notas)
-    )
+          s.transcripcion_o_notas
+      );
+    })
     .sort((a: any, b: any) =>
       String(b.fecha_sesion || "").localeCompare(String(a.fecha_sesion || ""))
     )
-    .slice(0, 5)
+    .slice(0, 4)
     .map((s: any) => ({
       id: s.id,
       date: String(s.fecha_sesion || "").slice(0, 10),
       healer: String(s.enlace_o_lugar || "Sanador")
-        .replace(/^\[CIRCLE:\d+\]\s*/, "")
-        .split(" | ")[0],
+        .replace(/^\[CIRCLE:\d+\]\s*/i, "")
+        .replace(/^\[CONFIRMADA\]\s*/i, "")
+        .split(" | ")[0]
+        .trim(),
       observed: String(s.estado_observado_paciente || "").trim(),
       patterns: String(s.patrones_detectados || "").trim(),
       advised: String(s.recomendaciones_dadas || "").trim(),
@@ -420,7 +456,7 @@ export function buildPono15DayReport(params: {
 
   // 6. Documentos leídos por script/visión clasificados por su origen ("medico" | "sanador")
   const docs = Array.isArray(ficha?.documentos_oncologo) ? ficha.documentos_oncologo : [];
-  const documentInsights: Pono15DayReport["documentInsights"] = docs.slice(0, 6).map((d: any) => ({
+  const documentInsights: Pono15DayReport["documentInsights"] = docs.slice(0, 8).map((d: any) => ({
     titulo: String(d.titulo || d.archivoNombre || "Documento clínico"),
     tipo: String(d.tipo || "Estudio / Nota médica"),
     fecha: String(d.fecha || "").slice(0, 10),
@@ -428,17 +464,20 @@ export function buildPono15DayReport(params: {
     keywords: Array.isArray(d.hallazgosClave) ? d.hallazgosClave : [],
     categoriaOrigen: d.categoriaOrigen === "sanador" ? "sanador" : "medico",
   }));
+  const medicalDocuments = documentInsights
+    .filter((d) => d.categoriaOrigen !== "sanador")
+    .slice(0, 6);
 
   // 7. Puntos de consulta sugeridos según hallazgos reales de los 15 días
   const questionsDoctor: string[] = [];
   if (topSymptoms.length > 0) {
     questionsDoctor.push(
       isEs
-        ? `En los últimos 15 días registré ${topSymptoms
+        ? `En los últimos 30 días registré ${topSymptoms
             .slice(0, 2)
             .map((s) => `${s.name.toLowerCase()} (${s.count} reg.)`)
             .join(" y ")}. ¿Requiere ajuste de soporte o es esperado en mi etapa?`
-        : `Over the past 15 days I recorded ${topSymptoms
+        : `Over the past 30 days I recorded ${topSymptoms
             .slice(0, 2)
             .map((s) => `${s.name.toLowerCase()} (${s.count}x)`)
             .join(" and ")}. Is this expected or does it require adjustment?`
@@ -464,16 +503,16 @@ export function buildPono15DayReport(params: {
   }
   questionsDoctor.push(
     isEs
-      ? "Definir signos de alarma específicos a vigilar durante los próximos 15 días."
-      : "Clarify specific warning signs to monitor over the next 15 days."
+      ? "Definir signos de alarma específicos a vigilar durante los próximos 30 días."
+      : "Clarify specific warning signs to monitor over the next 30 days."
   );
 
   const questionsHealer: string[] = [];
   if (topMoods.length > 0) {
     questionsHealer.push(
       isEs
-        ? `Durante estos 15 días predominó el estado «${topMoods[0].label}» (${topMoods[0].count} días). ¿Qué práctica de regulación se recomienda priorizar?`
-        : `Over the past 15 days «${topMoods[0].label}» was predominant (${topMoods[0].count} days). Which regulation practice should be prioritized?`
+        ? `Durante estos 30 días predominó el estado «${topMoods[0].label}» (${topMoods[0].count} días). ¿Qué práctica de regulación se recomienda priorizar?`
+        : `Over the past 30 days «${topMoods[0].label}» was predominant (${topMoods[0].count} days). Which regulation practice should be prioritized?`
     );
   }
   if (avgWater !== null) {
@@ -501,6 +540,8 @@ export function buildPono15DayReport(params: {
     medAdherencePct,
     topSymptoms,
     recentEntries,
+    clinicalEntries,
+    holisticEntries,
     recentVisits,
     missedVisits,
     upcomingVisits,
@@ -510,6 +551,7 @@ export function buildPono15DayReport(params: {
     missedHealerEvents,
     healerNotes,
     documentInsights,
+    medicalDocuments,
     questionsDoctor: questionsDoctor.slice(0, 4),
     questionsHealer: questionsHealer.slice(0, 4),
   };
@@ -555,7 +597,7 @@ export function buildFormal15DaySummaryText(params: {
 
   const lines: string[] = [];
   lines.push(
-    `INFORME CONSOLIDADO DE 15 DÍAS (${report.windowStart} a ${report.windowEnd})`
+    `INFORME CONSOLIDADO DE 30 DÍAS (${report.windowStart} a ${report.windowEnd})`
   );
   lines.push(
     `1. PERFIL: ${ficha?.nombre_paciente || "Paciente"} · Etapa: ${
@@ -579,7 +621,7 @@ export function buildFormal15DaySummaryText(params: {
       : "";
 
   lines.push(
-    `2. RECONTEO DIARIO (15 DÍAS): Estado emocional: ${moodText} · Hidratación: ${waterText}${medAdhText}.`
+    `2. RECONTEO DIARIO (30 DÍAS): Estado emocional: ${moodText} · Hidratación: ${waterText}${medAdhText}.`
   );
 
   if (ficha?.datos_nutricionales) {

@@ -26,11 +26,19 @@ export interface PonoQuincenaSnapshot {
   memoriaSanadorEn?: string;
 }
 
+export interface PonoSessionsConsolidation {
+  workedAndProgress: string;
+  areasToImprove: string;
+  integratedRecommendations: string;
+  notesDigest?: string;
+}
+
 export interface PonoAudienceSynthesis {
   executiveSummary: string;
   comparisonWithPrevious: string;
   keyHighlights: string[];
   suggestedQuestions: string[];
+  sessionsConsolidation?: PonoSessionsConsolidation;
   source: "gemini-api" | "pono-engine";
   generatedAt: string;
   previousPeriodLabel: string | null;
@@ -105,19 +113,11 @@ export function getCalendarQuincenaBounds(dateIso?: string): {
   const y = ref.getFullYear();
   const m = ref.getMonth();
   const mm = String(m + 1).padStart(2, "0");
-  const day = ref.getDate();
-
-  if (day <= 15) {
-    return {
-      periodKey: `${y}-${mm}-Q1`,
-      start: `${y}-${mm}-01`,
-      end: `${y}-${mm}-15`,
-    };
-  }
   const lastDay = new Date(y, m + 1, 0).getDate();
+
   return {
-    periodKey: `${y}-${mm}-Q2`,
-    start: `${y}-${mm}-16`,
+    periodKey: `${y}-${mm}-M`,
+    start: `${y}-${mm}-01`,
     end: `${y}-${mm}-${String(lastDay).padStart(2, "0")}`,
   };
 }
@@ -135,7 +135,7 @@ function computeFallbackPreviousSnapshot(params: {
 }): PonoQuincenaSnapshot | null {
   const { ficha, timeline, healerSessions, currentStart, isEs } = params;
   const prevEnd = shiftDays(currentStart, -1);
-  const prevStart = shiftDays(prevEnd, -14);
+  const prevStart = shiftDays(prevEnd, -29);
 
   const diary =
     ficha?.bienestar_diario && typeof ficha.bienestar_diario === "object"
@@ -249,14 +249,21 @@ export function buildCompact15DayInputDigest(params: {
     .join(" | ");
 
   const healersCompact = report.healerNotes
-    .slice(0, 2)
+    .slice(0, 6)
     .map(
       (h) =>
-        `[${h.date}] ${h.healer}: obs="${truncateText(
+        `[${h.date}] ${h.healer}: trabajado_avances="${truncateText(
           h.observed || h.notes,
-          100
-        )}" recomendacion="${truncateText(h.advised, 95)}"`
+          140
+        )}"${h.patterns ? ` por_mejorar="${truncateText(h.patterns, 120)}"` : ""}${
+          h.advised ? ` recomendacion="${truncateText(h.advised, 120)}"` : ""
+        }`
     )
+    .join(" | ");
+
+  const holisticNotesCompact = report.holisticEntries
+    .slice(0, 6)
+    .map((e) => `[${e.fecha}] ${e.titulo}${e.detalle ? `: ${truncateText(e.detalle, 90)}` : ""}`)
     .join(" | ");
 
   const visitsCompact = report.recentVisits
@@ -306,35 +313,36 @@ export function buildCompact15DayInputDigest(params: {
     `Diagnostico: ${diagEffective ? truncateText(diagEffective, 200) : "Sin completar"}`,
     notebookAdvances ? `Avances_recientes_cuaderno_pono: ${notebookAdvances}` : "",
     `Alergias: ${ficha?.alergias ? truncateText(ficha.alergias, 100) : "Ninguna registrada"}`,
-    `Medicinas_activas: ${meds ? truncateText(meds, 150) : "Sin medicinas"} | Cumplimiento_tomas_15d: ${report.medAdherencePct !== null ? `${report.medAdherencePct}%` : "sin_marcas"
+    `Medicinas_activas: ${meds ? truncateText(meds, 150) : "Sin medicinas"} | Cumplimiento_tomas_30d: ${report.medAdherencePct !== null ? `${report.medAdherencePct}%` : "sin_marcas"
     }${sups ? ` | Suplementos: ${truncateText(sups, 90)}` : ""}`,
-    `Calendario_medico_15d: Asistidas=[${visitsCompact || "ninguna"}]${missedVisitsCompact ? ` | No_asistidas=[${missedVisitsCompact}]` : ""
+    `Calendario_medico_30d: Asistidas=[${visitsCompact || "ninguna"}]${missedVisitsCompact ? ` | No_asistidas=[${missedVisitsCompact}]` : ""
     }`,
-    `Sintomas_anotados_15d: ${report.topSymptoms.map((s) => `${s.name}(${s.count}x)`).join(", ") || "ninguno"
+    `Sintomas_anotados_30d: ${report.topSymptoms.map((s) => `${s.name}(${s.count}x)`).join(", ") || "ninguno"
     }`,
     `Archivos_medicos_subidos: ${medicalDocs || "ninguno"}`,
 
     `=== [2. BLOQUE_HABITOS_DIARIOS] ===`,
-    `Hidratacion_15d: ${report.avgWater !== null
+    `Hidratacion_30d: ${report.avgWater !== null
       ? `Promedio ${report.avgWater}/8 vasos/dia (${report.avgLiters ?? Math.round(report.avgWater * 0.25 * 100) / 100} L/dia de 2.0 L; ${report.waterGoalDays} dias cumpliendo >=1.5 L)`
       : "sin_registro"
     }`,
     `Alimentacion: ${ficha?.datos_nutricionales ? truncateText(ficha.datos_nutricionales, 110) : "sin_pauta"}`,
-    `Estado_emocional_15d (${report.daysLogged} dias registrados): ${report.topMoods.map((m) => `${m.label}(${m.count}d)`).join(", ") || "sin_registro"
+    `Estado_emocional_30d (${report.daysLogged} dias registrados): ${report.topMoods.map((m) => `${m.label}(${m.count}d)`).join(", ") || "sin_registro"
     }`,
 
     `=== [3. BLOQUE_ECOSISTEMA_SANADOR] ===`,
-    `Participacion_15d (Total=${totalPractices}): Meditacion=${report.resourcesSummary.meditacion}, Sanacion_y_circulos=${report.resourcesSummary.sanacion}, Clases_coaching=${report.resourcesSummary.coaching}, Movimiento_BAM=${report.resourcesSummary.movimiento}, Lectura=${report.resourcesSummary.lectura}, Alimentacion_guias=${report.resourcesSummary.alimentacion}`,
+    `Participacion_30d (Total=${totalPractices}): Meditacion=${report.resourcesSummary.meditacion}, Sanacion_y_circulos=${report.resourcesSummary.sanacion}, Clases_coaching=${report.resourcesSummary.coaching}, Movimiento_BAM=${report.resourcesSummary.movimiento}, Lectura=${report.resourcesSummary.lectura}, Alimentacion_guias=${report.resourcesSummary.alimentacion}`,
     missedHealerCompact ? `Encuentros_sanador_no_asistidos: ${missedHealerCompact}` : "",
     healersCompact ? `Bitacoras_sanadores: ${healersCompact}` : "Bitacoras_sanadores: sin_sesiones_registradas",
+    holisticNotesCompact ? `Notas_personales_familia: ${holisticNotesCompact}` : "",
     healerDocs ? `Archivos_sanador: ${healerDocs}` : "",
 
-    `=== [4. MEMORIA_15_DIAS_ANTERIORES] ===`,
+    `=== [4. MEMORIA_30_DIAS_ANTERIORES] ===`,
     previousSnapshot
       ? `Periodo_previo (${previousSnapshot.start} a ${previousSnapshot.end}): Agua_previa=${previousSnapshot.metrics.avgWater ?? "-"
       }/8, Adherencia_previa=${previousSnapshot.metrics.medAdherencePct ?? "-"}%, Participaciones_previas=${previousSnapshot.metrics.practicesCount
       } | Resumen_guardado="${prevMemoryLine}"`
-      : "Primera quincena registrada en Love Heals Effect (sin quincena previa para comparar).",
+      : "Primer mes registrado en Love Heals Effect (sin mes previo para comparar).",
   ].filter(Boolean);
 
   return lines.join("\n").slice(0, 1950);
@@ -347,6 +355,7 @@ export function computeReportDataHash(params: {
   const { ficha, report } = params;
   const notebookMem = ficha?.bienestar_diario?._pono_notebook?.memoriaViva;
   const payload = JSON.stringify({
+    windowDays: "30d-v2",
     etapa: ficha?.etapa_actual || "",
     historia: ficha?.historia_medica || notebookMem?.identidadYDiagnostico || "",
     avances: Array.isArray(notebookMem?.avancesClave) ? notebookMem.avancesClave.slice(0, 5) : [],
@@ -375,8 +384,8 @@ function buildDeterministicComparison(
 ): string {
   if (!prev) {
     return isEs
-      ? "Primera quincena activa: este corte queda guardado como referencia base para comparar la evolución en los próximos 15 días."
-      : "First active 15-day period: this summary is saved as your baseline to compare progress over the next 15 days.";
+      ? "Primer mes activo: este corte queda guardado como referencia base para comparar la evolución en los próximos 30 días."
+      : "First active 30-day period: this summary is saved as your baseline to compare progress over the next 30 days.";
   }
 
   const diffs: string[] = [];
@@ -424,8 +433,8 @@ function buildDeterministicComparison(
   if (curPractices !== prev.metrics.practicesCount) {
     diffs.push(
       isEs
-        ? `participación en recursos: ${curPractices} actividades frente a ${prev.metrics.practicesCount} en la quincena previa`
-        : `resource practices: ${curPractices} vs ${prev.metrics.practicesCount} in the prior 15 days`
+        ? `participación en recursos: ${curPractices} actividades frente a ${prev.metrics.practicesCount} en el mes previo`
+        : `resource practices: ${curPractices} vs ${prev.metrics.practicesCount} in the prior 30 days`
     );
   }
 
@@ -445,6 +454,71 @@ function buildDeterministicComparison(
 
   const joined = diffs.join(" · ");
   return joined.charAt(0).toUpperCase() + joined.slice(1) + ".";
+}
+
+function isNoiseEntryText(value: string | undefined | null): boolean {
+  const clean = String(value || "").trim().toLowerCase();
+  if (!clean || clean.length < 4) return true;
+  if (/^(prueba|pruebas|test|testing|demo|na|n\/a|ninguna|sin\s*notas?)[.!\s]*$/i.test(clean)) return true;
+  if (/(.)\1{4,}/.test(clean)) return true;
+  return false;
+}
+
+function buildFallbackSessionsConsolidation(
+  report: Pono15DayReport,
+  isEs: boolean
+): PonoSessionsConsolidation | undefined {
+  if (report.healerNotes.length === 0 && report.holisticEntries.length === 0) {
+    return undefined;
+  }
+
+  const workedParts = report.healerNotes
+    .map((h) => h.observed || h.notes)
+    .filter((t) => !isNoiseEntryText(t))
+    .map((t) => truncateText(t, 220));
+
+  const improveParts = report.healerNotes
+    .map((h) => h.patterns)
+    .filter((t) => !isNoiseEntryText(t))
+    .map((t) => truncateText(t, 180));
+
+  const recParts = report.healerNotes
+    .map((h) => h.advised)
+    .filter((t) => !isNoiseEntryText(t))
+    .map((t) => truncateText(t, 180));
+
+  const uniqueNotes = Array.from(
+    new Set(
+      report.holisticEntries
+        .map((e) => `${e.titulo}${e.detalle ? ` (${truncateText(e.detalle, 80)})` : ""}`)
+        .filter((t) => !isNoiseEntryText(t))
+    )
+  ).slice(0, 4);
+
+  return {
+    workedAndProgress:
+      workedParts.length > 0
+        ? workedParts.join(" ")
+        : isEs
+          ? `Se registraron ${report.healerNotes.length} encuentro(s) de acompañamiento en estos 30 días, sin notas detalladas de evolución.`
+          : `${report.healerNotes.length} healer session(s) recorded in these 30 days without detailed progress notes.`,
+    areasToImprove:
+      improveParts.length > 0
+        ? improveParts.join(" ")
+        : isEs
+          ? "Continuar monitoreando el nivel de energía, descanso y manejo emocional entre sesiones."
+          : "Continue monitoring energy levels, rest, and emotional regulation between sessions.",
+    integratedRecommendations:
+      recParts.length > 0
+        ? recParts.join(" ")
+        : isEs
+          ? "Mantener la constancia en las prácticas diarias de bienestar, respiración e hidratación sugeridas por el equipo."
+          : "Maintain consistency with daily wellness practices, breathing, and hydration suggested by the team.",
+    notesDigest:
+      uniqueNotes.length > 0
+        ? uniqueNotes.join(" · ")
+        : undefined,
+  };
 }
 
 function buildFallbackAudienceSynthesis(params: {
@@ -475,11 +549,11 @@ function buildFallbackAudienceSynthesis(params: {
   if (!hasAnyData) {
     executiveSummary = isEs
       ? isDoctor
-        ? "Aún no hay registros clínicos, estudios ni medicinas cargadas en estos 15 días. A medida que la paciente o su cuidador registren medicación, síntomas o suban exámenes en PDF, aquí aparecerá el consolidado clínico listo para consulta."
-        : "Aún no hay registros de ánimo, agua, prácticas ni sesiones en estos 15 días. Conforme la paciente utilice recursos, registre cómo se siente o tenga sesiones de acompañamiento, aquí se consolidará su evolución quincenal."
+        ? "Aún no hay registros clínicos, estudios ni medicinas cargadas en estos 30 días. A medida que la paciente o su cuidador registren medicación, síntomas o suban exámenes en PDF, aquí aparecerá el consolidado clínico listo para consulta."
+        : "Aún no hay registros de ánimo, agua, prácticas ni sesiones en estos 30 días. Conforme la paciente utilice recursos, registre cómo se siente o tenga sesiones de acompañamiento, aquí se consolidará su evolución mensual."
       : isDoctor
-        ? "No clinical entries, studies, or medications have been logged in these 15 days yet. As data and PDFs are added, a concise clinical synthesis will appear here."
-        : "No mood, hydration, practice, or session logs in these 15 days yet. As daily habits and sessions are recorded, her 15-day integrative summary will appear here.";
+        ? "No clinical entries, studies, or medications have been logged in these 30 days yet. As data and PDFs are added, a concise clinical synthesis will appear here."
+        : "No mood, hydration, practice, or session logs in these 30 days yet. As daily habits and sessions are recorded, her 30-day integrative summary will appear here.";
   } else if (isDoctor) {
     const moodPart = report.topMoods[0]
       ? isEs
@@ -533,11 +607,11 @@ function buildFallbackAudienceSynthesis(params: {
   } else {
     const moodPart = report.topMoods.length
       ? isEs
-        ? `Durante estos 15 días predominó «${report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")}».`
-        : `Over these 15 days her main states were «${report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")}».`
+        ? `Durante estos 30 días predominó «${report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")}».`
+        : `Over these 30 days her main states were «${report.topMoods.map((m) => `${m.label} (${m.count}d)`).join(", ")}».`
       : isEs
-        ? "Quincena en seguimiento inicial sin check-ins emocionales diarios."
-        : "Initial 15-day tracking window without daily mood logs.";
+        ? "Mes en seguimiento inicial sin check-ins emocionales diarios."
+        : "Initial 30-day tracking window without daily mood logs.";
     const habitsPart =
       report.avgWater !== null
         ? isEs
@@ -579,11 +653,16 @@ function buildFallbackAudienceSynthesis(params: {
     }
   }
 
+  const sessionsConsolidation = isDoctor
+    ? undefined
+    : buildFallbackSessionsConsolidation(report, isEs);
+
   return {
     executiveSummary,
     comparisonWithPrevious: comparison,
     keyHighlights: keyHighlights.slice(0, 3),
     suggestedQuestions: isDoctor ? report.questionsDoctor : report.questionsHealer,
+    ...(sessionsConsolidation ? { sessionsConsolidation } : {}),
     source: "pono-engine",
     generatedAt: new Date().toISOString(),
     previousPeriodLabel: prev ? `${prev.start} → ${prev.end}` : null,
@@ -600,6 +679,7 @@ async function callGeminiQuincenalSynthesis(params: {
   comparisonWithPrevious: string;
   keyHighlights: string[];
   suggestedQuestions: string[];
+  sessionsConsolidation?: PonoSessionsConsolidation;
   compactSnapshotSummary: string;
 } | null> {
   const apiKey = getGeminiApiKey();
@@ -609,15 +689,20 @@ async function callGeminiQuincenalSynthesis(params: {
   const langLabel = isEs ? "español" : "inglés";
   const audienceInstructions =
     audience === "medico"
-      ? `DESTINATARIO ACTUAL: EL MÉDICO / ONCÓLOGO DE LA PACIENTE.
-- Basa el informe principalmente en [1. BLOQUE_SISTEMA_MEDICO] (diagnóstico, alergias, medicinas activas y % de tomas cumplidas, citas médicas asistidas o no asistidas, síntomas físicos y hallazgos de archivos médicos) junto con datos objetivos de [2. BLOQUE_HABITOS_DIARIOS] (hidratación y descanso/ánimo).
-- NO mezcles lenguaje esotérico ni extiendas notas internas de sanadores; mantén un tono clínico claro, breve y objetivo para que el médico lea en 30 segundos qué ha pasado con la paciente en estos 15 días.`
-      : `DESTINATARIO ACTUAL: EL SANADOR / COACH INTEGRATIVO DE LOVE HEALS EFFECT.
-- Basa el informe principalmente en [3. BLOQUE_ECOSISTEMA_SANADOR] y [2. BLOQUE_HABITOS_DIARIOS]: destaca cómo se ha sentido por días, cuánta agua toma, su alimentación, EN QUÉ HA PARTICIPADO O NO HA PARTICIPADO (meditación, sanación, círculos, clases de coaching, movimiento BAM, lectura) y la continuidad con las recomendaciones previas de sanadores.
-- Toma [1. BLOQUE_SISTEMA_MEDICO] únicamente como contexto de seguridad y etapa de la paciente, sin emitir juicios farmacológicos ni interpretar exámenes de laboratorio.`;
+      ? `DESTINATARIO ACTUAL: MÉDICO TRATANTE / ONCÓLOGO.
+- Tono: formal, clínico, objetivo y conciso (estilo resumen médico ejecutivo). Evita lenguaje emocional o coloquial.
+- Basa el informe EXCLUSIVAMENTE en [1. BLOQUE_SISTEMA_MEDICO]: diagnóstico registrado, alergias, esquema farmacológico activo y adherencia, consultas médicas cumplidas/pendientes, síntomas físicos reportados y hallazgos de documentos clínicos externos.
+- NO incluyas prácticas holísticas, meditaciones, lectura ni notas de sanadores.`
+      : `DESTINATARIO ACTUAL: SANADOR / ACOMPAÑAMIENTO DE SANACIÓN HOLÍSTICA.
+- Tono: ejecutivo, claro e informativo (en tercera persona, sin saludar ni decir "Hola, soy PONO").
+- Analiza ÚNICAMENTE lo ocurrido en estos últimos 30 días (nunca leas ni arrastres resúmenes de hace meses) y organiza tu síntesis explicando:
+  1) Qué temas y sesiones se trabajaron (ej. escucha activa, meditación, alimentación consciente, manejo emocional).
+  2) Qué aspectos ha mejorado la paciente.
+  3) Qué aspectos quedan por fortalecer y qué se le recomienda priorizar en las próximas sesiones.
+- También menciona brevemente sus hábitos diarios (ánimo, hidratación) y prácticas en la plataforma, sin emitir juicios farmacológicos ni interpretar exámenes clínicos.`;
 
   const prompt = `Te llamas PONO y eres el asistente inteligente oficial de acompañamiento y síntesis en esta primera versión de la plataforma Love Heals Effect.
-Tu propósito es organizar con exactitud los scripts cortos guardados de la paciente cada 15 días, diferenciando claramente qué pertenece al sistema médico y qué pertenece al acompañamiento de sanadores, y comparando siempre contra la memoria de los 15 días anteriores.
+Tu propósito es organizar con exactitud los scripts cortos guardados de la paciente cada 30 días, diferenciando claramente qué pertenece al sistema médico y qué pertenece al acompañamiento de sanadores, y comparando siempre contra la memoria de los 30 días anteriores.
 REGLAS ESTRICTAS DE PONO:
 1. NUNCA diagnostiques enfermedades por tu cuenta ni sugieras cambiar dosis o suspender medicamentos.
 2. NUNCA inventes datos que no estén en los bloques; si casi todo está en cero o sin registro, dilo con honestidad y brevedad.
@@ -631,10 +716,16 @@ ${digest}
 Responde ESTRICTAMENTE en JSON válido con textos concisos:
 {
   "executiveSummary": "Párrafo único de 3 a 4 líneas (máx 380 caracteres) enfocado 100% en el destinatario actual.",
-  "comparisonWithPrevious": "1 o 2 frases (máx 240 caracteres) comparando estos 15 días contra [4. MEMORIA_15_DIAS_ANTERIORES] (o indicando que esta primera quincena queda guardada como línea base).",
+  "comparisonWithPrevious": "1 o 2 frases (máx 240 caracteres) comparando estos 30 días contra [4. MEMORIA_30_DIAS_ANTERIORES] (o indicando que este primer mes queda guardado como línea base).",
   "keyHighlights": ["máximo 3 puntos clave concretos (máx 120 caracteres cada uno)"],
   "suggestedQuestions": ["3 preguntas o puntos concretos para revisar en la cita/sesión"],
-  "compactSnapshotSummary": "Memoria ultracorta de 1 sola línea (máx 190 caracteres) de este bloque para guardarla en base de datos y compararla dentro de 15 días."
+  ${audience === "sanador" ? `"sessionsConsolidation": {
+    "workedAndProgress": "Párrafo único redactado de forma profesional (máx 380 caracteres) integrando todo lo trabajado y los avances observados en los encuentros del mes (sin listar fechas ni nombres uno por uno, e ignorando textos de prueba o sin sentido como 'pruebas' o 'fffff').",
+    "areasToImprove": "Párrafo breve (máx 260 caracteres) integrando los aspectos por fortalecer durante el mes.",
+    "integratedRecommendations": "Párrafo breve (máx 260 caracteres) unificando las recomendaciones clave para la paciente y el equipo de sanación (ignora textos de prueba o letras repetidas).",
+    "notesDigest": "1 o 2 frases (máx 220 caracteres) resumiendo las notas personales y familiares del mes (estado de ánimo, malestares o momentos positivos), sin repetir entradas duplicadas."
+  },` : ""}
+  "compactSnapshotSummary": "Memoria ultracorta de 1 sola línea (máx 190 caracteres) de este bloque para guardarla en base de datos y compararla dentro de 30 días."
 }`;
 
   const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
@@ -672,6 +763,16 @@ Responde ESTRICTAMENTE en JSON válido con textos concisos:
         rawText.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()
       );
       if (parsed?.executiveSummary && parsed?.comparisonWithPrevious) {
+        const sc = parsed?.sessionsConsolidation;
+        const sessionsConsolidation: PonoSessionsConsolidation | undefined =
+          audience === "sanador" && sc && (sc.workedAndProgress || sc.areasToImprove || sc.integratedRecommendations)
+            ? {
+                workedAndProgress: truncateText(String(sc.workedAndProgress || ""), 420),
+                areasToImprove: truncateText(String(sc.areasToImprove || ""), 280),
+                integratedRecommendations: truncateText(String(sc.integratedRecommendations || ""), 280),
+                notesDigest: sc.notesDigest ? truncateText(String(sc.notesDigest), 240) : undefined,
+              }
+            : undefined;
         return {
           executiveSummary: truncateText(parsed.executiveSummary, 420),
           comparisonWithPrevious: truncateText(
@@ -684,6 +785,7 @@ Responde ESTRICTAMENTE en JSON válido con textos concisos:
           suggestedQuestions: Array.isArray(parsed.suggestedQuestions)
             ? parsed.suggestedQuestions.slice(0, 3).map((x: any) => truncateText(String(x), 150))
             : [],
+          ...(sessionsConsolidation ? { sessionsConsolidation } : {}),
           compactSnapshotSummary: truncateText(
             parsed.compactSnapshotSummary || parsed.executiveSummary,
             240
@@ -814,6 +916,9 @@ export async function generateAndPersistQuincenalSynthesis(params: {
         geminiResult.suggestedQuestions.length > 0
           ? geminiResult.suggestedQuestions
           : fallback.suggestedQuestions,
+      ...(geminiResult.sessionsConsolidation || fallback.sessionsConsolidation
+        ? { sessionsConsolidation: geminiResult.sessionsConsolidation || fallback.sessionsConsolidation }
+        : {}),
       source: "gemini-api",
       generatedAt: new Date().toISOString(),
       previousPeriodLabel: previousSnapshot
