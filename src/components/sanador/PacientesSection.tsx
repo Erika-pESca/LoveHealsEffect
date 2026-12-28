@@ -86,8 +86,8 @@ export function PacientesSection({
           </h2>
           <p className="mt-1 text-sm text-[#1E192B]/60">
             {t(
-              "Consulta la ficha y los últimos 15 días de cada paciente, o deja una nueva bitácora después de tu sesión.",
-              "Review each patient's chart and last 15 days, or leave a new session log."
+              "Consulta el acompañamiento en plataforma de cada paciente o deja tu nota después de la sesión.",
+              "Review each patient's in-app wellness accompaniment or leave your session note."
             )}
           </p>
         </div>
@@ -243,7 +243,7 @@ export function PacientesSection({
                           {isEs ? stage.es : stage.en}
                         </span>
                         <span className="text-[11px] font-medium text-[#1E192B]/55">
-                          {docsCount} {t("estudios", "studies")} · {medsCount} {t("medicinas", "meds")}
+                          {completedLogs.length} {t("sesiones registradas", "logged sessions")}
                         </span>
                       </span>
                       <span className="mt-1 block truncate text-xs text-[#1E192B]/50">
@@ -285,7 +285,7 @@ export function PacientesSection({
                     className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FAF8F5] px-4 py-2.5 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/8 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    {t("Ver expediente (15d)", "View chart (15d)")}
+                    {t("Ver acompañamiento", "View accompaniment")}
                   </button>
                   <button
                     type="button"

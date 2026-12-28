@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface DatePickerFieldProps {
@@ -36,6 +37,13 @@ export function DatePickerField({
 }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const [coords, setCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+  } | null>(null);
 
   const todayKeyStr = new Date().toLocaleDateString("en-CA");
   const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : todayKeyStr;
@@ -54,10 +62,54 @@ export function DatePickerField({
     if (yy && mm) setView({ y: yy, m: mm - 1 });
   }, [value]);
 
+  useLayoutEffect(() => {
+    if (!open) {
+      setCoords(null);
+      return;
+    }
+    const updatePosition = () => {
+      if (!rootRef.current) return;
+      const rect = rootRef.current.getBoundingClientRect();
+      const popW = Math.max(rect.width, 280);
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      const openUp = spaceBelow < 320 && spaceAbove > spaceBelow;
+      const clampedLeft = Math.max(
+        12,
+        Math.min(rect.left, window.innerWidth - popW - 12)
+      );
+      setCoords(
+        openUp
+          ? {
+              bottom: window.innerHeight - rect.top + 8,
+              left: clampedLeft,
+              width: popW,
+            }
+          : {
+              top: rect.bottom + 8,
+              left: clampedLeft,
+              width: popW,
+            }
+      );
+    };
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onDocClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
@@ -136,86 +188,101 @@ export function DatePickerField({
         />
       </button>
 
-      {open && (
-        <div className="absolute left-0 right-0 z-50 mt-2 w-full min-w-[272px] rounded-[24px] border border-[#1E192B]/8 bg-white p-4 shadow-[0_20px_48px_rgba(30, 25, 43,0.16)]">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                setView((p) =>
-                  p.m === 0 ? { y: p.y - 1, m: 11 } : { y: p.y, m: p.m - 1 }
-                )
-              }
-              aria-label={isEs ? "Mes anterior" : "Previous month"}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 transition hover:bg-[#EFEAE2]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="text-xs font-extrabold capitalize tracking-wide text-[#1E192B]">
-              {monthLabel}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                setView((p) =>
-                  p.m === 11 ? { y: p.y + 1, m: 0 } : { y: p.y, m: p.m + 1 }
-                )
-              }
-              aria-label={isEs ? "Mes siguiente" : "Next month"}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 transition hover:bg-[#EFEAE2]"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="mb-1.5 grid grid-cols-7 gap-1 text-center">
-            {weekHeaders.map((w) => (
-              <span
-                key={w}
-                className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/40"
+      {open &&
+        coords &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{
+              position: "fixed",
+              top: coords.top,
+              bottom: coords.bottom,
+              left: coords.left,
+              width: coords.width,
+              zIndex: 9999,
+            }}
+            className="rounded-[24px] border border-[#1E192B]/8 bg-white p-4 shadow-[0_20px_48px_rgba(30,25,43,0.18)]"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setView((p) =>
+                    p.m === 0 ? { y: p.y - 1, m: 11 } : { y: p.y, m: p.m - 1 }
+                  )
+                }
+                aria-label={isEs ? "Mes anterior" : "Previous month"}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 transition hover:bg-[#EFEAE2]"
               >
-                {w}
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="text-xs font-extrabold capitalize tracking-wide text-[#1E192B]">
+                {monthLabel}
               </span>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setView((p) =>
+                    p.m === 11 ? { y: p.y + 1, m: 0 } : { y: p.y, m: p.m + 1 }
+                  )
+                }
+                aria-label={isEs ? "Mes siguiente" : "Next month"}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 transition hover:bg-[#EFEAE2]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
 
-          <div className="grid grid-cols-7 gap-1 place-items-center">
-            {cells.map((cell) => {
-              if (cell.day === 0) {
-                return <span key={cell.key} className="h-8 w-8" />;
-              }
-              const disabledByMin = Boolean(minDate && cell.key < minDate);
-              const disabledByMax = Boolean(maxDate && cell.key > maxDate);
-              const disabledByCustom = Boolean(isDateDisabled?.(cell.key));
-              const isDisabled = disabledByMin || disabledByMax || disabledByCustom;
-              const isSelected = value === cell.key;
-              const isToday = todayKeyStr === cell.key;
-
-              return (
-                <button
-                  key={cell.key}
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => {
-                    if (isDisabled) return;
-                    onChange(cell.key);
-                    setOpen(false);
-                  }}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
-                    isSelected
-                      ? selectedCls
-                      : isDisabled
-                        ? "cursor-not-allowed text-[#1E192B]/25 line-through"
-                        : `cursor-pointer bg-[#FAF8F5] text-[#1E192B]/85 ${hoverCls}`
-                  } ${isToday && !isSelected ? todayRingCls : ""}`}
+            <div className="mb-1.5 grid grid-cols-7 gap-1 text-center">
+              {weekHeaders.map((w) => (
+                <span
+                  key={w}
+                  className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/40"
                 >
-                  {cell.day}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                  {w}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 place-items-center">
+              {cells.map((cell) => {
+                if (cell.day === 0) {
+                  return <span key={cell.key} className="h-8 w-8" />;
+                }
+                const disabledByMin = Boolean(minDate && cell.key < minDate);
+                const disabledByMax = Boolean(maxDate && cell.key > maxDate);
+                const disabledByCustom = Boolean(isDateDisabled?.(cell.key));
+                const isDisabled = disabledByMin || disabledByMax || disabledByCustom;
+                const isSelected = value === cell.key;
+                const isToday = todayKeyStr === cell.key;
+
+                return (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => {
+                      if (isDisabled) return;
+                      onChange(cell.key);
+                      setOpen(false);
+                    }}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
+                      isSelected
+                        ? selectedCls
+                        : isDisabled
+                          ? "cursor-not-allowed text-[#1E192B]/25 line-through"
+                          : `cursor-pointer bg-[#FAF8F5] text-[#1E192B]/85 ${hoverCls}`
+                    } ${isToday && !isSelected ? todayRingCls : ""}`}
+                  >
+                    {cell.day}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -51,6 +51,18 @@ export async function GET(
     if (!session) {
       return NextResponse.json({ ok: false, error: "No autorizado" }, { status: 401 });
     }
+    if (session.rol === "sanador") {
+      return NextResponse.json(
+        { ok: false, error: "Los sanadores no pueden abrir ni descargar documentos clínicos de la paciente." },
+        { status: 403 }
+      );
+    }
+    if (req.nextUrl.searchParams.get("download") === "1" && session.rol !== "paciente") {
+      return NextResponse.json(
+        { ok: false, error: "Solo la paciente titular puede descargar documentos o reportes." },
+        { status: 403 }
+      );
+    }
 
     const { fichaId: rawFichaId, file: rawFile } = await context.params;
     const fichaId = Number(rawFichaId);

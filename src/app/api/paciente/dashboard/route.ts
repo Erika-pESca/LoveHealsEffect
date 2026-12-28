@@ -31,6 +31,7 @@ import {
 import {
   resolveSessionParticipantIds,
   syncMedicalApptToGoogle,
+  syncRoutineItemToGoogle,
   syncSessionToGoogleParticipants,
 } from "@/lib/google-calendar";
 import {
@@ -1018,6 +1019,49 @@ export async function GET(req: NextRequest) {
         : fallbackMovements;
     const sleepGoal = Number(consolidatedDiary._sleep_goal || 8);
 
+    // Sincronización automática (sin preguntar) de medicinas pendientes a Google Calendar (alerta 10 min antes)
+    const rawMedsList = Array.isArray(ficha.medicamentos_y_horarios)
+      ? [...ficha.medicamentos_y_horarios]
+      : [];
+    const medsNeedGoogleSync = rawMedsList.some(
+      (m: any) => m && m.nombre && (!Array.isArray(m.google_event_ids) || m.google_event_ids.length === 0)
+    );
+    if (medsNeedGoogleSync) {
+      const uid = ficha.paciente_usuario_id || user.id;
+      const isEsUser = user.idioma_preferido !== "en";
+      void (async () => {
+        try {
+          let changed = false;
+          for (let i = 0; i < rawMedsList.length; i++) {
+            const m = rawMedsList[i];
+            if (!m?.nombre || (Array.isArray(m.google_event_ids) && m.google_event_ids.length > 0)) {
+              continue;
+            }
+            const gids = await syncRoutineItemToGoogle({
+              userId: uid,
+              kind: "med",
+              item: m,
+              today: todayLocal,
+              isEs: isEsUser,
+              mode: "upsert",
+            });
+            if (gids.length > 0) {
+              rawMedsList[i] = { ...m, google_event_ids: gids };
+              changed = true;
+            }
+          }
+          if (changed) {
+            await supabaseAdmin
+              .from("ficha_paciente")
+              .update({ medicamentos_y_horarios: rawMedsList })
+              .eq("id", ficha.id);
+          }
+        } catch {
+          // Silencioso si el usuario aún no ha conectado Google Calendar
+        }
+      })();
+    }
+
     return NextResponse.json({
       ok: true,
       user,
@@ -1351,6 +1395,11 @@ export async function PATCH(req: NextRequest) {
           next.cierreDiaGuardado = true;
         }
       }
+      if (payload.waterGoal !== undefined) {
+        const wGoal = Math.max(4, Math.min(16, Number(payload.waterGoal) || 8));
+        next.waterGoal = wGoal;
+        diary._water_goal = wGoal;
+      }
       if (payload.sleep !== undefined) {
         const hrs = Math.max(0, Math.min(24, Math.round((Number(payload.sleep) || 0) * 2) / 2));
         next.sleep = hrs;
@@ -1546,6 +1595,16 @@ export async function PATCH(req: NextRequest) {
         null,
         hintLang
       );
+      const googleIds = await syncRoutineItemToGoogle({
+        userId: ficha.paciente_usuario_id || user.id,
+        kind: "med",
+        item: newMed,
+        today,
+        isEs: hintLang === "es",
+        mode: "upsert",
+      }).catch(() => []);
+      if (googleIds.length > 0) (newMed as any).google_event_ids = googleIds;
+
       const updated = [...current, newMed];
       const { error: medErr } = await supabaseAdmin
         .from("ficha_paciente")
@@ -1591,6 +1650,15 @@ export async function PATCH(req: NextRequest) {
           current[idx],
           hintLang
         );
+        const googleIds = await syncRoutineItemToGoogle({
+          userId: ficha.paciente_usuario_id || user.id,
+          kind: "med",
+          item: current[idx],
+          today,
+          isEs: hintLang === "es",
+          mode: "upsert",
+        }).catch(() => current[idx].google_event_ids || []);
+        if (googleIds.length > 0) current[idx].google_event_ids = googleIds;
         await supabaseAdmin
           .from("ficha_paciente")
           .update({ medicamentos_y_horarios: current })
@@ -1604,6 +1672,17 @@ export async function PATCH(req: NextRequest) {
       const current = Array.isArray(ficha.medicamentos_y_horarios)
         ? [...ficha.medicamentos_y_horarios]
         : [];
+      const removedMed = current[Number(payload.index)];
+      if (removedMed) {
+        await syncRoutineItemToGoogle({
+          userId: ficha.paciente_usuario_id || user.id,
+          kind: "med",
+          item: removedMed,
+          today,
+          isEs: hintLang === "es",
+          mode: "delete",
+        }).catch(() => []);
+      }
       const updated = current.filter(
         (_: any, idx: number) => idx !== payload.index
       );
@@ -1846,6 +1925,29 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, items: updated });
     }
 
+    if (action === "sync_routines_to_google") {
+      const uid = ficha.paciente_usuario_id || user.id;
+      const meds = Array.isArray(ficha.medicamentos_y_horarios)
+        ? [...ficha.medicamentos_y_horarios]
+        : [];
+      for (let i = 0; i < meds.length; i++) {
+        const gids = await syncRoutineItemToGoogle({
+          userId: uid,
+          kind: "med",
+          item: meds[i],
+          today,
+          isEs: hintLang === "es",
+          mode: "upsert",
+        }).catch(() => meds[i].google_event_ids || []);
+        if (gids.length > 0) meds[i] = { ...meds[i], google_event_ids: gids };
+      }
+      await supabaseAdmin
+        .from("ficha_paciente")
+        .update({ medicamentos_y_horarios: meds })
+        .eq("id", ficha.id);
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "update_wellness_goals") {
       const curDiary: Record<string, any> =
         ficha.bienestar_diario && typeof ficha.bienestar_diario === "object"
@@ -1959,9 +2061,7 @@ export async function PATCH(req: NextRequest) {
           titulo: payload.titulo,
           fecha: String(payload.fecha || today).slice(0, 10),
           hora: payload.hora || "09:00 AM",
-          lugar:
-            payload.lugar ||
-            (hintLang === "es" ? "Clínica / Hospital" : "Clinic / Hospital"),
+          lugar: String(payload.lugar || "").trim(),
           medico: payload.medico || "",
           notas: payload.notas || "",
         },

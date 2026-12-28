@@ -581,7 +581,12 @@ async function getValidAccessToken(userId: number): Promise<{
 
   const json = await res.json();
   if (!res.ok || !json.access_token) {
+    const expiredOrRevoked =
+      json?.error === "invalid_grant" || res.status === 400 || res.status === 401;
     await saveUserGoogleConnection(userId, conn.rol, {
+      ...(expiredOrRevoked
+        ? { connected: false, accessToken: "", refreshToken: "" }
+        : {}),
       lastSyncError:
         json?.error_description ||
         "La autorización de Google caducó. Vuelve a conectar tu cuenta.",
@@ -908,6 +913,11 @@ export async function upsertGoogleCalendarEventForUser(params: {
   hora?: string;
   durationMin?: number;
   timeZoneOverride?: string;
+  recurrence?: string[];
+  reminders?: {
+    useDefault: boolean;
+    overrides: Array<{ method: "popup" | "email"; minutes: number }>;
+  };
 }): Promise<string | null> {
   const auth = await getValidAccessToken(params.userId);
   if (!auth) return null;
@@ -928,6 +938,13 @@ export async function upsertGoogleCalendarEventForUser(params: {
     summary: params.title,
     description: params.description || "Agendado desde Love Heals Effect",
     location: params.location || "Love Heals Effect",
+    reminders: params.reminders || {
+      useDefault: false,
+      overrides: [{ method: "popup", minutes: 10 }],
+    },
+    ...(Array.isArray(params.recurrence) && params.recurrence.length > 0
+      ? { recurrence: params.recurrence }
+      : {}),
     extendedProperties: {
       private: {
         lheSource: "love-heals-effect",
@@ -1127,4 +1144,125 @@ export async function syncSessionToGoogleParticipants(params: {
       }
     })
   );
+}
+
+const WEEKDAY_TO_RRULE: Record<string, string> = {
+  lun: "MO",
+  mar: "TU",
+  mie: "WE",
+  jue: "TH",
+  vie: "FR",
+  sab: "SA",
+  dom: "SU",
+};
+
+function buildRoutineRRule(item: any): string[] {
+  if (item?.repeticion === "dias_semana" && Array.isArray(item.dias_semana) && item.dias_semana.length > 0) {
+    const byDay = item.dias_semana
+      .map((d: string) => WEEKDAY_TO_RRULE[String(d).toLowerCase()])
+      .filter(Boolean);
+    if (byDay.length > 0) {
+      return [`RRULE:FREQ=WEEKLY;BYDAY=${byDay.join(",")}`];
+    }
+  }
+  if (item?.repeticion === "por_dias" && item?.duracion_dias && Number(item.duracion_dias) > 0) {
+    return [`RRULE:FREQ=DAILY;COUNT=${Math.min(365, Math.max(1, Number(item.duracion_dias)))}`];
+  }
+  return ["RRULE:FREQ=DAILY"];
+}
+
+export async function syncRoutineItemToGoogle(params: {
+  userId: number;
+  kind: "med" | "supp" | "mov";
+  item: any;
+  today: string;
+  isEs?: boolean;
+  mode: "upsert" | "delete";
+}): Promise<string[]> {
+  const existingIds: string[] = Array.isArray(params.item?.google_event_ids)
+    ? params.item.google_event_ids.filter(Boolean)
+    : [];
+
+  if (!params.userId) return existingIds;
+  const auth = await getValidAccessToken(params.userId);
+  if (!auth) return existingIds;
+
+  if (params.mode === "delete") {
+    await Promise.all(
+      existingIds.map((gid) => deleteGoogleCalendarEventForUser(params.userId, gid))
+    );
+    return [];
+  }
+
+  const horarios: string[] =
+    Array.isArray(params.item?.horarios) && params.item.horarios.length > 0
+      ? params.item.horarios.filter(
+          (h: string) => h && !/síntoma|as needed/i.test(String(h))
+        )
+      : params.item?.horario && !/síntoma|as needed/i.test(String(params.item.horario))
+        ? [String(params.item.horario)]
+        : [];
+
+  if (horarios.length === 0) return existingIds;
+
+  const isEs = params.isEs !== false;
+  const kindLabel =
+    params.kind === "med"
+      ? isEs
+        ? "💊 Medicamento"
+        : "💊 Medication"
+      : params.kind === "supp"
+        ? isEs
+          ? "🌿 Suplemento"
+          : "🌿 Supplement"
+        : isEs
+          ? "🧘 Movimiento corporal"
+          : "🧘 Body movement";
+
+  const nombre = String(params.item?.nombre || "").trim();
+  const dosis = String(params.item?.dosis || "").trim();
+  const indicaciones = String(params.item?.indicaciones || "").trim();
+  const title = `${kindLabel}: ${nombre}${dosis ? ` (${dosis})` : ""}`;
+  const rawStart = String(params.item?.fecha_inicio || params.today).slice(0, 10);
+  const fechaBase =
+    params.item?.repeticion === "por_dias" || rawStart >= params.today
+      ? rawStart
+      : params.today;
+  const recurrence = buildRoutineRRule(params.item);
+
+  const nextIds: string[] = [];
+  for (let i = 0; i < horarios.length; i++) {
+    const hora = horarios[i];
+    const description = isEs
+      ? `Tienes programado ${nombre}${dosis ? ` (${dosis})` : ""} a las ${hora}.${indicaciones ? `\nIndicaciones: ${indicaciones}` : ""}\n\nNo olvides anotarlo en la plataforma de Love Heals Effect para llevar el control de tu bienestar.`
+      : `Scheduled ${nombre}${dosis ? ` (${dosis})` : ""} at ${hora}.${indicaciones ? `\nNotes: ${indicaciones}` : ""}\n\nDon't forget to log it in Love Heals Effect to keep track of your progress.`;
+
+    const gid = await upsertGoogleCalendarEventForUser({
+      userId: params.userId,
+      existingGoogleEventId: existingIds[i],
+      title,
+      description,
+      location: "Love Heals Effect",
+      fecha: fechaBase,
+      hora,
+      durationMin: 15,
+      recurrence,
+      reminders: {
+        useDefault: false,
+        overrides: [{ method: "popup", minutes: 10 }],
+      },
+    });
+    if (gid) nextIds.push(gid);
+  }
+
+  // Limpiar sobrantes si redujo el número de tomas
+  if (existingIds.length > horarios.length) {
+    await Promise.all(
+      existingIds
+        .slice(horarios.length)
+        .map((gid) => deleteGoogleCalendarEventForUser(params.userId, gid))
+    );
+  }
+
+  return nextIds;
 }

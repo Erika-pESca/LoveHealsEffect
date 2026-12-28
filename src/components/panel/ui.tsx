@@ -23,11 +23,16 @@ export function Sheet({
 }) {
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handler);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -40,7 +45,7 @@ export function Sheet({
         onClick={onClose}
         className="absolute inset-0 bg-espresso/40 backdrop-blur-[2px]"
       />
-      <div className={`relative z-10 max-h-[92vh] w-full ${maxWidth} animate-sheet-up overflow-y-auto rounded-t-[32px] bg-white p-6 pb-10 shadow-2xl sm:rounded-[32px] sm:pb-6`}>
+      <div className={`relative z-10 max-h-[92vh] w-full ${maxWidth} animate-sheet-up overflow-y-auto overscroll-contain rounded-t-[32px] bg-white p-6 pb-10 shadow-2xl sm:rounded-[32px] sm:pb-6`}>
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-espresso/15 sm:hidden" />
         {title ? (
           <div className="mb-4 flex items-start justify-between gap-3">

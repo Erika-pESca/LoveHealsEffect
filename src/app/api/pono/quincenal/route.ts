@@ -10,6 +10,15 @@ export async function POST(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ ok: false, error: "Sesión no iniciada" }, { status: 401 });
     }
+    if (session.rol !== "paciente") {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Por normativa de privacidad, solo la paciente titular puede generar o descargar reportes.",
+        },
+        { status: 403 }
+      );
+    }
 
     const body = await req.json().catch(() => ({}));
     const audience: "medico" | "sanador" =
@@ -17,15 +26,7 @@ export async function POST(req: NextRequest) {
     const isEs = body.lang === "es";
     const forceRefresh = Boolean(body.forceRefresh);
 
-    let fichaId: number | null = null;
-    if (
-      (session.rol === "sanador" || session.rol === "admin") &&
-      body.fichaId
-    ) {
-      fichaId = Number(body.fichaId);
-    } else {
-      fichaId = await resolveUserFichaId(session);
-    }
+    const fichaId = await resolveUserFichaId(session);
 
     if (!fichaId) {
       return NextResponse.json(

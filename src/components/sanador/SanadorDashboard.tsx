@@ -821,12 +821,12 @@ function SanadorDashboardInner() {
 
       {/* ===================== HOJAS ===================== */}
 
-      {/* Ficha del paciente + Informe de 15 días */}
+      {/* Seguimiento en plataforma (solo lectura, sin descarga de reportes ni documentos clínicos) */}
       <Sheet
         open={sheet === "patient" && !!activePatient}
         onClose={() => setSheet(null)}
         maxWidth="max-w-3xl"
-        title={t("Informe Consolidado de Paciente · Últimos 15 Días", "Consolidated Patient Report · Past 15 Days")}
+        title={t("Acompañamiento de Bienestar en Plataforma", "In-App Wellness Accompaniment")}
       >
         {activePatient && (() => {
           const pReport = buildPono15DayReport({
@@ -930,42 +930,16 @@ function SanadorDashboardInner() {
                 </div>
               </div>
 
-              {/* Contexto e historia de la paciente */}
-              {(activePatient.historia_medica || activePatient.datos_nutricionales) && (
+              {/* Contexto holístico de la paciente */}
+              {activePatient.datos_nutricionales && (
                 <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white p-4 ring-1 ring-[#0e32f0]/20 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#4c0eb3]">
-                      {t("Historia y pautas de la paciente", "Patient background & guidelines")}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={regenerating}
-                      onClick={async () => {
-                        setRegenerating(true);
-                        await runAction(
-                          "regenerate_pono_summary",
-                          { ficha_paciente_id: activePatient.id, lang: isEs ? "es" : "en" },
-                          t("Informe actualizado", "Report updated")
-                        );
-                        setRegenerating(false);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4c0eb3] ring-1 ring-[#0e32f0]/20 hover:bg-[#EEF2FF] disabled:opacity-60"
-                    >
-                      <RefreshCw className={`h-3 w-3 ${regenerating ? "animate-spin" : ""}`} />
-                      {t("Actualizar", "Refresh")}
-                    </button>
-                  </div>
-                  {activePatient.historia_medica && (
-                    <p className="text-xs leading-relaxed text-[#1E192B]/85">
-                      {activePatient.historia_medica}
-                    </p>
-                  )}
-                  {activePatient.datos_nutricionales && (
-                    <p className="rounded-xl bg-white/85 px-3 py-2 text-xs text-[#1E192B]/75 ring-1 ring-[#0e32f0]/10">
-                      <strong className="text-[#4c0eb3]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
-                      {activePatient.datos_nutricionales}
-                    </p>
-                  )}
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#4c0eb3]">
+                    {t("Pautas de bienestar y alimentación", "Wellness & nutrition notes")}
+                  </span>
+                  <p className="rounded-xl bg-white/85 px-3 py-2 text-xs text-[#1E192B]/75 ring-1 ring-[#0e32f0]/10">
+                    <strong className="text-[#4c0eb3]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
+                    {activePatient.datos_nutricionales}
+                  </p>
                 </div>
               )}
 
@@ -1023,95 +997,31 @@ function SanadorDashboardInner() {
                 )}
               </div>
 
-              {/* Medicación y Documentos */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
-                    {t("Medicación y suplementos activos", "Active medications & supplements")}
-                  </p>
-                  {activePatient.medicamentos_y_horarios.length === 0 &&
-                    activePatient.suplementos.length === 0 ? (
-                    <p className="mt-2 text-xs text-[#1E192B]/50">
-                      {t("Sin registros actuales.", "None recorded.")}
-                    </p>
-                  ) : (
-                    <ul className="mt-2 space-y-1 text-xs text-[#1E192B]/75">
-                      {activePatient.medicamentos_y_horarios.map((m: any, i: number) => (
-                        <li key={`m${i}`}>
-                          <strong className="text-[#1E192B]">{m.nombre}</strong>
-                          {m.dosis ? ` · ${m.dosis}` : ""}
-                          {m.horario ? ` (${m.horario})` : ""}
-                        </li>
-                      ))}
-                      {activePatient.suplementos.map((s: any, i: number) => (
-                        <li key={`s${i}`} className="text-[#1E192B]/65">
-                          {s.nombre} ({t("Suplemento", "Supplement")})
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
-                    {t("Estudios y documentos cargados", "Uploaded studies & documents")}
-                  </p>
-                  {activePatient.documentos_oncologo.length === 0 ? (
-                    <p className="mt-2 text-xs text-[#1E192B]/50">
-                      {t("Sin documentos adjuntos.", "No attached documents.")}
-                    </p>
-                  ) : (
-                    <div className="mt-2 space-y-2">
-                      {activePatient.documentos_oncologo.slice(0, 3).map((d: any, i: number) => {
-                        const docUrl = d.archivoRuta
-                          ? String(d.archivoRuta).startsWith("https://res.cloudinary.com/")
-                            ? `/api/documentos/cloud?url=${encodeURIComponent(d.archivoRuta)}&name=${encodeURIComponent(d.archivoNombre || d.titulo || "documento.pdf")}`
-                            : d.archivoRuta
-                          : "";
-                        return (
-                          <div key={i} className="rounded-[14px] bg-[#FAF8F5] px-3 py-2 text-xs">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="truncate font-semibold text-[#1E192B]">{d.titulo}</p>
-                              {docUrl && (
-                                <a
-                                  href={docUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3] ring-1 ring-[#0e32f0]/25 hover:bg-[#EEF2FF]"
-                                >
-                                  {t("Ver estudio", "Open file")}
-                                </a>
-                              )}
-                            </div>
-                            {(d.resumenExtraido || d.notas) && (
-                              <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[#1E192B]/70">
-                                {d.resumenExtraido || d.notas}
-                              </p>
-                            )}
-                            {Array.isArray(d.hallazgosClave) && d.hallazgosClave.length > 0 && (
-                              <div className="mt-1.5 flex flex-wrap gap-1">
-                                {d.hallazgosClave.slice(0, 4).map((kw: string, kIdx: number) => (
-                                  <span
-                                    key={kIdx}
-                                    className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#1E192B]/65 ring-1 ring-[#1E192B]/8"
-                                  >
-                                    {kw}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Historial de informes de avance del sanador */}
+              {/* Suplementos registrados en bienestar (sin descarga de documentos médicos) */}
               <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
-                  {t("Historial de Informes de Avance (Sanadores)", "Healer Progress Reports History")}
+                  {t("Suplementos de bienestar registrados", "Logged wellness supplements")}
+                </p>
+                {(activePatient.suplementos || []).length === 0 ? (
+                  <p className="mt-2 text-xs text-[#1E192B]/50">
+                    {t("Sin suplementos registrados.", "No supplements recorded.")}
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-1 text-xs text-[#1E192B]/75">
+                    {activePatient.suplementos.map((s: any, i: number) => (
+                      <li key={`s${i}`}>
+                        <strong className="text-[#1E192B]">{s.nombre}</strong>
+                        {s.dosis ? ` · ${s.dosis}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Historial de notas de sesiones del sanador */}
+              <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
+                  {t("Notas de sesiones de acompañamiento", "Session accompaniment notes")}
                 </p>
                 <div className="mt-2.5 space-y-2">
                   {(activePatient.sessions || []).length === 0 && (
@@ -1148,7 +1058,7 @@ function SanadorDashboardInner() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B86] via-[#ec3657] to-[#4c0eb3] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(236, 54, 87,0.3)] transition hover:brightness-105"
               >
                 <Mic className="h-4 w-4" />
-                {t("Registrar Informe de Avance de la Paciente", "Record Patient Progress Report")}
+                {t("Registrar Nota de Acompañamiento", "Record Session Note")}
               </button>
             </div>
           );

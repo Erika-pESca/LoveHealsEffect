@@ -85,8 +85,6 @@ import {
   formatearLitros,
   vasosALitrosNumero,
 } from "@/lib/hidratacion-diaria";
-import { ConsultSummarySheet } from "@/components/panel/ConsultSummarySheet";
-
 import { TEAL, CMOODS } from "./types";
 import { InicioSection } from "./InicioSection";
 import { AutocuidadoSection } from "./AutocuidadoSection";
@@ -185,9 +183,8 @@ function CuidadorDashboardInner() {
     return null;
   };
 
-  const openConsult = (audience: "medico" | "sanador") => {
-    setConsult({ loading: false, audience, summary: "", questions: [] });
-    setSheet("consult");
+  const openConsult = (_audience: "medico" | "sanador") => {
+    // Descarga/generación de reportes reservada únicamente para la paciente titular
   };
 
   const organizeWithAI = async () => {
@@ -2735,21 +2732,6 @@ function CuidadorDashboardInner() {
           </PrimaryButton>
         </form>
       </Sheet>
-
-      <ConsultSummarySheet
-        open={sheet === "consult"}
-        onClose={() => setSheet(null)}
-        audience={consult?.audience === "sanador" ? "sanador" : "medico"}
-        onChangeAudience={(aud) => setConsult((prev: any) => ({ ...(prev || {}), audience: aud }))}
-        patientName={patientInfo?.nombre || fp?.nombre_paciente || t("Paciente", "Patient")}
-        ficha={fp}
-        timeline={fp?.bitacora_clinica || []}
-        healerSessions={data?.healerSessions || []}
-        resources={data?.resources || []}
-        onToast={showToast}
-        t={t}
-        isEs={isEs}
-      />
 
       <Sheet open={sheet === "bitacora"} onClose={() => setSheet(null)} title={t("Agregar a la bitácora", "Add to journal")}>
         <form

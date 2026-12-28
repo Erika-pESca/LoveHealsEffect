@@ -88,6 +88,19 @@ export async function GET(req: NextRequest) {
     const fileNameParam = req.nextUrl.searchParams.get("name") || "documento.pdf";
     const download = req.nextUrl.searchParams.get("download") === "1";
 
+    if (session.rol === "sanador") {
+      return NextResponse.json(
+        { ok: false, error: "Los sanadores no pueden abrir ni descargar documentos clínicos de la paciente." },
+        { status: 403 }
+      );
+    }
+    if (download && session.rol !== "paciente") {
+      return NextResponse.json(
+        { ok: false, error: "Solo la paciente titular puede descargar documentos o reportes." },
+        { status: 403 }
+      );
+    }
+
     // Documentos médicos privados alojados en Cloudflare R2 (bucket privado)
     if (rawUrl.startsWith("r2-private://")) {
       const key = rawUrl.slice("r2-private://".length).replace(/^\/+/, "");

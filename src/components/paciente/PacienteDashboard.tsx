@@ -1055,6 +1055,28 @@ function PacienteDashboardInner() {
               : prev
           );
         } else if (
+          (action === "add_body_movement" ||
+            action === "update_body_movement" ||
+            action === "delete_body_movement") &&
+          Array.isArray(json.items)
+        ) {
+          setData((prev: any) =>
+            prev
+              ? {
+                  ...prev,
+                  bodyMovements: json.items,
+                  ficha: {
+                    ...prev.ficha,
+                    bienestar_diario: {
+                      ...(prev.ficha?.bienestar_diario || {}),
+                      _body_movements: json.items,
+                    },
+                  },
+                }
+              : prev
+          );
+          setDiary((prev: any) => ({ ...(prev || {}), _body_movements: json.items }));
+        } else if (
           (action === "add_medical_appointment" ||
             action === "update_medical_appointment" ||
             action === "delete_medical_appointment" ||
@@ -1100,6 +1122,7 @@ function PacienteDashboardInner() {
   const updateDaily = (patch: {
     mood?: string;
     water?: number;
+    waterGoal?: number;
     sleep?: number;
     sleepGoal?: number;
     habits?: Record<string, boolean>;
@@ -1110,12 +1133,15 @@ function PacienteDashboardInner() {
       const cur = prev[key] || {};
       return {
         ...prev,
+        ...(patch.waterGoal !== undefined ? { _water_goal: patch.waterGoal } : {}),
+        ...(patch.sleepGoal !== undefined ? { _sleep_goal: patch.sleepGoal } : {}),
         [key]: {
           ...cur,
           ...(patch.mood !== undefined ? { mood: patch.mood } : {}),
           ...(patch.water !== undefined
             ? { water: patch.water, litros: vasosALitrosNumero(patch.water) }
             : {}),
+          ...(patch.waterGoal !== undefined ? { waterGoal: patch.waterGoal } : {}),
           ...(patch.sleep !== undefined ? { sleep: patch.sleep } : {}),
           ...(patch.sleepGoal !== undefined ? { sleepGoal: patch.sleepGoal } : {}),
           ...(patch.habits ? { habits: { ...(cur.habits || {}), ...patch.habits } } : {}),
@@ -1327,6 +1353,9 @@ function PacienteDashboardInner() {
   const todayLog = diary[currentDateKey] || {};
   const todayHabits: Record<string, boolean> = todayLog.habits || {};
   const water: number = todayLog.water || 0;
+  const waterGoal: number = Number(
+    todayLog.waterGoal || diary._water_goal || 8
+  );
   const sleep: number | null =
     typeof todayLog.sleep === "number" ? todayLog.sleep : null;
   const sleepGoal: number = Number(
@@ -2454,6 +2483,7 @@ function PacienteDashboardInner() {
             upcoming={upcoming}
             caregiver={caregiver}
             water={water}
+            waterGoal={waterGoal}
             sleep={sleep}
             sleepGoal={sleepGoal}
             movementReminders={movementReminders}
@@ -2526,6 +2556,17 @@ function PacienteDashboardInner() {
             medsDone={medsDone}
             medsPct={medsPct}
             water={water}
+            waterGoal={waterGoal}
+            sleep={sleep}
+            sleepGoal={sleepGoal}
+            diary={diary}
+            bodyMovements={
+              Array.isArray(data?.bodyMovements) && data.bodyMovements.length > 0
+                ? data.bodyMovements
+                : Array.isArray(diary?._body_movements)
+                  ? diary._body_movements
+                  : []
+            }
             otherReminders={otherReminders}
             todayHabits={todayHabits}
             updateDaily={updateDaily}
@@ -3366,7 +3407,7 @@ function PacienteDashboardInner() {
                 titulo: fv("titulo").trim(),
                 fecha: targetDate,
                 hora: fv("hora") || "09:00 AM",
-                lugar: fv("lugar") || "Centro Oncológico",
+                lugar: fv("lugar").trim(),
               },
               t("Cita agregada al calendario", "Visit added to calendar")
             );
@@ -3458,7 +3499,7 @@ function PacienteDashboardInner() {
                         titulo: fv("titulo").trim(),
                         fecha: targetDate,
                         hora: fv("hora") || "09:00 AM",
-                        lugar: fv("lugar") || "Centro Oncológico",
+                        lugar: fv("lugar").trim(),
                       },
                       t("Cita agregada al calendario", "Visit added to calendar")
                     );

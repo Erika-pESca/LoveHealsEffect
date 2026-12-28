@@ -460,6 +460,7 @@ export function CuadernoMiCamino({
   }, [docs, sourceQuery]);
 
   const stageObj = STAGES.find((s) => s.id === ficha?.etapa_actual) || STAGES[0];
+  const canDownloadReports = viewerRole !== "cuidador";
   const stageLabel = isEs ? stageObj.es : stageObj.en;
   const firstName = String(ficha?.nombre_paciente || "").split(" ")[0] || t("Paciente", "Patient");
 
@@ -820,7 +821,11 @@ export function CuadernoMiCamino({
       <div className="mb-3 flex items-center gap-1 rounded-full bg-white p-1 shadow-sm ring-1 ring-[#1E192B]/[0.08] lg:hidden">
         <MobileTab id="sources" label={t("Fuentes", "Sources")} Icon={FileText} count={docs.length} />
         <MobileTab id="chat" label="Pono" Icon={MessageCircle} />
-        <MobileTab id="studio" label={t("Informes", "Reports")} Icon={Sparkles} />
+        <MobileTab
+          id="studio"
+          label={canDownloadReports ? t("Informes", "Reports") : t("Ficha", "Chart")}
+          Icon={Sparkles}
+        />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
@@ -1270,25 +1275,32 @@ export function CuadernoMiCamino({
         {/* =========================== RESUMEN E INFORMES =========================== */}
         {!rightOpen ? (
           <aside className={`${CARD} hidden w-[56px] shrink-0 flex-col items-center gap-2.5 py-3 lg:flex`}>
-            <IconBtn onClick={() => setRightOpen(true)} title={t("Abrir Informes", "Open Reports")}>
+            <IconBtn
+              onClick={() => setRightOpen(true)}
+              title={canDownloadReports ? t("Abrir Informes", "Open Reports") : t("Abrir Ficha", "Open Chart")}
+            >
               <PanelRightOpen className="h-4 w-4" />
             </IconBtn>
-            <button
-              type="button"
-              onClick={() => openConsult("medico")}
-              title={t("Informe Médico", "Medical Report")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0] transition hover:brightness-95"
-            >
-              <Stethoscope className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => openConsult("sanador")}
-              title={t("Sanación Holística", "Holistic Healing Report")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FDECEF] text-[#ec3657] transition hover:brightness-95"
-            >
-              <HeartPulse className="h-4 w-4" />
-            </button>
+            {canDownloadReports && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openConsult("medico")}
+                  title={t("Informe Médico", "Medical Report")}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0] transition hover:brightness-95"
+                >
+                  <Stethoscope className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openConsult("sanador")}
+                  title={t("Sanación Holística", "Holistic Healing Report")}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FDECEF] text-[#ec3657] transition hover:brightness-95"
+                >
+                  <HeartPulse className="h-4 w-4" />
+                </button>
+              </>
+            )}
           </aside>
         ) : (
           <aside
@@ -1298,8 +1310,16 @@ export function CuadernoMiCamino({
           >
             <PanelHeader
               Icon={Sparkles}
-              title={t("Resumen e Informes", "Summary & Reports")}
-              subtitle={t("Médico y Sanación Holística", "Medical & Holistic Healing")}
+              title={
+                canDownloadReports
+                  ? t("Resumen e Informes", "Summary & Reports")
+                  : t("Resumen de acompañamiento", "Support summary")
+              }
+              subtitle={
+                canDownloadReports
+                  ? t("Médico y Sanación Holística", "Medical & Holistic Healing")
+                  : t("Consulta interna sin descarga", "View-only · No report download")
+              }
               tone="bg-[#FDECEF] text-[#ec3657]"
             >
               <span className="hidden lg:block">
@@ -1310,43 +1330,45 @@ export function CuadernoMiCamino({
             </PanelHeader>
 
             <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
-              {/* Botones de informes */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => openConsult("medico")}
-                  className="group flex flex-col items-start gap-2.5 rounded-2xl bg-gradient-to-br from-[#E6F5F3] to-[#D3EDEA] p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e32f0] text-white shadow-sm">
-                    <Stethoscope className="h-4 w-4" />
-                  </span>
-                  <span>
-                    <span className="block text-[12.5px] font-bold leading-tight text-[#145357]">
-                      {t("Informe médico", "Medical report")}
+              {/* Botones de informes (solo para la paciente titular) */}
+              {canDownloadReports && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openConsult("medico")}
+                    className="group flex flex-col items-start gap-2.5 rounded-2xl bg-gradient-to-br from-[#E6F5F3] to-[#D3EDEA] p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e32f0] text-white shadow-sm">
+                      <Stethoscope className="h-4 w-4" />
                     </span>
-                    <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#145357]/70">
-                      {t("Abrir", "Open")} <ArrowUpRight className="h-3 w-3" />
+                    <span>
+                      <span className="block text-[12.5px] font-bold leading-tight text-[#145357]">
+                        {t("Informe médico", "Medical report")}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#145357]/70">
+                        {t("Abrir", "Open")} <ArrowUpRight className="h-3 w-3" />
+                      </span>
                     </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openConsult("sanador")}
-                  className="group flex flex-col items-start gap-2.5 rounded-2xl bg-gradient-to-br from-[#FFF0F3] to-[#FCDDE4] p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ec3657] text-white shadow-sm">
-                    <HeartPulse className="h-4 w-4" />
-                  </span>
-                  <span>
-                    <span className="block text-[12.5px] font-bold leading-tight text-[#c42342]">
-                      {t("Sanación holística", "Holistic healing")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openConsult("sanador")}
+                    className="group flex flex-col items-start gap-2.5 rounded-2xl bg-gradient-to-br from-[#FFF0F3] to-[#FCDDE4] p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ec3657] text-white shadow-sm">
+                      <HeartPulse className="h-4 w-4" />
                     </span>
-                    <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#c42342]/70">
-                      {t("Abrir", "Open")} <ArrowUpRight className="h-3 w-3" />
+                    <span>
+                      <span className="block text-[12.5px] font-bold leading-tight text-[#c42342]">
+                        {t("Sanación holística", "Holistic healing")}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#c42342]/70">
+                        {t("Abrir", "Open")} <ArrowUpRight className="h-3 w-3" />
+                      </span>
                     </span>
-                  </span>
-                </button>
-              </div>
+                  </button>
+                </div>
+              )}
 
               {/* Diagnóstico */}
               <div className="rounded-2xl bg-[#FCFBF9] p-3.5 ring-1 ring-[#1E192B]/[0.07]">
@@ -1526,7 +1548,7 @@ export function CuadernoMiCamino({
                     </button>
                   </div>
                 )}
-                {getAccessibleDocUrl(previewDoc) && (
+                {canDownloadReports && getAccessibleDocUrl(previewDoc) && (
                   <a
                     href={getAccessibleDocUrl(previewDoc, true)}
                     target="_blank"
