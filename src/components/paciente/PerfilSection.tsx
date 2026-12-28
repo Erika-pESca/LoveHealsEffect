@@ -58,7 +58,7 @@ export function PerfilSection({
     <main className="mx-auto mt-6 max-w-3xl space-y-6">
       <div className="animate-fade-in text-center">
         <div className="relative mx-auto inline-block">
-          <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg ring-4 ring-white">
+          <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg ring-4 ring-white">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -79,7 +79,7 @@ export function PerfilSection({
                 avatar_url: avatarUrl || "",
               })
             }
-            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#261C14] text-white shadow-md ring-2 ring-white transition hover:bg-[#C94A6A] active:scale-95"
+            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#4c0eb3] text-white shadow-md ring-2 ring-white transition hover:bg-[#c42342] active:scale-95"
             aria-label={t("Cambiar foto de perfil", "Change profile photo")}
             title={t("Cambiar foto de perfil", "Change profile photo")}
           >
@@ -95,11 +95,10 @@ export function PerfilSection({
             {stage.emoji} {isEs ? stage.es : stage.en} · {ficha.nombre_familia}
           </span>
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${
-              isPremium
-                ? "bg-[#FFF1B8] text-[#8A6A00]"
-                : "bg-espresso/5 text-espresso/60"
-            }`}
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${isPremium
+              ? "bg-[#FFF5B8] text-[#7A5D00]"
+              : "bg-espresso/5 text-espresso/60"
+              }`}
           >
             {isPremium && <Crown className="h-3 w-3" />}
             {isPremium ? "Premium" : t("Plan gratuito", "Free plan")}
@@ -198,9 +197,8 @@ export function PerfilSection({
             key={row.label}
             type="button"
             onClick={row.action}
-            className={`flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-[#FAF7F2] ${
-              i > 0 ? "border-t border-espresso/5" : ""
-            }`}
+            className={`flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-[#FAF8F5] ${i > 0 ? "border-t border-espresso/5" : ""
+              }`}
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F4EEFA] text-[#7A4FD1]">
               <row.icon className="h-5 w-5" />
@@ -217,9 +215,9 @@ export function PerfilSection({
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left text-[#C94A6A] transition hover:bg-[#FCECEE]"
+          className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left text-[#c42342] transition hover:bg-[#FDECEF]"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FCECEE]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FDECEF]">
             <LogOut className="h-5 w-5" />
           </span>
           <span className="flex-1 text-sm font-bold">

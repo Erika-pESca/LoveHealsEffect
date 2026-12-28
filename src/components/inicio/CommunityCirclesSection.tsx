@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Calendar, Sparkles, Video } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
-const CARD_BG = ["bg-[#E5F2F1]", "bg-[#FCECEE]", "bg-[#F4F2E6]"];
+const CARD_BG = ["bg-[#EEF2FF]", "bg-[#FDECEF]", "bg-[#F4F2E6]"];
 
 export function CommunityCirclesSection() {
   const { dict } = useLanguage();

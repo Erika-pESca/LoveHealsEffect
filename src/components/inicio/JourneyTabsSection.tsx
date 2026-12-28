@@ -46,7 +46,7 @@ export function JourneyTabsSection() {
         {/* Tarjeta limpia estilo App */}
         <div className="grid grid-cols-1 items-center gap-6 rounded-[28px] bg-white p-5 shadow-sm lg:grid-cols-12 lg:p-8">
           <div className="space-y-4 lg:col-span-7">
-            <span className="inline-block rounded-full bg-[#E5F2F1] px-3 py-1 text-[11px] font-bold text-[#2D5F5D]">
+            <span className="inline-block rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-bold text-[#2D5F5D]">
               {currentStage.pill}
             </span>
             <h3 className="text-xl font-semibold tracking-[-0.025em] text-espresso sm:text-2xl">
@@ -69,7 +69,7 @@ export function JourneyTabsSection() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2.5 rounded-2xl bg-[#FCECEE] p-3.5">
+              <div className="flex items-start gap-2.5 rounded-2xl bg-[#FDECEF] p-3.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cupid-pink" />
                 <div>
                   <h4 className="text-xs font-bold text-espresso">

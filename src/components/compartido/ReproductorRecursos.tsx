@@ -397,7 +397,7 @@ export function ReproductorPropio({
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 bg-[#201A16] px-4 py-3 text-white">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#F48EA6]">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#FF6B86]">
                     {isEs ? meta.es : meta.en} · {item.duracion || fmtSec(duration)}
                   </p>
                   <h4 className="truncate text-sm font-bold sm:text-base">{title}</h4>
@@ -437,7 +437,7 @@ export function ReproductorPropio({
           const rawImg = String(item.imagen_url || "").trim();
           const bColor =
             item.color ||
-            (rawImg.startsWith("color:") ? rawImg.slice(6) : "#DC5678");
+            (rawImg.startsWith("color:") ? rawImg.slice(6) : "#ec3657");
           const realImg = rawImg && !rawImg.startsWith("color:") ? rawImg : "";
           const bAuthor = item.autor || item.nivel || "";
           const isPdfBook = Boolean(mediaUrl && /\.pdf(\?|$)/i.test(mediaUrl));
@@ -449,7 +449,7 @@ export function ReproductorPropio({
           return (
             <div className="space-y-3.5">
               <div
-                className={`flex flex-col items-center gap-4 rounded-[22px] bg-[#FAF7F2] sm:flex-row sm:items-center ${
+                className={`flex flex-col items-center gap-4 rounded-[22px] bg-[#FAF8F5] sm:flex-row sm:items-center ${
                   isPdfBook ? "p-3.5" : "p-5"
                 }`}
               >
@@ -459,7 +459,7 @@ export function ReproductorPropio({
                       isPdfBook ? "p-2" : "p-3"
                     }`}
                     style={{
-                      background: `linear-gradient(135deg, ${bColor}, ${bColor}CC 60%, #262322)`,
+                      background: `linear-gradient(135deg, ${bColor}, ${bColor}CC 60%, #1E192B)`,
                     }}
                   >
                     {realImg && (
@@ -508,7 +508,7 @@ export function ReproductorPropio({
                         href={pdfViewerUrl.split("#")[0]}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] font-bold text-[#239BA2] hover:underline"
+                        className="text-[11px] font-bold text-[#0e32f0] hover:underline"
                       >
                         {isEs ? "Abrir en pestaña ↗" : "Open in new tab ↗"}
                       </a>
@@ -530,7 +530,7 @@ export function ReproductorPropio({
                       href={mediaUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#239BA2]"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0e32f0]"
                     >
                       {isEs ? "Ver referencia del libro →" : "View book reference →"}
                     </a>
@@ -552,14 +552,14 @@ export function ReproductorPropio({
         })()
       ) : mediaKind === "pdf" && mediaUrl && /\.pdf(\?|$)/i.test(mediaUrl) ? (
         /* ==================== LECTOR PROPIO DE PDF / GUÍA ==================== */
-        <div className="overflow-hidden rounded-[26px] border border-espresso/10 bg-[#FAF7F2]">
+        <div className="overflow-hidden rounded-[26px] border border-espresso/10 bg-[#FAF8F5]">
           <div className="flex items-center justify-between border-b border-espresso/10 bg-white px-4 py-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FDECEF] text-[#c42342]">
                 <FileText className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#239BA2]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#0e32f0]">
                   {isEs ? "Lector de guía Love Heals" : "Love Heals Guide Reader"}
                 </p>
                 <h4 className="truncate text-sm font-bold text-espresso">{title}</h4>
@@ -577,7 +577,7 @@ export function ReproductorPropio({
           />
         </div>
       ) : compact && !mediaUrl ? (
-        <div className="rounded-[22px] bg-[#FAF7F2] px-4 py-8 text-center">
+        <div className="rounded-[22px] bg-[#FAF8F5] px-4 py-8 text-center">
           <p className="text-xs font-bold text-espresso">
             {isEs
               ? "Aún no has subido el archivo multimedia"
@@ -593,7 +593,7 @@ export function ReproductorPropio({
         /* ==================== REPRODUCTOR DE AUDIO / PRÁCTICA GUIADA ==================== */
         <div className={`grid grid-cols-1 gap-4 ${compact ? "" : "lg:grid-cols-12 lg:items-center"}`}>
           <div className={compact ? "" : "lg:col-span-6"}>
-            <div className="relative overflow-hidden rounded-[26px] bg-[#FAF7F2] shadow-sm">
+            <div className="relative overflow-hidden rounded-[26px] bg-[#FAF8F5] shadow-sm">
               <div className="relative h-52 w-full sm:h-56">
                 <img src={photoUrl} alt={title} className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-espresso/80 via-espresso/20 to-transparent" />
@@ -601,7 +601,7 @@ export function ReproductorPropio({
                   <span className="rounded-full bg-white/95 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso shadow-sm">
                     {isEs ? meta.es : meta.en}
                   </span>
-                  <span className="rounded-full bg-[#E8809A] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                  <span className="rounded-full bg-[#ec3657] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
                     {item.duracion || "15 min"}
                   </span>
                 </div>
@@ -636,10 +636,10 @@ export function ReproductorPropio({
             )}
 
             {mediaKind !== "pdf" ? (
-              <div className="rounded-[24px] bg-[#FAF7F2] p-4">
+              <div className="rounded-[24px] bg-[#FAF8F5] p-4">
                 <div className="flex items-center justify-between text-[11px] font-bold text-espresso/60">
                   <span>{fmtSec(secs)}</span>
-                  <span className="inline-flex items-center gap-1.5 text-[#C94A6A]">
+                  <span className="inline-flex items-center gap-1.5 text-[#c42342]">
                     <Headphones className="h-3.5 w-3.5" />
                     {mediaKind === "audio"
                       ? isEs ? "Audio propio" : "Built-in audio"
@@ -661,7 +661,7 @@ export function ReproductorPropio({
                   className="mt-2 h-2 w-full cursor-pointer overflow-hidden rounded-full bg-espresso/10"
                 >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#F48EA6] to-[#239BA2] transition-all duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-[#FF6B86] to-[#0e32f0] transition-all duration-300"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
@@ -671,7 +671,7 @@ export function ReproductorPropio({
                     <button
                       type="button"
                       onClick={() => setMuted((m) => !m)}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-espresso/70 shadow-sm transition hover:text-[#239BA2]"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-espresso/70 shadow-sm transition hover:text-[#0e32f0]"
                       aria-label={muted ? "Activar sonido" : "Silenciar"}
                     >
                       {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -682,8 +682,8 @@ export function ReproductorPropio({
                       onClick={() => setAmbientOn((a) => !a)}
                       className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
                         ambientOn
-                          ? "bg-[#239BA2] text-white shadow-sm"
-                          : "bg-white text-espresso/70 shadow-sm hover:bg-[#EAF6F4]"
+                          ? "bg-[#0e32f0] text-white shadow-sm"
+                          : "bg-white text-espresso/70 shadow-sm hover:bg-[#EEF2FF]"
                       }`}
                     >
                       <Sparkles className="h-3 w-3" />
@@ -702,7 +702,7 @@ export function ReproductorPropio({
                     <button
                       type="button"
                       onClick={togglePlayMedia}
-                      className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[#E8809A] to-[#DC5678] text-white shadow-md transition hover:scale-105 active:scale-95"
+                      className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[#ec3657] to-[#ec3657] text-white shadow-md transition hover:scale-105 active:scale-95"
                     >
                       {playing ? <Pause className="h-5 w-5 fill-white" /> : <Play className="ml-0.5 h-5 w-5 fill-white" />}
                     </button>
@@ -719,7 +719,7 @@ export function ReproductorPropio({
                     <button
                       type="button"
                       onClick={() => onMinimizeAudio(item, secs)}
-                      className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-[#239BA2] shadow-sm transition hover:bg-[#EAF6F4]"
+                      className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-[#0e32f0] shadow-sm transition hover:bg-[#EEF2FF]"
                       title={isEs ? "Seguir escuchando mientras navegas" : "Keep listening while browsing"}
                     >
                       <Minimize2 className="h-3.5 w-3.5" />
@@ -737,8 +737,8 @@ export function ReproductorPropio({
                 </div>
               </div>
             ) : (
-              <div className="rounded-[24px] bg-[#FAF7F2] p-4">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#239BA2]">
+              <div className="rounded-[24px] bg-[#FAF8F5] p-4">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0e32f0]">
                   <BookOpen className="h-4 w-4" />
                   {isEs ? "Guía práctica de lectura" : "Practical reading guide"}
                 </div>
@@ -750,7 +750,7 @@ export function ReproductorPropio({
       )}
 
       {/* ==================== BARRA DE ACCIONES PROPIAS (FAVORITO, COMPLETADO, SIGUIENTE) ==================== */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] bg-[#FAF7F2] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] bg-[#FAF8F5] px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           {onToggleFavorite && (
             <button
@@ -758,11 +758,11 @@ export function ReproductorPropio({
               onClick={() => onToggleFavorite(itemId)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${
                 isFavorite
-                  ? "bg-[#FCECEE] text-[#C94A6A] ring-1 ring-[#E8809A]/40"
-                  : "bg-white text-espresso/75 shadow-2xs hover:bg-[#FCECEE]"
+                  ? "bg-[#FDECEF] text-[#c42342] ring-1 ring-[#ec3657]/40"
+                  : "bg-white text-espresso/75 shadow-2xs hover:bg-[#FDECEF]"
               }`}
             >
-              <Heart className={`h-3.5 w-3.5 ${isFavorite ? "fill-[#C94A6A]" : ""}`} />
+              <Heart className={`h-3.5 w-3.5 ${isFavorite ? "fill-[#c42342]" : ""}`} />
               {isFavorite ? (isEs ? "En favoritos" : "Favorited") : isEs ? "Guardar favorito" : "Save favorite"}
             </button>
           )}
@@ -773,8 +773,8 @@ export function ReproductorPropio({
               onClick={toggleComplete}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${
                 completed
-                  ? "bg-[#EAF6F4] text-[#239BA2] ring-1 ring-[#239BA2]/35"
-                  : "bg-white text-espresso/75 shadow-2xs hover:bg-[#EAF6F4]"
+                  ? "bg-[#EEF2FF] text-[#0e32f0] ring-1 ring-[#0e32f0]/35"
+                  : "bg-white text-espresso/75 shadow-2xs hover:bg-[#EEF2FF]"
               }`}
             >
               {completed ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
@@ -787,7 +787,7 @@ export function ReproductorPropio({
           <button
             type="button"
             onClick={() => onPlayNext(nextItem)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#239BA2] active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0e32f0] active:scale-95"
           >
             {isEs ? "Siguiente" : "Next"}:{" "}
             <span className="max-w-[140px] truncate opacity-85">
@@ -810,15 +810,15 @@ export function ReproductorPropio({
               <img
                 src={healerPortrait}
                 alt={primaryHealerName}
-                className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#FCECEE]"
+                className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#FDECEF]"
               />
             ) : (
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-sm font-bold text-white">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ec3657] to-[#c42342] text-sm font-bold text-white">
                 {primaryHealerName.charAt(0)}
               </span>
             )}
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#239BA2]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#0e32f0]">
                 {isEs ? "Guía especialista" : "Specialist guide"}
               </p>
               <p className="truncate text-sm font-bold text-espresso">{primaryHealerName}</p>
@@ -830,7 +830,7 @@ export function ReproductorPropio({
                 <button
                   type="button"
                   onClick={() => onViewHealer(primaryHealerName)}
-                  className="rounded-full bg-[#FAF7F2] px-3 py-1.5 text-xs font-bold text-espresso transition hover:bg-espresso/10"
+                  className="rounded-full bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-espresso transition hover:bg-espresso/10"
                 >
                   {isEs ? "Más del especialista" : "More from guide"}
                 </button>
@@ -839,7 +839,7 @@ export function ReproductorPropio({
                 <button
                   type="button"
                   onClick={() => onBookHealer(matchedHealer?.id)}
-                  className="rounded-full bg-[#E8809A] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#d86c88]"
+                  className="rounded-full bg-[#ec3657] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#d86c88]"
                 >
                   {isEs ? "Reservar sesión" : "Book session"}
                 </button>
@@ -895,7 +895,7 @@ export function MiniReproductorAudio({
   const pct = duration > 0 ? Math.min(100, Math.round((secs / duration) * 100)) : 0;
 
   return (
-    <div className="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-xl rounded-[22px] bg-[#261C14] p-3 text-white shadow-[0_18px_45px_rgba(38,28,20,0.35)] ring-1 ring-white/10 lg:bottom-5">
+    <div className="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-xl rounded-[22px] bg-gradient-to-r from-[#2D086B] to-[#4c0eb3] p-3 text-white shadow-[0_18px_45px_rgba(76,14,179,0.35)] ring-1 ring-white/15 lg:bottom-5">
       <audio
         ref={audioRef}
         src={item.media_url}
@@ -931,7 +931,7 @@ export function MiniReproductorAudio({
           type="button"
           onClick={() => setSleepMins((prev) => (prev === null ? 15 : prev === 15 ? 30 : null))}
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
-            sleepMins ? "bg-[#239BA2] text-white" : "bg-white/10 text-white/75 hover:bg-white/20"
+            sleepMins ? "bg-[#0e32f0] text-white" : "bg-white/10 text-white/75 hover:bg-white/20"
           }`}
           title={isEs ? "Temporizador de sueño" : "Sleep timer"}
         >
@@ -947,7 +947,7 @@ export function MiniReproductorAudio({
             if (el.paused) el.play().catch(() => undefined);
             else el.pause();
           }}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E8809A] text-white transition hover:scale-105"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ec3657] text-white transition hover:scale-105"
           aria-label={playing ? "Pausar" : "Reproducir"}
         >
           {playing ? <Pause className="h-4 w-4 fill-white" /> : <Play className="ml-0.5 h-4 w-4 fill-white" />}
@@ -974,7 +974,7 @@ export function MiniReproductorAudio({
 
       <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/15">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#E8809A] to-[#239BA2] transition-all"
+          className="h-full rounded-full bg-gradient-to-r from-[#ec3657] to-[#0e32f0] transition-all"
           style={{ width: `${pct}%` }}
         />
       </div>

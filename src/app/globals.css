@@ -1,42 +1,69 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --font-playfair: "Playfair Display", Georgia, serif;
-  --font-jakarta: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-lora: "Lora", Georgia, serif;
+  --font-lato: "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Alias de compatibilidad hacia las nuevas tipografías oficiales */
+  --font-playfair: var(--font-lora);
+  --font-jakarta: var(--font-lato);
+
+  --lhe-purple: #4c0eb3;
+  --lhe-blue: #0e32f0;
+  --lhe-rose: #ec3657;
+  --lhe-gold: #ffd700;
+  --lhe-ink: #1e192b;
+  --lhe-cream: #faf8f5;
 }
 
-html {
-  scroll-behavior: smooth;
-  font-family: var(--font-jakarta);
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-lato);
+    line-height: 1.5;
+  }
 
-body,
-button,
-input,
-select,
-textarea,
-pre,
-code {
-  font-family: var(--font-jakarta);
-}
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #faf8f5;
+    color: #1e192b;
+    font-family: var(--font-lato);
+    line-height: 1.5;
+    overscroll-behavior: none;
+  }
 
-body {
-  margin: 0;
-  padding: 0;
-  background-color: #FCFBF7;
-  color: #262322;
-  overscroll-behavior: none;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-lora);
+  }
+
+  p,
+  li {
+    line-height: 1.5;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  pre,
+  code {
+    font-family: var(--font-lato);
+  }
 }
 
 .text-outline-italic {
-  -webkit-text-stroke: 1px #2D2B2A;
+  -webkit-text-stroke: 1px #4c0eb3;
   color: transparent;
+  font-family: var(--font-lora);
   font-style: italic;
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: -0.01em;
 }
 

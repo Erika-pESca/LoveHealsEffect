@@ -434,7 +434,7 @@ function SanadorDashboardInner() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FFF5F0] px-4">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-gradient-to-br from-[#F7A27F] to-[#D85678] text-2xl text-white shadow-lg">✨</div>
+          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-gradient-to-br from-[#F7A27F] to-[#ec3657] text-2xl text-white shadow-lg">✨</div>
           <p className="text-lg font-bold text-espresso">{t("Preparando tu portal…", "Preparing your portal…")}</p>
         </div>
       </div>
@@ -457,10 +457,10 @@ function SanadorDashboardInner() {
     });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFEDE4] via-[#FFF9F5] to-[#EAF6F4] pb-44">
+    <div className="min-h-screen bg-gradient-to-b from-[#FFEDE4] via-[#FFF9F5] to-[#EEF2FF] pb-44">
       <Toast message={toast} />
       {errorMsg && (
-        <div className="fixed left-1/2 top-5 z-[70] flex max-w-[92vw] -translate-x-1/2 animate-fade-in items-center gap-2 rounded-2xl border border-[#C94A6A]/30 bg-white px-4 py-3 text-xs font-bold text-[#9E2A47] shadow-[0_12px_30px_rgba(38,35,34,0.16)]">
+        <div className="fixed left-1/2 top-5 z-[70] flex max-w-[92vw] -translate-x-1/2 animate-fade-in items-center gap-2 rounded-2xl border border-[#c42342]/30 bg-white px-4 py-3 text-xs font-bold text-[#c42342] shadow-[0_12px_30px_rgba(38,35,34,0.16)]">
           <span className="flex-1">{errorMsg}</span>
           <button type="button" onClick={() => setErrorMsg(null)} aria-label="Cerrar">
             <X className="h-4 w-4" />
@@ -499,7 +499,7 @@ function SanadorDashboardInner() {
                   key={l}
                   type="button"
                   onClick={() => setLocale(l)}
-                  className={`rounded-full px-2.5 py-1.5 transition ${locale === l ? "bg-espresso text-white" : "text-espresso/55"
+                  className={`rounded-full px-2.5 py-1.5 transition ${locale === l ? "bg-[#4c0eb3] text-white" : "text-espresso/55"
                     }`}
                 >
                   {l.toUpperCase()}
@@ -516,14 +516,14 @@ function SanadorDashboardInner() {
                   setNotifOpen((prev) => !prev);
                 }}
                 className={`relative flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition active:scale-95 ${notifOpen
-                  ? "bg-[#261C14] text-white"
-                  : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                  ? "bg-[#4c0eb3] text-white"
+                  : "bg-white text-espresso/75 hover:bg-[#FDECEF] hover:text-[#c42342]"
                   }`}
                 aria-label={t("Notificaciones", "Notifications")}
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#D85678] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#ec3657] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
                     {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
                   </span>
                 )}
@@ -566,8 +566,8 @@ function SanadorDashboardInner() {
                   setProfileMenuOpen((prev) => !prev);
                 }}
                 className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition active:scale-95 ${profileMenuOpen || activeTab === "perfil"
-                  ? `bg-gradient-to-br ${CORAL} text-white ring-2 ring-[#E8809A]`
-                  : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                  ? `bg-gradient-to-br ${CORAL} text-white ring-2 ring-[#ec3657]`
+                  : "bg-white text-espresso/75 hover:bg-[#FDECEF] hover:text-[#c42342]"
                   }`}
                 aria-label={t("Menú de perfil", "Profile menu")}
                 title={t("Mi cuenta y ajustes", "My account & settings")}
@@ -580,8 +580,8 @@ function SanadorDashboardInner() {
               </button>
 
               {profileMenuOpen && (
-                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#261C14]/8 bg-white shadow-[0_22px_50px_rgba(38,28,20,0.18)]">
-                  <div className="border-b border-[#261C14]/8 bg-gradient-to-br from-[#FFF5F0] via-[#FAF7F2] to-[#EAF6F4] p-4">
+                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#1E192B]/8 bg-white shadow-[0_22px_50px_rgba(30, 25, 43,0.18)]">
+                  <div className="border-b border-[#1E192B]/8 bg-gradient-to-br from-[#FFF5F0] via-[#FAF8F5] to-[#EEF2FF] p-4">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
@@ -597,18 +597,18 @@ function SanadorDashboardInner() {
                         ) : (
                           firstName.charAt(0).toUpperCase()
                         )}
-                        <span className="absolute bottom-0 right-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#261C14] text-white ring-1 ring-white">
+                        <span className="absolute bottom-0 right-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#4c0eb3] text-white ring-1 ring-white">
                           <Camera className="h-2.5 w-2.5" />
                         </span>
                       </button>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-extrabold text-[#261C14]">
+                        <p className="truncate text-sm font-extrabold text-[#1E192B]">
                           {userName}
                         </p>
-                        <p className="truncate text-[11px] text-[#261C14]/60">
+                        <p className="truncate text-[11px] text-[#1E192B]/60">
                           {data?.user?.correo}
                         </p>
-                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#C94A6A] shadow-2xs">
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#c42342] shadow-2xs">
                           ✨ {t("Sanador especialista", "Specialist healer")}
                         </span>
                       </div>
@@ -616,13 +616,13 @@ function SanadorDashboardInner() {
                   </div>
 
                   {/* Selector rápido de Idioma */}
-                  <div className="border-b border-[#261C14]/6 px-4 py-3">
+                  <div className="border-b border-[#1E192B]/6 px-4 py-3">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 text-xs font-bold text-[#261C14]/75">
-                        <Globe className="h-3.5 w-3.5 text-[#239BA2]" />
+                      <span className="flex items-center gap-2 text-xs font-bold text-[#1E192B]/75">
+                        <Globe className="h-3.5 w-3.5 text-[#0e32f0]" />
                         {t("Idioma de la app", "App language")}
                       </span>
-                      <div className="inline-flex rounded-full bg-[#FAF7F2] p-0.5 ring-1 ring-[#261C14]/8">
+                      <div className="inline-flex rounded-full bg-[#FAF8F5] p-0.5 ring-1 ring-[#1E192B]/8">
                         {(
                           [
                             { id: "es", label: "Español" },
@@ -634,8 +634,8 @@ function SanadorDashboardInner() {
                             type="button"
                             onClick={() => setLocale(lang.id)}
                             className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${locale === lang.id
-                              ? "bg-[#261C14] text-white shadow-2xs"
-                              : "text-[#261C14]/60 hover:text-[#261C14]"
+                              ? "bg-[#4c0eb3] text-white shadow-2xs"
+                              : "text-[#1E192B]/60 hover:text-[#1E192B]"
                               }`}
                           >
                             {lang.label}
@@ -653,13 +653,13 @@ function SanadorDashboardInner() {
                         setProfileMenuOpen(false);
                         openEditProfile();
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
-                      <Camera className="h-4 w-4 text-[#C94A6A]" />
+                      <Camera className="h-4 w-4 text-[#c42342]" />
                       <span className="flex-1">
                         {t("Cambiar foto y ficha pública", "Change photo & public profile")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/30" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/30" />
                     </button>
 
                     <button
@@ -669,13 +669,13 @@ function SanadorDashboardInner() {
                         goToTab("contenidos");
                         openSheet("publish", { tipo: "video_bam", publico: "ambos", duracion: "15 min" });
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
-                      <Plus className="h-4 w-4 text-[#239BA2]" />
+                      <Plus className="h-4 w-4 text-[#0e32f0]" />
                       <span className="flex-1">
                         {t("Subir nuevo recurso", "Upload new resource")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/30" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/30" />
                     </button>
 
                     <button
@@ -684,13 +684,13 @@ function SanadorDashboardInner() {
                         setProfileMenuOpen(false);
                         goToTab("perfil");
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <UserCog className="h-4 w-4 text-[#F2711C]" />
                       <span className="flex-1">
                         {t("Ver mi perfil completo", "View full profile")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/30" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/30" />
                     </button>
 
                     <button
@@ -699,24 +699,24 @@ function SanadorDashboardInner() {
                         setProfileMenuOpen(false);
                         openSheet("help", { tipo: "feedback" });
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <HelpCircle className="h-4 w-4 text-[#5648B8]" />
                       <span className="flex-1">
                         {t("Soporte y sugerencias", "Support & suggestions")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/30" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/30" />
                     </button>
                   </div>
 
-                  <div className="border-t border-[#261C14]/8 bg-[#FCFAF7] p-2">
+                  <div className="border-t border-[#1E192B]/8 bg-[#FCFAF7] p-2">
                     <button
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
                         handleLogout();
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-extrabold text-[#C94A6A] transition hover:bg-[#FCECEE]"
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-extrabold text-[#c42342] transition hover:bg-[#FDECEF]"
                     >
                       <LogOut className="h-4 w-4" />
                       {t("Cerrar sesión", "Log out")}
@@ -849,9 +849,9 @@ function SanadorDashboardInner() {
             activePatient.avatarUrl || activePatient.bienestar_diario?._profile_avatar || "";
 
           return (
-            <div className="space-y-4 text-[#261C14]">
+            <div className="space-y-4 text-[#1E192B]">
               {/* Identificación con foto de la paciente */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-4 ring-1 ring-[#261C14]/5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] p-4 ring-1 ring-[#1E192B]/5">
                 <div className="flex items-center gap-3.5">
                   {patientAvatar ? (
                     <img
@@ -860,15 +860,15 @@ function SanadorDashboardInner() {
                       className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-2xs"
                     />
                   ) : (
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-lg font-bold text-white">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-lg font-bold text-white">
                       {(activePatient.nombre_paciente || "P").charAt(0).toUpperCase()}
                     </span>
                   )}
                   <div>
-                    <h3 className="text-lg font-bold tracking-tight text-[#261C14]">
+                    <h3 className="text-lg font-bold tracking-tight text-[#1E192B]">
                       {activePatient.nombre_paciente}
                     </h3>
-                    <p className="text-xs text-[#261C14]/65">
+                    <p className="text-xs text-[#1E192B]/65">
                       {(STAGES.find((s) => s.id === activePatient.etapa_actual) || STAGES[0])[isEs ? "es" : "en"]} ·{" "}
                       {activePatient.caregiverName
                         ? `${t("Cuidador:", "Caregiver:")} ${activePatient.caregiverName}`
@@ -876,7 +876,7 @@ function SanadorDashboardInner() {
                     </p>
                   </div>
                 </div>
-                <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#261C14]/65 shadow-2xs">
+                <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#1E192B]/65 shadow-2xs">
                   {pReport.windowStart} → {pReport.windowEnd}
                 </span>
               </div>
@@ -892,39 +892,39 @@ function SanadorDashboardInner() {
 
               {/* Indicadores de los últimos 15 días */}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
                     {t("Estado en 15 días", "15-day state")}
                   </p>
-                  <p className="mt-1 text-xs font-bold text-[#261C14]">
+                  <p className="mt-1 text-xs font-bold text-[#1E192B]">
                     {pReport.topMoods[0]
                       ? `${pReport.topMoods[0].label} (${pReport.topMoods[0].count}d)`
                       : t("Sin registro", "Not logged")}
                   </p>
                 </div>
-                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
                     {t("Agua / día", "Water / day")}
                   </p>
-                  <p className="mt-1 text-xs font-bold text-[#261C14]">
+                  <p className="mt-1 text-xs font-bold text-[#1E192B]">
                     {pReport.avgWater !== null
                       ? `${pReport.avgWater} / 8 ${t("vasos", "glasses")}`
                       : t("Sin registro", "Not logged")}
                   </p>
                 </div>
-                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
                     {t("Recursos practicados", "Resources practiced")}
                   </p>
-                  <p className="mt-1 text-xs font-bold text-[#261C14]">
+                  <p className="mt-1 text-xs font-bold text-[#1E192B]">
                     {totalPractice} {t("actividades", "activities")}
                   </p>
                 </div>
-                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
                     {t("Citas realizadas", "Completed visits")}
                   </p>
-                  <p className="mt-1 text-xs font-bold text-[#261C14]">
+                  <p className="mt-1 text-xs font-bold text-[#1E192B]">
                     {pReport.recentVisits.length} {t("registradas", "recorded")}
                   </p>
                 </div>
@@ -932,9 +932,9 @@ function SanadorDashboardInner() {
 
               {/* Contexto e historia de la paciente */}
               {(activePatient.historia_medica || activePatient.datos_nutricionales) && (
-                <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white p-4 ring-1 ring-[#239BA2]/20 space-y-2.5">
+                <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white p-4 ring-1 ring-[#0e32f0]/20 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#166064]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#4c0eb3]">
                       {t("Historia y pautas de la paciente", "Patient background & guidelines")}
                     </span>
                     <button
@@ -949,20 +949,20 @@ function SanadorDashboardInner() {
                         );
                         setRegenerating(false);
                       }}
-                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#166064] ring-1 ring-[#239BA2]/20 hover:bg-[#EAF6F4] disabled:opacity-60"
+                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4c0eb3] ring-1 ring-[#0e32f0]/20 hover:bg-[#EEF2FF] disabled:opacity-60"
                     >
                       <RefreshCw className={`h-3 w-3 ${regenerating ? "animate-spin" : ""}`} />
                       {t("Actualizar", "Refresh")}
                     </button>
                   </div>
                   {activePatient.historia_medica && (
-                    <p className="text-xs leading-relaxed text-[#261C14]/85">
+                    <p className="text-xs leading-relaxed text-[#1E192B]/85">
                       {activePatient.historia_medica}
                     </p>
                   )}
                   {activePatient.datos_nutricionales && (
-                    <p className="rounded-xl bg-white/85 px-3 py-2 text-xs text-[#261C14]/75 ring-1 ring-[#239BA2]/10">
-                      <strong className="text-[#166064]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
+                    <p className="rounded-xl bg-white/85 px-3 py-2 text-xs text-[#1E192B]/75 ring-1 ring-[#0e32f0]/10">
+                      <strong className="text-[#4c0eb3]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
                       {activePatient.datos_nutricionales}
                     </p>
                   )}
@@ -970,12 +970,12 @@ function SanadorDashboardInner() {
               )}
 
               {/* Participación destacada de la paciente en estos 15 días (siempre visible y resaltada) */}
-              <div className="rounded-[22px] border border-[#E8809A]/30 bg-gradient-to-br from-[#FFF6F8] to-[#FFFCFA] p-4">
+              <div className="rounded-[22px] border border-[#ec3657]/30 bg-gradient-to-br from-[#FFF6F8] to-[#FFFCFA] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#9E2A47]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#c42342]">
                     {t("En qué ha participado la paciente (últimos 15 días)", "Patient participation (past 15 days)")}
                   </p>
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#9E2A47] ring-1 ring-[#E8809A]/25">
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#c42342] ring-1 ring-[#ec3657]/25">
                     {totalPractice} {t("en total", "total")}
                   </span>
                 </div>
@@ -986,13 +986,13 @@ function SanadorDashboardInner() {
                       <div
                         key={area.key}
                         className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${active
-                          ? "bg-white font-bold text-[#261C14] shadow-2xs ring-1 ring-[#D85678]/35"
-                          : "bg-white/65 text-[#261C14]/45 ring-1 ring-[#261C14]/6"
+                          ? "bg-white font-bold text-[#1E192B] shadow-2xs ring-1 ring-[#ec3657]/35"
+                          : "bg-white/65 text-[#1E192B]/45 ring-1 ring-[#1E192B]/6"
                           }`}
                       >
                         <span className="truncate pr-1.5">{area.label}</span>
                         <span
-                          className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${active ? "bg-[#FCECEE] text-[#9E2A47]" : "bg-[#FAF7F2] text-[#261C14]/40"
+                          className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${active ? "bg-[#FDECEF] text-[#c42342]" : "bg-[#FAF8F5] text-[#1E192B]/40"
                             }`}
                         >
                           {area.count}
@@ -1002,11 +1002,11 @@ function SanadorDashboardInner() {
                   })}
                 </div>
                 {(pReport.resourcesUsed.length > 0 || pReport.circlesJoined.length > 0) && (
-                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#E8809A]/20 pt-3">
+                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#ec3657]/20 pt-3">
                     {pReport.resourcesUsed.map((r, i) => (
                       <span
                         key={`pr-${i}`}
-                        className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#261C14]/85 ring-1 ring-[#E8809A]/25"
+                        className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#1E192B]/85 ring-1 ring-[#ec3657]/25"
                       >
                         <strong>{r.kind}:</strong> {r.title}
                       </span>
@@ -1014,7 +1014,7 @@ function SanadorDashboardInner() {
                     {pReport.circlesJoined.map((c, i) => (
                       <span
                         key={`pc-${i}`}
-                        className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#9E2A47] ring-1 ring-[#E8809A]/25"
+                        className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#c42342] ring-1 ring-[#ec3657]/25"
                       >
                         <strong>{t("Círculo:", "Circle:")}</strong> {c.title} ({c.date})
                       </span>
@@ -1025,26 +1025,26 @@ function SanadorDashboardInner() {
 
               {/* Medicación y Documentos */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/65">
+                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
                     {t("Medicación y suplementos activos", "Active medications & supplements")}
                   </p>
                   {activePatient.medicamentos_y_horarios.length === 0 &&
                     activePatient.suplementos.length === 0 ? (
-                    <p className="mt-2 text-xs text-[#261C14]/50">
+                    <p className="mt-2 text-xs text-[#1E192B]/50">
                       {t("Sin registros actuales.", "None recorded.")}
                     </p>
                   ) : (
-                    <ul className="mt-2 space-y-1 text-xs text-[#261C14]/75">
+                    <ul className="mt-2 space-y-1 text-xs text-[#1E192B]/75">
                       {activePatient.medicamentos_y_horarios.map((m: any, i: number) => (
                         <li key={`m${i}`}>
-                          <strong className="text-[#261C14]">{m.nombre}</strong>
+                          <strong className="text-[#1E192B]">{m.nombre}</strong>
                           {m.dosis ? ` · ${m.dosis}` : ""}
                           {m.horario ? ` (${m.horario})` : ""}
                         </li>
                       ))}
                       {activePatient.suplementos.map((s: any, i: number) => (
-                        <li key={`s${i}`} className="text-[#261C14]/65">
+                        <li key={`s${i}`} className="text-[#1E192B]/65">
                           {s.nombre} ({t("Suplemento", "Supplement")})
                         </li>
                       ))}
@@ -1052,12 +1052,12 @@ function SanadorDashboardInner() {
                   )}
                 </div>
 
-                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/65">
+                <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
                     {t("Estudios y documentos cargados", "Uploaded studies & documents")}
                   </p>
                   {activePatient.documentos_oncologo.length === 0 ? (
-                    <p className="mt-2 text-xs text-[#261C14]/50">
+                    <p className="mt-2 text-xs text-[#1E192B]/50">
                       {t("Sin documentos adjuntos.", "No attached documents.")}
                     </p>
                   ) : (
@@ -1069,22 +1069,22 @@ function SanadorDashboardInner() {
                             : d.archivoRuta
                           : "";
                         return (
-                          <div key={i} className="rounded-[14px] bg-[#FAF7F2] px-3 py-2 text-xs">
+                          <div key={i} className="rounded-[14px] bg-[#FAF8F5] px-3 py-2 text-xs">
                             <div className="flex items-center justify-between gap-2">
-                              <p className="truncate font-semibold text-[#261C14]">{d.titulo}</p>
+                              <p className="truncate font-semibold text-[#1E192B]">{d.titulo}</p>
                               {docUrl && (
                                 <a
                                   href={docUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#166064] ring-1 ring-[#239BA2]/25 hover:bg-[#EAF6F4]"
+                                  className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3] ring-1 ring-[#0e32f0]/25 hover:bg-[#EEF2FF]"
                                 >
                                   {t("Ver estudio", "Open file")}
                                 </a>
                               )}
                             </div>
                             {(d.resumenExtraido || d.notas) && (
-                              <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[#261C14]/70">
+                              <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[#1E192B]/70">
                                 {d.resumenExtraido || d.notas}
                               </p>
                             )}
@@ -1093,7 +1093,7 @@ function SanadorDashboardInner() {
                                 {d.hallazgosClave.slice(0, 4).map((kw: string, kIdx: number) => (
                                   <span
                                     key={kIdx}
-                                    className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#261C14]/65 ring-1 ring-[#261C14]/8"
+                                    className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#1E192B]/65 ring-1 ring-[#1E192B]/8"
                                   >
                                     {kw}
                                   </span>
@@ -1109,31 +1109,31 @@ function SanadorDashboardInner() {
               </div>
 
               {/* Historial de informes de avance del sanador */}
-              <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#261C14]/6 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/65">
+              <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
                   {t("Historial de Informes de Avance (Sanadores)", "Healer Progress Reports History")}
                 </p>
                 <div className="mt-2.5 space-y-2">
                   {(activePatient.sessions || []).length === 0 && (
-                    <p className="text-xs text-[#261C14]/50">
+                    <p className="text-xs text-[#1E192B]/50">
                       {t("Sin evoluciones registradas aún.", "No progress reports recorded yet.")}
                     </p>
                   )}
                   {(activePatient.sessions || []).slice(0, 4).map((s: any) => (
-                    <div key={s.id} className="rounded-lg border bg-[#FAF7F2] ring-1 ring-[#261C14]/5 px-3.5 py-2.5 text-xs">
-                      <div className="flex justify-between gap-2 font-semibold text-[#261C14]">
+                    <div key={s.id} className="rounded-lg border bg-[#FAF8F5] ring-1 ring-[#1E192B]/5 px-3.5 py-2.5 text-xs">
+                      <div className="flex justify-between gap-2 font-semibold text-[#1E192B]">
                         <span className="truncate">
                           {String(s.enlace_o_lugar || "").replace(/^\[CIRCLE:\d+\]\s*/, "").split(" | ")[0]}
                         </span>
-                        <span className="shrink-0 text-[#261C14]/50">{String(s.fecha_sesion).slice(0, 10)}</span>
+                        <span className="shrink-0 text-[#1E192B]/50">{String(s.fecha_sesion).slice(0, 10)}</span>
                       </div>
                       {s.estado_observado_paciente && (
-                        <p className="mt-1 text-[#261C14]/75">
+                        <p className="mt-1 text-[#1E192B]/75">
                           <strong>{t("Estado observado", "Observed state")}:</strong> {s.estado_observado_paciente}
                         </p>
                       )}
                       {s.recomendaciones_dadas && (
-                        <p className="mt-0.5 text-[#261C14]/65">
+                        <p className="mt-0.5 text-[#1E192B]/65">
                           <strong>{t("Plan / Recomendación", "Plan / Advice")}:</strong> {s.recomendaciones_dadas}
                         </p>
                       )}
@@ -1145,7 +1145,7 @@ function SanadorDashboardInner() {
               <button
                 type="button"
                 onClick={() => openLog(activePatient.id)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F48EA6] via-[#DC5678] to-[#B03052] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(216,86,120,0.3)] transition hover:brightness-105"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B86] via-[#ec3657] to-[#4c0eb3] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(236, 54, 87,0.3)] transition hover:brightness-105"
               >
                 <Mic className="h-4 w-4" />
                 {t("Registrar Informe de Avance de la Paciente", "Record Patient Progress Report")}
@@ -1228,7 +1228,7 @@ function SanadorDashboardInner() {
             >
               {/* Tarjeta de paciente con foto */}
               {selectedFicha && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3.5 ring-1 ring-[#261C14]/5">
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] p-3.5 ring-1 ring-[#1E192B]/5">
                   <div className="flex min-w-0 items-center gap-3">
                     {selectedAvatar ? (
                       <img
@@ -1237,15 +1237,15 @@ function SanadorDashboardInner() {
                         className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-white"
                       />
                     ) : (
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-sm font-bold text-white">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-sm font-bold text-white">
                         {(selectedFicha.nombre_paciente || "P").charAt(0).toUpperCase()}
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#261C14]">
+                      <p className="truncate text-sm font-bold text-[#1E192B]">
                         {selectedFicha.nombre_paciente}
                       </p>
-                      <p className="text-[11px] font-medium text-[#166064]">
+                      <p className="text-[11px] font-medium text-[#4c0eb3]">
                         {selectedStage}
                       </p>
                     </div>
@@ -1253,7 +1253,7 @@ function SanadorDashboardInner() {
                   {fichas.length > 1 && (
                     <select
                       aria-label={t("Cambiar paciente", "Switch patient")}
-                      className="rounded-full border border-[#261C14]/10 bg-white px-3 py-1.5 text-xs font-semibold text-[#261C14]"
+                      className="rounded-full border border-[#1E192B]/10 bg-white px-3 py-1.5 text-xs font-semibold text-[#1E192B]"
                       value={fv("ficha")}
                       onChange={(e) =>
                         setForm((p) => ({ ...p, ficha: e.target.value, sesion: "" }))
@@ -1294,7 +1294,7 @@ function SanadorDashboardInner() {
                 );
               })()}
 
-              <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1">
+              <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF8F5] p-1">
                 {([["online", "Online"], ["presencial", t("Presencial", "In person")]] as const).map(
                   ([id, label]) => (
                     <button
@@ -1302,8 +1302,8 @@ function SanadorDashboardInner() {
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, modalidad: id }))}
                       className={`rounded-full py-2 text-xs font-bold transition ${fv("modalidad", "online") === id
-                        ? "bg-[#261C14] text-white"
-                        : "text-[#261C14]/60 hover:text-[#261C14]"
+                        ? "bg-[#4c0eb3] text-white"
+                        : "text-[#1E192B]/60 hover:text-[#1E192B]"
                         }`}
                     >
                       {label}
@@ -1314,7 +1314,7 @@ function SanadorDashboardInner() {
 
               <div>
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#261C14]/80">
+                  <span className="text-xs font-bold text-[#1E192B]/80">
                     {t("¿Cómo la viste hoy?", "How did she seem today?")}
                   </span>
                 </div>
@@ -1324,7 +1324,7 @@ function SanadorDashboardInner() {
                       key={tag}
                       type="button"
                       onClick={() => appendTag(tag)}
-                      className="rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/75 ring-1 ring-[#261C14]/8 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                      className="rounded-full bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold text-[#1E192B]/75 ring-1 ring-[#1E192B]/8 transition hover:bg-[#FDECEF] hover:text-[#c42342]"
                     >
                       + {tag}
                     </button>
@@ -1345,15 +1345,15 @@ function SanadorDashboardInner() {
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#261C14]/80">
+                  <span className="text-xs font-bold text-[#1E192B]/80">
                     {t("Argumento y desarrollo de la sesión", "Session summary & notes")}
                   </span>
                   <button
                     type="button"
                     onClick={toggleVoice}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${recording
-                      ? "bg-[#C94A6A] text-white"
-                      : "bg-[#EAF6F4] text-[#166064] hover:bg-[#239BA2] hover:text-white"
+                      ? "bg-[#c42342] text-white"
+                      : "bg-[#EEF2FF] text-[#4c0eb3] hover:bg-[#0e32f0] hover:text-white"
                       }`}
                   >
                     {recording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -1386,8 +1386,8 @@ function SanadorDashboardInner() {
                 />
               </Field>
 
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#261C14]/20 bg-[#FAF7F2] px-4 py-3 text-xs font-semibold text-[#261C14]/70 transition hover:bg-[#FCECEE]/40">
-                <Upload className="h-4 w-4 text-[#261C14]/50" />
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#1E192B]/20 bg-[#FAF8F5] px-4 py-3 text-xs font-semibold text-[#1E192B]/70 transition hover:bg-[#FDECEF]/40">
+                <Upload className="h-4 w-4 text-[#1E192B]/50" />
                 <span className="truncate">
                   {fv("archivo") ||
                     t("Adjuntar guía o audio de apoyo (opcional)", "Attach supporting guide or audio (optional)")}
@@ -1405,7 +1405,7 @@ function SanadorDashboardInner() {
 
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#C94A6A] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#B03052]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#c42342] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#4c0eb3]"
               >
                 <Check className="h-4 w-4" />
                 {t("Guardar bitácora", "Save session log")}
@@ -1568,15 +1568,15 @@ function SanadorDashboardInner() {
           }}
         >
           {isOnboardingSetup && (
-            <div className="rounded-2xl bg-gradient-to-r from-[#FFF1E6] via-[#FFF8FA] to-[#EAF6F4] p-3.5 ring-1 ring-[#239BA2]/20">
-              <p className="text-xs font-extrabold text-[#166064]">
+            <div className="rounded-2xl bg-gradient-to-r from-[#FFF1E6] via-[#FFF8FA] to-[#EEF2FF] p-3.5 ring-1 ring-[#0e32f0]/20">
+              <p className="text-xs font-extrabold text-[#4c0eb3]">
                 ✨{" "}
                 {t(
                   "Primer ingreso · Deja listo tu espacio en 1 minuto",
                   "First sign-in · Set up your space in 1 minute"
                 )}
               </p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-[#261C14]/70">
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[#1E192B]/70">
                 {t(
                   "Confirma tu nombre, especialidad y configura por separado tus horarios Online y Presenciales. Todo aparecerá de inmediato a las pacientes.",
                   "Confirm your name, specialty, and set separate Online and In-person schedules. Patients will see them right away."
@@ -1585,7 +1585,7 @@ function SanadorDashboardInner() {
             </div>
           )}
           {/* Selector y subida de Foto de Perfil */}
-          <div className="space-y-3 rounded-3xl bg-[#FAF7F2] p-4">
+          <div className="space-y-3 rounded-3xl bg-[#FAF8F5] p-4">
             <div className="flex items-center gap-3.5">
               <div
                 className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${CORAL} text-xl font-bold text-white shadow-sm ring-2 ring-white`}
@@ -1624,10 +1624,10 @@ function SanadorDashboardInner() {
 
             <div className="flex flex-wrap gap-2">
               {[
-                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#FCECEE"/><text x="60" y="74" font-size="52" text-anchor="middle">🌺</text></svg>')}`,
-                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#D7F3EA"/><text x="60" y="74" font-size="52" text-anchor="middle">🌿</text></svg>')}`,
+                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#FDECEF"/><text x="60" y="74" font-size="52" text-anchor="middle">🌺</text></svg>')}`,
+                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#F3EEFC"/><text x="60" y="74" font-size="52" text-anchor="middle">🌿</text></svg>')}`,
                 `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#E4E0FA"/><text x="60" y="74" font-size="52" text-anchor="middle">🧘‍♀️</text></svg>')}`,
-                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#FFF1B8"/><text x="60" y="74" font-size="52" text-anchor="middle">✨</text></svg>')}`,
+                `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#FFF5B8"/><text x="60" y="74" font-size="52" text-anchor="middle">✨</text></svg>')}`,
                 `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#D9E8FB"/><text x="60" y="74" font-size="52" text-anchor="middle">🌊</text></svg>')}`,
               ].map((svgUri, i) => (
                 <button
@@ -1635,7 +1635,7 @@ function SanadorDashboardInner() {
                   type="button"
                   onClick={() => setForm((p) => ({ ...p, imagenUrl: svgUri }))}
                   className={`h-11 w-11 overflow-hidden rounded-full ring-2 transition ${fv("imagenUrl", avatarUrl) === svgUri
-                    ? "ring-[#C94A6A] scale-105"
+                    ? "ring-[#c42342] scale-105"
                     : "ring-white hover:scale-105"
                     }`}
                 >
@@ -1664,7 +1664,7 @@ function SanadorDashboardInner() {
           </Field>
 
           <Field label={t("Modalidad de atención", "Session modality")}>
-            <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FAF7F2] p-1">
+            <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FAF8F5] p-1">
               {(
                 [
                   ["ambas", t("Online y Presencial", "Both")],
@@ -1677,8 +1677,8 @@ function SanadorDashboardInner() {
                   type="button"
                   onClick={() => setForm((p) => ({ ...p, modalidades: id }))}
                   className={`rounded-full py-2 text-xs font-bold transition ${fv("modalidades", "ambas") === id
-                    ? "bg-[#261C14] text-white"
-                    : "text-[#261C14]/60 hover:text-[#261C14]"
+                    ? "bg-[#4c0eb3] text-white"
+                    : "text-[#1E192B]/60 hover:text-[#1E192B]"
                     }`}
                 >
                   {label}
@@ -1782,41 +1782,41 @@ function SanadorDashboardInner() {
         );
 
         return (
-          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#261C14]/55 p-4 backdrop-blur-[2px]">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1E192B]/55 p-4 backdrop-blur-[2px]">
             <div className="w-full max-w-md rounded-[30px] bg-white p-6 shadow-2xl space-y-4">
               <div className="flex items-center gap-3">
                 {pAvatar ? (
                   <img
                     src={pAvatar}
                     alt={p?.nombre_paciente || "Paciente"}
-                    className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FCECEE]"
+                    className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FDECEF]"
                   />
                 ) : (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-base font-bold text-white">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-base font-bold text-white">
                     {(p?.nombre_paciente || "P").charAt(0).toUpperCase()}
                   </span>
                 )}
                 <div className="min-w-0">
-                  <span className="inline-block rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9E2A47]">
+                  <span className="inline-block rounded-full bg-[#FDECEF] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#c42342]">
                     {t("Cierre de sesión", "Session follow-up")}
                   </span>
-                  <h3 className="mt-1 text-base font-bold text-[#261C14]">
+                  <h3 className="mt-1 text-base font-bold text-[#1E192B]">
                     {t("¿Pudieron realizar esta sesión?", "Did this session take place?")}
                   </h3>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#FAF7F2] p-4 space-y-1">
-                <p className="text-sm font-bold text-[#261C14]">{cleanTitle}</p>
-                <p className="text-xs font-semibold text-[#166064]">
+              <div className="rounded-2xl bg-[#FAF8F5] p-4 space-y-1">
+                <p className="text-sm font-bold text-[#1E192B]">{cleanTitle}</p>
+                <p className="text-xs font-semibold text-[#4c0eb3]">
                   {p?.nombre_paciente || t("Paciente", "Patient")}
                 </p>
-                <p className="text-xs text-[#261C14]/60">
+                <p className="text-xs text-[#1E192B]/60">
                   {fmtDate(pastSession.fecha_sesion)} · {timeStr}
                 </p>
               </div>
 
-              <p className="text-xs leading-relaxed text-[#261C14]/65">
+              <p className="text-xs leading-relaxed text-[#1E192B]/65">
                 {t(
                   "Si ya se reunieron, confirma para registrar de una vez la bitácora en su expediente.",
                   "If you already met, confirm to immediately record the progress log in her chart."
@@ -1833,14 +1833,14 @@ function SanadorDashboardInner() {
                       t("Sesión marcada como no realizada", "Session marked as not held")
                     )
                   }
-                  className="rounded-full border border-[#261C14]/15 bg-white py-3 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#FAF7F2]"
+                  className="rounded-full border border-[#1E192B]/15 bg-white py-3 text-xs font-bold text-[#1E192B]/75 transition hover:bg-[#FAF8F5]"
                 >
                   {t("No se realizó", "Did not take place")}
                 </button>
                 <button
                   type="button"
                   onClick={() => openLog(pastSession.ficha_paciente_id, pastSession.id)}
-                  className="rounded-full bg-[#C94A6A] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#B03052]"
+                  className="rounded-full bg-[#c42342] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#4c0eb3]"
                 >
                   {t("Sí, ir a bitácora", "Yes, write log")}
                 </button>

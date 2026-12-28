@@ -665,7 +665,7 @@ function MobileBottomNavInner() {
             ref={pathRef}
             d={pathD || generatePathD(barWidth, physicsRef.current.nx, DEPTH, [])}
             fill="url(#lheLiquidBarSurfaceV2)"
-            stroke="rgba(232, 128, 154, 0.18)"
+            stroke="rgba(76, 14, 179, 0.16)"
             strokeWidth="1.2"
           />
           {/* Indicador inferior iOS estilizado */}
@@ -691,9 +691,9 @@ function MobileBottomNavInner() {
             height: `${R * 2}px`,
             transform: `translate3d(${(physicsRef.current.centers[activeIdx] ?? (barWidth * (activeIdx * 2 + 1)) / (tabs.length * 2)) - R}px, 0px, 0)`,
             background:
-              "linear-gradient(135deg, #F48EA6 0%, #DC5678 50%, #B03052 100%)",
+              "linear-gradient(135deg, #ec3657 0%, #4c0eb3 100%)",
             boxShadow:
-              "0 10px 22px rgba(196, 54, 92, 0.46), inset 0 2px 3px rgba(255, 255, 255, 0.45)",
+              "0 10px 22px rgba(76, 14, 179, 0.38), inset 0 2px 3px rgba(255, 255, 255, 0.4)",
           }}
         >
           <span
@@ -736,7 +736,7 @@ function MobileBottomNavInner() {
                       ? "pointer-events-none scale-50 opacity-0"
                       : isDimmed
                       ? "scale-90 opacity-25"
-                      : "text-[#262322] opacity-85 group-hover:scale-110 group-hover:text-[#D85678]"
+                      : "text-[#1E192B] opacity-85 group-hover:scale-110 group-hover:text-[#4c0eb3]"
                   }`}
                 >
                   <Icon className="h-5 w-5" strokeWidth={2} />
@@ -745,8 +745,8 @@ function MobileBottomNavInner() {
                 <span
                   className={`text-[9px] font-bold tracking-tight transition-all duration-200 ${
                     isActive
-                      ? "translate-y-0.5 text-[#C94A6A] opacity-100"
-                      : "text-[#262322]/55 opacity-0 group-hover:opacity-100"
+                      ? "translate-y-0.5 text-[#4c0eb3] opacity-100"
+                      : "text-[#1E192B]/55 opacity-0 group-hover:opacity-100"
                   }`}
                 >
                   {label}

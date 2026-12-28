@@ -132,7 +132,7 @@ export function FamiliasSection({
         <div>
           <h2 className="text-3xl font-bold tracking-[-0.03em] text-espresso">
             {isEs ? "Familias " : "Families "}
-            <span className="font-serif font-normal italic text-[#E8809A]">
+            <span className="font-serif font-normal italic text-[#ec3657]">
               {isEs ? "y usuarios" : "& users"}
             </span>
           </h2>
@@ -147,7 +147,7 @@ export function FamiliasSection({
         <button
           type="button"
           onClick={handleCreateNew}
-          className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-espresso px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#3A2C21] sm:self-auto"
+          className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-[#4c0eb3] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#380987] sm:self-auto"
         >
           <UserPlus className="h-4 w-4" />
           {t("Nuevo usuario", "New user")}
@@ -162,16 +162,16 @@ export function FamiliasSection({
           e.preventDefault();
           setPage(1);
         }}
-        className="rounded-[24px] bg-white p-4 shadow-[0_4px_20px_rgba(38,28,20,0.05)] ring-1 ring-espresso/6"
+        className="rounded-[24px] bg-white p-4 shadow-[0_4px_20px_rgba(30, 25, 43,0.05)] ring-1 ring-espresso/6"
       >
         <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-12">
           {/* Campo 1: Buscar */}
           <div className="lg:col-span-5">
             <label className="mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-espresso/55">
-              <Search className="h-3 w-3 text-[#C94A6A]" />
+              <Search className="h-3 w-3 text-[#c42342]" />
               {t("Nombre, correo o familia", "Name, email or family")}
             </label>
-            <div className="flex h-11 items-center overflow-hidden rounded-xl border border-espresso/12 bg-[#FAF7F2]/60 focus-within:border-[#C94A6A] focus-within:bg-white">
+            <div className="flex h-11 items-center overflow-hidden rounded-xl border border-espresso/12 bg-[#FAF8F5]/60 focus-within:border-[#c42342] focus-within:bg-white">
               <input
                 type="text"
                 value={searchInput}
@@ -195,13 +195,13 @@ export function FamiliasSection({
           {/* Campo 2: Ver / Rol */}
           <div className="lg:col-span-3">
             <label className="mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-espresso/55">
-              <Users className="h-3 w-3 text-[#239BA2]" />
+              <Users className="h-3 w-3 text-[#0e32f0]" />
               {t("Vista / Rol", "View / Role")}
             </label>
             <select
               value={viewScope}
               onChange={(e) => setViewScope(e.target.value as ViewScope)}
-              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF7F2]/60 px-3 text-xs font-semibold text-espresso focus:border-[#C94A6A] focus:bg-white focus:outline-none"
+              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF8F5]/60 px-3 text-xs font-semibold text-espresso focus:border-[#c42342] focus:bg-white focus:outline-none"
             >
               <option value="todos">{t("Todos los usuarios", "All users")} ({users.length})</option>
               <option value="familias">{t("Familias", "Families")} ({familyCells.length})</option>
@@ -221,7 +221,7 @@ export function FamiliasSection({
             <select
               value={statusScope}
               onChange={(e) => setStatusScope(e.target.value as StatusScope)}
-              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF7F2]/60 px-3 text-xs font-semibold text-espresso focus:border-[#C94A6A] focus:bg-white focus:outline-none"
+              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF8F5]/60 px-3 text-xs font-semibold text-espresso focus:border-[#c42342] focus:bg-white focus:outline-none"
             >
               <option value="todos">{t("Todos", "All")}</option>
               <option value="activo">{viewScope === "familias" ? t("Vinculadas", "Linked") : t("Activos", "Active")}</option>
@@ -236,7 +236,7 @@ export function FamiliasSection({
           <div className="flex items-center gap-2 lg:col-span-2">
             <button
               type="submit"
-              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-espresso px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#3A2C21]"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#4c0eb3] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#380987]"
             >
               <Search className="h-3.5 w-3.5" />
               {t("Consultar", "Search")}
@@ -246,7 +246,7 @@ export function FamiliasSection({
               onClick={resetFilters}
               title={t("Limpiar filtros", "Clear filters")}
               aria-label={t("Limpiar filtros", "Clear filters")}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/12 bg-white text-espresso/65 transition hover:bg-[#FAF7F2] hover:text-espresso"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/12 bg-white text-espresso/65 transition hover:bg-[#FAF8F5] hover:text-espresso"
             >
               <Eraser className="h-4 w-4" />
             </button>
@@ -255,7 +255,7 @@ export function FamiliasSection({
       </form>
 
       {/* Resultados */}
-      <section className="overflow-hidden rounded-[26px] bg-white shadow-[0_4px_20px_rgba(38,28,20,0.05)] ring-1 ring-espresso/6">
+      <section className="overflow-hidden rounded-[26px] bg-white shadow-[0_4px_20px_rgba(30, 25, 43,0.05)] ring-1 ring-espresso/6">
         {totalItems === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="text-sm font-bold text-espresso">
@@ -270,14 +270,14 @@ export function FamiliasSection({
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-3 rounded-full bg-espresso px-4 py-2 text-xs font-bold text-white"
+              className="mt-3 rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-bold text-white"
             >
               {t("Limpiar filtros", "Clear filters")}
             </button>
           </div>
         ) : viewScope === "familias" ? (
           <div>
-            <div className="hidden grid-cols-12 gap-3 border-b border-espresso/8 bg-[#FAF7F2]/70 px-5 py-2.5 text-[10px] font-extrabold uppercase tracking-wider text-espresso/50 md:grid">
+            <div className="hidden grid-cols-12 gap-3 border-b border-espresso/8 bg-[#FAF8F5]/70 px-5 py-2.5 text-[10px] font-extrabold uppercase tracking-wider text-espresso/50 md:grid">
               <div className="col-span-4">{t("Familia", "Family")}</div>
               <div className="col-span-3">{t("Paciente", "Patient")}</div>
               <div className="col-span-3">{t("Cuidador", "Caregiver")}</div>
@@ -303,14 +303,14 @@ export function FamiliasSection({
 
                     <div className="min-w-0 md:col-span-3">
                       <span className="inline-flex max-w-full items-center gap-1.5 truncate text-xs font-semibold text-espresso">
-                        <Heart className="h-3.5 w-3.5 shrink-0 text-[#C94A6A]" />
+                        <Heart className="h-3.5 w-3.5 shrink-0 text-[#c42342]" />
                         <span className="truncate">{cell.nombre_paciente}</span>
                       </span>
                     </div>
 
                     <div className="min-w-0 md:col-span-3">
                       <span className="inline-flex max-w-full items-center gap-1.5 truncate text-xs text-espresso/75">
-                        <Users className="h-3.5 w-3.5 shrink-0 text-[#239BA2]" />
+                        <Users className="h-3.5 w-3.5 shrink-0 text-[#0e32f0]" />
                         <span className="truncate">
                           {cell.caregiverUser
                             ? cell.caregiverUser.nombre
@@ -322,8 +322,8 @@ export function FamiliasSection({
                     <div className="flex md:col-span-2 md:justify-end">
                       <span
                         className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${cell.estado_vinculo === "vinculado"
-                          ? "bg-[#EAF6F4] text-[#166064]"
-                          : "bg-[#FFF1B8] text-[#8A6A00]"
+                          ? "bg-[#EEF2FF] text-[#4c0eb3]"
+                          : "bg-[#FFF5B8] text-[#7A5D00]"
                           }`}
                       >
                         {cell.estado_vinculo === "vinculado"
@@ -338,7 +338,7 @@ export function FamiliasSection({
           </div>
         ) : (
           <div>
-            <div className="hidden grid-cols-12 gap-3 border-b border-espresso/8 bg-[#FAF7F2]/70 px-5 py-2.5 text-[10px] font-extrabold uppercase tracking-wider text-espresso/50 md:grid">
+            <div className="hidden grid-cols-12 gap-3 border-b border-espresso/8 bg-[#FAF8F5]/70 px-5 py-2.5 text-[10px] font-extrabold uppercase tracking-wider text-espresso/50 md:grid">
               <div className="col-span-5">{t("Usuario", "User")}</div>
               <div className="col-span-2">{t("Teléfono", "Phone")}</div>
               <div className="col-span-2">{t("Rol", "Role")}</div>
@@ -357,7 +357,7 @@ export function FamiliasSection({
                       setSelectedId(u.id);
                       openSheet("user");
                     }}
-                    className="grid w-full grid-cols-1 items-center gap-2 px-5 py-3.5 text-left transition hover:bg-[#FAF7F2]/80 md:grid-cols-12 md:gap-3"
+                    className="grid w-full grid-cols-1 items-center gap-2 px-5 py-3.5 text-left transition hover:bg-[#FAF8F5]/80 md:grid-cols-12 md:gap-3"
                   >
                     <div className="flex min-w-0 items-center gap-3 md:col-span-5">
                       <span
@@ -391,10 +391,10 @@ export function FamiliasSection({
                     <div className="flex items-center justify-between md:col-span-2">
                       <span
                         className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${u.estado === "inactivo"
-                          ? "bg-[#FCECEE] text-[#C94A6A]"
+                          ? "bg-[#FDECEF] text-[#c42342]"
                           : u.estado === "pendiente_activacion"
-                            ? "bg-[#FFF1B8] text-[#8A6A00]"
-                            : "bg-[#EAF6F4] text-[#166064]"
+                            ? "bg-[#FFF5B8] text-[#7A5D00]"
+                            : "bg-[#EEF2FF] text-[#4c0eb3]"
                           }`}
                       >
                         {u.estado === "inactivo"
@@ -417,7 +417,7 @@ export function FamiliasSection({
 
         {/* Paginación */}
         {totalItems > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-espresso/6 bg-[#FAF7F2]/50 px-5 py-3 text-xs text-espresso/55">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-espresso/6 bg-[#FAF8F5]/50 px-5 py-3 text-xs text-espresso/55">
             <span>
               {t("Mostrando", "Showing")} {startIdx + 1}–
               {Math.min(startIdx + PAGE_SIZE, totalItems)} {t("de", "of")} {totalItems}

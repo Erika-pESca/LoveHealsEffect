@@ -65,7 +65,7 @@ interface CuadernoMiCaminoProps {
   viewerRole?: "paciente" | "cuidador";
 }
 
-const CARD = "rounded-[24px] bg-white shadow-[0_1px_2px_rgba(38,28,20,0.04),0_8px_24px_rgba(38,28,20,0.05)] ring-1 ring-[#261C14]/[0.07]";
+const CARD = "rounded-[24px] bg-white shadow-[0_1px_2px_rgba(30, 25, 43,0.04),0_8px_24px_rgba(30, 25, 43,0.05)] ring-1 ring-[#1E192B]/[0.07]";
 
 function getAccessibleDocUrl(doc: any, download = false): string {
   const raw = doc?.archivoRuta || "";
@@ -83,10 +83,10 @@ function getAccessibleDocUrl(doc: any, download = false): string {
 function getDocKind(doc: any) {
   const hint = `${doc?.mimeType || ""} ${doc?.archivoNombre || ""} ${doc?.archivoRuta || ""}`.toLowerCase();
   if (hint.includes("image/") || /\.(jpg|jpeg|png|webp|gif)/.test(hint)) {
-    return { label: "IMG", tile: "bg-[#EAF6F4] text-[#166064]", Icon: ImageIcon, isImage: true, isPdf: false };
+    return { label: "IMG", tile: "bg-[#EEF2FF] text-[#4c0eb3]", Icon: ImageIcon, isImage: true, isPdf: false };
   }
   if (hint.includes("pdf") || /\.pdf/.test(hint)) {
-    return { label: "PDF", tile: "bg-[#FCECEE] text-[#B83253]", Icon: FileText, isImage: false, isPdf: true };
+    return { label: "PDF", tile: "bg-[#FDECEF] text-[#B83253]", Icon: FileText, isImage: false, isPdf: true };
   }
   return { label: "DOC", tile: "bg-[#EAF3FA] text-[#1F5F8B]", Icon: FileText, isImage: false, isPdf: false };
 }
@@ -94,7 +94,7 @@ function getDocKind(doc: any) {
 function renderInline(line: string) {
   return line.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
     part.startsWith("**") && part.endsWith("**") ? (
-      <strong key={idx} className="font-semibold text-[#261C14]">
+      <strong key={idx} className="font-semibold text-[#1E192B]">
         {part.slice(2, -2)}
       </strong>
     ) : (
@@ -109,7 +109,7 @@ function FormattedMessageText({ text }: { text: string }) {
     .map((l) => l.trim())
     .filter(Boolean);
   return (
-    <div className="space-y-2 text-[14.5px] leading-[1.65] text-[#261C14]/90">
+    <div className="space-y-2 text-[14.5px] leading-[1.65] text-[#1E192B]/90">
       {lines.map((line, idx) => {
         const isBullet = /^[•\-*]\s+/.test(line);
         if (isBullet) {
@@ -131,7 +131,7 @@ function PonoAvatar({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   const icon = size === "lg" ? "h-6 w-6" : "h-4 w-4";
   return (
     <span
-      className={`flex ${dims} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#4DC3C9] via-[#239BA2] to-[#166064] text-white shadow-[0_4px_12px_rgba(35,155,162,0.35)]`}
+      className={`flex ${dims} shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#4DC3C9] via-[#0e32f0] to-[#4c0eb3] text-white shadow-[0_4px_12px_rgba(14, 50, 240,0.35)]`}
     >
       <Sparkles className={icon} />
     </span>
@@ -144,7 +144,7 @@ function TypingDots() {
       {[0, 150, 300].map((d) => (
         <span
           key={d}
-          className="h-2 w-2 animate-bounce rounded-full bg-[#239BA2]/70"
+          className="h-2 w-2 animate-bounce rounded-full bg-[#0e32f0]/70"
           style={{ animationDelay: `${d}ms` }}
         />
       ))}
@@ -693,7 +693,7 @@ export function CuadernoMiCamino({
   const quickPrompts = [
     {
       Icon: TrendingUp,
-      tone: "text-[#166064] bg-[#EAF6F4]",
+      tone: "text-[#4c0eb3] bg-[#EEF2FF]",
       text: isCaregiver
         ? t(`¿Cuáles son los últimos avances de ${firstName}?`, `What are ${firstName}'s latest advances?`)
         : t("¿Cuáles han sido mis últimos avances?", "What have my latest advances been?"),
@@ -705,7 +705,7 @@ export function CuadernoMiCamino({
     },
     {
       Icon: HeartPulse,
-      tone: "text-[#9E2A47] bg-[#FCECEE]",
+      tone: "text-[#c42342] bg-[#FDECEF]",
       text: t("Dame un resumen corto para el sanador", "Give me a short summary for the healer"),
     },
     {
@@ -736,14 +736,14 @@ export function CuadernoMiCamino({
         type="button"
         onClick={() => setMobilePane(id)}
         className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition-all ${
-          active ? "bg-[#261C14] text-white shadow-md" : "text-[#261C14]/60 hover:text-[#261C14]"
+          active ? "bg-[#4c0eb3] text-white shadow-md" : "text-[#1E192B]/60 hover:text-[#1E192B]"
         }`}
       >
         <Icon className="h-3.5 w-3.5" />
         {label}
         {typeof count === "number" && (
           <span
-            className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-[#261C14]/[0.07]"}`}
+            className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-[#1E192B]/[0.07]"}`}
           >
             {count}
           </span>
@@ -765,14 +765,14 @@ export function CuadernoMiCamino({
     tone: string;
     children?: React.ReactNode;
   }) => (
-    <div className="flex items-center justify-between gap-2 border-b border-[#261C14]/[0.06] px-4 py-3.5">
+    <div className="flex items-center justify-between gap-2 border-b border-[#1E192B]/[0.06] px-4 py-3.5">
       <div className="flex min-w-0 items-center gap-2.5">
         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tone}`}>
           <Icon className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-[#261C14]">{title}</p>
-          {subtitle && <p className="truncate text-[11px] text-[#261C14]/50">{subtitle}</p>}
+          <p className="truncate text-sm font-bold text-[#1E192B]">{title}</p>
+          {subtitle && <p className="truncate text-[11px] text-[#1E192B]/50">{subtitle}</p>}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1">{children}</div>
@@ -795,7 +795,7 @@ export function CuadernoMiCamino({
       onClick={onClick}
       title={title}
       aria-label={title}
-      className={`flex h-8 w-8 items-center justify-center rounded-xl text-[#261C14]/50 transition hover:bg-[#F4F1EC] hover:text-[#261C14] ${className}`}
+      className={`flex h-8 w-8 items-center justify-center rounded-xl text-[#1E192B]/50 transition hover:bg-[#F4F1EC] hover:text-[#1E192B] ${className}`}
     >
       {children}
     </button>
@@ -804,7 +804,7 @@ export function CuadernoMiCamino({
   /* --------------------------------- Render --------------------------------- */
 
   return (
-    <main className="mt-2 flex h-[calc(100vh-155px)] min-h-[520px] flex-col overflow-hidden font-sans text-[#261C14]">
+    <main className="mt-2 flex h-[calc(100vh-155px)] min-h-[520px] flex-col overflow-hidden font-sans text-[#1E192B]">
       <input
         ref={fileInputRef}
         type="file"
@@ -817,7 +817,7 @@ export function CuadernoMiCamino({
       />
 
       {/* Selector móvil */}
-      <div className="mb-3 flex items-center gap-1 rounded-full bg-white p-1 shadow-sm ring-1 ring-[#261C14]/[0.08] lg:hidden">
+      <div className="mb-3 flex items-center gap-1 rounded-full bg-white p-1 shadow-sm ring-1 ring-[#1E192B]/[0.08] lg:hidden">
         <MobileTab id="sources" label={t("Fuentes", "Sources")} Icon={FileText} count={docs.length} />
         <MobileTab id="chat" label="Pono" Icon={MessageCircle} />
         <MobileTab id="studio" label={t("Informes", "Reports")} Icon={Sparkles} />
@@ -834,11 +834,11 @@ export function CuadernoMiCamino({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title={t("Agregar fuente", "Add source")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#239BA2] text-white shadow-[0_4px_12px_rgba(35,155,162,0.35)] transition hover:brightness-110"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e32f0] text-white shadow-[0_4px_12px_rgba(14, 50, 240,0.35)] transition hover:brightness-110"
             >
               <Plus className="h-4 w-4" />
             </button>
-            <span className="mt-1 text-[10px] font-bold text-[#261C14]/45">{docs.length}</span>
+            <span className="mt-1 text-[10px] font-bold text-[#1E192B]/45">{docs.length}</span>
           </aside>
         ) : (
           <aside
@@ -851,7 +851,7 @@ export function CuadernoMiCamino({
               Icon={FileText}
               title={t("Fuentes", "Sources")}
               subtitle={t(`${docs.length} archivos integrados`, `${docs.length} files integrated`)}
-              tone="bg-[#EAF6F4] text-[#239BA2]"
+              tone="bg-[#EEF2FF] text-[#0e32f0]"
             >
               <span className="hidden lg:block">
                 <IconBtn onClick={() => setLeftOpen(false)} title={t("Contraer", "Collapse")}>
@@ -865,7 +865,7 @@ export function CuadernoMiCamino({
                 type="button"
                 disabled={uploadingDoc}
                 onClick={() => fileInputRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-[#239BA2]/40 bg-[#F4FBFA] py-3 text-xs font-bold text-[#166064] transition hover:border-[#239BA2] hover:bg-[#EAF6F4] disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-[#0e32f0]/40 bg-[#F4FBFA] py-3 text-xs font-bold text-[#4c0eb3] transition hover:border-[#0e32f0] hover:bg-[#EEF2FF] disabled:opacity-50"
               >
                 <UploadCloud className="h-4 w-4" />
                 {t("Agregar o arrastrar archivo", "Add or drop a file")}
@@ -873,21 +873,21 @@ export function CuadernoMiCamino({
 
               {docs.length > 4 && (
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#261C14]/35" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#1E192B]/35" />
                   <input
                     value={sourceQuery}
                     onChange={(e) => setSourceQuery(e.target.value)}
                     placeholder={t("Buscar en fuentes…", "Search sources…")}
-                    className="w-full rounded-xl bg-[#F6F4F0] py-2 pl-8 pr-3 text-xs text-[#261C14] placeholder:text-[#261C14]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#239BA2]/40"
+                    className="w-full rounded-xl bg-[#F6F4F0] py-2 pl-8 pr-3 text-xs text-[#1E192B] placeholder:text-[#1E192B]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0e32f0]/40"
                   />
                 </div>
               )}
             </div>
 
             {uploadingDoc && (
-              <div className="mx-3 mt-2.5 rounded-2xl bg-[#F4FBF9] p-3 ring-1 ring-[#239BA2]/20">
+              <div className="mx-3 mt-2.5 rounded-2xl bg-[#F4FBF9] p-3 ring-1 ring-[#0e32f0]/20">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-[#166064]">
+                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-[#4c0eb3]">
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                     <span className="truncate">
                       {uploadPct >= 90 ? t("Pono está leyendo…", "Pono is reading…") : uploadingName}
@@ -896,14 +896,14 @@ export function CuadernoMiCamino({
                   <button
                     type="button"
                     onClick={handleCancelUpload}
-                    className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#C94A6A] ring-1 ring-[#C94A6A]/25 hover:bg-[#FCECEE]"
+                    className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#c42342] ring-1 ring-[#c42342]/25 hover:bg-[#FDECEF]"
                   >
                     {t("Cancelar", "Cancel")}
                   </button>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#239BA2]/15">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#0e32f0]/15">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#4DC3C9] to-[#239BA2] transition-all duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-[#4DC3C9] to-[#0e32f0] transition-all duration-300"
                     style={{ width: `${uploadPct}%` }}
                   />
                 </div>
@@ -911,7 +911,7 @@ export function CuadernoMiCamino({
             )}
 
             {uploadError && (
-              <div className="mx-3 mt-2.5 flex items-start justify-between gap-2 rounded-xl bg-[#FFF5F7] px-3 py-2 text-[11px] font-semibold text-[#B83253] ring-1 ring-[#C94A6A]/15">
+              <div className="mx-3 mt-2.5 flex items-start justify-between gap-2 rounded-xl bg-[#FFF5F7] px-3 py-2 text-[11px] font-semibold text-[#B83253] ring-1 ring-[#c42342]/15">
                 <span className="line-clamp-2">{uploadError}</span>
                 <button type="button" onClick={() => setUploadError(null)} aria-label="Cerrar">
                   <X className="h-3.5 w-3.5" />
@@ -922,13 +922,13 @@ export function CuadernoMiCamino({
             <div className="flex-1 space-y-1 overflow-y-auto p-3">
               {docs.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center px-4 py-8 text-center">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F6F4F0] text-[#261C14]/35">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F6F4F0] text-[#1E192B]/35">
                     <FileText className="h-6 w-6" />
                   </span>
-                  <p className="mt-3 text-xs font-bold text-[#261C14]/75">
+                  <p className="mt-3 text-xs font-bold text-[#1E192B]/75">
                     {t("Aún no hay fuentes", "No sources yet")}
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#261C14]/50">
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#1E192B]/50">
                     {t(
                       "Sube PDFs, Word o fotos de estudios y recetas. Pono los lee automáticamente.",
                       "Upload PDFs, Word files or photos. Pono reads them automatically."
@@ -936,7 +936,7 @@ export function CuadernoMiCamino({
                   </p>
                 </div>
               ) : filteredDocs.length === 0 ? (
-                <p className="py-6 text-center text-[11px] text-[#261C14]/50">
+                <p className="py-6 text-center text-[11px] text-[#1E192B]/50">
                   {t("Sin resultados para tu búsqueda.", "No matches found.")}
                 </p>
               ) : (
@@ -956,10 +956,10 @@ export function CuadernoMiCamino({
                           <kind.Icon className="h-4 w-4" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[12.5px] font-semibold text-[#261C14]">
+                          <span className="block truncate text-[12.5px] font-semibold text-[#1E192B]">
                             {doc.titulo || doc.archivoNombre || t("Documento", "Document")}
                           </span>
-                          <span className="block truncate text-[10.5px] text-[#261C14]/45">
+                          <span className="block truncate text-[10.5px] text-[#1E192B]/45">
                             {kind.label} {doc.fecha ? `· ${fmtDate(doc.fecha)}` : ""}
                           </span>
                         </span>
@@ -969,7 +969,7 @@ export function CuadernoMiCamino({
                           type="button"
                           onClick={() => setPreviewDoc(doc)}
                           title={t("Ver", "View")}
-                          className="rounded-lg p-1.5 text-[#261C14]/45 hover:bg-white hover:text-[#239BA2]"
+                          className="rounded-lg p-1.5 text-[#1E192B]/45 hover:bg-white hover:text-[#0e32f0]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </button>
@@ -977,7 +977,7 @@ export function CuadernoMiCamino({
                           type="button"
                           onClick={() => handleDeleteDoc(idx)}
                           title={t("Eliminar", "Delete")}
-                          className="rounded-lg p-1.5 text-[#261C14]/35 hover:bg-white hover:text-[#C94A6A]"
+                          className="rounded-lg p-1.5 text-[#1E192B]/35 hover:bg-white hover:text-[#c42342]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -989,7 +989,7 @@ export function CuadernoMiCamino({
             </div>
 
             {dragOver && (
-              <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-[#239BA2] bg-[#EAF6F4]/95 text-[#166064]">
+              <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-[#0e32f0] bg-[#EEF2FF]/95 text-[#4c0eb3]">
                 <UploadCloud className="h-8 w-8" />
                 <p className="mt-2 text-sm font-bold">{t("Suelta el archivo aquí", "Drop the file here")}</p>
               </div>
@@ -1004,19 +1004,19 @@ export function CuadernoMiCamino({
             mobilePane === "chat" ? "flex min-h-[70vh]" : "hidden lg:flex"
           }`}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-[#261C14]/[0.06] px-5 py-3">
+          <div className="flex items-center justify-between gap-3 border-b border-[#1E192B]/[0.06] px-5 py-3">
             <div className="flex min-w-0 items-center gap-3">
               <PonoAvatar />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h2 className="truncate text-[15px] font-bold text-[#261C14]">
+                  <h2 className="truncate text-[15px] font-bold text-[#1E192B]">
                     {t(`Bitácora de ${firstName}`, `${firstName}'s Notebook`)}
                   </h2>
-                  <span className="hidden rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10.5px] font-bold text-[#166064] sm:inline">
+                  <span className="hidden rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10.5px] font-bold text-[#4c0eb3] sm:inline">
                     {stageLabel}
                   </span>
                 </div>
-                <p className="flex items-center gap-1.5 truncate text-[11px] text-[#261C14]/50">
+                <p className="flex items-center gap-1.5 truncate text-[11px] text-[#1E192B]/50">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#3CC48F]" />
                   {t(`Pono conectado a ${totalActiveSources} fuentes`, `Pono connected to ${totalActiveSources} sources`)}
                 </p>
@@ -1029,14 +1029,14 @@ export function CuadernoMiCamino({
                   <button
                     type="button"
                     onClick={() => setConfirmClear(false)}
-                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#261C14]/60 hover:bg-[#F4F1EC]"
+                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#1E192B]/60 hover:bg-[#F4F1EC]"
                   >
                     {t("No", "No")}
                   </button>
                   <button
                     type="button"
                     onClick={handleClearChat}
-                    className="rounded-full bg-[#C94A6A] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#B03052]"
+                    className="rounded-full bg-[#c42342] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#4c0eb3]"
                   >
                     {t("Sí, limpiar", "Yes, clear")}
                   </button>
@@ -1046,7 +1046,7 @@ export function CuadernoMiCamino({
                   type="button"
                   onClick={() => setConfirmClear(true)}
                   title={t("Limpia la conversación; tu memoria y avances se conservan", "Clears chat; memory is kept")}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#261C14]/55 ring-1 ring-[#261C14]/10 transition hover:bg-[#F4F1EC] hover:text-[#261C14]"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#1E192B]/55 ring-1 ring-[#1E192B]/10 transition hover:bg-[#F4F1EC] hover:text-[#1E192B]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{t("Nueva conversación", "New chat")}</span>
@@ -1061,12 +1061,12 @@ export function CuadernoMiCamino({
                   <div className="flex justify-center">
                     <PonoAvatar size="lg" />
                   </div>
-                  <h3 className="mx-auto mt-4 max-w-lg text-[22px] font-bold leading-tight tracking-tight text-[#261C14] sm:text-[26px]">
+                  <h3 className="mx-auto mt-4 max-w-lg text-[22px] font-bold leading-tight tracking-tight text-[#1E192B] sm:text-[26px]">
                     {isCaregiver
                       ? t(`¿Qué quieres saber de ${firstName} hoy?`, `What would you like to know about ${firstName}?`)
                       : t(`Hola ${firstName}, ¿qué quieres consultar hoy?`, `Hi ${firstName}, what would you like to ask?`)}
                   </h3>
-                  <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#261C14]/55">
+                  <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#1E192B]/55">
                     {t(
                       "Pregúntame o cuéntame un avance. Respondo corto y exacto con tus estudios, tu diagnóstico y las notas de tus sanadores.",
                       "Ask me or share an update. I answer briefly using your studies, diagnosis and healer notes."
@@ -1079,13 +1079,13 @@ export function CuadernoMiCamino({
                         key={text}
                         type="button"
                         onClick={() => void sendMessage(text)}
-                        className="group flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-[#261C14]/[0.08] transition hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(38,28,20,0.08)] hover:ring-[#239BA2]/30"
+                        className="group flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-[#1E192B]/[0.08] transition hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(30, 25, 43,0.08)] hover:ring-[#0e32f0]/30"
                       >
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>
                           <Icon className="h-4 w-4" />
                         </span>
-                        <span className="flex-1 text-[13px] font-semibold leading-snug text-[#261C14]/85">{text}</span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#261C14]/25 transition group-hover:text-[#239BA2]" />
+                        <span className="flex-1 text-[13px] font-semibold leading-snug text-[#1E192B]/85">{text}</span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#1E192B]/25 transition group-hover:text-[#0e32f0]" />
                       </button>
                     ))}
                   </div>
@@ -1096,29 +1096,29 @@ export function CuadernoMiCamino({
                     msg.role === "user" ? (
                       <div key={msg.id} className="flex animate-fade-in flex-col items-end gap-1">
                         {msg.authorRole && (
-                          <span className="pr-1 text-[10px] font-bold text-[#261C14]/45">
+                          <span className="pr-1 text-[10px] font-bold text-[#1E192B]/45">
                             {msg.authorRole === "cuidador"
                               ? t("Cuidador", "Caregiver")
                               : t("Paciente", "Patient")}
                             {msg.authorName ? ` · ${msg.authorName.split(" ")[0]}` : ""}
                           </span>
                         )}
-                        <div className="max-w-[82%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-gradient-to-br from-[#2E2420] to-[#261C14] px-4 py-2.5 text-[14.5px] leading-relaxed text-white shadow-sm">
+                        <div className="max-w-[82%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-gradient-to-br from-[#2E2420] to-[#1E192B] px-4 py-2.5 text-[14.5px] leading-relaxed text-white shadow-sm">
                           {msg.text}
                         </div>
-                        <span className="pr-1 text-[10px] text-[#261C14]/35">{formatTime(msg.createdAt, isEs)}</span>
+                        <span className="pr-1 text-[10px] text-[#1E192B]/35">{formatTime(msg.createdAt, isEs)}</span>
                       </div>
                     ) : (
                       <div key={msg.id} className="flex animate-fade-in items-start gap-3">
                         <PonoAvatar size="sm" />
                         <div className="min-w-0 flex-1">
-                          <div className="rounded-[22px] rounded-tl-md bg-white px-4 py-3.5 ring-1 ring-[#261C14]/[0.07]">
+                          <div className="rounded-[22px] rounded-tl-md bg-white px-4 py-3.5 ring-1 ring-[#1E192B]/[0.07]">
                             <FormattedMessageText text={msg.text} />
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-1">
-                            <span className="text-[10px] text-[#261C14]/35">{formatTime(msg.createdAt, isEs)}</span>
+                            <span className="text-[10px] text-[#1E192B]/35">{formatTime(msg.createdAt, isEs)}</span>
                             {msg.savedAsAdvance && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF6F4] px-2 py-0.5 text-[10.5px] font-bold text-[#166064]">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10.5px] font-bold text-[#4c0eb3]">
                                 <Check className="h-3 w-3" />
                                 {t("Guardado en la bitácora", "Saved to notebook")}
                               </span>
@@ -1127,7 +1127,7 @@ export function CuadernoMiCamino({
                               msg.citedSources.map((src, i) => (
                                 <span
                                   key={`${src}-${i}`}
-                                  className="inline-flex items-center gap-1 rounded-full bg-[#F6F4F0] px-2 py-0.5 text-[10.5px] font-medium text-[#261C14]/60"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#F6F4F0] px-2 py-0.5 text-[10.5px] font-medium text-[#1E192B]/60"
                                 >
                                   <FileText className="h-2.5 w-2.5" />
                                   {src}
@@ -1136,11 +1136,11 @@ export function CuadernoMiCamino({
                             <button
                               type="button"
                               onClick={() => void copyReply(msg.id, msg.text)}
-                              className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10.5px] font-semibold text-[#261C14]/45 transition hover:bg-[#F4F1EC] hover:text-[#261C14]"
+                              className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10.5px] font-semibold text-[#1E192B]/45 transition hover:bg-[#F4F1EC] hover:text-[#1E192B]"
                             >
                               {copiedMsgId === msg.id ? (
                                 <>
-                                  <Check className="h-3 w-3 text-[#239BA2]" />
+                                  <Check className="h-3 w-3 text-[#0e32f0]" />
                                   {t("Copiado", "Copied")}
                                 </>
                               ) : (
@@ -1159,7 +1159,7 @@ export function CuadernoMiCamino({
                   {sending && (
                     <div className="flex items-center gap-3">
                       <PonoAvatar size="sm" />
-                      <div className="rounded-[22px] rounded-tl-md bg-white px-4 py-3 ring-1 ring-[#261C14]/[0.07]">
+                      <div className="rounded-[22px] rounded-tl-md bg-white px-4 py-3 ring-1 ring-[#1E192B]/[0.07]">
                         <TypingDots />
                       </div>
                     </div>
@@ -1171,7 +1171,7 @@ export function CuadernoMiCamino({
           </div>
 
           {/* --------------------------- Barra de escribir --------------------------- */}
-          <div className="border-t border-[#261C14]/[0.05] bg-[#FCFBF9] px-3 pb-3 pt-2.5 sm:px-8 sm:pb-4">
+          <div className="border-t border-[#1E192B]/[0.05] bg-[#FCFBF9] px-3 pb-3 pt-2.5 sm:px-8 sm:pb-4">
             <div className="mx-auto w-full max-w-3xl">
               {displayMessages.length > 0 && (
                 <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
@@ -1181,7 +1181,7 @@ export function CuadernoMiCamino({
                       type="button"
                       disabled={sending}
                       onClick={() => void sendMessage(text)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#261C14]/70 ring-1 ring-[#261C14]/10 transition hover:bg-[#EAF6F4] hover:text-[#166064] hover:ring-[#239BA2]/30 disabled:opacity-50"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#1E192B]/70 ring-1 ring-[#1E192B]/10 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3] hover:ring-[#0e32f0]/30 disabled:opacity-50"
                     >
                       <Icon className="h-3 w-3" />
                       {text}
@@ -1195,7 +1195,7 @@ export function CuadernoMiCamino({
                   e.preventDefault();
                   void sendMessage();
                 }}
-                className="rounded-[26px] bg-white p-2 shadow-[0_6px_24px_rgba(38,28,20,0.08)] ring-1 ring-[#261C14]/[0.1] transition focus-within:ring-2 focus-within:ring-[#239BA2]/60"
+                className="rounded-[26px] bg-white p-2 shadow-[0_6px_24px_rgba(30, 25, 43,0.08)] ring-1 ring-[#1E192B]/[0.1] transition focus-within:ring-2 focus-within:ring-[#0e32f0]/60"
               >
                 <textarea
                   ref={textareaRef}
@@ -1212,7 +1212,7 @@ export function CuadernoMiCamino({
                     "Pregúntale a Pono o escribe cómo te fue hoy…",
                     "Ask Pono or write how today went…"
                   )}
-                  className="block max-h-40 min-h-[44px] w-full resize-none bg-transparent px-3 py-2.5 text-[14.5px] leading-relaxed text-[#261C14] placeholder:text-[#261C14]/40 focus:outline-none"
+                  className="block max-h-40 min-h-[44px] w-full resize-none bg-transparent px-3 py-2.5 text-[14.5px] leading-relaxed text-[#1E192B] placeholder:text-[#1E192B]/40 focus:outline-none"
                 />
                 <div className="flex items-center justify-between gap-2 px-1 pt-1">
                   <div className="flex items-center gap-1.5">
@@ -1220,7 +1220,7 @@ export function CuadernoMiCamino({
                       type="button"
                       disabled={uploadingDoc}
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#F6F4F0] px-3 py-1.5 text-xs font-semibold text-[#261C14]/70 transition hover:bg-[#EAF6F4] hover:text-[#166064] disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#F6F4F0] px-3 py-1.5 text-xs font-semibold text-[#1E192B]/70 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3] disabled:opacity-50"
                     >
                       {uploadingDoc ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1229,28 +1229,28 @@ export function CuadernoMiCamino({
                       )}
                       {uploadingDoc ? `${uploadPct}%` : t("Adjuntar", "Attach")}
                     </button>
-                    <span className="hidden items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium text-[#261C14]/45 sm:inline-flex">
+                    <span className="hidden items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium text-[#1E192B]/45 sm:inline-flex">
                       <FileText className="h-3 w-3" />
                       {totalActiveSources} {t("fuentes", "sources")}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="hidden text-[10.5px] text-[#261C14]/35 md:inline">
+                    <span className="hidden text-[10.5px] text-[#1E192B]/35 md:inline">
                       {t("Enter para enviar · Shift+Enter nueva línea", "Enter to send · Shift+Enter new line")}
                     </span>
                     <button
                       type="submit"
                       disabled={!input.trim() || sending}
                       aria-label={t("Enviar", "Send")}
-                      className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#2BA9B0] to-[#166064] text-white shadow-[0_4px_14px_rgba(35,155,162,0.4)] transition hover:scale-105 active:scale-95 disabled:scale-100 disabled:bg-none disabled:bg-[#261C14]/10 disabled:text-[#261C14]/30 disabled:shadow-none"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#0e32f0] to-[#4c0eb3] text-white shadow-[0_4px_14px_rgba(14, 50, 240,0.4)] transition hover:scale-105 active:scale-95 disabled:scale-100 disabled:bg-none disabled:bg-[#1E192B]/10 disabled:text-[#1E192B]/30 disabled:shadow-none"
                     >
                       {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-[18px] w-[18px]" />}
                     </button>
                   </div>
                 </div>
               </form>
-              <p className="mt-2 text-center text-[10.5px] text-[#261C14]/35">
+              <p className="mt-2 text-center text-[10.5px] text-[#1E192B]/35">
                 {t(
                   "Pono organiza la información de tu familia; no diagnostica ni reemplaza a tu equipo médico.",
                   "Pono organizes your family's information; it does not diagnose or replace your medical team."
@@ -1260,7 +1260,7 @@ export function CuadernoMiCamino({
           </div>
 
           {dragOver && (
-            <div className="pointer-events-none absolute inset-3 z-20 flex flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-[#239BA2] bg-white/90 text-[#166064] backdrop-blur-sm">
+            <div className="pointer-events-none absolute inset-3 z-20 flex flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-[#0e32f0] bg-white/90 text-[#4c0eb3] backdrop-blur-sm">
               <UploadCloud className="h-10 w-10" />
               <p className="mt-2 text-base font-bold">{t("Suelta el archivo para que Pono lo lea", "Drop the file for Pono to read")}</p>
             </div>
@@ -1277,7 +1277,7 @@ export function CuadernoMiCamino({
               type="button"
               onClick={() => openConsult("medico")}
               title={t("Informe Médico", "Medical Report")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF6F4] text-[#239BA2] transition hover:brightness-95"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0] transition hover:brightness-95"
             >
               <Stethoscope className="h-4 w-4" />
             </button>
@@ -1285,7 +1285,7 @@ export function CuadernoMiCamino({
               type="button"
               onClick={() => openConsult("sanador")}
               title={t("Sanación Holística", "Holistic Healing Report")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FCECEE] text-[#D85678] transition hover:brightness-95"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FDECEF] text-[#ec3657] transition hover:brightness-95"
             >
               <HeartPulse className="h-4 w-4" />
             </button>
@@ -1300,7 +1300,7 @@ export function CuadernoMiCamino({
               Icon={Sparkles}
               title={t("Resumen e Informes", "Summary & Reports")}
               subtitle={t("Médico y Sanación Holística", "Medical & Holistic Healing")}
-              tone="bg-[#FCECEE] text-[#D85678]"
+              tone="bg-[#FDECEF] text-[#ec3657]"
             >
               <span className="hidden lg:block">
                 <IconBtn onClick={() => setRightOpen(false)} title={t("Contraer", "Collapse")}>
@@ -1317,7 +1317,7 @@ export function CuadernoMiCamino({
                   onClick={() => openConsult("medico")}
                   className="group flex flex-col items-start gap-2.5 rounded-2xl bg-gradient-to-br from-[#E6F5F3] to-[#D3EDEA] p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-md"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#239BA2] text-white shadow-sm">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e32f0] text-white shadow-sm">
                     <Stethoscope className="h-4 w-4" />
                   </span>
                   <span>
@@ -1334,14 +1334,14 @@ export function CuadernoMiCamino({
                   onClick={() => openConsult("sanador")}
                   className="group flex flex-col items-start gap-2.5 rounded-2xl bg-gradient-to-br from-[#FFF0F3] to-[#FCDDE4] p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-md"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D85678] text-white shadow-sm">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ec3657] text-white shadow-sm">
                     <HeartPulse className="h-4 w-4" />
                   </span>
                   <span>
-                    <span className="block text-[12.5px] font-bold leading-tight text-[#9E2A47]">
+                    <span className="block text-[12.5px] font-bold leading-tight text-[#c42342]">
                       {t("Sanación holística", "Holistic healing")}
                     </span>
-                    <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#9E2A47]/70">
+                    <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#c42342]/70">
                       {t("Abrir", "Open")} <ArrowUpRight className="h-3 w-3" />
                     </span>
                   </span>
@@ -1349,60 +1349,60 @@ export function CuadernoMiCamino({
               </div>
 
               {/* Diagnóstico */}
-              <div className="rounded-2xl bg-[#FCFBF9] p-3.5 ring-1 ring-[#261C14]/[0.07]">
+              <div className="rounded-2xl bg-[#FCFBF9] p-3.5 ring-1 ring-[#1E192B]/[0.07]">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#261C14]/45">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#1E192B]/45">
                     {t("Diagnóstico", "Diagnosis")}
                   </span>
                   <button
                     type="button"
                     onClick={() => setDiagnosticoModalOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold text-[#239BA2] transition hover:bg-[#EAF6F4]"
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold text-[#0e32f0] transition hover:bg-[#EEF2FF]"
                   >
                     <Pencil className="h-3 w-3" />
                     {t("Editar", "Edit")}
                   </button>
                 </div>
-                <span className="mt-1.5 inline-block rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10.5px] font-bold text-[#166064]">
+                <span className="mt-1.5 inline-block rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10.5px] font-bold text-[#4c0eb3]">
                   {stageLabel}
                 </span>
                 {diagnosisSummary ? (
-                  <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-[#261C14]/80">{diagnosisSummary}</p>
+                  <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-[#1E192B]/80">{diagnosisSummary}</p>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setDiagnosticoModalOpen(true)}
-                    className="mt-2 w-full rounded-xl border border-dashed border-[#261C14]/15 py-2 text-xs font-semibold text-[#261C14]/55 hover:bg-white"
+                    className="mt-2 w-full rounded-xl border border-dashed border-[#1E192B]/15 py-2 text-xs font-semibold text-[#1E192B]/55 hover:bg-white"
                   >
                     + {t("Agregar diagnóstico", "Add diagnosis")}
                   </button>
                 )}
                 {ficha?.alergias && (
-                  <p className="mt-2 rounded-lg bg-[#FFF5F7] px-2.5 py-1.5 text-[11px] text-[#9E2A47]">
+                  <p className="mt-2 rounded-lg bg-[#FFF5F7] px-2.5 py-1.5 text-[11px] text-[#c42342]">
                     <strong>{t("Alergias:", "Allergies:")}</strong> {ficha.alergias}
                   </p>
                 )}
               </div>
 
               {/* Avances en línea de tiempo */}
-              <div className="rounded-2xl bg-[#FCFBF9] p-3.5 ring-1 ring-[#261C14]/[0.07]">
-                <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#239BA2]">
+              <div className="rounded-2xl bg-[#FCFBF9] p-3.5 ring-1 ring-[#1E192B]/[0.07]">
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#0e32f0]">
                   {t("Últimos avances", "Latest advances")}
                 </span>
                 {memory.avancesClave.length === 0 ? (
-                  <p className="mt-2 text-[11px] leading-relaxed text-[#261C14]/50">
+                  <p className="mt-2 text-[11px] leading-relaxed text-[#1E192B]/50">
                     {t(
                       "Cuéntale a Pono cómo vas y aquí aparecerán tus avances.",
                       "Tell Pono how you're doing and your advances will appear here."
                     )}
                   </p>
                 ) : (
-                  <ol className="relative mt-2.5 space-y-2.5 border-l-2 border-[#239BA2]/20 pl-3.5">
+                  <ol className="relative mt-2.5 space-y-2.5 border-l-2 border-[#0e32f0]/20 pl-3.5">
                     {memory.avancesClave.slice(0, 4).map((adv, i) => (
-                      <li key={i} className="relative text-[11.5px] leading-snug text-[#261C14]/80">
+                      <li key={i} className="relative text-[11.5px] leading-snug text-[#1E192B]/80">
                         <span
                           className={`absolute -left-[19.5px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-[#FCFBF9] ${
-                            i === 0 ? "bg-[#239BA2]" : "bg-[#239BA2]/35"
+                            i === 0 ? "bg-[#0e32f0]" : "bg-[#0e32f0]/35"
                           }`}
                         />
                         <span className="line-clamp-2">{adv}</span>
@@ -1414,31 +1414,31 @@ export function CuadernoMiCamino({
 
               {/* Nota manual del sanador */}
               {latestHealerNote && (
-                <div className="rounded-2xl border-l-[3px] border-[#D85678] bg-[#FFF8F9] p-3.5">
+                <div className="rounded-2xl border-l-[3px] border-[#ec3657] bg-[#FFF8F9] p-3.5">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#9E2A47]">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#c42342]">
                       {t("Nota del sanador", "Healer note")}
                     </span>
-                    <span className="text-[10px] text-[#261C14]/40">{fmtDate(latestHealerNote.date)}</span>
+                    <span className="text-[10px] text-[#1E192B]/40">{fmtDate(latestHealerNote.date)}</span>
                   </div>
-                  <p className="mt-1 text-xs font-bold text-[#261C14]">{latestHealerNote.healer}</p>
-                  <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-relaxed text-[#261C14]/75">
+                  <p className="mt-1 text-xs font-bold text-[#1E192B]">{latestHealerNote.healer}</p>
+                  <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-relaxed text-[#1E192B]/75">
                     {latestHealerNote.advised || latestHealerNote.observed || latestHealerNote.notes}
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 border-t border-[#261C14]/[0.06] p-3">
+            <div className="grid grid-cols-2 gap-2 border-t border-[#1E192B]/[0.06] p-3">
               <button
                 type="button"
                 onClick={() => setMedsModalOpen(true)}
-                className="flex items-center gap-2 rounded-xl bg-[#F6F4F0] px-3 py-2.5 text-left transition hover:bg-[#FCECEE]"
+                className="flex items-center gap-2 rounded-xl bg-[#F6F4F0] px-3 py-2.5 text-left transition hover:bg-[#FDECEF]"
               >
-                <Pill className="h-4 w-4 shrink-0 text-[#C94A6A]" />
+                <Pill className="h-4 w-4 shrink-0 text-[#c42342]" />
                 <span className="min-w-0">
-                  <span className="block text-[11.5px] font-bold text-[#261C14]">{t("Medicinas", "Meds")}</span>
-                  <span className="block text-[10px] text-[#261C14]/50">
+                  <span className="block text-[11.5px] font-bold text-[#1E192B]">{t("Medicinas", "Meds")}</span>
+                  <span className="block text-[10px] text-[#1E192B]/50">
                     {takenToday}/{meds.length} {t("hoy", "today")}
                   </span>
                 </span>
@@ -1446,12 +1446,12 @@ export function CuadernoMiCamino({
               <button
                 type="button"
                 onClick={() => setDoctorsModalOpen(true)}
-                className="flex items-center gap-2 rounded-xl bg-[#F6F4F0] px-3 py-2.5 text-left transition hover:bg-[#EAF6F4]"
+                className="flex items-center gap-2 rounded-xl bg-[#F6F4F0] px-3 py-2.5 text-left transition hover:bg-[#EEF2FF]"
               >
-                <Stethoscope className="h-4 w-4 shrink-0 text-[#239BA2]" />
+                <Stethoscope className="h-4 w-4 shrink-0 text-[#0e32f0]" />
                 <span className="min-w-0">
-                  <span className="block text-[11.5px] font-bold text-[#261C14]">{t("Médicos", "Doctors")}</span>
-                  <span className="block text-[10px] text-[#261C14]/50">
+                  <span className="block text-[11.5px] font-bold text-[#1E192B]">{t("Médicos", "Doctors")}</span>
+                  <span className="block text-[10px] text-[#1E192B]/50">
                     {doctors.length} {t("registrados", "saved")}
                   </span>
                 </span>
@@ -1480,7 +1480,7 @@ export function CuadernoMiCamino({
             className="flex max-h-[90vh] w-full max-w-4xl animate-fade-in flex-col overflow-hidden rounded-[26px] bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[#261C14]/[0.08] px-5 py-3.5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#1E192B]/[0.08] px-5 py-3.5">
               <div className="flex min-w-0 items-center gap-3">
                 {(() => {
                   const k = getDocKind(previewDoc);
@@ -1491,10 +1491,10 @@ export function CuadernoMiCamino({
                   );
                 })()}
                 <div className="min-w-0">
-                  <h4 className="truncate text-sm font-bold text-[#261C14]">
+                  <h4 className="truncate text-sm font-bold text-[#1E192B]">
                     {previewDoc.titulo || previewDoc.archivoNombre}
                   </h4>
-                  <p className="truncate text-[11px] text-[#261C14]/55">
+                  <p className="truncate text-[11px] text-[#1E192B]/55">
                     {previewDoc.tipo} {previewDoc.fecha ? `· ${fmtDate(previewDoc.fecha)}` : ""}
                   </p>
                 </div>
@@ -1507,8 +1507,8 @@ export function CuadernoMiCamino({
                       onClick={() => setDocViewMode("translated")}
                       className={`rounded-full px-2.5 py-1 transition ${
                         docViewMode === "translated"
-                          ? "bg-[#239BA2] text-white shadow-xs"
-                          : "text-[#261C14]/65 hover:text-[#261C14]"
+                          ? "bg-[#0e32f0] text-white shadow-xs"
+                          : "text-[#1E192B]/65 hover:text-[#1E192B]"
                       }`}
                     >
                       {isEs ? "Traducido (ES)" : "Translated (EN)"}
@@ -1518,8 +1518,8 @@ export function CuadernoMiCamino({
                       onClick={() => setDocViewMode("original")}
                       className={`rounded-full px-2.5 py-1 transition ${
                         docViewMode === "original"
-                          ? "bg-[#261C14] text-white shadow-xs"
-                          : "text-[#261C14]/65 hover:text-[#261C14]"
+                          ? "bg-[#4c0eb3] text-white shadow-xs"
+                          : "text-[#1E192B]/65 hover:text-[#1E192B]"
                       }`}
                     >
                       {t("Original", "Original")}
@@ -1531,7 +1531,7 @@ export function CuadernoMiCamino({
                     href={getAccessibleDocUrl(previewDoc, true)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-full bg-[#EAF6F4] px-3.5 py-1.5 text-xs font-bold text-[#166064] hover:brightness-95"
+                    className="rounded-full bg-[#EEF2FF] px-3.5 py-1.5 text-xs font-bold text-[#4c0eb3] hover:brightness-95"
                   >
                     {t("Descargar", "Download")}
                   </a>
@@ -1539,7 +1539,7 @@ export function CuadernoMiCamino({
                 <button
                   type="button"
                   onClick={() => setPreviewDoc(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6F4F0] text-[#261C14]/70 hover:bg-[#ECE8E1]"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6F4F0] text-[#1E192B]/70 hover:bg-[#ECE8E1]"
                   aria-label={t("Cerrar", "Close")}
                 >
                   <X className="h-4 w-4" />
@@ -1548,10 +1548,10 @@ export function CuadernoMiCamino({
             </div>
 
             {previewDoc.resumenExtraido && (
-              <div className="flex items-start gap-2.5 border-b border-[#261C14]/[0.06] bg-[#F4FBFA] px-5 py-3">
+              <div className="flex items-start gap-2.5 border-b border-[#1E192B]/[0.06] bg-[#F4FBFA] px-5 py-3">
                 <PonoAvatar size="sm" />
-                <p className="text-xs leading-relaxed text-[#261C14]/80">
-                  <strong className="font-bold text-[#166064]">{t("Lo que leyó Pono: ", "What Pono read: ")}</strong>
+                <p className="text-xs leading-relaxed text-[#1E192B]/80">
+                  <strong className="font-bold text-[#4c0eb3]">{t("Lo que leyó Pono: ", "What Pono read: ")}</strong>
                   {previewDoc.resumenExtraido}
                 </p>
               </div>
@@ -1564,8 +1564,8 @@ export function CuadernoMiCamino({
                   const pages = translatedDocCache[cacheKey];
                   if (translatingDoc && !pages) {
                     return (
-                      <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5 rounded-2xl bg-white py-16 text-xs font-medium text-[#261C14]/70 shadow-lg">
-                        <Loader2 className="h-6 w-6 animate-spin text-[#239BA2]" />
+                      <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-2.5 rounded-2xl bg-white py-16 text-xs font-medium text-[#1E192B]/70 shadow-lg">
+                        <Loader2 className="h-6 w-6 animate-spin text-[#0e32f0]" />
                         <span>
                           {t(
                             "Reconstruyendo diseño y traduciendo documento…",
@@ -1577,12 +1577,12 @@ export function CuadernoMiCamino({
                   }
                   if (translateDocError) {
                     return (
-                      <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center text-xs text-[#261C14]/75 shadow-lg">
+                      <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center text-xs text-[#1E192B]/75 shadow-lg">
                         <p>{translateDocError}</p>
                         <button
                           type="button"
                           onClick={() => setDocViewMode("original")}
-                          className="mt-3 rounded-full bg-[#261C14] px-4 py-1.5 text-xs font-bold text-white"
+                          className="mt-3 rounded-full bg-[#4c0eb3] px-4 py-1.5 text-xs font-bold text-white"
                         >
                           {t("Ver archivo original", "View original file")}
                         </button>
@@ -1591,7 +1591,7 @@ export function CuadernoMiCamino({
                   }
                   if (!pages || pages.length === 0) {
                     return (
-                      <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center text-xs text-[#261C14]/70 shadow-lg">
+                      <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center text-xs text-[#1E192B]/70 shadow-lg">
                         <p>
                           {t(
                             "No se pudo extraer texto legible de este archivo. Puedes ver el archivo original.",
@@ -1601,7 +1601,7 @@ export function CuadernoMiCamino({
                         <button
                           type="button"
                           onClick={() => setDocViewMode("original")}
-                          className="mt-3 rounded-full bg-[#261C14] px-4 py-1.5 text-xs font-bold text-white"
+                          className="mt-3 rounded-full bg-[#4c0eb3] px-4 py-1.5 text-xs font-bold text-white"
                         >
                           {t("Ver archivo original", "View original file")}
                         </button>
@@ -1802,7 +1802,7 @@ export function CuadernoMiCamino({
                   const kind = getDocKind(previewDoc);
                   if (!url) {
                     return (
-                      <p className="py-12 text-center text-xs text-[#261C14]/55">
+                      <p className="py-12 text-center text-xs text-[#1E192B]/55">
                         {t("Vista previa no disponible.", "Preview unavailable.")}
                       </p>
                     );
@@ -1821,13 +1821,13 @@ export function CuadernoMiCamino({
                   }
                   return (
                     <div className="space-y-3 py-12 text-center">
-                      <FileText className="mx-auto h-8 w-8 text-[#261C14]/35" />
-                      <p className="text-xs text-[#261C14]/70">
+                      <FileText className="mx-auto h-8 w-8 text-[#1E192B]/35" />
+                      <p className="text-xs text-[#1E192B]/70">
                         {t("Documento Word listo para descargar.", "Word document ready to download.")}
                       </p>
                       <a
                         href={getAccessibleDocUrl(previewDoc, true)}
-                        className="inline-flex rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white"
+                        className="inline-flex rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-bold text-white"
                       >
                         {t("Descargar archivo", "Download file")}
                       </a>
@@ -1849,14 +1849,14 @@ export function CuadernoMiCamino({
             className="w-full max-w-md animate-sheet-up space-y-4 rounded-t-[26px] bg-white p-5 shadow-2xl sm:rounded-[26px]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#261C14]/[0.08] pb-3">
+            <div className="flex items-center justify-between border-b border-[#1E192B]/[0.08] pb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FDECEF] text-[#c42342]">
                   <Pill className="h-4 w-4" />
                 </span>
                 <div>
-                  <h4 className="text-base font-bold text-[#261C14]">{t("Medicinas activas", "Active medications")}</h4>
-                  <p className="text-xs text-[#261C14]/55">
+                  <h4 className="text-base font-bold text-[#1E192B]">{t("Medicinas activas", "Active medications")}</h4>
+                  <p className="text-xs text-[#1E192B]/55">
                     {takenToday}/{meds.length} {t("tomadas hoy", "taken today")}
                   </p>
                 </div>
@@ -1868,7 +1868,7 @@ export function CuadernoMiCamino({
                     setMedsModalOpen(false);
                     openSheet("add-med", { kind: "med" });
                   }}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#239BA2] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#0e32f0] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("Agregar", "Add")}
@@ -1885,7 +1885,7 @@ export function CuadernoMiCamino({
             </div>
 
             {meds.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#261C14]/50">
+              <p className="py-6 text-center text-xs text-[#1E192B]/50">
                 {t("Sin medicinas registradas aún.", "No medications recorded yet.")}
               </p>
             ) : (
@@ -1900,7 +1900,7 @@ export function CuadernoMiCamino({
                     <div
                       key={key}
                       className={`flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ring-1 transition ${
-                        taken ? "bg-[#F4FBFA] ring-[#239BA2]/20" : "bg-white ring-[#261C14]/[0.08]"
+                        taken ? "bg-[#F4FBFA] ring-[#0e32f0]/20" : "bg-white ring-[#1E192B]/[0.08]"
                       }`}
                     >
                       <button
@@ -1917,16 +1917,16 @@ export function CuadernoMiCamino({
                       >
                         <span
                           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                            taken ? "border-[#239BA2] bg-[#239BA2] text-white" : "border-[#261C14]/20 bg-white"
+                            taken ? "border-[#0e32f0] bg-[#0e32f0] text-white" : "border-[#1E192B]/20 bg-white"
                           }`}
                         >
                           {taken && <Check className="h-3.5 w-3.5" />}
                         </span>
                         <span className="min-w-0">
-                          <span className={`block truncate text-[13px] font-bold ${taken ? "text-[#261C14]/50 line-through" : ""}`}>
+                          <span className={`block truncate text-[13px] font-bold ${taken ? "text-[#1E192B]/50 line-through" : ""}`}>
                             {m.nombre}
                           </span>
-                          <span className="block truncate text-[11px] text-[#261C14]/55">
+                          <span className="block truncate text-[11px] text-[#1E192B]/55">
                             {[m.dosis, m.horario].filter(Boolean).join(" · ")}
                           </span>
                         </span>
@@ -1934,7 +1934,7 @@ export function CuadernoMiCamino({
                       <button
                         type="button"
                         onClick={() => runAction("delete_medication", { index: idx }, t("Eliminado", "Removed"))}
-                        className="rounded-lg p-1.5 text-[#261C14]/30 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                        className="rounded-lg p-1.5 text-[#1E192B]/30 hover:bg-[#FDECEF] hover:text-[#c42342]"
                         aria-label={t("Eliminar", "Delete")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1957,12 +1957,12 @@ export function CuadernoMiCamino({
             className="w-full max-w-md animate-sheet-up space-y-4 rounded-t-[26px] bg-white p-5 shadow-2xl sm:rounded-[26px]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#261C14]/[0.08] pb-3">
+            <div className="flex items-center justify-between border-b border-[#1E192B]/[0.08] pb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF6F4] text-[#239BA2]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0]">
                   <Stethoscope className="h-4 w-4" />
                 </span>
-                <h4 className="text-base font-bold text-[#261C14]">{t("Médicos tratantes", "Treating doctors")}</h4>
+                <h4 className="text-base font-bold text-[#1E192B]">{t("Médicos tratantes", "Treating doctors")}</h4>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -1971,7 +1971,7 @@ export function CuadernoMiCamino({
                     setDoctorsModalOpen(false);
                     openSheet("contacts", { rol: "Oncólogo" });
                   }}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#239BA2] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#0e32f0] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("Agregar", "Add")}
@@ -1988,19 +1988,19 @@ export function CuadernoMiCamino({
             </div>
 
             {doctors.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#261C14]/50">
+              <p className="py-6 text-center text-xs text-[#1E192B]/50">
                 {t("Sin médicos registrados aún.", "No doctors recorded yet.")}
               </p>
             ) : (
               <div className="max-h-72 space-y-1.5 overflow-y-auto">
                 {doctors.map((d) => (
-                  <div key={d.name} className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-[#261C14]/[0.08]">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-sm font-bold text-white">
+                  <div key={d.name} className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-[#1E192B]/[0.08]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0e32f0] to-[#0e32f0] text-sm font-bold text-white">
                       {d.name.replace(/^(Dra?\.?\s*)/i, "").charAt(0).toUpperCase()}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-bold text-[#261C14]">{d.name}</p>
-                      <p className="truncate text-[11px] text-[#261C14]/55">
+                      <p className="truncate text-[13px] font-bold text-[#1E192B]">{d.name}</p>
+                      <p className="truncate text-[11px] text-[#1E192B]/55">
                         {d.rol || t("Médico", "Doctor")} {d.telefono ? `· ${d.telefono}` : ""}
                       </p>
                     </div>

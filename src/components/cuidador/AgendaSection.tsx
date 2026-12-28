@@ -48,8 +48,8 @@ interface AgendaSectionProps {
 type MainTab = "calendario" | "medicinas";
 
 const SCHEDULE_PASTELS = [
-  { bg: "bg-[#FFD6E5]", iconBg: "bg-white text-[#C94A6A]", tag: "bg-white/80 text-[#9E2A47]" },
-  { bg: "bg-[#FFF0B5]", iconBg: "bg-white text-[#9A7400]", tag: "bg-white/80 text-[#7A5C00]" },
+  { bg: "bg-[#FAD4DC]", iconBg: "bg-white text-[#c42342]", tag: "bg-white/80 text-[#c42342]" },
+  { bg: "bg-[#FFF5B8]", iconBg: "bg-white text-[#9A7400]", tag: "bg-white/80 text-[#7A5C00]" },
   { bg: "bg-[#CBEFFF]", iconBg: "bg-white text-[#147496]", tag: "bg-white/80 text-[#115D78]" },
   { bg: "bg-[#D2F5C4]", iconBg: "bg-white text-[#2E7A38]", tag: "bg-white/80 text-[#225C2A]" },
 ];
@@ -68,7 +68,7 @@ const HEALING_CIRCLES = [
     summaryEs: "Encuentro guiado por Kelsie y Omar para suavizar el sistema nervioso junto a la familia.",
     summaryEn: "Guided gathering with Kelsie and Omar to regulate the nervous system together.",
     videoUrl: "https://www.youtube.com/embed/inpok4MKVLM?rel=0",
-    pastel: "bg-[#FFD6E5]",
+    pastel: "bg-[#FAD4DC]",
   },
   {
     iso: "2026-12-06T18:00:00-10:00",
@@ -83,7 +83,7 @@ const HEALING_CIRCLES = [
     summaryEs: "Sesión especial con Omar Melero para regular el estrés en familia sin agotamiento.",
     summaryEn: "Special session with Omar Melero to balance family stress without burnout.",
     videoUrl: "https://www.youtube.com/embed/inpok4MKVLM?rel=0",
-    pastel: "bg-[#CFEDE8]",
+    pastel: "bg-[#DBE4FF]",
   },
   {
     iso: "2026-12-13T18:00:00-10:00",
@@ -98,7 +98,7 @@ const HEALING_CIRCLES = [
     summaryEs: "Liberación emocional suave con puntos de EFT Tapping y baño sonoro con cuencos de cuarzo.",
     summaryEn: "Gentle emotional release with EFT Tapping and Hawaiian crystal singing bowls.",
     videoUrl: "https://www.youtube.com/embed/inpok4MKVLM?rel=0",
-    pastel: "bg-[#FFF0B5]",
+    pastel: "bg-[#FFF5B8]",
   },
 ];
 
@@ -110,7 +110,7 @@ function getTimeSlot(horario: string) {
   if (/(mediod|tarde|almuerzo|12:|13:|14:|15:|16:|17:|18:|01:00 pm|06:00 pm|lunch|afternoon)/.test(s)) {
     return { id: "tarde" as const, bg: "bg-[#CBEFFF]", icon: Sun };
   }
-  return { id: "manana" as const, bg: "bg-[#FFF1B8]", icon: Sunrise };
+  return { id: "manana" as const, bg: "bg-[#FFF5B8]", icon: Sunrise };
 }
 
 export function AgendaSection({
@@ -229,17 +229,17 @@ export function AgendaSection({
   };
 
   return (
-    <main className="mt-6 space-y-6 pb-12 font-sans text-[#261C14]">
+    <main className="mt-6 space-y-6 pb-12 font-sans text-[#1E192B]">
       {/* BARRA SUPERIOR CON IDENTIDAD CUIDADOR */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#261C14] sm:text-4xl">
+          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#1E192B] sm:text-4xl">
             {isEs ? "Agenda familiar · " : "Family schedule · "}
-            <span className="font-serif italic font-normal text-[#239BA2]">
+            <span className="font-serif italic font-normal text-[#0e32f0]">
               {patientFirst}
             </span>
           </h2>
-          <p className="mt-0.5 text-sm text-[#261C14]/60">
+          <p className="mt-0.5 text-sm text-[#1E192B]/60">
             {t(
               `Citas, sesiones y botiquín de ${patientFirst} coordinados 1 a 1.`,
               `${patientFirst}'s visits, sessions, and kit coordinated 1-on-1.`
@@ -247,14 +247,14 @@ export function AgendaSection({
           </p>
         </div>
 
-        <div className="flex items-center rounded-full bg-white p-1.5 shadow-xs ring-1 ring-[#261C14]/5">
+        <div className="flex items-center rounded-full bg-white p-1.5 shadow-xs ring-1 ring-[#1E192B]/5">
           <button
             type="button"
             onClick={() => setTab("calendario")}
             className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${
               tab === "calendario"
-                ? "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)]"
-                : "text-[#261C14]/65 hover:bg-[#EAF6F4] hover:text-[#1E747A]"
+                ? "bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] text-white shadow-[0_6px_16px_rgba(14, 50, 240,0.28)]"
+                : "text-[#1E192B]/65 hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
             }`}
           >
             <Calendar className="h-3.5 w-3.5" />
@@ -266,14 +266,14 @@ export function AgendaSection({
             className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${
               tab === "medicinas"
                 ? "bg-gradient-to-r from-[#4B8FD8] to-[#3B76B8] text-white shadow-[0_6px_16px_rgba(75,143,216,0.28)]"
-                : "text-[#261C14]/65 hover:bg-[#EAF6FF] hover:text-[#3B76B8]"
+                : "text-[#1E192B]/65 hover:bg-[#EAF6FF] hover:text-[#3B76B8]"
             }`}
           >
             <Pill className="h-3.5 w-3.5" />
             {t("Botiquín y Horarios", "Meds & Times")}
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                tab === "medicinas" ? "bg-white/25 text-white" : "bg-[#CFEDE8] text-[#166064]"
+                tab === "medicinas" ? "bg-white/25 text-white" : "bg-[#DBE4FF] text-[#4c0eb3]"
               }`}
             >
               {listaMedicamentos.length + listaSuplementos.length}
@@ -297,27 +297,27 @@ export function AgendaSection({
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
             {/* IZQUIERDA (7 cols): Calendario grande */}
             <div className="flex lg:col-span-7">
-              <div className="flex w-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 sm:p-7">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#261C14]/5 pb-5">
+              <div className="flex w-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E192B]/5 pb-5">
                   <div className="flex items-center gap-3">
-                    <h3 className="font-serif text-3xl font-bold capitalize tracking-tight text-[#261C14] sm:text-4xl">
+                    <h3 className="font-serif text-3xl font-bold capitalize tracking-tight text-[#1E192B] sm:text-4xl">
                       {new Date(viewDate.y, viewDate.m, 1).toLocaleDateString(
                         isEs ? "es-ES" : "en-US",
                         { month: "long" }
                       )}
                     </h3>
-                    <span className="rounded-full bg-[#EAF6F4] px-3 py-1 text-xs font-extrabold text-[#1E747A]">
+                    <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-extrabold text-[#4c0eb3]">
                       {viewDate.y}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1 rounded-full bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/5">
+                  <div className="flex items-center gap-1 rounded-full bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/5">
                     <button
                       type="button"
                       onClick={() =>
                         setViewDate((p) => (p.m === 0 ? { y: p.y - 1, m: 11 } : { y: p.y, m: p.m - 1 }))
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/65 transition hover:bg-white hover:text-[#239BA2]"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/65 transition hover:bg-white hover:text-[#0e32f0]"
                       aria-label={t("Mes anterior", "Previous month")}
                     >
                       <ChevronLeft className="h-4 w-4" />
@@ -334,8 +334,8 @@ export function AgendaSection({
                           onClick={() => setViewDate({ y: d.getFullYear(), m: d.getMonth() })}
                           className={`rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition ${
                             offset === 0
-                              ? "bg-[#239BA2] text-white shadow-[0_4px_12px_rgba(35,155,162,0.32)]"
-                              : "text-[#261C14]/60 hover:bg-white/80 hover:text-[#261C14]"
+                              ? "bg-[#0e32f0] text-white shadow-[0_4px_12px_rgba(14, 50, 240,0.32)]"
+                              : "text-[#1E192B]/60 hover:bg-white/80 hover:text-[#1E192B]"
                           }`}
                         >
                           {shortM}
@@ -347,7 +347,7 @@ export function AgendaSection({
                       onClick={() =>
                         setViewDate((p) => (p.m === 11 ? { y: p.y + 1, m: 0 } : { y: p.y, m: p.m + 1 }))
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/65 transition hover:bg-white hover:text-[#239BA2]"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/65 transition hover:bg-white hover:text-[#0e32f0]"
                       aria-label={t("Mes siguiente", "Next month")}
                     >
                       <ChevronRight className="h-4 w-4" />
@@ -357,7 +357,7 @@ export function AgendaSection({
 
                 <div className="mt-6 grid grid-cols-7 gap-1 text-center">
                   {weekHeaders.map((d) => (
-                    <span key={d} className="text-xs font-bold uppercase tracking-wider text-[#261C14]/40">
+                    <span key={d} className="text-xs font-bold uppercase tracking-wider text-[#1E192B]/40">
                       {d}
                     </span>
                   ))}
@@ -372,14 +372,14 @@ export function AgendaSection({
                     const isSelected = selectedDay === cell.key;
                     const isToday = todayStr === cell.key;
 
-                    let bubbleCls = "bg-[#FAF7F2] text-[#261C14]/80 hover:bg-[#F0EAE0]";
+                    let bubbleCls = "bg-[#FAF8F5] text-[#1E192B]/80 hover:bg-[#F0EAE0]";
                     if (hasMed && hasSes) bubbleCls = "bg-[#CBEFFF] text-[#115D78] font-bold";
-                    else if (hasMed) bubbleCls = "bg-[#CFEDE8] text-[#166064] font-bold";
-                    else if (hasSes) bubbleCls = "bg-[#FFD6E5] text-[#9E2A47] font-bold";
+                    else if (hasMed) bubbleCls = "bg-[#DBE4FF] text-[#4c0eb3] font-bold";
+                    else if (hasSes) bubbleCls = "bg-[#FAD4DC] text-[#c42342] font-bold";
 
                     if (isSelected) {
                       bubbleCls =
-                        "bg-gradient-to-br from-[#4DB6B0] to-[#239BA2] text-white font-bold shadow-[0_6px_16px_rgba(35,155,162,0.35)] scale-105";
+                        "bg-gradient-to-br from-[#4c0eb3] to-[#0e32f0] text-white font-bold shadow-[0_6px_16px_rgba(14, 50, 240,0.35)] scale-105";
                     }
 
                     return (
@@ -388,7 +388,7 @@ export function AgendaSection({
                         type="button"
                         onClick={() => setSelectedDay(cell.key)}
                         className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${
-                          isToday && !isSelected ? "ring-2 ring-[#239BA2]" : ""
+                          isToday && !isSelected ? "ring-2 ring-[#0e32f0]" : ""
                         }`}
                       >
                         <span>{cell.day}</span>
@@ -397,14 +397,14 @@ export function AgendaSection({
                             {hasMed && (
                               <span
                                 className={`h-1.5 w-1.5 rounded-full ${
-                                  isSelected ? "bg-[#CFEDE8]" : "bg-[#239BA2]"
+                                  isSelected ? "bg-[#DBE4FF]" : "bg-[#0e32f0]"
                                 }`}
                               />
                             )}
                             {hasSes && (
                               <span
                                 className={`h-1.5 w-1.5 rounded-full ${
-                                  isSelected ? "bg-[#FFD6E5]" : "bg-[#E8809A]"
+                                  isSelected ? "bg-[#FAD4DC]" : "bg-[#ec3657]"
                                 }`}
                               />
                             )}
@@ -415,17 +415,17 @@ export function AgendaSection({
                   })}
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#261C14]/5 pt-4 text-xs font-semibold text-[#261C14]/65">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E192B]/5 pt-4 text-xs font-semibold text-[#1E192B]/65">
                   <span className="flex items-center gap-2">
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#CFEDE8]" />
+                    <span className="h-3.5 w-3.5 rounded-full bg-[#DBE4FF]" />
                     {t("Cita médica", "Medical visit")}
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#FFD6E5]" />
+                    <span className="h-3.5 w-3.5 rounded-full bg-[#FAD4DC]" />
                     {t("Sanador / Círculo", "Healer / Circle")}
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="h-3.5 w-3.5 rounded-full bg-[#239BA2]" />
+                    <span className="h-3.5 w-3.5 rounded-full bg-[#0e32f0]" />
                     {t("Seleccionado", "Selected")}
                   </span>
                 </div>
@@ -434,13 +434,13 @@ export function AgendaSection({
 
             {/* DERECHA (5 cols): Agenda del día a la misma altura que el calendario */}
             <div className="flex lg:col-span-5">
-              <div className="flex w-full flex-col rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+              <div className="flex w-full flex-col rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                       {t("Agenda del día", "Day schedule")}
                     </span>
-                    <h3 className="text-xl font-bold capitalize text-[#261C14]">
+                    <h3 className="text-xl font-bold capitalize text-[#1E192B]">
                       {fmtDate(selectedDay)}
                     </h3>
                   </div>
@@ -449,7 +449,7 @@ export function AgendaSection({
                     <button
                       type="button"
                       onClick={() => openSheet("add-cita", { fecha: selectedDay, hora: "09:30 AM" })}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)] transition hover:brightness-105 active:scale-95"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_rgba(14, 50, 240,0.28)] transition hover:brightness-105 active:scale-95"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {t("Nueva cita", "New visit")}
@@ -465,7 +465,7 @@ export function AgendaSection({
                           gratis: "1",
                         })
                       }
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-4 py-2 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/25 transition hover:bg-[#E8809A] hover:text-white active:scale-95"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-4 py-2 text-xs font-bold text-[#c42342] ring-1 ring-[#ec3657]/25 transition hover:bg-[#ec3657] hover:text-white active:scale-95"
                     >
                       <CalendarHeart className="h-3.5 w-3.5" />
                       {t("Sanador", "Healer")}
@@ -492,13 +492,13 @@ export function AgendaSection({
                                 {isMed ? <Stethoscope className="h-5 w-5" /> : <CalendarHeart className="h-5 w-5" />}
                               </span>
                               <div className="min-w-0">
-                                <h4 className="truncate text-base font-bold text-[#261C14]">{ev.title}</h4>
-                                <p className="truncate text-xs font-medium text-[#261C14]/70">
+                                <h4 className="truncate text-base font-bold text-[#1E192B]">{ev.title}</h4>
+                                <p className="truncate text-xs font-medium text-[#1E192B]/70">
                                   {ev.hora || "09:30 AM"} {ev.sub ? `· ${ev.sub}` : ""}
                                 </p>
                               </div>
                             </div>
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#261C14]">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#1E192B]">
                               <ChevronRight className="h-4 w-4" />
                             </span>
                           </div>
@@ -506,11 +506,11 @@ export function AgendaSection({
                       );
                     })
                   ) : (
-                    <div className="rounded-[24px] bg-[#FAF7F2] p-5 text-center">
-                      <p className="text-sm font-bold text-[#261C14]/75">
+                    <div className="rounded-[24px] bg-[#FAF8F5] p-5 text-center">
+                      <p className="text-sm font-bold text-[#1E192B]/75">
                         {t("Día libre de citas médicas 🌿", "No appointments scheduled today 🌿")}
                       </p>
-                      <p className="mt-1 text-xs text-[#261C14]/55">
+                      <p className="mt-1 text-xs text-[#1E192B]/55">
                         {t("Aquí abajo ves las próximas fechas confirmadas.", "See upcoming confirmed dates below.")}
                       </p>
                     </div>
@@ -518,12 +518,12 @@ export function AgendaSection({
                 </div>
 
                 {upcoming.length > 0 && (
-                  <div className="mt-6 border-t border-[#261C14]/5 pt-5">
+                  <div className="mt-6 border-t border-[#1E192B]/5 pt-5">
                     <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#261C14]/45">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#1E192B]/45">
                         {t("Próximas fechas", "Upcoming dates")}
                       </span>
-                      <span className="text-xs font-bold text-[#261C14]/50">{upcoming.length}</span>
+                      <span className="text-xs font-bold text-[#1E192B]/50">{upcoming.length}</span>
                     </div>
                     <div className="space-y-2.5">
                       {upcoming.slice(0, 3).map((ev: any, idx: number) => {
@@ -543,13 +543,13 @@ export function AgendaSection({
                                 {isMed ? <Stethoscope className="h-4 w-4" /> : <CalendarHeart className="h-4 w-4" />}
                               </span>
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-bold text-[#261C14]">{ev.title}</p>
-                                <p className="truncate text-[11px] font-medium text-[#261C14]/65">
+                                <p className="truncate text-sm font-bold text-[#1E192B]">{ev.title}</p>
+                                <p className="truncate text-[11px] font-medium text-[#1E192B]/65">
                                   {fmtDate(ev.date)} · {ev.hora || ev.sub}
                                 </p>
                               </div>
                             </div>
-                            <span className="shrink-0 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#261C14]">
+                            <span className="shrink-0 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#1E192B]">
                               {ev.date.slice(8, 10)}/{ev.date.slice(5, 7)}
                             </span>
                           </div>
@@ -563,13 +563,13 @@ export function AgendaSection({
           </div>
 
           {/* Tarjeta Healing Circles a todo lo largo abajo del calendario y agenda */}
-          <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 sm:p-6">
+          <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#1E192B]/5 sm:p-6">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-center">
                   <div className="relative h-44 overflow-hidden rounded-[22px] sm:col-span-5 sm:h-full min-h-[175px]">
                     <img src="/img/love-circle.jpg" alt="Healing Circles" className="h-full w-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                     <div className="absolute bottom-3 left-3 right-3">
-                      <span className="rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                      <span className="rounded-full bg-[#0e32f0] px-2.5 py-0.5 text-[10px] font-bold text-white">
                         100% gratis
                       </span>
                       <h4 className="mt-1 font-serif text-lg font-bold leading-tight text-white">
@@ -580,7 +580,7 @@ export function AgendaSection({
                   </div>
 
                   <div className="space-y-2.5 sm:col-span-7">
-                    <span className="block text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                       {t("Próximos círculos en vivo", "Upcoming live circles")}
                     </span>
                     <div className="space-y-2">
@@ -592,20 +592,20 @@ export function AgendaSection({
                           className={`flex w-full items-center justify-between gap-2 rounded-2xl ${c.pastel} px-3.5 py-2.5 text-left transition hover:brightness-97`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="flex h-8 w-9 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[10px] font-extrabold leading-tight text-[#261C14]">
+                            <span className="flex h-8 w-9 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[10px] font-extrabold leading-tight text-[#1E192B]">
                               <span>{c.dayNum}</span>
-                              <span className="text-[8px] uppercase text-[#261C14]/55">
+                              <span className="text-[8px] uppercase text-[#1E192B]/55">
                                 {isEs ? c.monthShortEs : c.monthShortEn}
                               </span>
                             </span>
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-bold text-[#261C14]">
+                              <p className="truncate text-xs font-bold text-[#1E192B]">
                                 {isEs ? c.topicEs : c.topicEn}
                               </p>
-                              <p className="text-[10px] font-medium text-[#261C14]/65">{c.time}</p>
+                              <p className="text-[10px] font-medium text-[#1E192B]/65">{c.time}</p>
                             </div>
                           </div>
-                          <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#261C14]">
+                          <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#1E192B]">
                             {t("Ver", "View")}
                           </span>
                         </button>
@@ -622,9 +622,9 @@ export function AgendaSection({
       {tab === "medicinas" && (
         <div className="space-y-6 animate-fade-in">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            <div className="flex flex-col justify-between rounded-[28px] bg-[#FFD6E5] p-5 md:col-span-4">
+            <div className="flex flex-col justify-between rounded-[28px] bg-[#FAD4DC] p-5 md:col-span-4">
               <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#9E2A47] shadow-2xs">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#c42342] shadow-2xs">
                   <Pill className="h-5 w-5" />
                 </span>
                 <button
@@ -632,23 +632,23 @@ export function AgendaSection({
                   onClick={() =>
                     setMedModal({ open: true, kind: "med", nombre: "", dosis: "", horario: "08:00 AM", indicaciones: "" })
                   }
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#9E2A47] shadow-2xs transition hover:bg-[#9E2A47] hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#c42342] shadow-2xs transition hover:bg-[#c42342] hover:text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("Agregar", "Add")}
                 </button>
               </div>
               <div className="mt-4">
-                <p className="text-3xl font-bold text-[#9E2A47]">{listaMedicamentos.length}</p>
-                <p className="text-xs font-bold text-[#9E2A47]/80">
+                <p className="text-3xl font-bold text-[#c42342]">{listaMedicamentos.length}</p>
+                <p className="text-xs font-bold text-[#c42342]/80">
                   {t("Medicamentos prescritos", "Prescribed medications")}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-[28px] bg-[#CFEDE8] p-5 md:col-span-4">
+            <div className="flex flex-col justify-between rounded-[28px] bg-[#DBE4FF] p-5 md:col-span-4">
               <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#166064] shadow-2xs">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#4c0eb3] shadow-2xs">
                   <Leaf className="h-5 w-5" />
                 </span>
                 <button
@@ -656,26 +656,26 @@ export function AgendaSection({
                   onClick={() =>
                     setMedModal({ open: true, kind: "supp", nombre: "", dosis: "", horario: "01:00 PM", indicaciones: "" })
                   }
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#166064] shadow-2xs transition hover:bg-[#166064] hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#4c0eb3] shadow-2xs transition hover:bg-[#4c0eb3] hover:text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("Agregar", "Add")}
                 </button>
               </div>
               <div className="mt-4">
-                <p className="text-3xl font-bold text-[#166064]">{listaSuplementos.length}</p>
-                <p className="text-xs font-bold text-[#166064]/80">
+                <p className="text-3xl font-bold text-[#4c0eb3]">{listaSuplementos.length}</p>
+                <p className="text-xs font-bold text-[#4c0eb3]/80">
                   {t("Suplementos y apoyo", "Supplements & support")}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-[28px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 md:col-span-4">
+            <div className="flex flex-col justify-between rounded-[28px] bg-white p-5 shadow-xs ring-1 ring-[#1E192B]/5 md:col-span-4">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                   {t(`Sincronizado con ${patientFirst}`, `Synced with ${patientFirst}`)}
                 </span>
-                <h3 className="mt-0.5 text-base font-bold text-[#261C14]">
+                <h3 className="mt-0.5 text-base font-bold text-[#1E192B]">
                   {t("Filtrar por horario", "Filter by time")}
                 </h3>
               </div>
@@ -694,8 +694,8 @@ export function AgendaSection({
                     onClick={() => setMedFilter(f.id)}
                     className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                       medFilter === f.id
-                        ? "bg-[#E8809A] text-white shadow-2xs"
-                        : "bg-[#FAF7F2] text-[#261C14]/65 hover:bg-[#FCECEE]"
+                        ? "bg-[#ec3657] text-white shadow-2xs"
+                        : "bg-[#FAF8F5] text-[#1E192B]/65 hover:bg-[#FDECEF]"
                     }`}
                   >
                     {f.label}
@@ -707,7 +707,7 @@ export function AgendaSection({
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="space-y-3">
-              <h4 className="px-1 text-base font-bold text-[#261C14]">
+              <h4 className="px-1 text-base font-bold text-[#1E192B]">
                 {t("Medicamentos prescritos", "Prescribed medications")}
               </h4>
               <div className="space-y-2.5">
@@ -719,23 +719,23 @@ export function AgendaSection({
                     return (
                       <div
                         key={m.index}
-                        className="flex items-center justify-between gap-3 rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/5"
+                        className="flex items-center justify-between gap-3 rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#1E192B]/5"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#261C14]`}>
+                          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#1E192B]`}>
                             <SlotIcon className="h-5 w-5" />
                           </span>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h5 className="truncate text-sm font-bold text-[#261C14] sm:text-base">{m.nombre}</h5>
+                              <h5 className="truncate text-sm font-bold text-[#1E192B] sm:text-base">{m.nombre}</h5>
                               {m.dosis && (
-                                <span className="rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[10px] font-bold text-[#C94A6A]">
+                                <span className="rounded-full bg-[#FDECEF] px-2.5 py-0.5 text-[10px] font-bold text-[#c42342]">
                                   {m.dosis}
                                 </span>
                               )}
                             </div>
-                            <p className="mt-0.5 truncate text-xs text-[#261C14]/60">
-                              <strong className="font-semibold text-[#239BA2]">{m.horario}</strong>
+                            <p className="mt-0.5 truncate text-xs text-[#1E192B]/60">
+                              <strong className="font-semibold text-[#0e32f0]">{m.horario}</strong>
                               {m.indicaciones ? ` · ${m.indicaciones}` : ""}
                             </p>
                           </div>
@@ -743,7 +743,7 @@ export function AgendaSection({
                         <button
                           type="button"
                           onClick={() => runAction("delete_medication", { index: m.index }, t("Eliminado", "Removed"))}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/50 transition hover:bg-[#E8809A] hover:text-white"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/50 transition hover:bg-[#ec3657] hover:text-white"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -754,7 +754,7 @@ export function AgendaSection({
             </div>
 
             <div className="space-y-3">
-              <h4 className="px-1 text-base font-bold text-[#261C14]">
+              <h4 className="px-1 text-base font-bold text-[#1E192B]">
                 {t("Suplementos y apoyo", "Supplements & support")}
               </h4>
               <div className="space-y-2.5">
@@ -766,23 +766,23 @@ export function AgendaSection({
                     return (
                       <div
                         key={s.index}
-                        className="flex items-center justify-between gap-3 rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/5"
+                        className="flex items-center justify-between gap-3 rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#1E192B]/5"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#261C14]`}>
+                          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#1E192B]`}>
                             <SlotIcon className="h-5 w-5" />
                           </span>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h5 className="truncate text-sm font-bold text-[#261C14] sm:text-base">{s.nombre}</h5>
+                              <h5 className="truncate text-sm font-bold text-[#1E192B] sm:text-base">{s.nombre}</h5>
                               {s.dosis && (
-                                <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-bold text-[#1E747A]">
+                                <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                                   {s.dosis}
                                 </span>
                               )}
                             </div>
-                            <p className="mt-0.5 truncate text-xs text-[#261C14]/60">
-                              <strong className="font-semibold text-[#239BA2]">{s.horario}</strong>
+                            <p className="mt-0.5 truncate text-xs text-[#1E192B]/60">
+                              <strong className="font-semibold text-[#0e32f0]">{s.horario}</strong>
                               {s.indicaciones ? ` · ${s.indicaciones}` : ""}
                             </p>
                           </div>
@@ -790,7 +790,7 @@ export function AgendaSection({
                         <button
                           type="button"
                           onClick={() => runAction("delete_supplement", { index: s.index }, t("Eliminado", "Removed"))}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/50 transition hover:bg-[#E8809A] hover:text-white"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/50 transition hover:bg-[#ec3657] hover:text-white"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -806,25 +806,25 @@ export function AgendaSection({
       {/* MODAL DETALLE EVENTO */}
       {detailEvent && (
         <div className="fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
-          <div onClick={() => setDetailEvent(null)} className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs" />
+          <div onClick={() => setDetailEvent(null)} className="absolute inset-0 bg-[#1E192B]/50 backdrop-blur-xs" />
           <div className="relative z-10 w-full max-w-lg rounded-t-[32px] bg-white p-6 shadow-2xl sm:rounded-[32px]">
             <div className="flex items-start justify-between gap-3">
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold ${detailEvent.kind === "med" ? "bg-[#CFEDE8] text-[#166064]" : "bg-[#FFD6E5] text-[#9E2A47]"}`}>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold ${detailEvent.kind === "med" ? "bg-[#DBE4FF] text-[#4c0eb3]" : "bg-[#FAD4DC] text-[#c42342]"}`}>
                 {detailEvent.kind === "med" ? <Stethoscope className="h-3.5 w-3.5" /> : <CalendarHeart className="h-3.5 w-3.5" />}
                 {detailEvent.kind === "med" ? t("Cita médica", "Medical visit") : t("Sesión Love Heals", "Love Heals Session")}
               </span>
-              <button type="button" onClick={() => setDetailEvent(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2]">
+              <button type="button" onClick={() => setDetailEvent(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5]">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <h3 className="mt-3 text-xl font-bold text-[#261C14]">{detailEvent.title}</h3>
-            <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[#239BA2]">
+            <h3 className="mt-3 text-xl font-bold text-[#1E192B]">{detailEvent.title}</h3>
+            <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[#0e32f0]">
               <Calendar className="h-3.5 w-3.5" />
               {fmtDate(detailEvent.date)} {detailEvent.hora ? `· ${detailEvent.hora}` : ""}
             </p>
             {detailEvent.lugar && (
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#261C14]/70">
-                <MapPin className="h-3.5 w-3.5 text-[#E8809A]" />
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#1E192B]/70">
+                <MapPin className="h-3.5 w-3.5 text-[#ec3657]" />
                 {detailEvent.lugar}
               </p>
             )}
@@ -836,7 +836,7 @@ export function AgendaSection({
                     await runAction("delete_medical_appointment", { index: detailEvent.idx }, t("Cita eliminada", "Visit deleted"));
                     setDetailEvent(null);
                   }}
-                  className="text-xs font-bold text-[#C94A6A] hover:underline"
+                  className="text-xs font-bold text-[#c42342] hover:underline"
                 >
                   {t("Eliminar cita", "Delete visit")}
                 </button>
@@ -849,22 +849,22 @@ export function AgendaSection({
       {/* MODAL HEALING CIRCLE */}
       {selectedCircle && (
         <div className="fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
-          <div onClick={() => setSelectedCircle(null)} className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs" />
+          <div onClick={() => setSelectedCircle(null)} className="absolute inset-0 bg-[#1E192B]/50 backdrop-blur-xs" />
           <div className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-[32px] bg-white p-6 shadow-2xl sm:rounded-[32px]">
             <div className="flex items-start justify-between">
-              <span className="rounded-full bg-[#CFEDE8] px-3.5 py-1 text-[11px] font-bold text-[#166064]">Zoom · 100% Gratis</span>
-              <button type="button" onClick={() => setSelectedCircle(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2]">
+              <span className="rounded-full bg-[#DBE4FF] px-3.5 py-1 text-[11px] font-bold text-[#4c0eb3]">Zoom · 100% Gratis</span>
+              <button type="button" onClick={() => setSelectedCircle(null)} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5]">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <h3 className="mt-3 font-serif text-2xl font-bold text-[#261C14]">{isEs ? selectedCircle.topicEs : selectedCircle.topicEn}</h3>
-            <p className="mt-1 text-xs font-bold text-[#239BA2]">{isEs ? selectedCircle.fullDateEs : selectedCircle.fullDateEn}</p>
+            <h3 className="mt-3 font-serif text-2xl font-bold text-[#1E192B]">{isEs ? selectedCircle.topicEs : selectedCircle.topicEn}</h3>
+            <p className="mt-1 text-xs font-bold text-[#0e32f0]">{isEs ? selectedCircle.fullDateEs : selectedCircle.fullDateEn}</p>
             {selectedCircle.videoUrl && (
-              <div className="mt-4 aspect-video w-full overflow-hidden rounded-2xl bg-[#FAF7F2]">
+              <div className="mt-4 aspect-video w-full overflow-hidden rounded-2xl bg-[#FAF8F5]">
                 <iframe src={selectedCircle.videoUrl} title={selectedCircle.topicEs} className="h-full w-full" allowFullScreen />
               </div>
             )}
-            <p className="mt-4 text-xs leading-relaxed text-[#261C14]/75 sm:text-sm">
+            <p className="mt-4 text-xs leading-relaxed text-[#1E192B]/75 sm:text-sm">
               {isEs ? selectedCircle.summaryEs : selectedCircle.summaryEn}
             </p>
             <div className="mt-5">
@@ -884,7 +884,7 @@ export function AgendaSection({
                   );
                   setSelectedCircle(null);
                 }}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] py-3 text-xs font-bold text-white"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] py-3 text-xs font-bold text-white"
               >
                 <Check className="h-4 w-4" />
                 {t("Inscribirnos gratis", "Join for free")}
@@ -897,28 +897,28 @@ export function AgendaSection({
       {/* MODAL AGREGAR MEDICINA/SUPLEMENTO */}
       {medModal.open && (
         <div className="fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
-          <div onClick={() => setMedModal((p) => ({ ...p, open: false }))} className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs" />
+          <div onClick={() => setMedModal((p) => ({ ...p, open: false }))} className="absolute inset-0 bg-[#1E192B]/50 backdrop-blur-xs" />
           <div className="relative z-10 w-full max-w-md rounded-t-[32px] bg-white p-6 shadow-2xl sm:rounded-[32px]">
             <div className="flex items-center justify-between">
-              <h3 className="text-xl font-bold text-[#261C14]">
+              <h3 className="text-xl font-bold text-[#1E192B]">
                 {medModal.kind === "med" ? t("Nueva medicina", "New medication") : t("Nuevo suplemento", "New supplement")}
               </h3>
-              <button type="button" onClick={() => setMedModal((p) => ({ ...p, open: false }))} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2]">
+              <button type="button" onClick={() => setMedModal((p) => ({ ...p, open: false }))} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5]">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSaveMed} className="mt-4 space-y-3.5">
               <div>
-                <label className="text-xs font-bold text-[#261C14]/70">{t("Nombre", "Name")}</label>
+                <label className="text-xs font-bold text-[#1E192B]/70">{t("Nombre", "Name")}</label>
                 <input required type="text" value={medModal.nombre} onChange={(e) => setMedModal((p) => ({ ...p, nombre: e.target.value }))} className={`mt-1 ${inputCls}`} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-[#261C14]/70">{t("Dosis", "Dose")}</label>
+                  <label className="text-xs font-bold text-[#1E192B]/70">{t("Dosis", "Dose")}</label>
                   <input type="text" value={medModal.dosis} onChange={(e) => setMedModal((p) => ({ ...p, dosis: e.target.value }))} placeholder="20 mg" className={`mt-1 ${inputCls}`} />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#261C14]/70">{t("Horario", "Time")}</label>
+                  <label className="text-xs font-bold text-[#1E192B]/70">{t("Horario", "Time")}</label>
                   <input type="text" value={medModal.horario} onChange={(e) => setMedModal((p) => ({ ...p, horario: e.target.value }))} placeholder="08:00 AM" className={`mt-1 ${inputCls}`} />
                 </div>
               </div>

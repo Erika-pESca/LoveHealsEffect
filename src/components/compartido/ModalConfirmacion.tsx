@@ -44,19 +44,19 @@ export function ModalConfirmacion({
   const iconCfg =
     tone === "restore"
       ? {
-          bg: "bg-[#EAF6F4] text-[#239BA2]",
-          btn: "bg-[#239BA2] hover:bg-[#1b7f85] shadow-[0_8px_20px_rgba(35,155,162,0.28)]",
+          bg: "bg-[#EEF2FF] text-[#0e32f0]",
+          btn: "bg-[#0e32f0] hover:bg-[#4c0eb3] shadow-[0_8px_20px_rgba(14, 50, 240,0.28)]",
           Icon: RotateCcw,
         }
       : tone === "warning"
         ? {
-            bg: "bg-[#FFF4E2] text-[#C27A1B]",
-            btn: "bg-[#C94A6A] hover:bg-[#b23d5b] shadow-[0_8px_20px_rgba(201,74,106,0.28)]",
+            bg: "bg-[#FFFBEB] text-[#C27A1B]",
+            btn: "bg-[#c42342] hover:bg-[#b23d5b] shadow-[0_8px_20px_rgba(201,74,106,0.28)]",
             Icon: AlertTriangle,
           }
         : {
-            bg: "bg-[#FCECEE] text-[#C94A6A]",
-            btn: "bg-[#C94A6A] hover:bg-[#b23d5b] shadow-[0_8px_20px_rgba(201,74,106,0.28)]",
+            bg: "bg-[#FDECEF] text-[#c42342]",
+            btn: "bg-[#c42342] hover:bg-[#b23d5b] shadow-[0_8px_20px_rgba(201,74,106,0.28)]",
             Icon: Trash2,
           };
 
@@ -64,20 +64,20 @@ export function ModalConfirmacion({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[98] flex items-center justify-center bg-[#261C14]/50 p-4 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-[98] flex items-center justify-center bg-[#1E192B]/50 p-4 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onCancel}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-[28px] border border-white/90 bg-white p-6 text-[#261C14] shadow-[0_24px_60px_rgba(38,28,20,0.22)] sm:p-7"
+        className="relative w-full max-w-md rounded-[28px] border border-white/90 bg-white p-6 text-[#1E192B] shadow-[0_24px_60px_rgba(30, 25, 43,0.22)] sm:p-7"
       >
         <button
           type="button"
           onClick={onCancel}
           aria-label={cancelLabel}
-          className="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#261C14]/55 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+          className="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/55 transition hover:bg-[#FDECEF] hover:text-[#c42342]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -90,13 +90,13 @@ export function ModalConfirmacion({
           </span>
 
           <div className="min-w-0 flex-1 pr-4">
-            <span className="inline-block rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#261C14]/50">
+            <span className="inline-block rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1E192B]/50">
               Love Heals Effect
             </span>
-            <h3 className="mt-1.5 text-lg font-extrabold leading-snug text-[#261C14]">
+            <h3 className="mt-1.5 text-lg font-extrabold leading-snug text-[#1E192B]">
               {title}
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#261C14]/70">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#1E192B]/70">
               {description}
             </p>
           </div>
@@ -106,7 +106,7 @@ export function ModalConfirmacion({
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer rounded-full border border-[#261C14]/15 bg-white px-5 py-2.5 text-xs font-bold text-[#261C14]/80 transition hover:bg-[#FAF8F5]"
+            className="cursor-pointer rounded-full border border-[#1E192B]/15 bg-white px-5 py-2.5 text-xs font-bold text-[#1E192B]/80 transition hover:bg-[#FAF8F5]"
           >
             {cancelLabel}
           </button>

@@ -37,7 +37,7 @@ export const MOODS = [
     emoji: "😄",
     es: "Radiante",
     en: "Radiant",
-    bg: "bg-[#FFF1B8]",
+    bg: "bg-[#FFF5B8]",
     msgEs: "¡Qué hermoso verte así!",
     msgEn: "How lovely to see you like this!",
   },
@@ -46,7 +46,7 @@ export const MOODS = [
     emoji: "😌",
     es: "Tranquila",
     en: "Calm",
-    bg: "bg-[#D7F3EA]",
+    bg: "bg-[#F3EEFC]",
     msgEs: "Qué bien que estés en calma.",
     msgEn: "Great that you feel calm.",
   },
@@ -107,7 +107,7 @@ export const TYPE_META: Record<
     es: "Meditación",
     en: "Meditation",
     icon: Wind,
-    grad: "from-[#D7F3EA] to-[#E4E0FA]",
+    grad: "from-[#F3EEFC] to-[#E4E0FA]",
   },
   musicoterapia: {
     es: "Musicoterapia",
@@ -119,7 +119,7 @@ export const TYPE_META: Record<
     es: "Guía",
     en: "Guide",
     icon: BookOpen,
-    grad: "from-[#FFF1B8] to-[#FDE3E8]",
+    grad: "from-[#FFF5B8] to-[#FDE3E8]",
   },
   love_circle: {
     es: "Love Circle",
@@ -131,7 +131,7 @@ export const TYPE_META: Record<
     es: "Workshop",
     en: "Workshop",
     icon: CalendarHeart,
-    grad: "from-[#D9E8FB] to-[#D7F3EA]",
+    grad: "from-[#D9E8FB] to-[#F3EEFC]",
   },
   tapping_eft: {
     es: "Tapping EFT",
@@ -143,13 +143,13 @@ export const TYPE_META: Record<
     es: "Academia LHE",
     en: "LHE Academy",
     icon: GraduationCap,
-    grad: "from-[#FFF1B8] to-[#FAD4DC]",
+    grad: "from-[#FFF5B8] to-[#FAD4DC]",
   },
   spotify: {
     es: "Música y frecuencias",
     en: "Music & frequencies",
     icon: Headphones,
-    grad: "from-[#D7F3EA] to-[#CFEDE8]",
+    grad: "from-[#F3EEFC] to-[#DBE4FF]",
   },
   podcast: {
     es: "Podcast",
@@ -172,9 +172,9 @@ export const TYPE_META: Record<
 };
 
 export const HABIT_COLORS = [
-  "bg-[#D7F3EA]",
+  "bg-[#F3EEFC]",
   "bg-[#FAD4DC]",
-  "bg-[#FFF1B8]",
+  "bg-[#FFF5B8]",
   "bg-[#D9E8FB]",
   "bg-[#E4E0FA]",
 ];
@@ -183,12 +183,12 @@ export const TIMELINE_META: Record<
   string,
   { es: string; en: string; emoji: string; bg: string }
 > = {
-  etapa: { es: "Etapa", en: "Stage", emoji: "🌱", bg: "bg-[#D7F3EA]" },
+  etapa: { es: "Etapa", en: "Stage", emoji: "🌱", bg: "bg-[#F3EEFC]" },
   medicamento: { es: "Medicina", en: "Medication", emoji: "💊", bg: "bg-[#FAD4DC]" },
   cita: { es: "Cita", en: "Visit", emoji: "🩺", bg: "bg-[#D9E8FB]" },
   procedimiento: { es: "Procedimiento", en: "Procedure", emoji: "🏥", bg: "bg-[#E4E0FA]" },
   sintoma: { es: "Síntoma", en: "Symptom", emoji: "🌡️", bg: "bg-[#FFE0D2]" },
-  diagnostico: { es: "Diagnóstico", en: "Diagnosis", emoji: "📋", bg: "bg-[#FFF1B8]" },
+  diagnostico: { es: "Diagnóstico", en: "Diagnosis", emoji: "📋", bg: "bg-[#FFF5B8]" },
   documento: { es: "Documento", en: "Document", emoji: "📄", bg: "bg-[#EFEAE2]" },
   sanador: { es: "Sanador", en: "Healer", emoji: "✨", bg: "bg-[#FFE7D6]" },
   nota: { es: "Nota", en: "Note", emoji: "📝", bg: "bg-[#F1ECF5]" },

@@ -22,14 +22,14 @@ export function AboutOfferSection() {
           icon: Video,
           title: "Love Circles gratuitos",
           desc: "Encuentros semanales en vivo por Zoom con Omar & Kelsie para compartir, meditar y sentir respaldo.",
-          bg: "bg-[#E5F2F1]",
+          bg: "bg-[#EEF2FF]",
           iconColor: "text-veranda-blue",
         },
         {
           icon: Sparkles,
           title: "Sanación y Coaching 1:1",
           desc: "Sesiones holísticas online o presenciales y 1 sesión de coaching gratuita al mes para guiarte.",
-          bg: "bg-[#FCECEE]",
+          bg: "bg-[#FDECEF]",
           iconColor: "text-cupid-pink",
         },
         {
@@ -52,14 +52,14 @@ export function AboutOfferSection() {
           icon: Video,
           title: "Free Love Circles",
           desc: "Weekly live Zoom gatherings with Omar & Kelsie to share, meditate, and feel supported.",
-          bg: "bg-[#E5F2F1]",
+          bg: "bg-[#EEF2FF]",
           iconColor: "text-veranda-blue",
         },
         {
           icon: Sparkles,
           title: "1:1 Healing & Coaching",
           desc: "Online or in-person holistic sessions plus 1 free monthly coaching session to guide you.",
-          bg: "bg-[#FCECEE]",
+          bg: "bg-[#FDECEF]",
           iconColor: "text-cupid-pink",
         },
         {
@@ -79,7 +79,7 @@ export function AboutOfferSection() {
       ];
 
   return (
-    <section id="que-brindamos" className="w-full bg-[#F9F8F3] py-10">
+    <section id="que-brindamos" className="w-full bg-[#FAF8F5] py-10">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <span className="text-[11px] font-bold uppercase tracking-wider text-veranda-blue">
@@ -126,7 +126,7 @@ export function AboutOfferSection() {
         <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Link
             href="/auth/registro?rol=paciente"
-            className="group flex items-center justify-between rounded-[24px] border border-cupid-pink/25 bg-white p-5 shadow-sm transition hover:bg-[#FCECEE]"
+            className="group flex items-center justify-between rounded-[24px] border border-cupid-pink/25 bg-white p-5 shadow-sm transition hover:bg-[#FDECEF]"
           >
             <div className="pr-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-cupid-pink">
@@ -148,7 +148,7 @@ export function AboutOfferSection() {
 
           <Link
             href="/auth/registro?rol=cuidador"
-            className="group flex items-center justify-between rounded-[24px] border border-veranda-blue/25 bg-white p-5 shadow-sm transition hover:bg-[#E5F2F1]"
+            className="group flex items-center justify-between rounded-[24px] border border-veranda-blue/25 bg-white p-5 shadow-sm transition hover:bg-[#EEF2FF]"
           >
             <div className="pr-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-veranda-blue">

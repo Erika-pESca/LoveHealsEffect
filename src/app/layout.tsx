@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Lora, Lato } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
@@ -8,6 +9,22 @@ import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { obtenerEstadoSitioWebCmsServidor } from "@/lib/web-cms-servidor";
 import type { Locale } from "@/data/homeDictionary";
+
+const loraFont = Lora({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-lora",
+  display: "swap",
+});
+
+const latoFont = Lato({
+  subsets: ["latin"],
+  weight: ["300", "400", "700", "900"],
+  style: ["normal", "italic"],
+  variable: "--font-lato",
+  display: "swap",
+});
 
 export const dynamic = "force-dynamic";
 
@@ -52,10 +69,14 @@ export default async function RootLayout({
       : defaultLocale;
 
   return (
-    <html lang={initialLocale} className="scroll-smooth" suppressHydrationWarning>
+    <html
+      lang={initialLocale}
+      className={`scroll-smooth ${loraFont.variable} ${latoFont.variable}`}
+      suppressHydrationWarning
+    >
       <body
         suppressHydrationWarning
-        className="flex min-h-screen flex-col bg-[#F9F8F3] text-espresso antialiased"
+        className="flex min-h-screen flex-col bg-[#FAF8F5] font-sans text-espresso antialiased"
       >
         <LanguageProvider
           initialWebCms={initialWebCms}

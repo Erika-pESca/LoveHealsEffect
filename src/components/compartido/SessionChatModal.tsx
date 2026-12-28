@@ -107,8 +107,8 @@ export function SessionChatModal({
 
   const isHealer = viewerRole === "sanador";
   const accentBtn = isHealer
-    ? "bg-[#239BA2] hover:bg-[#166064]"
-    : "bg-[#C94A6A] hover:bg-[#B03052]";
+    ? "bg-[#0e32f0] hover:bg-[#4c0eb3]"
+    : "bg-[#c42342] hover:bg-[#4c0eb3]";
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,7 +154,7 @@ export function SessionChatModal({
 
   return (
     <div
-      className="!mt-0 fixed inset-0 z-[75] flex items-end justify-center bg-[#261C14]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="!mt-0 fixed inset-0 z-[75] flex items-end justify-center bg-[#1E192B]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -162,7 +162,7 @@ export function SessionChatModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#261C14]/8 bg-[#FAF7F2] px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-[#1E192B]/8 bg-[#FAF8F5] px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
             {counterpartAvatar ? (
               <img
@@ -171,23 +171,23 @@ export function SessionChatModal({
                 className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-white"
               />
             ) : (
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-sm font-bold text-white">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-sm font-bold text-white">
                 {(counterpartName || "L").charAt(0).toUpperCase()}
               </span>
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="truncate text-sm font-bold text-[#261C14]">
+                <h3 className="truncate text-sm font-bold text-[#1E192B]">
                   {counterpartName}
                 </h3>
                 {confirmed && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EAF6F4] px-2 py-0.5 text-[10px] font-bold text-[#166064]">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                     <CheckCircle2 className="h-3 w-3" />
                     {t("Confirmada", "Confirmed")}
                   </span>
                 )}
               </div>
-              <p className="truncate text-[11px] text-[#261C14]/60">
+              <p className="truncate text-[11px] text-[#1E192B]/60">
                 {title}
                 {subtitle ? ` · ${subtitle}` : ""}
               </p>
@@ -198,7 +198,7 @@ export function SessionChatModal({
             type="button"
             onClick={onClose}
             aria-label={t("Cerrar", "Close")}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#261C14]/70 shadow-2xs hover:text-[#C94A6A]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#1E192B]/70 shadow-2xs hover:text-[#c42342]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -206,7 +206,7 @@ export function SessionChatModal({
 
         {/* Franja de enlace si ya hay sala compartida */}
         {link && (
-          <div className="flex items-center justify-between gap-2 border-b border-[#239BA2]/15 bg-[#EAF6F4]/75 px-5 py-2.5 text-xs text-[#166064]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#0e32f0]/15 bg-[#EEF2FF]/75 px-5 py-2.5 text-xs text-[#4c0eb3]">
             <span className="truncate font-semibold">
               {/^https?:\/\//i.test(link)
                 ? t("Enlace de la sesión listo", "Session link ready")
@@ -217,7 +217,7 @@ export function SessionChatModal({
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#166064]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0e32f0] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#4c0eb3]"
               >
                 <ExternalLink className="h-3 w-3" />
                 {t("Entrar", "Join")}
@@ -229,19 +229,19 @@ export function SessionChatModal({
         {/* Mensajes */}
         <div className="flex-1 space-y-3 overflow-y-auto bg-white p-5">
           {loading ? (
-            <div className="flex h-full items-center justify-center gap-2 text-xs text-[#261C14]/50">
+            <div className="flex h-full items-center justify-center gap-2 text-xs text-[#1E192B]/50">
               <Loader2 className="h-4 w-4 animate-spin" />
               {t("Cargando conversación...", "Loading conversation...")}
             </div>
           ) : messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/40">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/40">
                 <MessageCircle className="h-5 w-5" />
               </span>
-              <p className="mt-3 text-sm font-bold text-[#261C14]">
+              <p className="mt-3 text-sm font-bold text-[#1E192B]">
                 {t("Inicia la conversación", "Start the conversation")}
               </p>
-              <p className="mt-1 max-w-xs text-xs text-[#261C14]/55">
+              <p className="mt-1 max-w-xs text-xs text-[#1E192B]/55">
                 {isHealer
                   ? t(
                       "Envía un mensaje para confirmar la cita, compartir el enlace de Zoom/Meet o coordinar el horario.",
@@ -263,16 +263,16 @@ export function SessionChatModal({
                   key={m.id}
                   className={`flex flex-col ${isOwn ? "items-end" : "items-start"}`}
                 >
-                  <span className="mb-1 px-1 text-[10px] font-semibold text-[#261C14]/45">
+                  <span className="mb-1 px-1 text-[10px] font-semibold text-[#1E192B]/45">
                     {isOwn ? t("Tú", "You") : m.senderName} · {formatMsgTime(m.createdAt)}
                   </span>
                   <div
                     className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
                       isOwn
                         ? isHealer
-                          ? "rounded-br-xs bg-[#239BA2] text-white"
-                          : "rounded-br-xs bg-[#C94A6A] text-white"
-                        : "rounded-bl-xs bg-[#FAF7F2] text-[#261C14]"
+                          ? "rounded-br-xs bg-[#0e32f0] text-white"
+                          : "rounded-br-xs bg-[#c42342] text-white"
+                        : "rounded-bl-xs bg-[#FAF8F5] text-[#1E192B]"
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{m.text}</p>
@@ -284,7 +284,7 @@ export function SessionChatModal({
                         className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                           isOwn
                             ? "bg-white/20 text-white hover:bg-white/30"
-                            : "bg-white text-[#166064] ring-1 ring-[#239BA2]/25"
+                            : "bg-white text-[#4c0eb3] ring-1 ring-[#0e32f0]/25"
                         }`}
                       >
                         <ExternalLink className="h-3 w-3" />
@@ -302,17 +302,17 @@ export function SessionChatModal({
         {/* Barra de envío */}
         <form
           onSubmit={handleSend}
-          className="border-t border-[#261C14]/8 bg-[#FAF7F2] p-3.5 space-y-2"
+          className="border-t border-[#1E192B]/8 bg-[#FAF8F5] p-3.5 space-y-2"
         >
           {error && (
-            <p className="rounded-xl bg-[#FCECEE] px-3 py-1.5 text-[11px] font-semibold text-[#C94A6A]">
+            <p className="rounded-xl bg-[#FDECEF] px-3 py-1.5 text-[11px] font-semibold text-[#c42342]">
               {error}
             </p>
           )}
 
           {isHealer && showLinkInput && (
             <input
-              className="w-full rounded-xl border border-[#261C14]/10 bg-white px-3.5 py-2 text-xs text-[#261C14] focus:border-[#239BA2] focus:outline-none"
+              className="w-full rounded-xl border border-[#1E192B]/10 bg-white px-3.5 py-2 text-xs text-[#1E192B] focus:border-[#0e32f0] focus:outline-none"
               value={link}
               onChange={(e) => setLink(e.target.value)}
               placeholder={t(
@@ -330,8 +330,8 @@ export function SessionChatModal({
                 title={t("Adjuntar enlace o lugar", "Attach link or place")}
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
                   showLinkInput || link
-                    ? "border-[#239BA2] bg-[#EAF6F4] text-[#166064]"
-                    : "border-[#261C14]/10 bg-white text-[#261C14]/65"
+                    ? "border-[#0e32f0] bg-[#EEF2FF] text-[#4c0eb3]"
+                    : "border-[#1E192B]/10 bg-white text-[#1E192B]/65"
                 }`}
               >
                 <Link2 className="h-4 w-4" />
@@ -339,7 +339,7 @@ export function SessionChatModal({
             )}
             <textarea
               rows={1}
-              className="max-h-24 min-h-[40px] flex-1 resize-none rounded-2xl border border-[#261C14]/10 bg-white px-4 py-2.5 text-xs text-[#261C14] placeholder:text-[#261C14]/40 focus:border-[#239BA2] focus:outline-none"
+              className="max-h-24 min-h-[40px] flex-1 resize-none rounded-2xl border border-[#1E192B]/10 bg-white px-4 py-2.5 text-xs text-[#1E192B] placeholder:text-[#1E192B]/40 focus:border-[#0e32f0] focus:outline-none"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {

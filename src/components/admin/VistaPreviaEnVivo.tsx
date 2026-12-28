@@ -135,7 +135,7 @@ export function VistaPreviaEnVivo({
       <div
         className={`origin-top-left overflow-hidden bg-white ${
           device === "mobile"
-            ? "rounded-[28px] border-[6px] border-[#261C14] shadow-2xl"
+            ? "rounded-[28px] border-[6px] border-[#1E192B] shadow-2xl"
             : ""
         }`}
         style={{
@@ -159,7 +159,7 @@ export function VistaPreviaEnVivo({
       </div>
 
       {!loaded && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#FAF8F5]/70 text-xs font-bold text-[#261C14]/60">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#FAF8F5]/70 text-xs font-bold text-[#1E192B]/60">
           {locale === "es" ? "Cargando vista previa…" : "Loading preview…"}
         </div>
       )}

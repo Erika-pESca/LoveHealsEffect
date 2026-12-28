@@ -34,7 +34,7 @@ function createTransporter() {
 }
 
 /**
- * Plantilla HTML base con la estética visual de Love Heals Effect (colores suaves, rosa marca #E8809A, crema #F9F8F3).
+ * Plantilla HTML base con la nueva identidad oficial de Love Heals Effect (Lora + Lato, #4c0eb3, #0e32f0, #ec3657, #ffd700).
  */
 function wrapEmailTemplate(title: string, contentHtml: string): string {
   return `
@@ -44,32 +44,33 @@ function wrapEmailTemplate(title: string, contentHtml: string): string {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Lora:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
 </head>
-<body style="margin: 0; padding: 0; background-color: #F9F8F3; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #2D2B2A;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F9F8F3; padding: 32px 16px;">
+<body style="margin: 0; padding: 0; background-color: #FAF8F5; font-family: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1E192B; line-height: 1.55;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #FAF8F5; padding: 32px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" style="max-width: 560px; background-color: #FFFFFF; border-radius: 28px; overflow: hidden; box-shadow: 0 12px 36px rgba(232, 128, 154, 0.12); border: 1px solid rgba(232, 128, 154, 0.2);">
+        <table role="presentation" width="100%" style="max-width: 560px; background-color: #FFFFFF; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 38px rgba(76, 14, 179, 0.12); border: 1px solid rgba(76, 14, 179, 0.16);">
           
-          <!-- Encabezado con marca y logo -->
+          <!-- Encabezado con marca -->
           <tr>
-            <td style="padding: 28px 32px; background: linear-gradient(135deg, #FCECEE 0%, #FFFFFF 100%); border-bottom: 1px solid rgba(232, 128, 154, 0.15); text-align: center;">
-              <span style="display: inline-block; width: 44px; height: 44px; line-height: 44px; border-radius: 50%; background-color: #E8809A; color: #FFFFFF; font-size: 22px; font-weight: bold; margin-bottom: 8px;">♡</span>
-              <h1 style="margin: 6px 0 2px 0; font-family: Georgia, serif; font-size: 22px; font-weight: bold; color: #2D2B2A; letter-spacing: -0.02em;">Love Heals Effect</h1>
-              <p style="margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #E8809A;">Honolulu, Hawái · Cuidado que sana</p>
+            <td style="padding: 28px 32px; background: linear-gradient(135deg, #F3EEFC 0%, #FFFFFF 100%); border-bottom: 1px solid rgba(76, 14, 179, 0.14); text-align: center;">
+              <span style="display: inline-block; width: 44px; height: 44px; line-height: 44px; border-radius: 50%; background-color: #4c0eb3; color: #ffd700; font-size: 22px; font-weight: bold; margin-bottom: 8px;">♡</span>
+              <h1 style="margin: 6px 0 2px 0; font-family: 'Lora', Georgia, serif; font-size: 23px; font-weight: bold; color: #1E192B; letter-spacing: -0.02em;">Love Heals Effect</h1>
+              <p style="margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #ec3657;">Honolulu, Hawái · Cuidado que sana</p>
             </td>
           </tr>
 
           <!-- Contenido del Mensaje -->
           <tr>
-            <td style="padding: 32px 32px 24px 32px; font-size: 14px; line-height: 1.6; color: #4A4644;">
+            <td style="padding: 32px 32px 24px 32px; font-size: 14px; line-height: 1.6; color: #342D45;">
               ${contentHtml}
             </td>
           </tr>
 
           <!-- Pie del Correo -->
           <tr>
-            <td style="padding: 20px 32px; background-color: #FAF9F6; border-top: 1px solid rgba(45, 43, 42, 0.08); text-align: center; font-size: 11px; color: #8C8885;">
+            <td style="padding: 20px 32px; background-color: #FAF8F5; border-top: 1px solid rgba(76, 14, 179, 0.1); text-align: center; font-size: 11px; color: #6E6682;">
               <p style="margin: 0 0 6px 0;">Este correo fue enviado directamente desde la plataforma Love Heals Effect.</p>
               <p style="margin: 0;">O'ahu · Maui · Hawái Island · © 2026 Love Heals Effect</p>
             </td>
@@ -99,13 +100,13 @@ export async function sendCaregiverInvitationEmail(params: {
   const nameToGreet = caregiverName ? caregiverName.split(" ")[0] : "Hola";
 
   const contentHtml = `
-    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${nameToGreet}!</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">¡Hola ${nameToGreet}!</h2>
     <p style="margin: 0 0 14px 0;">
-      <strong style="color: #2D2B2A;">${patientName}</strong> te invitó a acompañarla en <strong>Love Heals Effect</strong>, una plataforma privada de apoyo integral para pacientes con cáncer y sus cuidadores.
+      <strong style="color: #1E192B;">${patientName}</strong> te invitó a acompañarla en <strong>Love Heals Effect</strong>, una plataforma privada de apoyo integral para pacientes con cáncer y sus cuidadores.
     </p>
 
-    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 14px 18px; border-radius: 12px; margin: 18px 0;">
-      <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: bold; color: #1E747A;">
+    <div style="background-color: #FAF8F5; border-left: 4px solid #0e32f0; padding: 14px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: bold; color: #4c0eb3;">
         Desde tu cuenta podrás ayudar a ${patientName} con:
       </p>
       <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #4A4644; line-height: 1.65;">
@@ -115,14 +116,14 @@ export async function sendCaregiverInvitationEmail(params: {
     </div>
 
     <div style="text-align: center; margin: 26px 0;">
-      <a href="${inviteLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+      <a href="${inviteLink}" style="display: inline-block; background-color: #ec3657; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(236, 54, 87, 0.35);">
         Aceptar Invitación y Crear mi Contraseña →
       </a>
     </div>
 
     <p style="margin: 18px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
-      <a href="${inviteLink}" style="color: #E8809A; word-break: break-all;">${inviteLink}</a>
+      <a href="${inviteLink}" style="color: #ec3657; word-break: break-all;">${inviteLink}</a>
     </p>
   `;
 
@@ -149,23 +150,23 @@ export async function sendPatientInvitationEmail(params: {
   const nameToGreet = patientName.split(" ")[0];
 
   const contentHtml = `
-    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">Querida ${nameToGreet},</h2>
+    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">Querida ${nameToGreet},</h2>
     <p style="margin: 0 0 14px 0;">
-      <strong style="color: #2D2B2A;">${caregiverName}</strong> ha dado el primer paso por ti y ha creado tu ficha en <strong>Love Heals Effect</strong> para quitarte el peso de llevar citas y dosis en solitario.
+      <strong style="color: #1E192B;">${caregiverName}</strong> ha dado el primer paso por ti y ha creado tu ficha en <strong>Love Heals Effect</strong> para quitarte el peso de llevar citas y dosis en solitario.
     </p>
     <p style="margin: 0 0 18px 0; color: #6E6865;">
       Cuando tengas energía y desees ingresar, solo haz clic en el botón de abajo para activar tu usuario y definir tu contraseña. Tu espacio está listo con meditaciones guiadas, prácticas suaves y la contención de nuestra comunidad en Hawái.
     </p>
 
     <div style="text-align: center; margin: 28px 0;">
-      <a href="${inviteLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+      <a href="${inviteLink}" style="display: inline-block; background-color: #ec3657; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(236, 54, 87, 0.35);">
         Activar mi Espacio de Bienestar →
       </a>
     </div>
 
     <p style="margin: 20px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Tómate tu tiempo. Este enlace estará disponible cuando lo necesites:<br>
-      <a href="${inviteLink}" style="color: #E8809A; word-break: break-all;">${inviteLink}</a>
+      <a href="${inviteLink}" style="color: #ec3657; word-break: break-all;">${inviteLink}</a>
     </p>
   `;
 
@@ -196,9 +197,9 @@ export async function sendPlatformRegisterInvitationEmail(params: {
     : "Te invitamos a unirte como Cuidador en Love Heals Effect";
 
   const contentHtml = `
-    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">${greeting}</h2>
+    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">${greeting}</h2>
     <p style="margin: 0 0 14px 0;">
-      El equipo de <strong>Love Heals Effect</strong> te invita a completar tu registro como <strong style="color: #2D2B2A;">${isPaciente ? "Paciente" : "Cuidador"}</strong>.
+      El equipo de <strong>Love Heals Effect</strong> te invita a completar tu registro como <strong style="color: #1E192B;">${isPaciente ? "Paciente" : "Cuidador"}</strong>.
     </p>
     <p style="margin: 0 0 18px 0; color: #6E6865;">
       ${
@@ -209,14 +210,14 @@ export async function sendPlatformRegisterInvitationEmail(params: {
     </p>
 
     <div style="text-align: center; margin: 28px 0;">
-      <a href="${registerLink}" style="display: inline-block; background-color: ${isPaciente ? "#E8809A" : "#239BA2"}; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px;">
+      <a href="${registerLink}" style="display: inline-block; background-color: ${isPaciente ? "#ec3657" : "#0e32f0"}; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px;">
         Completar mi registro →
       </a>
     </div>
 
     <p style="margin: 20px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Si el botón no abre automáticamente, copia este enlace en tu navegador:<br>
-      <a href="${registerLink}" style="color: #239BA2; word-break: break-all;">${registerLink}</a>
+      <a href="${registerLink}" style="color: #0e32f0; word-break: break-all;">${registerLink}</a>
     </p>
   `;
 
@@ -243,19 +244,19 @@ export async function sendHealerInvitationEmail(params: {
   const subject = `Invitación como Sanador/a en Love Heals Effect`;
 
   const contentHtml = `
-    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${firstName}!</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">¡Hola ${firstName}!</h2>
     <p style="margin: 0 0 14px 0;">
       Has sido registrado/a como <strong>Sanador/a especialista</strong>${specialty ? ` (${specialty})` : ""} en <strong>Love Heals Effect</strong>, para acompañar a pacientes con cáncer y sus cuidadores con tus recursos, meditaciones y sesiones.
     </p>
 
-    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
-      <p style="margin: 0 0 10px 0; font-size: 13px; font-weight: bold; color: #1E747A;">
+    <div style="background-color: #FAF8F5; border-left: 4px solid #0e32f0; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 10px 0; font-size: 13px; font-weight: bold; color: #4c0eb3;">
         Tus credenciales temporales de ingreso:
       </p>
-      <p style="margin: 0 0 6px 0; font-size: 13px; color: #2D2B2A;">
+      <p style="margin: 0 0 6px 0; font-size: 13px; color: #1E192B;">
         <strong>Correo:</strong> ${healerEmail}
       </p>
-      <p style="margin: 0 0 8px 0; font-size: 13px; color: #2D2B2A;">
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: #1E192B;">
         <strong>Contraseña temporal:</strong> <code style="background: #FFFFFF; padding: 2px 8px; border-radius: 6px; border: 1px solid #E5DFD5; font-weight: bold;">${tempPassword}</code>
       </p>
       <p style="margin: 0; font-size: 12px; color: #6B6663;">
@@ -264,14 +265,14 @@ export async function sendHealerInvitationEmail(params: {
     </div>
 
     <div style="text-align: center; margin: 26px 0;">
-      <a href="${loginLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+      <a href="${loginLink}" style="display: inline-block; background-color: #ec3657; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(236, 54, 87, 0.35);">
         Ingresar y Actualizar Contraseña →
       </a>
     </div>
 
     <p style="margin: 18px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
-      <a href="${loginLink}" style="color: #E8809A; word-break: break-all;">${loginLink}</a>
+      <a href="${loginLink}" style="color: #ec3657; word-break: break-all;">${loginLink}</a>
     </p>
   `;
 
@@ -297,19 +298,19 @@ export async function sendAdminInvitationEmail(params: {
   const subject = `Acceso como Administrador/a en Love Heals Effect`;
 
   const contentHtml = `
-    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${firstName}!</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">¡Hola ${firstName}!</h2>
     <p style="margin: 0 0 14px 0;">
       Has sido agregado/a como <strong>Administrador/a</strong> en la plataforma <strong>Love Heals Effect</strong> para gestionar usuarios, sanadores, eventos y recursos.
     </p>
 
-    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
-      <p style="margin: 0 0 10px 0; font-size: 13px; font-weight: bold; color: #1E747A;">
+    <div style="background-color: #FAF8F5; border-left: 4px solid #0e32f0; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 10px 0; font-size: 13px; font-weight: bold; color: #4c0eb3;">
         Tus credenciales temporales de ingreso:
       </p>
-      <p style="margin: 0 0 6px 0; font-size: 13px; color: #2D2B2A;">
+      <p style="margin: 0 0 6px 0; font-size: 13px; color: #1E192B;">
         <strong>Correo:</strong> ${adminEmail}
       </p>
-      <p style="margin: 0 0 8px 0; font-size: 13px; color: #2D2B2A;">
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: #1E192B;">
         <strong>Contraseña temporal:</strong> <code style="background: #FFFFFF; padding: 2px 8px; border-radius: 6px; border: 1px solid #E5DFD5; font-weight: bold;">${tempPassword}</code>
       </p>
       <p style="margin: 0; font-size: 12px; color: #6B6663;">
@@ -318,14 +319,14 @@ export async function sendAdminInvitationEmail(params: {
     </div>
 
     <div style="text-align: center; margin: 26px 0;">
-      <a href="${loginLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+      <a href="${loginLink}" style="display: inline-block; background-color: #ec3657; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(236, 54, 87, 0.35);">
         Ingresar al Panel Admin →
       </a>
     </div>
 
     <p style="margin: 18px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
-      <a href="${loginLink}" style="color: #E8809A; word-break: break-all;">${loginLink}</a>
+      <a href="${loginLink}" style="color: #ec3657; word-break: break-all;">${loginLink}</a>
     </p>
   `;
 
@@ -350,23 +351,23 @@ export async function sendPasswordResetEmail(params: {
   const firstName = userName ? userName.split(" ")[0] : "Hola";
 
   const contentHtml = `
-    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">Hola ${firstName},</h2>
+    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">Hola ${firstName},</h2>
     <p style="margin: 0 0 14px 0;">
-      Recibimos una solicitud para restablecer la contraseña de tu cuenta en <strong>Love Heals Effect</strong> asociada a <strong style="color: #2D2B2A;">${userEmail}</strong>.
+      Recibimos una solicitud para restablecer la contraseña de tu cuenta en <strong>Love Heals Effect</strong> asociada a <strong style="color: #1E192B;">${userEmail}</strong>.
     </p>
     <p style="margin: 0 0 20px 0; color: #6E6865;">
       Este enlace es válido por <strong>1 hora</strong> por motivos de seguridad:
     </p>
 
     <div style="text-align: center; margin: 28px 0;">
-      <a href="${resetLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+      <a href="${resetLink}" style="display: inline-block; background-color: #ec3657; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(236, 54, 87, 0.35);">
         Restablecer mi Contraseña →
       </a>
     </div>
 
     <p style="margin: 20px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Si no solicitaste este cambio, puedes ignorar este mensaje; tu contraseña actual continuará siendo la misma.<br>
-      <a href="${resetLink}" style="color: #E8809A; word-break: break-all;">${resetLink}</a>
+      <a href="${resetLink}" style="color: #ec3657; word-break: break-all;">${resetLink}</a>
     </p>
   `;
 
@@ -394,16 +395,16 @@ export async function sendAutoLinkedNotificationEmail(params: {
   const partnerRoleLabel = partnerRole === "cuidador" ? "cuidador/a" : "paciente";
 
   const contentHtml = `
-    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${nameToGreet}!</h2>
+    <h2 style="margin: 0 0 16px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">¡Hola ${nameToGreet}!</h2>
     <p style="margin: 0 0 14px 0;">
-      Te confirmamos que <strong style="color: #2D2B2A;">${partnerName}</strong> se ha registrado en <strong>Love Heals Effect</strong> como tu <strong>${partnerRoleLabel}</strong>.
+      Te confirmamos que <strong style="color: #1E192B;">${partnerName}</strong> se ha registrado en <strong>Love Heals Effect</strong> como tu <strong>${partnerRoleLabel}</strong>.
     </p>
     <p style="margin: 0 0 18px 0; color: #6E6865;">
       El sistema detectó automáticamente sus cuentas y las ha <strong>vinculado y sincronizado de inmediato</strong>. Ya pueden compartir la bitácora médica, el control de medicamentos, fechas de quimios y notas clínicas.
     </p>
 
     <div style="text-align: center; margin: 28px 0;">
-      <a href="${dashboardLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+      <a href="${dashboardLink}" style="display: inline-block; background-color: #ec3657; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(236, 54, 87, 0.35);">
         Entrar a mi Panel Sincronizado →
       </a>
     </div>
@@ -508,7 +509,7 @@ export async function sendHealingCircleConfirmationEmail(params: {
   const subject = `Inscripción confirmada · ${circleTitle} (Love Heals Effect)`;
 
   const contentHtml = `
-    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Te esperamos con el corazón abierto, ${firstName}! 🌺</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">¡Te esperamos con el corazón abierto, ${firstName}! 🌺</h2>
     <p style="margin: 0 0 14px 0;">
       Tu lugar quedó confirmado para nuestro próximo encuentro gratuito de <strong>Love Heals Effect</strong>${hostName ? ` junto a <strong>${hostName}</strong>` : ""}.
     </p>
@@ -516,17 +517,17 @@ export async function sendHealingCircleConfirmationEmail(params: {
     ${
       attendingTogether
         ? `
-    <div style="background-color: #FFF4F7; border-left: 4px solid #E8809A; padding: 13px 16px; border-radius: 12px; margin: 14px 0; font-size: 13px; color: #4A383B;">
+    <div style="background-color: #FFF4F7; border-left: 4px solid #ec3657; padding: 13px 16px; border-radius: 12px; margin: 14px 0; font-size: 13px; color: #4A383B;">
       <strong>💞 Participación en familia:</strong> Reservaste este espacio para compartirlo junto a ${companionName ? `<strong>${companionName}</strong>` : "tu acompañante"}. ${companionName ? `También le enviamos a su correo una invitación con la fecha y el enlace directo para que puedan reunirse o conectarse juntos.` : ""}
     </div>`
         : ""
     }
 
-    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
-      <p style="margin: 0 0 6px 0; font-size: 15px; font-weight: bold; color: #1E747A;">
+    <div style="background-color: #FAF8F5; border-left: 4px solid #0e32f0; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 6px 0; font-size: 15px; font-weight: bold; color: #4c0eb3;">
         ${circleTitle}
       </p>
-      <p style="margin: 0 0 8px 0; font-size: 13px; color: #2D2B2A;">
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: #1E192B;">
         <strong>📅 Fecha y hora:</strong> ${eventDateFormatted}
       </p>
       ${circleDescription ? `<p style="margin: 0; font-size: 13px; color: #5C5754; line-height: 1.55;">${circleDescription}</p>` : ""}
@@ -536,13 +537,13 @@ export async function sendHealingCircleConfirmationEmail(params: {
       meetingLink && meetingLink.startsWith("http")
         ? `
     <div style="text-align: center; margin: 26px 0;">
-      <a href="${meetingLink}" style="display: inline-block; background-color: #239BA2; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(35, 155, 162, 0.3);">
+      <a href="${meetingLink}" style="display: inline-block; background-color: #0e32f0; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(14, 50, 240, 0.3);">
         Entrar a la Sala en Vivo (Meet / Zoom) →
       </a>
     </div>
     <p style="margin: 14px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Enlace directo a la reunión:<br>
-      <a href="${meetingLink}" style="color: #239BA2; word-break: break-all;">${meetingLink}</a>
+      <a href="${meetingLink}" style="color: #0e32f0; word-break: break-all;">${meetingLink}</a>
     </p>`
         : ""
     }
@@ -590,22 +591,22 @@ export async function sendHealingCircleCompanionEmail(params: {
   const subject = `${inviterFirst} quiere compartir este encuentro contigo · ${circleTitle}`;
 
   const contentHtml = `
-    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${companionFirst}! ${inviterFirst} te invitó a acompañarle 🌺</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">¡Hola ${companionFirst}! ${inviterFirst} te invitó a acompañarle 🌺</h2>
     <p style="margin: 0 0 14px 0;">
-      <strong style="color: #2D2B2A;">${inviterName}</strong> acaba de confirmar su inscripción en nuestro próximo encuentro gratuito de <strong>Love Heals Effect</strong>${hostName ? ` junto a <strong>${hostName}</strong>` : ""} y eligió participar <strong>juntos en familia</strong> contigo.
+      <strong style="color: #1E192B;">${inviterName}</strong> acaba de confirmar su inscripción en nuestro próximo encuentro gratuito de <strong>Love Heals Effect</strong>${hostName ? ` junto a <strong>${hostName}</strong>` : ""} y eligió participar <strong>juntos en familia</strong> contigo.
     </p>
 
-    <div style="background-color: #FAF7F2; border-left: 4px solid #239BA2; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
-      <p style="margin: 0 0 6px 0; font-size: 15px; font-weight: bold; color: #1E747A;">
+    <div style="background-color: #FAF8F5; border-left: 4px solid #0e32f0; padding: 16px 18px; border-radius: 12px; margin: 18px 0;">
+      <p style="margin: 0 0 6px 0; font-size: 15px; font-weight: bold; color: #4c0eb3;">
         ${circleTitle}
       </p>
-      <p style="margin: 0 0 8px 0; font-size: 13px; color: #2D2B2A;">
+      <p style="margin: 0 0 8px 0; font-size: 13px; color: #1E192B;">
         <strong>📅 Fecha y hora:</strong> ${eventDateFormatted}
       </p>
       ${circleDescription ? `<p style="margin: 0; font-size: 13px; color: #5C5754; line-height: 1.55;">${circleDescription}</p>` : ""}
     </div>
 
-    <div style="background-color: #EFF9F8; padding: 14px 16px; border-radius: 12px; margin: 16px 0; font-size: 13px; color: #165B60; line-height: 1.55;">
+    <div style="background-color: #EEF2FF; padding: 14px 16px; border-radius: 12px; margin: 16px 0; font-size: 13px; color: #4c0eb3; line-height: 1.55;">
       <strong>🤍 ¿Cómo pueden compartir el encuentro?</strong><br>
       Pueden reunirse ese día para conectarse juntos desde un mismo dispositivo y vivir la experiencia en compañía, o si están en lugares distintos, entrar cada uno desde este mismo enlace directo.
     </div>
@@ -614,13 +615,13 @@ export async function sendHealingCircleCompanionEmail(params: {
       meetingLink && meetingLink.startsWith("http")
         ? `
     <div style="text-align: center; margin: 26px 0;">
-      <a href="${meetingLink}" style="display: inline-block; background-color: #239BA2; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(35, 155, 162, 0.3);">
+      <a href="${meetingLink}" style="display: inline-block; background-color: #0e32f0; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(14, 50, 240, 0.3);">
         Entrar a la Sala en Vivo (Meet / Zoom) →
       </a>
     </div>
     <p style="margin: 14px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Enlace directo a la reunión:<br>
-      <a href="${meetingLink}" style="color: #239BA2; word-break: break-all;">${meetingLink}</a>
+      <a href="${meetingLink}" style="color: #0e32f0; word-break: break-all;">${meetingLink}</a>
     </p>`
         : ""
     }
@@ -665,12 +666,12 @@ export async function sendHealingCircleStartingSoonEmail(params: {
   const subject = `⏰ ${timeLabel} · ${circleTitle}`;
 
   const contentHtml = `
-    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Ya casi nos vemos, ${firstName}! 🌺</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">¡Ya casi nos vemos, ${firstName}! 🌺</h2>
     <p style="margin: 0 0 14px 0;">
-      Te recordamos con mucho cariño que tu encuentro gratuito <strong style="color: #1E747A;">${circleTitle}</strong>${hostName ? ` junto a <strong>${hostName}</strong>` : ""} está a punto de iniciar (${minutesRemaining <= 1 ? "comienza ahora mismo" : `en unos ${minutesRemaining} minutos`}).
+      Te recordamos con mucho cariño que tu encuentro gratuito <strong style="color: #4c0eb3;">${circleTitle}</strong>${hostName ? ` junto a <strong>${hostName}</strong>` : ""} está a punto de iniciar (${minutesRemaining <= 1 ? "comienza ahora mismo" : `en unos ${minutesRemaining} minutos`}).
     </p>
 
-    <div style="background-color: #EFF9F8; border-left: 4px solid #239BA2; padding: 14px 18px; border-radius: 12px; margin: 16px 0; font-size: 13px; color: #165B60; line-height: 1.55;">
+    <div style="background-color: #EEF2FF; border-left: 4px solid #0e32f0; padding: 14px 18px; border-radius: 12px; margin: 16px 0; font-size: 13px; color: #4c0eb3; line-height: 1.55;">
       Prepara una taza de té o agua, busca un lugar cómodo y entra cuando estés lista/o. ¡Te esperamos!
     </div>
 
@@ -678,13 +679,13 @@ export async function sendHealingCircleStartingSoonEmail(params: {
       meetingLink && meetingLink.startsWith("http")
         ? `
     <div style="text-align: center; margin: 26px 0;">
-      <a href="${meetingLink}" style="display: inline-block; background-color: #E8809A; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(232, 128, 154, 0.35);">
+      <a href="${meetingLink}" style="display: inline-block; background-color: #ec3657; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 50px; box-shadow: 0 8px 20px rgba(236, 54, 87, 0.35);">
         Entrar ahora a la Sala en Vivo →
       </a>
     </div>
     <p style="margin: 14px 0 0 0; font-size: 12px; color: #8C8885; text-align: center;">
       Enlace directo:<br>
-      <a href="${meetingLink}" style="color: #239BA2; word-break: break-all;">${meetingLink}</a>
+      <a href="${meetingLink}" style="color: #0e32f0; word-break: break-all;">${meetingLink}</a>
     </p>`
         : ""
     }
@@ -724,12 +725,12 @@ export async function sendHealerSessionMessageEmail(params: {
   const isUrl = Boolean(meetingLinkOrPlace && /^https?:\/\//i.test(meetingLinkOrPlace));
 
   const contentHtml = `
-    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">Hola ${firstName}, tu sesión está confirmada</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">Hola ${firstName}, tu sesión está confirmada</h2>
     <p style="margin: 0 0 14px 0;">
-      <strong style="color: #1E747A;">${healerName}</strong> confirmó tu reserva y te dejó un mensaje para coordinar el encuentro:
+      <strong style="color: #4c0eb3;">${healerName}</strong> confirmó tu reserva y te dejó un mensaje para coordinar el encuentro:
     </p>
 
-    <div style="background-color: #FAF7F2; border-radius: 16px; padding: 16px 20px; margin: 16px 0;">
+    <div style="background-color: #FAF8F5; border-radius: 16px; padding: 16px 20px; margin: 16px 0;">
       <p style="margin: 0 0 6px 0; font-size: 13px;"><strong>Fecha y hora:</strong> ${dateLabel}</p>
       <p style="margin: 0 0 6px 0; font-size: 13px;"><strong>Modalidad:</strong> ${modality === "presencial" ? "Presencial" : "Online"}</p>
       ${
@@ -741,8 +742,8 @@ export async function sendHealerSessionMessageEmail(params: {
 
     ${
       message
-        ? `<div style="background-color: #FFF6F7; border-left: 4px solid #E8809A; padding: 14px 18px; border-radius: 12px; margin: 16px 0; font-size: 13.5px; color: #2D2B2A; line-height: 1.6;">
-             <strong style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #C94A6A; margin-bottom: 4px;">Mensaje de ${healerName}</strong>
+        ? `<div style="background-color: #FFF6F7; border-left: 4px solid #ec3657; padding: 14px 18px; border-radius: 12px; margin: 16px 0; font-size: 13.5px; color: #1E192B; line-height: 1.6;">
+             <strong style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #c42342; margin-bottom: 4px;">Mensaje de ${healerName}</strong>
              ${message.replace(/\n/g, "<br/>")}
            </div>`
         : ""
@@ -751,7 +752,7 @@ export async function sendHealerSessionMessageEmail(params: {
     ${
       isUrl
         ? `<div style="text-align: center; margin: 24px 0;">
-             <a href="${meetingLinkOrPlace}" style="display: inline-block; background-color: #239BA2; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 30px; border-radius: 50px;">
+             <a href="${meetingLinkOrPlace}" style="display: inline-block; background-color: #0e32f0; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 30px; border-radius: 50px;">
                Entrar a la sesión en vivo →
              </a>
            </div>`
@@ -786,15 +787,15 @@ export async function sendGoogleCalendarApprovedEmail(params: {
   const subject = "Tu sincronización con Google Calendar ya está habilitada · Love Heals Effect";
 
   const contentHtml = `
-    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #2D2B2A;">¡Hola ${firstName}!</h2>
+    <h2 style="margin: 0 0 14px 0; font-family: Georgia, serif; font-size: 20px; color: #1E192B;">¡Hola ${firstName}!</h2>
     <p style="margin: 0 0 14px 0;">
-      Nuestro equipo ya habilitó tu correo <strong style="color: #1E747A;">${googleEmail}</strong> para sincronizar tu calendario con <strong>Love Heals Effect</strong>.
+      Nuestro equipo ya habilitó tu correo <strong style="color: #4c0eb3;">${googleEmail}</strong> para sincronizar tu calendario con <strong>Love Heals Effect</strong>.
     </p>
-    <div style="background-color: #EAF6F4; border-left: 4px solid #239BA2; padding: 14px 18px; border-radius: 12px; margin: 18px 0; font-size: 13px; color: #2D2B2A;">
+    <div style="background-color: #EEF2FF; border-left: 4px solid #0e32f0; padding: 14px 18px; border-radius: 12px; margin: 18px 0; font-size: 13px; color: #1E192B;">
       Entra a tu panel (sección <strong>Calendario</strong> o <strong>Perfil</strong>) y pulsa <strong>"Finalizar conexión con Google Calendar"</strong> para autorizar la sincronización automática en un solo clic.
     </div>
     <div style="text-align: center; margin: 24px 0;">
-      <a href="${panelUrl}" style="display: inline-block; background-color: #239BA2; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 30px; border-radius: 50px;">
+      <a href="${panelUrl}" style="display: inline-block; background-color: #0e32f0; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 14px 30px; border-radius: 50px;">
         Abrir mi panel y conectar Google Calendar →
       </a>
     </div>

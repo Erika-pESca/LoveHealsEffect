@@ -54,7 +54,7 @@ export function PerfilSection({
     <main className="mx-auto mt-6 max-w-3xl space-y-6">
       <div className="animate-fade-in text-center">
         <div className="relative mx-auto inline-block">
-          <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg ring-4 ring-white">
+          <div className="mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#0e32f0] to-[#0e32f0] text-4xl font-semibold tracking-[-0.025em] text-white shadow-lg ring-4 ring-white">
             {avatarUrl ? (
               <img src={avatarUrl} alt={user.nombre} className="h-full w-full object-cover" />
             ) : (
@@ -75,7 +75,7 @@ export function PerfilSection({
                 avatar_url: avatarUrl || "",
               })
             }
-            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#261C14] text-white shadow-md ring-2 ring-white transition hover:bg-[#239BA2] active:scale-95"
+            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#4c0eb3] text-white shadow-md ring-2 ring-white transition hover:bg-[#0e32f0] active:scale-95"
             aria-label={t("Cambiar foto de perfil", "Change profile photo")}
             title={t("Cambiar foto de perfil", "Change profile photo")}
           >
@@ -84,7 +84,7 @@ export function PerfilSection({
         </div>
         <h2 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-espresso">{user.nombre}</h2>
         <p className="text-xs text-espresso/55">{user.correo}</p>
-        <span className="mt-2 inline-block rounded-full bg-[#D7F3EA] px-3 py-1 text-[11px] font-bold text-[#239BA2]">
+        <span className="mt-2 inline-block rounded-full bg-[#F3EEFC] px-3 py-1 text-[11px] font-bold text-[#0e32f0]">
           {fc?.relacion_familiar || t("Cuidador", "Caregiver")} · {fp.nombre_familia}
         </span>
       </div>
@@ -167,11 +167,11 @@ export function PerfilSection({
             key={row.label}
             type="button"
             onClick={row.action}
-            className={`flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-[#F2FAF8] ${
+            className={`flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-[#EEF2FF] ${
               i > 0 ? "border-t border-espresso/5" : ""
             }`}
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E3F1EF] text-[#239BA2]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#0e32f0]">
               <row.icon className="h-5 w-5" />
             </span>
             <span className="flex-1 text-sm font-bold text-espresso">{row.label}</span>
@@ -182,9 +182,9 @@ export function PerfilSection({
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left text-[#C94A6A] transition hover:bg-[#FCECEE]"
+          className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left text-[#c42342] transition hover:bg-[#FDECEF]"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FCECEE]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FDECEF]">
             <LogOut className="h-5 w-5" />
           </span>
           <span className="flex-1 text-sm font-bold">{t("Cerrar sesión", "Log out")}</span>

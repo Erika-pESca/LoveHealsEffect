@@ -79,7 +79,7 @@ export function PerfilSection({
           <button
             type="button"
             onClick={openEditProfile}
-            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#261C14] text-white shadow-md ring-2 ring-white transition hover:bg-[#239BA2] active:scale-95"
+            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#4c0eb3] text-white shadow-md ring-2 ring-white transition hover:bg-[#0e32f0] active:scale-95"
             aria-label={t("Cambiar foto de perfil", "Change profile photo")}
             title={t("Cambiar foto de perfil", "Change profile photo")}
           >
@@ -91,7 +91,7 @@ export function PerfilSection({
           {userName}
         </h2>
         <p className="text-xs text-espresso/55">{data?.user?.correo}</p>
-        <span className="mt-2 inline-block rounded-full bg-[#FAD4DC] px-3 py-1 text-[11px] font-bold text-[#C94A6A]">
+        <span className="mt-2 inline-block rounded-full bg-[#FAD4DC] px-3 py-1 text-[11px] font-bold text-[#c42342]">
           ✨ {specialty}
         </span>
       </div>
@@ -145,14 +145,14 @@ export function PerfilSection({
           onClick={openEditProfile}
           className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left transition hover:bg-[#F1FAF8]"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EAF6F4] text-[#166064]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#4c0eb3]">
             <Clock className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-espresso">
               {t("Horarios de atención", "Availability schedule")}
             </p>
-            <p className="truncate text-xs text-[#166064]">{availSummary}</p>
+            <p className="truncate text-xs text-[#4c0eb3]">{availSummary}</p>
           </div>
           <ChevronRight className="h-4 w-4 text-espresso/30" />
         </button>
@@ -193,9 +193,9 @@ export function PerfilSection({
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left text-[#C94A6A] transition hover:bg-[#FCECEE]"
+          className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left text-[#c42342] transition hover:bg-[#FDECEF]"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FCECEE]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FDECEF]">
             <LogOut className="h-5 w-5" />
           </span>
           <span className="flex-1 text-sm font-bold">{t("Cerrar sesión", "Log out")}</span>

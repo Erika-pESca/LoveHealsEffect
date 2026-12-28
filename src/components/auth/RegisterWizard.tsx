@@ -329,7 +329,7 @@ export function RegisterWizard() {
       : ["Mornings", "Afternoons", "Weekends", "Full-time"];
 
   const lightInput =
-    "w-full rounded-2xl border border-sky-cloud/35 bg-white/80 py-3.5 pl-4 pr-11 text-sm text-espresso placeholder:text-espresso/45 transition focus:border-veranda-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-veranda-blue/15";
+    "w-full rounded-2xl border border-[#4c0eb3]/18 bg-white/90 py-3.5 pl-4 pr-11 text-sm text-espresso placeholder:text-espresso/45 transition focus:border-[#4c0eb3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#4c0eb3]/12";
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 pt-24 pb-16 sm:pt-28">
@@ -348,26 +348,34 @@ export function RegisterWizard() {
       />
 
       {/* Bruma clara y suave (idéntica al Login) */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-lychee/35" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-[#F3EEFC]/40" />
 
       {/* Tarjeta Light Glassmorphism con ancho adaptable */}
-      <div className="relative z-10 w-full max-w-[430px] rounded-[32px] border border-white/80 bg-white/85 p-6 text-espresso shadow-[0_24px_60px_rgba(107,177,173,0.22)] backdrop-blur-xl sm:p-8">
+      <div className="relative z-10 w-full max-w-[435px] rounded-[32px] border border-white/85 bg-white/88 p-6 text-espresso shadow-[0_24px_60px_rgba(76,14,179,0.18)] backdrop-blur-xl sm:p-8">
+        <div className="mb-3.5 flex justify-center">
+          <img
+            src="/img/logo-vertical-purple.png"
+            alt="Love Heals Effect"
+            className="h-14 w-auto object-contain"
+          />
+        </div>
+
         {/* Cabecera de pasos y login toggle */}
         <div className="flex items-center justify-between">
-          <span className="rounded-full bg-[#FCECEE] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
+          <span className="rounded-full bg-[#FDECEF] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#ec3657]">
             {step === 0 && regCms.badge[locale]}
             {step === 1 && (isEs ? "Paso 2 · Tus Datos" : "Step 2 · Your Info")}
             {step === 2 && (isEs ? "Paso 3 · Acompañamiento" : "Step 3 · Support")}
             {step === 3 && (isEs ? "Completado" : "Completed")}
           </span>
-          <div className="flex gap-1 rounded-full bg-white/80 p-1 text-[11px] font-semibold shadow-sm">
+          <div className="flex gap-1 rounded-full bg-white/90 p-1 text-[11px] font-bold shadow-sm ring-1 ring-[#4c0eb3]/10">
             <Link
               href="/auth/login"
-              className="rounded-full px-3 py-1 text-espresso/70 transition hover:text-espresso"
+              className="rounded-full px-3 py-1 text-espresso/70 transition hover:text-[#4c0eb3]"
             >
               Login
             </Link>
-            <span className="rounded-full bg-[#E8809A] px-3 py-1 text-white font-bold">
+            <span className="rounded-full bg-[#ec3657] px-3 py-1 text-white font-bold">
               {isEs ? "Registro" : "Sign up"}
             </span>
           </div>
@@ -391,29 +399,29 @@ export function RegisterWizard() {
                   setRole("paciente");
                   setStep(1);
                 }}
-                className="group flex w-full items-start gap-4 rounded-2xl border-2 border-transparent bg-white/90 p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E8809A] hover:bg-white hover:shadow-md active:scale-[0.99]"
+                className="group flex w-full items-start gap-4 rounded-2xl border-2 border-transparent bg-white/90 p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#ec3657] hover:bg-white hover:shadow-md active:scale-[0.99]"
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FCECEE] text-[#E8809A] shadow-xs transition-transform group-hover:scale-110">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FDECEF] text-[#ec3657] shadow-xs transition-transform group-hover:scale-110">
                   <Heart className="h-6 w-6" />
                 </span>
                 <div className="flex-1">
                   {regCms.patientTag?.[locale] && (
-                    <span className="mb-1 inline-block rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#E8809A]">
+                    <span className="mb-1 inline-block rounded-full bg-[#FDECEF] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#ec3657]">
                       {regCms.patientTag[locale]}
                     </span>
                   )}
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-espresso group-hover:text-[#E8809A]">
+                    <h3 className="text-sm font-bold text-espresso group-hover:text-[#ec3657]">
                       {regCms.patientTitle[locale]}
                     </h3>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FAF9F6] text-[#2D2B2A] transition group-hover:bg-[#E8809A] group-hover:text-white">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FAF9F6] text-[#1E192B] transition group-hover:bg-[#ec3657] group-hover:text-white">
                       <ArrowRight className="h-3 w-3" />
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-espresso/70">
                     {regCms.patientDesc[locale]}
                   </p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
+                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#ec3657]">
                     {regCms.chooseRoleTitle[locale]}
                   </span>
                 </div>
@@ -426,29 +434,29 @@ export function RegisterWizard() {
                   setRole("cuidador");
                   setStep(1);
                 }}
-                className="group flex w-full items-start gap-4 rounded-2xl border-2 border-transparent bg-white/90 p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5C8D67] hover:bg-white hover:shadow-md active:scale-[0.99]"
+                className="group flex w-full items-start gap-4 rounded-2xl border-2 border-transparent bg-white/90 p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0e32f0] hover:bg-white hover:shadow-md active:scale-[0.99]"
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E5F2F1] text-[#5C8D67] shadow-xs transition-transform group-hover:scale-110">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#0e32f0] shadow-xs transition-transform group-hover:scale-110">
                   <Users className="h-6 w-6" />
                 </span>
                 <div className="flex-1">
                   {regCms.caregiverTag?.[locale] && (
-                    <span className="mb-1 inline-block rounded-full bg-[#E5F2F1] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#5C8D67]">
+                    <span className="mb-1 inline-block rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#0e32f0]">
                       {regCms.caregiverTag[locale]}
                     </span>
                   )}
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-espresso group-hover:text-[#5C8D67]">
+                    <h3 className="text-sm font-bold text-espresso group-hover:text-[#0e32f0]">
                       {regCms.caregiverTitle[locale]}
                     </h3>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FAF9F6] text-[#2D2B2A] transition group-hover:bg-[#5C8D67] group-hover:text-white">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FAF9F6] text-[#1E192B] transition group-hover:bg-[#0e32f0] group-hover:text-white">
                       <ArrowRight className="h-3 w-3" />
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-espresso/70">
                     {regCms.caregiverDesc[locale]}
                   </p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#5C8D67]">
+                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#0e32f0]">
                     {regCms.chooseRoleTitle[locale]}
                   </span>
                 </div>
@@ -465,7 +473,7 @@ export function RegisterWizard() {
               <div className="flex items-center gap-2">
                 <span
                   className={`flex h-7 w-7 items-center justify-center rounded-xl text-white ${
-                    isPatient ? "bg-[#E8809A]" : "bg-[#5C8D67]"
+                    isPatient ? "bg-[#ec3657]" : "bg-[#0e32f0]"
                   }`}
                 >
                   {isPatient ? <Heart className="h-4 w-4" /> : <Users className="h-4 w-4" />}
@@ -476,7 +484,7 @@ export function RegisterWizard() {
                   </span>
                   <span
                     className={`text-xs font-bold leading-tight ${
-                      isPatient ? "text-[#E8809A]" : "text-[#5C8D67]"
+                      isPatient ? "text-[#ec3657]" : "text-[#0e32f0]"
                     }`}
                   >
                     {isPatient
@@ -499,7 +507,7 @@ export function RegisterWizard() {
             </div>
 
             {invitationInfo && (
-              <div className="rounded-2xl border border-[#5C8D67]/30 bg-[#F4F8F5] p-3 text-xs text-[#2A5C35]">
+              <div className="rounded-2xl border border-[#0e32f0]/30 bg-[#EEF2FF] p-3 text-xs text-[#4c0eb3]">
                 <p className="font-bold">
                   {isEs ? "✨ Invitación vinculada" : "✨ Linked invitation"}
                 </p>
@@ -586,7 +594,7 @@ export function RegisterWizard() {
             </div>
 
             {step1Error && (
-              <div className="rounded-2xl border border-[#E8809A]/30 bg-[#FCECEE] p-3 text-xs text-[#C4546A]">
+              <div className="rounded-2xl border border-[#ec3657]/30 bg-[#FDECEF] p-3 text-xs text-[#c42342]">
                 {step1Error}
               </div>
             )}
@@ -603,7 +611,7 @@ export function RegisterWizard() {
               <button
                 type="button"
                 onClick={handleProceedToStep2}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#E8809A] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(232,128,154,0.35)] transition hover:bg-[#df6f8a] active:scale-[0.99]"
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#ec3657] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(236, 54, 87,0.35)] transition hover:bg-[#c42342] active:scale-[0.99]"
               >
                 <span>{t.buttons.next}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -619,8 +627,8 @@ export function RegisterWizard() {
               /* CASO PACIENTE */
               invitationInfo ? (
                 <>
-                  <div className="rounded-2xl border border-[#239BA2]/25 bg-[#EAF6F4] p-4">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#1E747A]">
+                  <div className="rounded-2xl border border-[#0e32f0]/25 bg-[#EEF2FF] p-4">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4c0eb3]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {isEs ? "Invitación aceptada" : "Invitation accepted"}
                     </span>
@@ -649,7 +657,7 @@ export function RegisterWizard() {
                           onClick={() => setStage(s.value)}
                           className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                             stage === s.value
-                              ? "bg-[#E8809A] text-white shadow-sm"
+                              ? "bg-[#ec3657] text-white shadow-sm"
                               : "bg-white/80 text-espresso/75 hover:bg-lychee"
                           }`}
                         >
@@ -663,7 +671,7 @@ export function RegisterWizard() {
               /* CASO PACIENTE NORMAL: Preguntar si desea registrar a su familiar/acompañante (OPCIONAL) */
               <>
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#ec3657]">
                     <Heart className="h-3 w-3" />
                     {isEs ? "Acompañamiento Opcional" : "Optional Support"}
                   </span>
@@ -686,7 +694,7 @@ export function RegisterWizard() {
                     onClick={() => setInviteCaregiver(true)}
                     className={`rounded-xl py-2.5 text-xs font-bold transition ${
                       inviteCaregiver
-                        ? "bg-[#E8809A] text-white shadow-sm"
+                        ? "bg-[#ec3657] text-white shadow-sm"
                         : "text-espresso/70 hover:text-espresso"
                     }`}
                   >
@@ -697,7 +705,7 @@ export function RegisterWizard() {
                     onClick={() => setInviteCaregiver(false)}
                     className={`rounded-xl py-2.5 text-xs font-bold transition ${
                       !inviteCaregiver
-                        ? "bg-[#2D2B2A] text-white shadow-sm"
+                        ? "bg-[#4c0eb3] text-white shadow-sm"
                         : "text-espresso/70 hover:text-espresso"
                     }`}
                   >
@@ -742,7 +750,7 @@ export function RegisterWizard() {
                               onClick={() => handleSelectRelationship(rel)}
                               className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                                 isSelected
-                                  ? "bg-[#E8809A] text-white shadow-xs"
+                                  ? "bg-[#ec3657] text-white shadow-xs"
                                   : "bg-white text-espresso/80 hover:bg-lychee"
                               }`}
                             >
@@ -795,7 +803,7 @@ export function RegisterWizard() {
                         onClick={() => setStage(s.value)}
                         className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                           stage === s.value
-                            ? "bg-[#E8809A] text-white shadow-sm"
+                            ? "bg-[#ec3657] text-white shadow-sm"
                             : "bg-white/80 text-espresso/75 hover:bg-lychee"
                         }`}
                       >
@@ -809,8 +817,8 @@ export function RegisterWizard() {
             ) : invitationInfo ? (
               /* CASO CUIDADOR INVITADO POR LA PACIENTE: No vuelve a registrar paciente */
               <>
-                <div className="rounded-2xl border border-[#239BA2]/25 bg-[#EAF6F4] p-4">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#1E747A]">
+                <div className="rounded-2xl border border-[#0e32f0]/25 bg-[#EEF2FF] p-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4c0eb3]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {isEs ? "Invitación aceptada" : "Invitation accepted"}
                   </span>
@@ -844,7 +852,7 @@ export function RegisterWizard() {
                             onClick={() => handleSelectRelationship(rel)}
                             className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                               isSelected
-                                ? "bg-[#E8809A] text-white shadow-xs"
+                                ? "bg-[#ec3657] text-white shadow-xs"
                                 : "bg-white text-espresso/80 hover:bg-lychee"
                             }`}
                           >
@@ -887,7 +895,7 @@ export function RegisterWizard() {
                           onClick={() => setAvailability(avail)}
                           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                             availability === avail
-                              ? "bg-[#2D2B2A] text-white"
+                              ? "bg-[#4c0eb3] text-white"
                               : "bg-white text-espresso/80 hover:bg-lychee"
                           }`}
                         >
@@ -902,7 +910,7 @@ export function RegisterWizard() {
               /* CASO CUIDADOR NORMAL: Registrar a la paciente es OBLIGATORIO */
               <>
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#E8809A]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#ec3657]">
                     <Users className="h-3 w-3" />
                     {isEs ? "Paso Obligatorio" : "Mandatory Step"}
                   </span>
@@ -950,7 +958,7 @@ export function RegisterWizard() {
                             onClick={() => handleSelectRelationship(rel)}
                             className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                               isSelected
-                                ? "bg-[#E8809A] text-white shadow-xs"
+                                ? "bg-[#ec3657] text-white shadow-xs"
                                 : "bg-white text-espresso/80 hover:bg-lychee"
                             }`}
                           >
@@ -1015,7 +1023,7 @@ export function RegisterWizard() {
                           onClick={() => setAvailability(avail)}
                           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                             availability === avail
-                              ? "bg-[#2D2B2A] text-white"
+                              ? "bg-[#4c0eb3] text-white"
                               : "bg-white text-espresso/80 hover:bg-lychee"
                           }`}
                         >
@@ -1029,7 +1037,7 @@ export function RegisterWizard() {
             )}
 
             {registerError && (
-              <div className="rounded-2xl border border-[#E8809A]/30 bg-[#FCECEE] p-3 text-xs text-[#C4546A]">
+              <div className="rounded-2xl border border-[#ec3657]/30 bg-[#FDECEF] p-3 text-xs text-[#c42342]">
                 {registerError}
               </div>
             )}
@@ -1047,7 +1055,7 @@ export function RegisterWizard() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#E8809A] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(232,128,154,0.35)] transition hover:bg-[#df6f8a] active:scale-[0.99] disabled:opacity-60"
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#ec3657] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(236, 54, 87,0.35)] transition hover:bg-[#c42342] active:scale-[0.99] disabled:opacity-60"
               >
                 <span>
                   {loading
@@ -1068,7 +1076,7 @@ export function RegisterWizard() {
         {step === 3 && (
           <div className="mt-5 space-y-4">
             <div className="rounded-2xl bg-white/95 p-5 text-center shadow-sm">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FCECEE] text-[#E8809A]">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FDECEF] text-[#ec3657]">
                 <CheckCircle2 className="h-7 w-7" />
               </span>
               <h2 className="mt-3 text-xl font-semibold tracking-[-0.025em] text-espresso sm:text-2xl">
@@ -1082,13 +1090,13 @@ export function RegisterWizard() {
 
               {/* Tarjeta de estado: Célula vinculada de inmediato vs Invitación */}
               {autoLinked ? (
-                <div className="mt-4 rounded-2xl border border-[#5C8D67]/40 bg-[#FAF9F6] p-4 text-left">
+                <div className="mt-4 rounded-2xl border border-[#0e32f0]/40 bg-[#FAF9F6] p-4 text-left">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5C8D67]/15 text-[#5C8D67]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0e32f0]/15 text-[#0e32f0]">
                       <Users className="h-4 w-4" />
                     </span>
                     <div className="flex-1 text-xs">
-                      <p className="font-bold text-[#5C8D67]">
+                      <p className="font-bold text-[#0e32f0]">
                         {isEs
                           ? "¡Cuentas vinculadas automáticamente!"
                           : "Accounts linked automatically!"}
@@ -1108,7 +1116,7 @@ export function RegisterWizard() {
                             ya tiene una cuenta activa en Love Heals Effect.
                             <br />
                             <br />
-                            <strong className="text-[#5C8D67]">
+                            <strong className="text-[#0e32f0]">
                               ¡Sus perfiles quedaron enlazados de inmediato!
                             </strong>{" "}
                             Ambos compartirán el mismo calendario médico, bitácora de salud y seguimiento sin esperas. Además, le enviamos un correo confirmando la sincronización de sus perfiles.
@@ -1122,7 +1130,7 @@ export function RegisterWizard() {
                             already has an active account on Love Heals Effect.
                             <br />
                             <br />
-                            <strong className="text-[#5C8D67]">
+                            <strong className="text-[#0e32f0]">
                               Your profiles were linked immediately!
                             </strong>{" "}
                             You are now synchronized to the same care log and appointments.
@@ -1136,7 +1144,7 @@ export function RegisterWizard() {
                 inviteCaregiver && caregiverEmail ? (
                   <div className="mt-4 rounded-2xl border border-[#DF9B80]/40 bg-[#FAF9F6] p-4 text-left">
                     <div className="flex items-start gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E8809A]/15 text-[#E8809A]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ec3657]/15 text-[#ec3657]">
                         <Mail className="h-4 w-4" />
                       </span>
                       <div className="flex-1 text-xs">
@@ -1146,11 +1154,11 @@ export function RegisterWizard() {
                         <p className="mt-1 text-espresso/75 leading-relaxed">
                           {isEs ? (
                             <>
-                              Enviamos una invitación al correo <strong className="text-espresso font-semibold">{caregiverEmail}</strong> para que <strong className="text-[#E8809A]">{caregiverName || "tu familiar"}</strong> pueda entrar, crear su propia contraseña y registrarse como Cuidador.
+                              Enviamos una invitación al correo <strong className="text-espresso font-semibold">{caregiverEmail}</strong> para que <strong className="text-[#ec3657]">{caregiverName || "tu familiar"}</strong> pueda entrar, crear su propia contraseña y registrarse como Cuidador.
                             </>
                           ) : (
                             <>
-                              We sent an invite to <strong className="text-espresso font-semibold">{caregiverEmail}</strong> so <strong className="text-[#E8809A]">{caregiverName || "your caregiver"}</strong> can set up their password and register.
+                              We sent an invite to <strong className="text-espresso font-semibold">{caregiverEmail}</strong> so <strong className="text-[#ec3657]">{caregiverName || "your caregiver"}</strong> can set up their password and register.
                             </>
                           )}
                         </p>
@@ -1178,12 +1186,12 @@ export function RegisterWizard() {
                         >
                           {copied ? (
                             <>
-                              <Check className="h-3.5 w-3.5 text-[#5C8D67]" />
-                              <span className="text-[#5C8D67]">{isEs ? "¡Enlace copiado!" : "Copied!"}</span>
+                              <Check className="h-3.5 w-3.5 text-[#0e32f0]" />
+                              <span className="text-[#0e32f0]">{isEs ? "¡Enlace copiado!" : "Copied!"}</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3.5 w-3.5 text-[#E8809A]" />
+                              <Copy className="h-3.5 w-3.5 text-[#ec3657]" />
                               <span>{isEs ? "Copiar enlace" : "Copy link"}</span>
                             </>
                           )}
@@ -1194,7 +1202,7 @@ export function RegisterWizard() {
                 ) : (
                   <div className="mt-4 rounded-2xl border border-espresso/10 bg-[#FAF9F6] p-3.5 text-left text-xs">
                     <div className="flex items-start gap-2.5">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E8809A]/15 text-[#E8809A]">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#ec3657]/15 text-[#ec3657]">
                         <Users className="h-3.5 w-3.5" />
                       </span>
                       <div className="flex-1">
@@ -1214,7 +1222,7 @@ export function RegisterWizard() {
                 /* Caso Cuidador que registró a su Paciente */
                 <div className="mt-4 rounded-2xl border border-[#DF9B80]/40 bg-[#FAF9F6] p-4 text-left">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5C8D67]/15 text-[#5C8D67]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0e32f0]/15 text-[#0e32f0]">
                       <Mail className="h-4 w-4" />
                     </span>
                     <div className="flex-1 text-xs">
@@ -1231,11 +1239,11 @@ export function RegisterWizard() {
                         {patientEmail ? (
                           isEs ? (
                             <>
-                              Enviamos una invitación a <strong className="text-espresso font-semibold">{patientEmail}</strong> para que <strong className="text-[#5C8D67]">{patientName}</strong> pueda entrar y crear su contraseña cuando se sienta descansada.
+                              Enviamos una invitación a <strong className="text-espresso font-semibold">{patientEmail}</strong> para que <strong className="text-[#0e32f0]">{patientName}</strong> pueda entrar y crear su contraseña cuando se sienta descansada.
                             </>
                           ) : (
                             <>
-                              We sent an invite to <strong className="text-espresso font-semibold">{patientEmail}</strong> so <strong className="text-[#5C8D67]">{patientName}</strong> can set up her password when feeling rested.
+                              We sent an invite to <strong className="text-espresso font-semibold">{patientEmail}</strong> so <strong className="text-[#0e32f0]">{patientName}</strong> can set up her password when feeling rested.
                             </>
                           )
                         ) : isEs ? (
@@ -1272,12 +1280,12 @@ export function RegisterWizard() {
                         >
                           {copied ? (
                             <>
-                              <Check className="h-3.5 w-3.5 text-[#5C8D67]" />
-                              <span className="text-[#5C8D67]">{isEs ? "¡Enlace copiado!" : "Copied!"}</span>
+                              <Check className="h-3.5 w-3.5 text-[#0e32f0]" />
+                              <span className="text-[#0e32f0]">{isEs ? "¡Enlace copiado!" : "Copied!"}</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3.5 w-3.5 text-[#E8809A]" />
+                              <Copy className="h-3.5 w-3.5 text-[#ec3657]" />
                               <span>{isEs ? "Copiar enlace" : "Copy link"}</span>
                             </>
                           )}
@@ -1292,7 +1300,7 @@ export function RegisterWizard() {
               <div className="mt-6 flex justify-center">
                 <Link
                   href="/auth/login"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E8809A] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(232,128,154,0.35)] transition hover:bg-[#df6f8a] active:scale-[0.99]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ec3657] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(236, 54, 87,0.35)] transition hover:bg-[#c42342] active:scale-[0.99]"
                 >
                   <span>{isEs ? "Iniciar Sesión" : "Sign In"}</span>
                   <ArrowRight className="h-4 w-4" />

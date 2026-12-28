@@ -543,7 +543,7 @@ function CuidadorDashboardInner() {
         labelEs: "Calma Verde",
         labelEn: "Green Calm",
         url: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#D7F3EA"/><stop offset="100%" stop-color="#76C7BD"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌿</text></svg>`
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F3EEFC"/><stop offset="100%" stop-color="#76C7BD"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌿</text></svg>`
         )}`,
       },
       {
@@ -551,7 +551,7 @@ function CuidadorDashboardInner() {
         labelEs: "Hibisco",
         labelEn: "Hibiscus",
         url: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFD6E5"/><stop offset="100%" stop-color="#F48EA6"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌺</text></svg>`
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FAD4DC"/><stop offset="100%" stop-color="#FF6B86"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌺</text></svg>`
         )}`,
       },
       {
@@ -575,7 +575,7 @@ function CuidadorDashboardInner() {
         labelEs: "Luz Aloha",
         labelEn: "Aloha Sun",
         url: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF1B8"/><stop offset="100%" stop-color="#F7C97E"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">✨</text></svg>`
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF5B8"/><stop offset="100%" stop-color="#F7C97E"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">✨</text></svg>`
         )}`,
       },
     ],
@@ -1071,7 +1071,7 @@ function CuidadorDashboardInner() {
 
   if (loading || !data || !fp) {
     return (
-      <div className="min-h-screen bg-[#F2FAF8] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-[#EEF2FF] px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
           <div className="flex items-center justify-between">
             <div className="h-10 w-56 rounded-2xl bg-white/80" />
@@ -1135,7 +1135,7 @@ function CuidadorDashboardInner() {
                   avatar_url: avatarUrl,
                 })
               }
-              className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-lg font-bold text-white shadow-md ring-2 ring-white"
+              className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#0e32f0] to-[#0e32f0] text-lg font-bold text-white shadow-md ring-2 ring-white"
               aria-label={t("Mi foto de perfil", "My profile photo")}
               title={t("Cambiar foto de perfil", "Change profile photo")}
             >
@@ -1144,7 +1144,7 @@ function CuidadorDashboardInner() {
               ) : (
                 firstName.charAt(0)
               )}
-              <span className="absolute inset-0 flex items-center justify-center bg-[#261C14]/40 opacity-0 transition group-hover:opacity-100">
+              <span className="absolute inset-0 flex items-center justify-center bg-[#1E192B]/40 opacity-0 transition group-hover:opacity-100">
                 <Camera className="h-4 w-4 text-white" />
               </span>
             </button>
@@ -1160,7 +1160,7 @@ function CuidadorDashboardInner() {
                   key={l}
                   type="button"
                   onClick={() => setLocale(l)}
-                  className={`rounded-full px-2.5 py-1.5 transition ${locale === l ? "bg-espresso text-white" : "text-espresso/55"}`}
+                  className={`rounded-full px-2.5 py-1.5 transition ${locale === l ? "bg-[#4c0eb3] text-white" : "text-espresso/55"}`}
                 >
                   {l.toUpperCase()}
                 </button>
@@ -1176,14 +1176,14 @@ function CuidadorDashboardInner() {
                   setNotifOpen((prev) => !prev);
                 }}
                 className={`relative flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition active:scale-95 ${notifOpen
-                    ? "bg-[#261C14] text-white"
-                    : "bg-white text-espresso/75 hover:bg-[#EAF6F4] hover:text-[#239BA2]"
+                    ? "bg-[#4c0eb3] text-white"
+                    : "bg-white text-espresso/75 hover:bg-[#EEF2FF] hover:text-[#0e32f0]"
                   }`}
                 aria-label={t("Notificaciones", "Notifications")}
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#239BA2] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#0e32f0] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
                     {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
                   </span>
                 )}
@@ -1246,8 +1246,8 @@ function CuidadorDashboardInner() {
                   setProfileMenuOpen((prev) => !prev);
                 }}
                 className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition active:scale-95 ${profileMenuOpen || activeTab === "perfil"
-                    ? "bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-white ring-2 ring-[#239BA2]"
-                    : "bg-white text-espresso/75 hover:bg-[#EAF6F4] hover:text-[#239BA2]"
+                    ? "bg-gradient-to-br from-[#0e32f0] to-[#0e32f0] text-white ring-2 ring-[#0e32f0]"
+                    : "bg-white text-espresso/75 hover:bg-[#EEF2FF] hover:text-[#0e32f0]"
                   }`}
                 aria-label={t("Menú de perfil", "Profile menu")}
                 title={t("Mi cuenta y ajustes", "My account & settings")}
@@ -1260,8 +1260,8 @@ function CuidadorDashboardInner() {
               </button>
 
               {profileMenuOpen && (
-                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#261C14]/8 bg-white shadow-[0_22px_50px_rgba(38,28,20,0.18)]">
-                  <div className="border-b border-[#261C14]/8 bg-gradient-to-br from-[#EAF6F4] via-[#FAF7F2] to-[#FFF5F7] p-4">
+                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#1E192B]/8 bg-white shadow-[0_22px_50px_rgba(30, 25, 43,0.18)]">
+                  <div className="border-b border-[#1E192B]/8 bg-gradient-to-br from-[#EEF2FF] via-[#FAF8F5] to-[#FFF5F7] p-4">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
@@ -1278,7 +1278,7 @@ function CuidadorDashboardInner() {
                             avatar_url: avatarUrl,
                           });
                         }}
-                        className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-base font-extrabold text-white shadow-sm ring-2 ring-white"
+                        className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#0e32f0] to-[#0e32f0] text-base font-extrabold text-white shadow-sm ring-2 ring-white"
                         title={t("Cambiar foto de perfil", "Change profile photo")}
                       >
                         {avatarUrl ? (
@@ -1286,18 +1286,18 @@ function CuidadorDashboardInner() {
                         ) : (
                           firstName.charAt(0)
                         )}
-                        <span className="absolute bottom-0 right-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#261C14] text-white ring-1 ring-white">
+                        <span className="absolute bottom-0 right-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#4c0eb3] text-white ring-1 ring-white">
                           <Camera className="h-2.5 w-2.5" />
                         </span>
                       </button>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-extrabold text-[#261C14]">
+                        <p className="truncate text-sm font-extrabold text-[#1E192B]">
                           {user.nombre}
                         </p>
-                        <p className="truncate text-[11px] text-[#261C14]/60">
+                        <p className="truncate text-[11px] text-[#1E192B]/60">
                           {user.correo}
                         </p>
-                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#239BA2] shadow-2xs">
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#0e32f0] shadow-2xs">
                           🌿 {fc?.relacion_familiar || t("Cuidador", "Caregiver")}
                         </span>
                       </div>
@@ -1305,13 +1305,13 @@ function CuidadorDashboardInner() {
                   </div>
 
                   {/* Selector rápido de Idioma */}
-                  <div className="border-b border-[#261C14]/6 px-4 py-3">
+                  <div className="border-b border-[#1E192B]/6 px-4 py-3">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 text-xs font-bold text-[#261C14]/75">
-                        <Globe className="h-3.5 w-3.5 text-[#239BA2]" />
+                      <span className="flex items-center gap-2 text-xs font-bold text-[#1E192B]/75">
+                        <Globe className="h-3.5 w-3.5 text-[#0e32f0]" />
                         {t("Idioma de la app", "App language")}
                       </span>
-                      <div className="inline-flex rounded-full bg-[#FAF7F2] p-0.5 ring-1 ring-[#261C14]/8">
+                      <div className="inline-flex rounded-full bg-[#FAF8F5] p-0.5 ring-1 ring-[#1E192B]/8">
                         {(
                           [
                             { id: "es", label: "Español" },
@@ -1323,8 +1323,8 @@ function CuidadorDashboardInner() {
                             type="button"
                             onClick={() => setLocale(lang.id)}
                             className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${locale === lang.id
-                                ? "bg-[#261C14] text-white shadow-2xs"
-                                : "text-[#261C14]/60 hover:text-[#261C14]"
+                                ? "bg-[#4c0eb3] text-white shadow-2xs"
+                                : "text-[#1E192B]/60 hover:text-[#1E192B]"
                               }`}
                           >
                             {lang.label}
@@ -1342,15 +1342,15 @@ function CuidadorDashboardInner() {
                         setProfileMenuOpen(false);
                         goToTab("perfil");
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EAF6F4] text-[#239BA2]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0]">
                           <User className="h-3.5 w-3.5" />
                         </span>
                         {t("Ver mi perfil completo", "View full profile")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -1368,15 +1368,15 @@ function CuidadorDashboardInner() {
                           avatar_url: avatarUrl,
                         });
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FDECEF] text-[#c42342]">
                           <Camera className="h-3.5 w-3.5" />
                         </span>
                         {t("Foto de perfil y mis datos", "Profile photo & details")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -1385,15 +1385,15 @@ function CuidadorDashboardInner() {
                         setProfileMenuOpen(false);
                         openSheet("password");
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF1B8] text-[#8A6A00]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF5B8] text-[#7A5D00]">
                           <KeyRound className="h-3.5 w-3.5" />
                         </span>
                         {t("Cambiar contraseña", "Change password")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -1402,7 +1402,7 @@ function CuidadorDashboardInner() {
                         setProfileMenuOpen(false);
                         openSheet("help", { tipo: "feedback" });
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
                         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#E7E3FF] text-[#5648B8]">
@@ -1410,18 +1410,18 @@ function CuidadorDashboardInner() {
                         </span>
                         {t("Soporte y sugerencias", "Support & suggestions")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
                   </div>
 
-                  <div className="border-t border-[#261C14]/8 bg-[#FAF7F2] p-2.5">
+                  <div className="border-t border-[#1E192B]/8 bg-[#FAF8F5] p-2.5">
                     <button
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
                         handleLogout();
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FCECEE] py-2.5 text-xs font-extrabold text-[#C94A6A] transition hover:bg-[#D85678] hover:text-white active:scale-98"
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FDECEF] py-2.5 text-xs font-extrabold text-[#c42342] transition hover:bg-[#ec3657] hover:text-white active:scale-98"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       {t("Cerrar sesión", "Sign out")}
@@ -1657,21 +1657,21 @@ function CuidadorDashboardInner() {
           const isIndividualPaid = itemCost > 0;
           return (
             <div className="space-y-4 text-center">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1B8] text-[#B98A00]">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF5B8] text-[#B98A00]">
                 <Lock className="h-9 w-9" />
               </div>
               <h4 className="text-lg font-bold text-espresso">
                 {isEs ? lockedItem.titulo_es : lockedItem.titulo_en || lockedItem.titulo_es}
               </h4>
               {isIndividualPaid && (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-4 py-1.5 text-sm font-extrabold text-[#9E2A47]">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-4 py-1.5 text-sm font-extrabold text-[#c42342]">
                   ${itemCost} USD
                 </div>
               )}
               <p className="text-sm leading-relaxed text-espresso/70">
                 {isEs ? lockedItem.descripcion_es : lockedItem.descripcion_en || lockedItem.descripcion_es}
               </p>
-              <p className="rounded-2xl bg-[#FAF7F2] p-3 text-xs text-espresso/75">
+              <p className="rounded-2xl bg-[#FAF8F5] p-3 text-xs text-espresso/75">
                 {isIndividualPaid
                   ? t(
                       `Este recurso publicado por el sanador tiene un valor de $${itemCost} USD. Estará disponible en cuanto se realice el pago (pasarela en línea disponible pronto).`,
@@ -1727,9 +1727,9 @@ function CuidadorDashboardInner() {
             if (ok) setSheet(null);
           }}
         >
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
+          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#EEF2FF] p-1.5">
             {([["med", t("Medicina", "Medication")], ["sup", t("Suplemento", "Supplement")]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, kind: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("kind", "med") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>
+              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, kind: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("kind", "med") === id ? "bg-[#4c0eb3] text-white" : "text-espresso/60"}`}>
                 {label}
               </button>
             ))}
@@ -1860,7 +1860,7 @@ function CuidadorDashboardInner() {
               <option value="Estudio de Imagen / Patología">{t("Imagen / patología", "Imaging / pathology")}</option>
             </select>
           </Field>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#239BA2]/40 bg-[#E3F1EF]/60 px-4 py-5 text-center text-sm font-bold text-[#239BA2] transition hover:bg-[#E3F1EF]">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#0e32f0]/40 bg-[#EEF2FF]/60 px-4 py-5 text-center text-sm font-bold text-[#0e32f0] transition hover:bg-[#EEF2FF]">
             <Upload className="h-5 w-5" />
             <span className="max-w-full truncate">
               {docFile ? docFile.name : t("Elegir PDF, Word o foto (máx. 10 MB)", "Choose PDF, Word or photo (max 10 MB)")}
@@ -1887,7 +1887,7 @@ function CuidadorDashboardInner() {
             />
           </label>
           {docError && (
-            <p className="rounded-xl bg-[#FCECEE] px-3 py-2 text-xs font-semibold text-[#C94A6A]">
+            <p className="rounded-xl bg-[#FDECEF] px-3 py-2 text-xs font-semibold text-[#c42342]">
               {docError}
             </p>
           )}
@@ -2003,15 +2003,15 @@ function CuidadorDashboardInner() {
             <input className={inputCls} value={fv("lugar")} onChange={fs("lugar")} />
           </Field>
           {apptConflict && (
-            <div className="rounded-2xl border border-[#C98A2C]/35 bg-[#FFF4E2] p-3.5 space-y-2.5">
-              <p className="text-xs font-bold leading-relaxed text-[#8A6A00]">
+            <div className="rounded-2xl border border-[#C98A2C]/35 bg-[#FFFBEB] p-3.5 space-y-2.5">
+              <p className="text-xs font-bold leading-relaxed text-[#7A5D00]">
                 {apptConflict}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setApptConflict(null)}
-                  className="rounded-full bg-white py-2 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/10"
+                  className="rounded-full bg-white py-2 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/10"
                 >
                   {t("Cambiar fecha/hora", "Change date/time")}
                 </button>
@@ -2242,8 +2242,8 @@ function CuidadorDashboardInner() {
                       }}
                       className={`flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-2xl border-2 p-3 text-left transition ${
                         active
-                          ? "border-[#239BA2] bg-[#E3F1EF]/70"
-                          : "border-transparent bg-[#F2FAF8]"
+                          ? "border-[#0e32f0] bg-[#EEF2FF]/70"
+                          : "border-transparent bg-[#EEF2FF]"
                       }`}
                     >
                       {h.imagen_url ? (
@@ -2253,7 +2253,7 @@ function CuidadorDashboardInner() {
                           className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
                         />
                       ) : (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-base font-bold text-white">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0e32f0] to-[#0e32f0] text-base font-bold text-white">
                           {name.charAt(0).toUpperCase()}
                         </span>
                       )}
@@ -2262,17 +2262,17 @@ function CuidadorDashboardInner() {
                           <span className="truncate text-sm font-bold text-espresso">
                             {name}
                           </span>
-                          <span className="shrink-0 rounded-full bg-[#EAF6F4] px-2 py-0.5 text-[10px] font-bold text-[#166064]">
+                          <span className="shrink-0 rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                             {t("Gratuita", "Free")}
                           </span>
                         </span>
                         {specialty && (
-                          <span className="block truncate text-[11px] font-semibold text-[#166064]">
+                          <span className="block truncate text-[11px] font-semibold text-[#4c0eb3]">
                             {specialty}
                           </span>
                         )}
                         <span className="mt-1 flex w-full min-w-0 items-start gap-1 text-[11px] font-medium leading-snug text-espresso/75">
-                          <Clock className="mt-0.5 h-3 w-3 shrink-0 text-[#239BA2]" />
+                          <Clock className="mt-0.5 h-3 w-3 shrink-0 text-[#0e32f0]" />
                           <span className="min-w-0 flex-1 whitespace-normal break-words">
                             {formatAvailabilitySummary(cardAvail, isEs, hModRaw)}
                           </span>
@@ -2283,7 +2283,7 @@ function CuidadorDashboardInner() {
                 })}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
+                  <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#EEF2FF] p-1.5">
                     {([["cuidador", t("Para mí", "For me")], ["paciente", patientFirst], ["ambos", t("Ambos", "Both")]] as const).map(([id, label]) => (
                       <button
                         key={id}
@@ -2291,7 +2291,7 @@ function CuidadorDashboardInner() {
                         onClick={() => setForm((p) => ({ ...p, para: id }))}
                         className={`truncate rounded-full py-2 text-xs font-bold ${
                           fv("para", "cuidador") === id
-                            ? "bg-espresso text-white"
+                            ? "bg-[#4c0eb3] text-white"
                             : "text-espresso/60"
                         }`}
                       >
@@ -2300,7 +2300,7 @@ function CuidadorDashboardInner() {
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#F2FAF8] p-1.5">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#EEF2FF] p-1.5">
                     {([
                       ["online", "Online", allowsOnline],
                       ["presencial", t("En persona", "In person"), allowsPresencial],
@@ -2332,7 +2332,7 @@ function CuidadorDashboardInner() {
                         }}
                         className={`rounded-full py-2 text-xs font-bold transition ${
                           currentMod === id
-                            ? "bg-espresso text-white"
+                            ? "bg-[#4c0eb3] text-white"
                             : enabled
                               ? "text-espresso/60 hover:text-espresso"
                               : "cursor-not-allowed text-espresso/30 line-through"
@@ -2381,8 +2381,8 @@ function CuidadorDashboardInner() {
                           onClick={() => setForm((p) => ({ ...p, fecha: dKey }))}
                           className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize transition ${
                             activeDay
-                              ? "bg-[#239BA2] text-white shadow-2xs"
-                              : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#EAF6F4]"
+                              ? "bg-[#0e32f0] text-white shadow-2xs"
+                              : "bg-[#FAF8F5] text-espresso/75 hover:bg-[#EEF2FF]"
                           }`}
                         >
                           {lbl}
@@ -2405,7 +2405,7 @@ function CuidadorDashboardInner() {
                       onClick={() =>
                         setForm((p) => ({ ...p, fecha: nextAvailableDate }))
                       }
-                      className="rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white transition hover:brightness-105"
+                      className="rounded-full bg-[#0e32f0] px-3 py-1 text-[11px] font-bold text-white transition hover:brightness-105"
                     >
                       {t("Ir al próximo día disponible", "Next available day")}
                     </button>
@@ -2432,10 +2432,10 @@ function CuidadorDashboardInner() {
                           onClick={() => setForm((p) => ({ ...p, hora: slot }))}
                           className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
                             occupied
-                              ? "cursor-not-allowed bg-[#FAF7F2] text-espresso/35 line-through ring-1 ring-espresso/8"
+                              ? "cursor-not-allowed bg-[#FAF8F5] text-espresso/35 line-through ring-1 ring-espresso/8"
                               : active
-                                ? "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-sm"
-                                : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#EAF6F4]"
+                                ? "bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] text-white shadow-sm"
+                                : "bg-[#FAF8F5] text-espresso/75 hover:bg-[#EEF2FF]"
                           }`}
                         >
                           {slot}
@@ -2446,7 +2446,7 @@ function CuidadorDashboardInner() {
                   </div>
                 </Field>
               ) : (
-                <div className="rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3.5 py-2.5 text-xs font-semibold text-[#9E2A47]">
+                <div className="rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3.5 py-2.5 text-xs font-semibold text-[#c42342]">
                   {t(
                     "No hay horarios disponibles porque el sanador no trabaja este día.",
                     "No time slots available because the healer does not work on this day."
@@ -2513,8 +2513,8 @@ function CuidadorDashboardInner() {
           }}
         >
           {/* Selector visual de foto de perfil */}
-          <div className="rounded-3xl bg-[#F2FAF8] p-4 text-center space-y-3 ring-1 ring-espresso/6">
-            <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#6BB1AD] to-[#239BA2] text-3xl font-extrabold text-white shadow-md ring-4 ring-white">
+          <div className="rounded-3xl bg-[#EEF2FF] p-4 text-center space-y-3 ring-1 ring-espresso/6">
+            <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#0e32f0] to-[#0e32f0] text-3xl font-extrabold text-white shadow-md ring-4 ring-white">
               {fv("avatar_url") ? (
                 <img src={fv("avatar_url")} alt="Avatar" className="h-full w-full object-cover" />
               ) : (
@@ -2523,7 +2523,7 @@ function CuidadorDashboardInner() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#261C14] px-4 py-2 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[#3d2d20] active:scale-95">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[#380987] active:scale-95">
                 <Camera className="h-3.5 w-3.5" />
                 <span>{t("Subir mi foto", "Upload my photo")}</span>
                 <input
@@ -2547,7 +2547,7 @@ function CuidadorDashboardInner() {
                 <button
                   type="button"
                   onClick={() => setForm((p) => ({ ...p, avatar_url: "" }))}
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/30 transition hover:bg-[#FCECEE]"
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#c42342] ring-1 ring-[#ec3657]/30 transition hover:bg-[#FDECEF]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {t("Usar inicial", "Use initial")}
@@ -2568,7 +2568,7 @@ function CuidadorDashboardInner() {
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, avatar_url: av.url }))}
                       className={`h-11 w-11 overflow-hidden rounded-full transition active:scale-95 ${selected
-                          ? "ring-3 ring-[#239BA2] scale-105 shadow-sm"
+                          ? "ring-3 ring-[#0e32f0] scale-105 shadow-sm"
                           : "opacity-85 ring-2 ring-white hover:opacity-100"
                         }`}
                       title={isEs ? av.labelEs : av.labelEn}
@@ -2636,7 +2636,7 @@ function CuidadorDashboardInner() {
 
       <Sheet open={sheet === "patient"} onClose={() => setSheet(null)} title={t("Vínculo con mi paciente", "Link with my patient")}>
         {patientInfo.linked && (
-          <div className="mb-4 rounded-3xl bg-[#E3F1EF] p-4 text-sm text-espresso">
+          <div className="mb-4 rounded-3xl bg-[#EEF2FF] p-4 text-sm text-espresso">
             <p className="font-bold">✓ {t("Vinculado con", "Linked with")} {patientInfo.nombre}</p>
             <p className="mt-1 text-xs text-espresso/65">{patientInfo.correo}</p>
           </div>
@@ -2704,13 +2704,13 @@ function CuidadorDashboardInner() {
       <Sheet open={sheet === "contacts"} onClose={() => setSheet(null)} title={t("Contactos", "Contacts")}>
         <div className="space-y-2.5">
           {fp.contactos_personales.map((c: any, idx: number) => (
-            <div key={idx} className="flex items-center gap-3 rounded-2xl bg-[#F2FAF8] px-4 py-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D7F3EA] text-[#239BA2]"><Phone className="h-4 w-4" /></span>
+            <div key={idx} className="flex items-center gap-3 rounded-2xl bg-[#EEF2FF] px-4 py-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F3EEFC] text-[#0e32f0]"><Phone className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-espresso">{c.nombre}</p>
                 <p className="truncate text-xs text-espresso/60">{c.rol} · {c.telefono}</p>
               </div>
-              <button type="button" onClick={() => runAction("delete_contact", { index: idx }, t("Contacto eliminado", "Removed"))} className="text-espresso/35 hover:text-[#C94A6A]" aria-label={t("Eliminar", "Delete")}>
+              <button type="button" onClick={() => runAction("delete_contact", { index: idx }, t("Contacto eliminado", "Removed"))} className="text-espresso/35 hover:text-[#c42342]" aria-label={t("Eliminar", "Delete")}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
@@ -2776,8 +2776,8 @@ function CuidadorDashboardInner() {
             if (ok) setSheet(null);
           }}
         >
-          <div className="rounded-3xl bg-[#E3F1EF] p-4">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-[#239BA2]">
+          <div className="rounded-3xl bg-[#EEF2FF] p-4">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-[#0e32f0]">
               <Sparkles className="h-3.5 w-3.5" />
               {t("Cuenta con tus palabras qué pasó y PONO lo organiza", "Describe what happened in your own words and PONO organizes it")}
             </p>
@@ -2792,7 +2792,7 @@ function CuidadorDashboardInner() {
               <button
                 type="button"
                 onClick={toggleVoice}
-                className={`flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold ${recording ? "animate-pulse bg-[#C94A6A] text-white" : "bg-white text-[#239BA2]"}`}
+                className={`flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold ${recording ? "animate-pulse bg-[#c42342] text-white" : "bg-white text-[#0e32f0]"}`}
               >
                 {recording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 {recording ? t("Detener", "Stop") : t("Dictar", "Dictate")}
@@ -2801,7 +2801,7 @@ function CuidadorDashboardInner() {
                 type="button"
                 disabled={organizing}
                 onClick={organizeWithAI}
-                className="flex items-center justify-center gap-2 rounded-full bg-[#239BA2] py-2.5 text-xs font-bold text-white disabled:opacity-60"
+                className="flex items-center justify-center gap-2 rounded-full bg-[#0e32f0] py-2.5 text-xs font-bold text-white disabled:opacity-60"
               >
                 <Sparkles className={`h-4 w-4 ${organizing ? "animate-spin" : ""}`} />
                 {organizing ? t("Organizando…", "Organizing…") : t("Organizar con PONO", "Organize with PONO")}

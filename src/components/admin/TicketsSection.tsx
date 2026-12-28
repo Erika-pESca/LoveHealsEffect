@@ -124,20 +124,20 @@ export function TicketsSection({
     if (tipoRaw === "bug") {
       return {
         label: t("Falla", "Issue"),
-        cls: "bg-[#FFF1B8] text-[#8A5A00]",
+        cls: "bg-[#FFF5B8] text-[#8A5A00]",
         Icon: AlertCircle,
       };
     }
     if (tipoRaw === "soporte") {
       return {
         label: t("Soporte", "Support"),
-        cls: "bg-[#EAF6F4] text-[#166064]",
+        cls: "bg-[#EEF2FF] text-[#4c0eb3]",
         Icon: HelpCircle,
       };
     }
     return {
       label: t("Sugerencia", "Suggestion"),
-      cls: "bg-[#FCECEE] text-[#C94A6A]",
+      cls: "bg-[#FDECEF] text-[#c42342]",
       Icon: Sparkles,
     };
   };
@@ -158,7 +158,7 @@ export function TicketsSection({
       <div>
         <h2 className="text-3xl font-bold tracking-[-0.03em] text-espresso">
           {isEs ? "Soporte " : "Support "}
-          <span className="font-serif font-normal italic text-[#E8809A]">
+          <span className="font-serif font-normal italic text-[#ec3657]">
             {isEs ? "y sugerencias" : "& suggestions"}
           </span>
         </h2>
@@ -179,11 +179,11 @@ export function TicketsSection({
             eyebrow: t("PENDIENTES", "PENDING"),
             label: t("Nuevos por atender", "New / Open"),
             Icon: AlertCircle,
-            borderAccent: "border-l-[#C94A6A]",
+            borderAccent: "border-l-[#c42342]",
             bgTint: "bg-[#FFF9FA]",
-            iconRing: "border-[#C94A6A]/35 text-[#C94A6A]",
-            iconFilled: "bg-[#C94A6A] text-white border-[#C94A6A]",
-            watermark: "text-[#C94A6A]",
+            iconRing: "border-[#c42342]/35 text-[#c42342]",
+            iconFilled: "bg-[#c42342] text-white border-[#c42342]",
+            watermark: "text-[#c42342]",
           },
           {
             id: "en_revision" as StatusFilter,
@@ -203,11 +203,11 @@ export function TicketsSection({
             eyebrow: t("COMPLETADOS", "COMPLETED"),
             label: t("Resueltos", "Resolved"),
             Icon: CheckCircle2,
-            borderAccent: "border-l-[#239BA2]",
+            borderAccent: "border-l-[#0e32f0]",
             bgTint: "bg-[#F7FCFB]",
-            iconRing: "border-[#239BA2]/40 text-[#239BA2]",
-            iconFilled: "bg-[#239BA2] text-white border-[#239BA2]",
-            watermark: "text-[#239BA2]",
+            iconRing: "border-[#0e32f0]/40 text-[#0e32f0]",
+            iconFilled: "bg-[#0e32f0] text-white border-[#0e32f0]",
+            watermark: "text-[#0e32f0]",
           },
         ].map((card) => {
           const active = statusFilter === card.id;
@@ -221,7 +221,7 @@ export function TicketsSection({
               }
               className={`group relative overflow-hidden rounded-2xl border border-espresso/8 border-l-4 ${card.borderAccent} ${
                 active ? card.bgTint : "bg-white"
-              } p-4 text-left shadow-[0_3px_14px_rgba(38,28,20,0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(38,28,20,0.08)]`}
+              } p-4 text-left shadow-[0_3px_14px_rgba(30, 25, 43,0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(30, 25, 43,0.08)]`}
             >
               {/* Marca de agua sutil */}
               <CardIcon
@@ -258,15 +258,15 @@ export function TicketsSection({
       {/* Barra de filtros estructurada */}
       <form
         onSubmit={(e) => e.preventDefault()}
-        className="rounded-[24px] bg-white p-4 shadow-[0_4px_20px_rgba(38,28,20,0.05)] ring-1 ring-espresso/6"
+        className="rounded-[24px] bg-white p-4 shadow-[0_4px_20px_rgba(30, 25, 43,0.05)] ring-1 ring-espresso/6"
       >
         <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <label className="mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-espresso/55">
-              <Search className="h-3 w-3 text-[#C94A6A]" />
+              <Search className="h-3 w-3 text-[#c42342]" />
               {t("Usuario o asunto", "User or subject")}
             </label>
-            <div className="flex h-11 items-center overflow-hidden rounded-xl border border-espresso/12 bg-[#FAF7F2]/60 focus-within:border-[#C94A6A] focus-within:bg-white">
+            <div className="flex h-11 items-center overflow-hidden rounded-xl border border-espresso/12 bg-[#FAF8F5]/60 focus-within:border-[#c42342] focus-within:bg-white">
               <input
                 type="text"
                 value={searchInput}
@@ -289,13 +289,13 @@ export function TicketsSection({
 
           <div className="lg:col-span-2">
             <label className="mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-espresso/55">
-              <Tag className="h-3 w-3 text-[#C94A6A]" />
+              <Tag className="h-3 w-3 text-[#c42342]" />
               {t("Categoría", "Category")}
             </label>
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
-              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF7F2]/60 px-3 text-xs font-semibold text-espresso focus:border-[#C94A6A] focus:bg-white focus:outline-none"
+              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF8F5]/60 px-3 text-xs font-semibold text-espresso focus:border-[#c42342] focus:bg-white focus:outline-none"
             >
               <option value="todos">{t("Todas", "All")}</option>
               <option value="feedback">{t("Sugerencias", "Suggestions")}</option>
@@ -306,13 +306,13 @@ export function TicketsSection({
 
           <div className="lg:col-span-2">
             <label className="mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-espresso/55">
-              <Users className="h-3 w-3 text-[#239BA2]" />
+              <Users className="h-3 w-3 text-[#0e32f0]" />
               {t("Rol", "Role")}
             </label>
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as RoleFilter)}
-              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF7F2]/60 px-3 text-xs font-semibold text-espresso focus:border-[#C94A6A] focus:bg-white focus:outline-none"
+              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF8F5]/60 px-3 text-xs font-semibold text-espresso focus:border-[#c42342] focus:bg-white focus:outline-none"
             >
               <option value="todos">{t("Todos", "All")}</option>
               <option value="paciente">{t("Pacientes", "Patients")}</option>
@@ -329,7 +329,7 @@ export function TicketsSection({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF7F2]/60 px-3 text-xs font-semibold text-espresso focus:border-[#C94A6A] focus:bg-white focus:outline-none"
+              className="h-11 w-full cursor-pointer rounded-xl border border-espresso/12 bg-[#FAF8F5]/60 px-3 text-xs font-semibold text-espresso focus:border-[#c42342] focus:bg-white focus:outline-none"
             >
               <option value="pendientes">{t("Pendientes", "Pending")}</option>
               <option value="abierto">{t("Nuevos", "New")}</option>
@@ -342,7 +342,7 @@ export function TicketsSection({
           <div className="flex items-center gap-2 lg:col-span-2">
             <button
               type="submit"
-              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-espresso px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#3A2C21]"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#4c0eb3] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#380987]"
             >
               <Search className="h-3.5 w-3.5" />
               {t("Consultar", "Search")}
@@ -352,7 +352,7 @@ export function TicketsSection({
               onClick={resetFilters}
               title={t("Limpiar filtros", "Clear filters")}
               aria-label={t("Limpiar filtros", "Clear filters")}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/12 bg-white text-espresso/65 transition hover:bg-[#FAF7F2] hover:text-espresso"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-espresso/12 bg-white text-espresso/65 transition hover:bg-[#FAF8F5] hover:text-espresso"
             >
               <Eraser className="h-4 w-4" />
             </button>
@@ -361,7 +361,7 @@ export function TicketsSection({
       </form>
 
       {/* Tabla / Lista de mensajes */}
-      <section className="overflow-hidden rounded-[26px] bg-white shadow-[0_4px_20px_rgba(38,28,20,0.05)] ring-1 ring-espresso/6">
+      <section className="overflow-hidden rounded-[26px] bg-white shadow-[0_4px_20px_rgba(30, 25, 43,0.05)] ring-1 ring-espresso/6">
         {filteredTickets.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="text-sm font-bold text-espresso">
@@ -377,7 +377,7 @@ export function TicketsSection({
               <button
                 type="button"
                 onClick={() => setStatusFilter("todos")}
-                className="mt-3 rounded-full bg-[#FAF7F2] px-4 py-2 text-xs font-bold text-espresso hover:bg-espresso/10"
+                className="mt-3 rounded-full bg-[#FAF8F5] px-4 py-2 text-xs font-bold text-espresso hover:bg-espresso/10"
               >
                 {t("Ver todos los mensajes", "View all messages")} ({tickets.length})
               </button>
@@ -385,7 +385,7 @@ export function TicketsSection({
           </div>
         ) : (
           <div>
-            <div className="hidden grid-cols-12 gap-3 border-b border-espresso/8 bg-[#FAF7F2]/70 px-5 py-2.5 text-[10px] font-extrabold uppercase tracking-wider text-espresso/50 md:grid">
+            <div className="hidden grid-cols-12 gap-3 border-b border-espresso/8 bg-[#FAF8F5]/70 px-5 py-2.5 text-[10px] font-extrabold uppercase tracking-wider text-espresso/50 md:grid">
               <div className="col-span-3">{t("Remitente", "Sender")}</div>
               <div className="col-span-5">{t("Asunto y mensaje", "Subject & message")}</div>
               <div className="col-span-2">{t("Categoría", "Category")}</div>
@@ -412,7 +412,7 @@ export function TicketsSection({
                       setSelectedId(tk.id);
                       openSheet("ticket", { respuesta: tk.respuesta_admin || "" });
                     }}
-                    className="grid w-full grid-cols-1 items-center gap-2.5 px-5 py-4 text-left transition hover:bg-[#FAF7F2]/80 md:grid-cols-12 md:gap-3"
+                    className="grid w-full grid-cols-1 items-center gap-2.5 px-5 py-4 text-left transition hover:bg-[#FAF8F5]/80 md:grid-cols-12 md:gap-3"
                   >
                     {/* Remitente */}
                     <div className="flex min-w-0 items-center gap-3 md:col-span-3">
@@ -440,7 +440,7 @@ export function TicketsSection({
                           {tk.asunto}
                         </span>
                         {hasReply && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF6F4] px-2 py-0.5 text-[10px] font-bold text-[#166064]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                             <MessageSquareReply className="h-2.5 w-2.5" />
                             {t("Respondido", "Replied")}
                           </span>
@@ -467,10 +467,10 @@ export function TicketsSection({
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${
                             isResolved
-                              ? "bg-[#EAF6F4] text-[#166064]"
+                              ? "bg-[#EEF2FF] text-[#4c0eb3]"
                               : isInReview
-                                ? "bg-[#FFF1B8] text-[#8A6A00]"
-                                : "bg-[#FCECEE] text-[#C94A6A]"
+                                ? "bg-[#FFF5B8] text-[#7A5D00]"
+                                : "bg-[#FDECEF] text-[#c42342]"
                           }`}
                         >
                           {isResolved ? (

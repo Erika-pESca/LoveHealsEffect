@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 
 /** Estilo único para inputs de los paneles (grandes, redondeados y fáciles de tocar). */
 export const inputCls =
-  "w-full rounded-2xl border border-espresso/10 bg-[#FAF7F2] px-4 py-3 text-sm text-espresso placeholder:text-espresso/40 transition focus:border-[#D85678] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#D85678]/10";
+  "w-full rounded-2xl border border-espresso/12 bg-[#FAF8F5] px-4 py-3 text-sm text-espresso placeholder:text-espresso/40 transition focus:border-[#4c0eb3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#4c0eb3]/12";
 
 /** Hoja inferior (bottom sheet) para formularios y reproductor. */
 export function Sheet({
@@ -54,7 +54,7 @@ export function Sheet({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/70 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/70 transition hover:bg-[#FDECEF] hover:text-[#ec3657]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -88,7 +88,7 @@ export function PrimaryButton({
   children,
   onClick,
   type = "button",
-  color = "from-[#F48EA6] via-[#DC5678] to-[#B03052]",
+  color = "from-[#ec3657] via-[#4c0eb3] to-[#0e32f0]",
   className = "",
   disabled = false,
 }: {
@@ -104,7 +104,7 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r ${color} px-6 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(216,86,120,0.3)] transition active:scale-[0.98] hover:brightness-105 disabled:opacity-60 disabled:pointer-events-none ${className}`}
+      className={`inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r ${color} px-6 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(76,14,179,0.28)] transition active:scale-[0.98] hover:brightness-105 disabled:opacity-60 disabled:pointer-events-none ${className}`}
     >
       {children}
     </button>
@@ -145,7 +145,7 @@ export function SectionTitle({
         <button
           type="button"
           onClick={onAction}
-          className="text-xs font-bold text-[#C94A6A] hover:underline"
+          className="text-xs font-bold text-[#c42342] hover:underline"
         >
           {action}
         </button>
@@ -158,9 +158,9 @@ export function SectionTitle({
 export function Toast({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="pointer-events-none !mt-0 fixed inset-0 z-[90] flex items-center justify-center bg-[#261C14]/15 p-4 backdrop-blur-[1.5px] animate-fade-in">
-      <div className="flex w-full max-w-[250px] flex-col items-center rounded-[28px] bg-white px-6 py-5 text-center shadow-[0_20px_50px_rgba(38,28,20,0.18)] ring-1 ring-[#E8809A]/20 animate-sheet-up">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#FCECEE] to-[#FFD6E5] text-[#C94A6A] ring-4 ring-[#FCECEE]/60">
+    <div className="pointer-events-none !mt-0 fixed inset-0 z-[90] flex items-center justify-center bg-[#1E192B]/15 p-4 backdrop-blur-[1.5px] animate-fade-in">
+      <div className="flex w-full max-w-[250px] flex-col items-center rounded-[28px] bg-white px-6 py-5 text-center shadow-[0_20px_50px_rgba(30, 25, 43,0.18)] ring-1 ring-[#ec3657]/20 animate-sheet-up">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#FDECEF] to-[#FAD4DC] text-[#c42342] ring-4 ring-[#FDECEF]/60">
           <svg viewBox="0 0 20 20" fill="currentColor" className="h-6 w-6">
             <path
               fillRule="evenodd"
@@ -169,7 +169,7 @@ export function Toast({ message }: { message: string | null }) {
             />
           </svg>
         </span>
-        <p className="mt-3 text-sm font-bold leading-snug text-[#261C14]">{message}</p>
+        <p className="mt-3 text-sm font-bold leading-snug text-[#1E192B]">{message}</p>
       </div>
     </div>
   );

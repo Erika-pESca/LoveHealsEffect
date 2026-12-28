@@ -923,7 +923,7 @@ export function MessengerChatHub({
           void fetchMessenger(true);
         }}
         aria-label={t("Abrir chats", "Open chats")}
-        className="fixed bottom-24 right-4 z-[65] inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#166064] px-4 py-3 text-xs font-bold text-white shadow-lg transition-colors hover:bg-[#0f484b] lg:bottom-6 lg:right-6"
+        className="fixed bottom-24 right-4 z-[65] inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#4c0eb3] px-4 py-3 text-xs font-bold text-white shadow-lg transition-colors hover:bg-[#0f484b] lg:bottom-6 lg:right-6"
       >
         <MessageCircle className="h-4 w-4" />
         <span className="hidden sm:inline">{t("Chats", "Chats")}</span>
@@ -954,7 +954,7 @@ export function MessengerChatHub({
                 {/* Header izquierdo */}
                 <div className="flex h-14 items-center justify-between border-b border-[#E9EDEF] bg-[#F0F2F5] px-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#166064] text-xs font-bold text-white">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#4c0eb3] text-xs font-bold text-white">
                       {me?.nombre?.charAt(0).toUpperCase() || "L"}
                     </span>
                     <div>
@@ -1008,7 +1008,7 @@ export function MessengerChatHub({
                         : "hover:bg-[#F5F6F6]"
                     }`}
                   >
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#008069] text-white">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#4c0eb3] text-white">
                       <Users className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -1107,7 +1107,7 @@ export function MessengerChatHub({
                               <span
                                 className={`text-[10px] ${
                                   unread > 0
-                                    ? "font-bold text-[#008069]"
+                                    ? "font-bold text-[#4c0eb3]"
                                     : "text-[#667781]"
                                 }`}
                               >
@@ -1136,7 +1136,7 @@ export function MessengerChatHub({
                                   {unread}
                                 </span>
                               ) : hasBooking ? (
-                                <CalendarCheck2 className="h-3.5 w-3.5 shrink-0 text-[#008069]" />
+                                <CalendarCheck2 className="h-3.5 w-3.5 shrink-0 text-[#4c0eb3]" />
                               ) : null}
                             </div>
                           </div>
@@ -1167,7 +1167,7 @@ export function MessengerChatHub({
 
                     {selectedKey === COMMUNITY_KEY ? (
                       <>
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#008069] text-white">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#4c0eb3] text-white">
                           <Users className="h-5 w-5" />
                         </span>
                         <div className="min-w-0">
@@ -1202,11 +1202,11 @@ export function MessengerChatHub({
                           </p>
                           <p className="truncate text-[11px] text-[#667781]">
                             {typingText ? (
-                              <span className="font-medium text-[#008069]">
+                              <span className="font-medium text-[#4c0eb3]">
                                 {typingText}
                               </span>
                             ) : onlineUserIds.includes(activeContact.id) ? (
-                              <span className="text-[#008069]">
+                              <span className="text-[#4c0eb3]">
                                 {t("En línea", "Online")}
                               </span>
                             ) : (
@@ -1232,7 +1232,7 @@ export function MessengerChatHub({
                         onClick={() => setShowMembersDrawer((v) => !v)}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111B21] hover:bg-[#F5F6F6]"
                       >
-                        <Users className="h-3.5 w-3.5 text-[#008069]" />
+                        <Users className="h-3.5 w-3.5 text-[#4c0eb3]" />
                         <span>
                           {t("Miembros", "Members")} ({communityMembers.length})
                         </span>
@@ -1307,7 +1307,7 @@ export function MessengerChatHub({
                           <button
                             type="button"
                             onClick={() => openDirectChatWith(m.id)}
-                            className="shrink-0 cursor-pointer rounded-lg bg-[#008069] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                            className="shrink-0 cursor-pointer rounded-lg bg-[#4c0eb3] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
                           >
                             {t("Escribir", "Message")}
                           </button>
@@ -1337,7 +1337,7 @@ export function MessengerChatHub({
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E9EDEF] bg-[#F8FAFB] px-3 py-2 text-xs"
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <Video className="h-4 w-4 shrink-0 text-[#008069]" />
+                            <Video className="h-4 w-4 shrink-0 text-[#4c0eb3]" />
                             <div className="min-w-0">
                               <p className="truncate font-semibold text-[#111B21]">
                                 {formatShortDate(b.fecha_sesion)} ·{" "}
@@ -1359,7 +1359,7 @@ export function MessengerChatHub({
                                     setAcceptLink(b.link || "");
                                     setAcceptNote("");
                                   }}
-                                  className="cursor-pointer rounded-lg bg-[#008069] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                                  className="cursor-pointer rounded-lg bg-[#4c0eb3] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
                                 >
                                   {t("Aceptar reserva", "Accept booking")}
                                 </button>
@@ -1368,13 +1368,13 @@ export function MessengerChatHub({
                                   onClick={() => openRescheduleForm(b)}
                                   className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111B21] hover:bg-[#F0F2F5]"
                                 >
-                                  <CalendarClock className="h-3.5 w-3.5 text-[#008069]" />
+                                  <CalendarClock className="h-3.5 w-3.5 text-[#4c0eb3]" />
                                   <span>{t("Reprogramar", "Reschedule")}</span>
                                 </button>
                               </>
                             ) : (
                               <>
-                                <span className="rounded-md bg-[#FFF4D1] px-2 py-0.5 text-[11px] font-semibold text-[#8A6A00]">
+                                <span className="rounded-md bg-[#FFF4D1] px-2 py-0.5 text-[11px] font-semibold text-[#7A5D00]">
                                   {t("Pendiente", "Pending")}
                                 </span>
                                 <button
@@ -1382,7 +1382,7 @@ export function MessengerChatHub({
                                   onClick={() => openRescheduleForm(b)}
                                   className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#D1D7DB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111B21] hover:bg-[#F0F2F5]"
                                 >
-                                  <CalendarClock className="h-3.5 w-3.5 text-[#008069]" />
+                                  <CalendarClock className="h-3.5 w-3.5 text-[#4c0eb3]" />
                                   <span>{t("Reprogramar", "Reschedule")}</span>
                                 </button>
                               </>
@@ -1470,7 +1470,7 @@ export function MessengerChatHub({
                                 "Reschedule session"
                               )}
                             </p>
-                            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#008069] ring-1 ring-[#008069]/20">
+                            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3] ring-1 ring-[#4c0eb3]/20">
                               {t("Participan:", "Participants:")} {participantLabel}
                             </span>
                           </div>
@@ -1503,7 +1503,7 @@ export function MessengerChatHub({
                               }}
                             />
 
-                            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 border border-[#261C14]/10">
+                            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 border border-[#1E192B]/10">
                               {(
                                 [
                                   ["online", "Online", allowsOnline],
@@ -1524,7 +1524,7 @@ export function MessengerChatHub({
                                   }}
                                   className={`rounded-xl py-1.5 text-[11px] font-bold transition ${
                                     rescheduleModality === id
-                                      ? "bg-[#008069] text-white"
+                                      ? "bg-[#4c0eb3] text-white"
                                       : enabled
                                         ? "text-[#54656F] hover:bg-[#F0F2F5]"
                                         : "cursor-not-allowed text-[#54656F]/35 line-through"
@@ -1551,7 +1551,7 @@ export function MessengerChatHub({
                               <button
                                 type="button"
                                 onClick={() => setRescheduleDate(nextAvailableDate)}
-                                className="rounded-full bg-[#008069] px-2.5 py-1 text-[10px] font-bold text-white"
+                                className="rounded-full bg-[#4c0eb3] px-2.5 py-1 text-[10px] font-bold text-white"
                               >
                                 {t("Próximo día disponible", "Next available day")}
                               </button>
@@ -1578,7 +1578,7 @@ export function MessengerChatHub({
                                         disabled
                                           ? "cursor-not-allowed bg-white/70 text-[#54656F]/45 line-through"
                                           : active
-                                            ? "bg-[#008069] text-white shadow-xs"
+                                            ? "bg-[#4c0eb3] text-white shadow-xs"
                                             : "bg-white text-[#111B21] hover:bg-[#E7F8F3]"
                                       }`}
                                     >
@@ -1617,7 +1617,7 @@ export function MessengerChatHub({
                                 !dayIsAvailable ||
                                 (!selectedSlotValid && !firstFreeSlot)
                               }
-                              className="rounded-lg bg-[#008069] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+                              className="rounded-lg bg-[#4c0eb3] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
                             >
                               {rescheduleBusy
                                 ? t("Reprogramando...", "Rescheduling...")
@@ -1673,7 +1673,7 @@ export function MessengerChatHub({
                             <button
                               type="submit"
                               disabled={acceptBusy}
-                              className="rounded-lg bg-[#008069] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+                              className="rounded-lg bg-[#4c0eb3] px-3.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
                             >
                               {acceptBusy
                                 ? t("Confirmando...", "Confirming...")
@@ -1736,7 +1736,7 @@ export function MessengerChatHub({
                                 <button
                                   type="button"
                                   onClick={() => openDirectChatWith(msg.senderId)}
-                                  className="cursor-pointer text-[11px] font-bold text-[#008069] hover:underline"
+                                  className="cursor-pointer text-[11px] font-bold text-[#4c0eb3] hover:underline"
                                   title={t(
                                     "Escribir mensaje privado",
                                     "Send private message"
@@ -1745,7 +1745,7 @@ export function MessengerChatHub({
                                   {msg.senderName}
                                 </button>
                                 {isStaffNotice && (
-                                  <span className="rounded bg-[#E7FCEB] px-1.5 py-0.5 text-[9px] font-bold text-[#008069]">
+                                  <span className="rounded bg-[#E7FCEB] px-1.5 py-0.5 text-[9px] font-bold text-[#4c0eb3]">
                                     {msg.senderRole === "admin"
                                       ? t("Admin", "Admin")
                                       : t("Sanador", "Healer")}
@@ -1777,10 +1777,10 @@ export function MessengerChatHub({
                                 <div
                                   className={`mb-1.5 rounded-lg px-2.5 py-2 text-[11px] ${
                                     isCardConfirmed && !isCardRescheduled
-                                      ? "bg-[#E7FCEB] text-[#008069]"
+                                      ? "bg-[#E7FCEB] text-[#4c0eb3]"
                                       : isCardRescheduled
-                                        ? "bg-[#E7F3FA] text-[#166064]"
-                                        : "bg-[#FFF4D1] text-[#8A6A00]"
+                                        ? "bg-[#E7F3FA] text-[#4c0eb3]"
+                                        : "bg-[#FFF4D1] text-[#7A5D00]"
                                   }`}
                                 >
                                   <div className="flex items-center justify-between gap-2 font-semibold">
@@ -1809,7 +1809,7 @@ export function MessengerChatHub({
                                             setAcceptLink(liveBooking?.link || "");
                                             setAcceptNote("");
                                           }}
-                                          className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#008069] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
+                                          className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#4c0eb3] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#016b58]"
                                         >
                                           {t("Confirmar reserva", "Confirm booking")}
                                         </button>
@@ -1819,7 +1819,7 @@ export function MessengerChatHub({
                                         onClick={() => openRescheduleForm(targetBookingObj)}
                                         className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#111B21]/15 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111B21] hover:bg-[#F5F6F6]"
                                       >
-                                        <CalendarClock className="h-3 w-3 text-[#008069]" />
+                                        <CalendarClock className="h-3 w-3 text-[#4c0eb3]" />
                                         <span>{t("Reprogramar", "Reschedule")}</span>
                                       </button>
                                     </div>
@@ -1870,7 +1870,7 @@ export function MessengerChatHub({
                   className="border-t border-[#D1D7DB] bg-[#F0F2F5] p-2.5 space-y-2"
                 >
                   {sendError && (
-                    <p className="rounded-lg bg-[#FCECEE] px-3 py-1.5 text-[11px] font-semibold text-[#C94A6A]">
+                    <p className="rounded-lg bg-[#FDECEF] px-3 py-1.5 text-[11px] font-semibold text-[#c42342]">
                       {sendError}
                     </p>
                   )}
@@ -1893,7 +1893,7 @@ export function MessengerChatHub({
                       title={t("Adjuntar enlace", "Attach link")}
                       className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
                         showLinkInput
-                          ? "bg-[#D9FDD3] text-[#008069]"
+                          ? "bg-[#D9FDD3] text-[#4c0eb3]"
                           : "text-[#54656F] hover:bg-black/5"
                       }`}
                     >
@@ -1944,7 +1944,7 @@ export function MessengerChatHub({
                     <button
                       type="submit"
                       disabled={sending || (!draft.trim() && !draftLink.trim())}
-                      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#008069] text-white transition-colors hover:bg-[#016b58] disabled:opacity-45"
+                      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#4c0eb3] text-white transition-colors hover:bg-[#016b58] disabled:opacity-45"
                       aria-label={t("Enviar", "Send")}
                     >
                       <Send className="h-4 w-4" />

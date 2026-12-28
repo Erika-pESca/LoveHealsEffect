@@ -142,39 +142,46 @@ function RecuperarPasswordContent() {
       />
 
       {/* Bruma suave */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-lychee/30" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-[#F3EEFC]/35" />
 
       {/* Tarjeta de recuperación */}
-      <div className="relative z-10 w-full max-w-[420px] rounded-[32px] border border-white/80 bg-white/85 p-6 text-espresso shadow-[0_24px_60px_rgba(107,177,173,0.22)] backdrop-blur-xl sm:p-8">
+      <div className="relative z-10 w-full max-w-[420px] rounded-[32px] border border-white/85 bg-white/88 p-6 text-espresso shadow-[0_24px_60px_rgba(76,14,179,0.18)] backdrop-blur-xl sm:p-8">
+        <div className="mb-3 flex justify-center">
+          <img
+            src="/img/logo-vertical-purple.png"
+            alt="Love Heals Effect"
+            className="h-14 w-auto object-contain"
+          />
+        </div>
         {!token ? (
           /* CASO 1: SOLICITAR ENLACE POR CORREO */
           <div>
             <div className="text-center">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FCECEE] text-[#E8809A]">
-                <KeyRound className="h-6 w-6" />
+              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F3EEFC] text-[#4c0eb3]">
+                <KeyRound className="h-5 w-5" />
               </span>
-              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-espresso">
+              <h1 className="mt-3 font-serif text-2xl font-semibold tracking-[-0.02em] text-espresso">
                 {recCms.title[locale]}
               </h1>
-              <p className="mt-1 text-xs text-espresso/70 leading-relaxed">
+              <p className="mt-1 text-xs text-espresso/70 leading-[1.55]">
                 {recCms.subtitle[locale]}
               </p>
             </div>
 
             {requestError && (
-              <div className="mt-4 rounded-2xl bg-[#FCECEE] p-3 text-xs text-[#C4546A] border border-[#E8809A]/30">
+              <div className="mt-4 rounded-2xl bg-[#FDECEF] p-3 text-xs text-[#c42342] border border-[#ec3657]/30">
                 {requestError}
               </div>
             )}
 
             {emailSent ? (
               <div className="mt-5 space-y-4 text-center">
-                <div className="rounded-2xl border border-[#5C8D67]/30 bg-[#F4F8F5] p-4 text-xs text-[#2A5C35]">
-                  <CheckCircle2 className="mx-auto h-7 w-7 text-[#5C8D67] mb-2" />
+                <div className="rounded-2xl border border-[#0e32f0]/25 bg-[#EEF2FF] p-4 text-xs text-[#0e32f0]">
+                  <CheckCircle2 className="mx-auto h-7 w-7 text-[#0e32f0] mb-2" />
                   <p className="font-bold">
                     {isEs ? "¡Correo enviado con éxito!" : "Email sent successfully!"}
                   </p>
-                  <p className="mt-1 text-espresso/75 leading-relaxed">
+                  <p className="mt-1 text-espresso/75 leading-[1.55]">
                     {isEs
                       ? `Revisa la bandeja de entrada de ${email}. Si no lo ves, revisa tu carpeta de spam o correo no deseado.`
                       : `Check your inbox at ${email}. Be sure to look into spam if needed.`}
@@ -183,7 +190,7 @@ function RecuperarPasswordContent() {
 
                 <Link
                   href="/auth/login"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E8809A] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#df6f8a]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#4c0eb3] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#0e32f0]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>{isEs ? "Volver a Iniciar Sesión" : "Back to Sign In"}</span>
@@ -202,16 +209,16 @@ function RecuperarPasswordContent() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={isEs ? "tu@correo.com" : "you@email.com"}
-                      className="w-full rounded-2xl border border-espresso/15 bg-white/90 py-3 pl-10 pr-4 text-xs text-espresso shadow-xs transition placeholder:text-espresso/40 focus:border-[#E8809A] focus:outline-none focus:ring-2 focus:ring-[#E8809A]/20"
+                      className="w-full rounded-2xl border border-[#4c0eb3]/18 bg-white/95 py-3 pl-10 pr-4 text-xs text-espresso shadow-xs transition placeholder:text-espresso/40 focus:border-[#4c0eb3] focus:outline-none focus:ring-2 focus:ring-[#4c0eb3]/15"
                     />
-                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-espresso/45" />
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4c0eb3]" />
                   </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E8809A] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(232,128,154,0.35)] transition hover:bg-[#df6f8a] active:scale-[0.99] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ec3657] py-3.5 text-sm font-bold text-white shadow-[0_8px_22px_rgba(236,54,87,0.34)] transition hover:bg-[#4c0eb3] active:scale-[0.99] disabled:opacity-60"
                 >
                   <span>
                     {loading
@@ -226,7 +233,7 @@ function RecuperarPasswordContent() {
                 <div className="text-center pt-2">
                   <Link
                     href="/auth/login"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso/70 hover:text-espresso"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso/70 hover:text-[#4c0eb3]"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span>{isEs ? "Regresar al Login" : "Return to Login"}</span>
@@ -239,10 +246,10 @@ function RecuperarPasswordContent() {
           /* CASO 2: DEFINIR NUEVA CONTRASEÑA CON TOKEN */
           <div>
             <div className="text-center">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FCECEE] text-[#E8809A]">
-                <KeyRound className="h-6 w-6" />
+              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F3EEFC] text-[#4c0eb3]">
+                <KeyRound className="h-5 w-5" />
               </span>
-              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-espresso">
+              <h1 className="mt-3 font-serif text-2xl font-semibold tracking-[-0.02em] text-espresso">
                 {isEs ? "Nueva Contraseña" : "New Password"}
               </h1>
               <p className="mt-1 text-xs text-espresso/70">
@@ -253,19 +260,19 @@ function RecuperarPasswordContent() {
             </div>
 
             {resetError && (
-              <div className="mt-4 rounded-2xl bg-[#FCECEE] p-3 text-xs text-[#C4546A] border border-[#E8809A]/30">
+              <div className="mt-4 rounded-2xl bg-[#FDECEF] p-3 text-xs text-[#c42342] border border-[#ec3657]/30">
                 {resetError}
               </div>
             )}
 
             {resetSuccess ? (
               <div className="mt-5 space-y-4 text-center">
-                <div className="rounded-2xl border border-[#5C8D67]/30 bg-[#F4F8F5] p-4 text-xs text-[#2A5C35]">
-                  <CheckCircle2 className="mx-auto h-8 w-8 text-[#5C8D67] mb-2" />
+                <div className="rounded-2xl border border-[#0e32f0]/25 bg-[#EEF2FF] p-4 text-xs text-[#0e32f0]">
+                  <CheckCircle2 className="mx-auto h-8 w-8 text-[#0e32f0] mb-2" />
                   <p className="font-bold text-sm">
                     {isEs ? "¡Contraseña actualizada!" : "Password updated!"}
                   </p>
-                  <p className="mt-1 text-espresso/75 leading-relaxed">
+                  <p className="mt-1 text-espresso/75 leading-[1.55]">
                     {isEs
                       ? "Tu contraseña ha sido cambiada con éxito. Ya puedes iniciar sesión."
                       : "Your password was updated successfully. You can now sign in."}
@@ -274,7 +281,7 @@ function RecuperarPasswordContent() {
 
                 <Link
                   href="/auth/login"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E8809A] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(232,128,154,0.35)] transition hover:bg-[#df6f8a]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ec3657] py-3.5 text-sm font-bold text-white shadow-[0_8px_22px_rgba(236,54,87,0.34)] transition hover:bg-[#4c0eb3]"
                 >
                   <span>{isEs ? "Iniciar Sesión Ahora" : "Sign In Now"}</span>
                   <ArrowRight className="h-4 w-4" />
@@ -292,10 +299,9 @@ function RecuperarPasswordContent() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-2xl border border-espresso/15 bg-white/90 py-3 px-4 text-xs text-espresso shadow-xs transition placeholder:text-espresso/40 focus:border-[#E8809A] focus:outline-none focus:ring-2 focus:ring-[#E8809A]/20"
+                    className="w-full rounded-2xl border border-[#4c0eb3]/18 bg-white/95 py-3 px-4 text-xs text-espresso shadow-xs transition placeholder:text-espresso/40 focus:border-[#4c0eb3] focus:outline-none focus:ring-2 focus:ring-[#4c0eb3]/15"
                   />
 
-                  {/* Ralla visual de fuerza y requisitos que se deben cumplir */}
                   <PasswordStrengthIndicator password={newPassword} isEs={isEs} />
                 </div>
 
@@ -309,14 +315,14 @@ function RecuperarPasswordContent() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-2xl border border-espresso/15 bg-white/90 py-3 px-4 text-xs text-espresso shadow-xs transition placeholder:text-espresso/40 focus:border-[#E8809A] focus:outline-none focus:ring-2 focus:ring-[#E8809A]/20"
+                    className="w-full rounded-2xl border border-[#4c0eb3]/18 bg-white/95 py-3 px-4 text-xs text-espresso shadow-xs transition placeholder:text-espresso/40 focus:border-[#4c0eb3] focus:outline-none focus:ring-2 focus:ring-[#4c0eb3]/15"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E8809A] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(232,128,154,0.35)] transition hover:bg-[#df6f8a] active:scale-[0.99] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ec3657] py-3.5 text-sm font-bold text-white shadow-[0_8px_22px_rgba(236,54,87,0.34)] transition hover:bg-[#4c0eb3] active:scale-[0.99] disabled:opacity-60"
                 >
                   <span>
                     {loading

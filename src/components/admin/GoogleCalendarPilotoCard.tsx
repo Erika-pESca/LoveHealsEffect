@@ -108,7 +108,7 @@ export function GoogleCalendarPilotoCard({
     <div className="overflow-hidden rounded-[24px] border border-espresso/10 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/8 px-5 py-3.5">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EAF6F4] text-[#1E747A]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4c0eb3]">
             <Calendar className="h-4 w-4" />
           </span>
           <div>
@@ -130,7 +130,7 @@ export function GoogleCalendarPilotoCard({
                 t("✓ Correos copiados", "✓ Emails copied")
               )
             }
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#EAF6F4] px-3 py-1.5 text-[11px] font-bold text-[#1E747A] transition hover:bg-[#239BA2] hover:text-white"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1.5 text-[11px] font-bold text-[#4c0eb3] transition hover:bg-[#0e32f0] hover:text-white"
           >
             <Copy className="h-3 w-3" />
             <span>
@@ -188,7 +188,7 @@ export function GoogleCalendarPilotoCard({
                           )
                         }
                         title={t("Copiar correo", "Copy email")}
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-espresso/45 transition hover:bg-[#EAF6F4] hover:text-[#1E747A]"
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-espresso/45 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -202,8 +202,8 @@ export function GoogleCalendarPilotoCard({
                       onClick={() => void toggleCheck(item)}
                       className={`inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border-2 transition ${
                         isChecked
-                          ? "border-[#239BA2] bg-[#239BA2] text-white"
-                          : "border-espresso/25 bg-white text-transparent hover:border-[#239BA2]"
+                          ? "border-[#0e32f0] bg-[#0e32f0] text-white"
+                          : "border-espresso/25 bg-white text-transparent hover:border-[#0e32f0]"
                       }`}
                       aria-label={t("Marcar como agregado", "Mark as added")}
                     >

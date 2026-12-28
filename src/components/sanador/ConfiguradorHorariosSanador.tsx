@@ -184,16 +184,16 @@ export function ConfiguradorHorariosSanador({
   };
 
   const accentDayCls = isEditingPresencial
-    ? "bg-[#C94A6A] text-white shadow-2xs"
-    : "bg-[#239BA2] text-white shadow-2xs";
+    ? "bg-[#c42342] text-white shadow-2xs"
+    : "bg-[#0e32f0] text-white shadow-2xs";
 
   const accentHourCls = isEditingPresencial
-    ? "bg-[#C94A6A] text-white shadow-2xs"
-    : "bg-[#166064] text-white shadow-2xs";
+    ? "bg-[#c42342] text-white shadow-2xs"
+    : "bg-[#4c0eb3] text-white shadow-2xs";
 
   const containerTintCls = isEditingPresencial
-    ? "bg-[#FFF5F7] ring-[#E8809A]/25"
-    : "bg-[#F4FAF9] ring-[#239BA2]/20";
+    ? "bg-[#FFF5F7] ring-[#ec3657]/25"
+    : "bg-[#F4FAF9] ring-[#0e32f0]/20";
 
   const allDisplaySlots = sortHourSlots([
     ...STANDARD_HOUR_SLOTS,
@@ -205,7 +205,7 @@ export function ConfiguradorHorariosSanador({
       {/* Cabecera + Selector Online vs Presencial cuando atiende en Ambas */}
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
-          <p className="text-xs font-extrabold text-[#261C14]">
+          <p className="text-xs font-extrabold text-[#1E192B]">
             {modalidades === "ambas"
               ? t(
                   "Tus horarios por modalidad (Online y Presencial)",
@@ -221,7 +221,7 @@ export function ConfiguradorHorariosSanador({
                     "Your Online days & hours"
                   )}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#261C14]/60">
+          <p className="mt-0.5 text-[11px] text-[#1E192B]/60">
             {modalidades === "ambas"
               ? t(
                   "Puedes asignar días y horas distintos para tus citas Online y tus citas Presenciales.",
@@ -235,7 +235,7 @@ export function ConfiguradorHorariosSanador({
         </div>
 
         {modalidades === "ambas" && (
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-[#261C14]/75 shadow-2xs ring-1 ring-[#261C14]/10">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-[#1E192B]/75 shadow-2xs ring-1 ring-[#1E192B]/10">
             <input
               type="checkbox"
               checked={usarMismoHorario}
@@ -250,7 +250,7 @@ export function ConfiguradorHorariosSanador({
                   });
                 }
               }}
-              className="h-3.5 w-3.5 rounded accent-[#239BA2]"
+              className="h-3.5 w-3.5 rounded accent-[#0e32f0]"
             />
             <span>
               {t("Mismo horario en ambas", "Same schedule for both")}
@@ -262,14 +262,14 @@ export function ConfiguradorHorariosSanador({
       {/* Pestañas Online / Presencial cuando atiende ambas y tienen horarios independientes */}
       {modalidades === "ambas" && !usarMismoHorario && (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white p-1.5 shadow-2xs ring-1 ring-[#261C14]/8">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white p-1.5 shadow-2xs ring-1 ring-[#1E192B]/8">
             <button
               type="button"
               onClick={() => setActiveTab("online")}
               className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-extrabold transition ${
                 activeTab === "online"
-                  ? "bg-[#239BA2] text-white shadow-xs"
-                  : "text-[#261C14]/65 hover:text-[#261C14]"
+                  ? "bg-[#0e32f0] text-white shadow-xs"
+                  : "text-[#1E192B]/65 hover:text-[#1E192B]"
               }`}
             >
               <Video className="h-3.5 w-3.5" />
@@ -278,7 +278,7 @@ export function ConfiguradorHorariosSanador({
                 className={`rounded-full px-2 py-0.5 text-[10px] ${
                   activeTab === "online"
                     ? "bg-white/20 text-white"
-                    : "bg-[#EAF6F4] text-[#166064]"
+                    : "bg-[#EEF2FF] text-[#4c0eb3]"
                 }`}
               >
                 {onlineSchedule.dias.length}d · {onlineSchedule.franjas.length}h
@@ -290,8 +290,8 @@ export function ConfiguradorHorariosSanador({
               onClick={() => setActiveTab("presencial")}
               className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-extrabold transition ${
                 activeTab === "presencial"
-                  ? "bg-[#C94A6A] text-white shadow-xs"
-                  : "text-[#261C14]/65 hover:text-[#261C14]"
+                  ? "bg-[#c42342] text-white shadow-xs"
+                  : "text-[#1E192B]/65 hover:text-[#1E192B]"
               }`}
             >
               <MapPin className="h-3.5 w-3.5" />
@@ -300,7 +300,7 @@ export function ConfiguradorHorariosSanador({
                 className={`rounded-full px-2 py-0.5 text-[10px] ${
                   activeTab === "presencial"
                     ? "bg-white/20 text-white"
-                    : "bg-[#FCECEE] text-[#C94A6A]"
+                    : "bg-[#FDECEF] text-[#c42342]"
                 }`}
               >
                 {presencialSchedule.dias.length}d ·{" "}
@@ -314,9 +314,9 @@ export function ConfiguradorHorariosSanador({
             <button
               type="button"
               onClick={useRemainingDaysFromOther}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#261C14]/75 ring-1 ring-[#261C14]/10 transition hover:bg-[#FAF7F2]"
+              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#1E192B]/75 ring-1 ring-[#1E192B]/10 transition hover:bg-[#FAF8F5]"
             >
-              <Sparkles className="h-3 w-3 text-[#C94A6A]" />
+              <Sparkles className="h-3 w-3 text-[#c42342]" />
               {isEditingPresencial
                 ? t(
                     "Usar los días libres de Online",
@@ -330,9 +330,9 @@ export function ConfiguradorHorariosSanador({
             <button
               type="button"
               onClick={copyFromOtherModality}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#261C14]/75 ring-1 ring-[#261C14]/10 transition hover:bg-[#FAF7F2]"
+              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#1E192B]/75 ring-1 ring-[#1E192B]/10 transition hover:bg-[#FAF8F5]"
             >
-              <Copy className="h-3 w-3 text-[#239BA2]" />
+              <Copy className="h-3 w-3 text-[#0e32f0]" />
               {isEditingPresencial
                 ? t("Copiar horario de Online", "Copy from Online")
                 : t("Copiar horario de Presencial", "Copy from In-person")}
@@ -344,7 +344,7 @@ export function ConfiguradorHorariosSanador({
       {/* 1. DÍAS DISPONIBLES + ATAJOS EN 1 CLIC */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <p className="text-[11px] font-bold text-[#261C14]/80">
+          <p className="text-[11px] font-bold text-[#1E192B]/80">
             {isEditingPresencial
               ? t("1. Días de atención Presencial", "1. In-person days")
               : t("1. Días de atención Online", "1. Online days")}
@@ -372,7 +372,7 @@ export function ConfiguradorHorariosSanador({
                 key={preset.label}
                 type="button"
                 onClick={() => updateCurrent({ dias: preset.days })}
-                className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#261C14]/70 ring-1 ring-[#261C14]/10 transition hover:bg-[#261C14] hover:text-white"
+                className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#1E192B]/70 ring-1 ring-[#1E192B]/10 transition hover:bg-[#4c0eb3] hover:text-white"
               >
                 {preset.label}
               </button>
@@ -397,7 +397,7 @@ export function ConfiguradorHorariosSanador({
                 className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   active
                     ? accentDayCls
-                    : "bg-white text-[#261C14]/65 ring-1 ring-[#261C14]/10 hover:text-[#261C14]"
+                    : "bg-white text-[#1E192B]/65 ring-1 ring-[#1E192B]/10 hover:text-[#1E192B]"
                 }`}
               >
                 {isEs ? d.shortEs : d.shortEn}
@@ -408,10 +408,10 @@ export function ConfiguradorHorariosSanador({
       </div>
 
       {/* 2. GENERADOR AUTOMÁTICO DE HORAS POR RANGO + PLANTILLAS */}
-      <div className="space-y-2.5 rounded-2xl bg-white p-3.5 shadow-2xs ring-1 ring-[#261C14]/8">
+      <div className="space-y-2.5 rounded-2xl bg-white p-3.5 shadow-2xs ring-1 ring-[#1E192B]/8">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#261C14]">
-            <Wand2 className="h-3.5 w-3.5 text-[#239BA2]" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#1E192B]">
+            <Wand2 className="h-3.5 w-3.5 text-[#0e32f0]" />
             {t(
               "2. Automatizar franja de horas",
               "2. Auto-generate time slots"
@@ -432,7 +432,7 @@ export function ConfiguradorHorariosSanador({
                 key={id}
                 type="button"
                 onClick={() => applyQuickHourPreset(id)}
-                className="rounded-full bg-[#FAF7F2] px-2.5 py-0.5 text-[10px] font-bold text-[#261C14]/75 transition hover:bg-[#239BA2] hover:text-white"
+                className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[10px] font-bold text-[#1E192B]/75 transition hover:bg-[#0e32f0] hover:text-white"
               >
                 {lbl}
               </button>
@@ -442,13 +442,13 @@ export function ConfiguradorHorariosSanador({
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <label className="block">
-            <span className="mb-0.5 block text-[10px] font-bold text-[#261C14]/55">
+            <span className="mb-0.5 block text-[10px] font-bold text-[#1E192B]/55">
               {t("Desde", "From")}
             </span>
             <select
               value={rangeStart}
               onChange={(e) => setRangeStart(e.target.value)}
-              className="w-full rounded-xl border border-[#261C14]/12 bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-bold text-[#261C14]"
+              className="w-full rounded-xl border border-[#1E192B]/12 bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-bold text-[#1E192B]"
             >
               {ALL_HALF_HOUR_SLOTS.map((s) => (
                 <option key={s} value={s}>
@@ -459,13 +459,13 @@ export function ConfiguradorHorariosSanador({
           </label>
 
           <label className="block">
-            <span className="mb-0.5 block text-[10px] font-bold text-[#261C14]/55">
+            <span className="mb-0.5 block text-[10px] font-bold text-[#1E192B]/55">
               {t("Hasta", "To")}
             </span>
             <select
               value={rangeEnd}
               onChange={(e) => setRangeEnd(e.target.value)}
-              className="w-full rounded-xl border border-[#261C14]/12 bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-bold text-[#261C14]"
+              className="w-full rounded-xl border border-[#1E192B]/12 bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-bold text-[#1E192B]"
             >
               {ALL_HALF_HOUR_SLOTS.map((s) => (
                 <option key={s} value={s}>
@@ -476,7 +476,7 @@ export function ConfiguradorHorariosSanador({
           </label>
 
           <label className="block">
-            <span className="mb-0.5 block text-[10px] font-bold text-[#261C14]/55">
+            <span className="mb-0.5 block text-[10px] font-bold text-[#1E192B]/55">
               {t("Cada", "Every")}
             </span>
             <select
@@ -484,7 +484,7 @@ export function ConfiguradorHorariosSanador({
               onChange={(e) =>
                 setRangeInterval(Number(e.target.value) === 30 ? 30 : 60)
               }
-              className="w-full rounded-xl border border-[#261C14]/12 bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-bold text-[#261C14]"
+              className="w-full rounded-xl border border-[#1E192B]/12 bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-bold text-[#1E192B]"
             >
               <option value={60}>{t("1 hora", "1 hour")}</option>
               <option value={30}>{t("30 min", "30 min")}</option>
@@ -492,13 +492,13 @@ export function ConfiguradorHorariosSanador({
           </label>
 
           <label className="block">
-            <span className="mb-0.5 block text-[10px] font-bold text-[#261C14]/55">
+            <span className="mb-0.5 block text-[10px] font-bold text-[#1E192B]/55">
               {t("Pausa almuerzo", "Lunch break")}
             </span>
             <select
               value={rangeBreak}
               onChange={(e) => setRangeBreak(e.target.value as any)}
-              className="w-full rounded-xl border border-[#261C14]/12 bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-bold text-[#261C14]"
+              className="w-full rounded-xl border border-[#1E192B]/12 bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-bold text-[#1E192B]"
             >
               <option value="none">{t("Sin pausa", "No break")}</option>
               <option value="12_14">12:00 – 02:00 PM</option>
@@ -511,7 +511,7 @@ export function ConfiguradorHorariosSanador({
         <button
           type="button"
           onClick={applyGeneratedRange}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#261C14] py-2 text-xs font-extrabold text-white transition hover:bg-[#239BA2]"
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#4c0eb3] py-2 text-xs font-extrabold text-white transition hover:bg-[#0e32f0]"
         >
           <Wand2 className="h-3.5 w-3.5" />
           {t(
@@ -524,7 +524,7 @@ export function ConfiguradorHorariosSanador({
       {/* 3. AJUSTE FINO DE HORAS ACTIVAS */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-[11px] font-bold text-[#261C14]/75">
+          <p className="text-[11px] font-bold text-[#1E192B]/75">
             {t(
               `3. Horas activas (${current.franjas.length}) · toca para activar o quitar`,
               `3. Active hours (${current.franjas.length}) · tap to toggle`
@@ -534,7 +534,7 @@ export function ConfiguradorHorariosSanador({
             <button
               type="button"
               onClick={() => updateCurrent({ franjas: [] })}
-              className="inline-flex items-center gap-1 text-[10px] font-bold text-[#C94A6A] hover:underline"
+              className="inline-flex items-center gap-1 text-[10px] font-bold text-[#c42342] hover:underline"
             >
               <Trash2 className="h-3 w-3" />
               {t("Limpiar", "Clear")}
@@ -559,7 +559,7 @@ export function ConfiguradorHorariosSanador({
                 className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
                   active
                     ? accentHourCls
-                    : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10 hover:text-[#261C14]"
+                    : "bg-white text-[#1E192B]/60 ring-1 ring-[#1E192B]/10 hover:text-[#1E192B]"
                 }`}
               >
                 {slot}
@@ -570,7 +570,7 @@ export function ConfiguradorHorariosSanador({
 
         <div className="flex items-center gap-2 pt-1">
           <select
-            className="flex-1 rounded-full border border-[#261C14]/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#261C14]"
+            className="flex-1 rounded-full border border-[#1E192B]/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#1E192B]"
             value={customSlotToAdd}
             onChange={(e) => setCustomSlotToAdd(e.target.value)}
           >
@@ -589,7 +589,7 @@ export function ConfiguradorHorariosSanador({
                 });
               }
             }}
-            className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#261C14] shadow-2xs ring-1 ring-[#261C14]/15 transition hover:bg-[#261C14] hover:text-white"
+            className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#1E192B] shadow-2xs ring-1 ring-[#1E192B]/15 transition hover:bg-[#4c0eb3] hover:text-white"
           >
             <Plus className="h-3 w-3" />
             {t("Añadir hora puntual", "Add custom slot")}
@@ -598,11 +598,11 @@ export function ConfiguradorHorariosSanador({
       </div>
 
       {/* 4. ENLACE O DIRECCIÓN HABITUAL PARA AUTO-RELLENAR AL ACEPTAR CITAS */}
-      <div className="space-y-2 border-t border-[#261C14]/10 pt-3">
+      <div className="space-y-2 border-t border-[#1E192B]/10 pt-3">
         {(modalidades === "online" ||
           (modalidades === "ambas" && (!isEditingPresencial || usarMismoHorario))) && (
           <label className="block">
-            <span className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#166064]">
+            <span className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#4c0eb3]">
               <Link2 className="h-3.5 w-3.5" />
               {t(
                 "Enlace habitual de Zoom o Google Meet (opcional)",
@@ -619,9 +619,9 @@ export function ConfiguradorHorariosSanador({
                 })
               }
               placeholder="https://meet.google.com/... o https://zoom.us/j/..."
-              className="w-full rounded-2xl border border-[#261C14]/12 bg-white px-3.5 py-2 text-xs text-[#261C14] placeholder:text-[#261C14]/40 focus:border-[#239BA2] focus:outline-none"
+              className="w-full rounded-2xl border border-[#1E192B]/12 bg-white px-3.5 py-2 text-xs text-[#1E192B] placeholder:text-[#1E192B]/40 focus:border-[#0e32f0] focus:outline-none"
             />
-            <span className="mt-0.5 block text-[10px] text-[#261C14]/55">
+            <span className="mt-0.5 block text-[10px] text-[#1E192B]/55">
               {t(
                 "Se cargará automáticamente cuando aceptes una reserva Online.",
                 "Auto-filled whenever you accept an Online booking."
@@ -633,7 +633,7 @@ export function ConfiguradorHorariosSanador({
         {(modalidades === "presencial" ||
           (modalidades === "ambas" && (isEditingPresencial || usarMismoHorario))) && (
           <label className="block">
-            <span className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#C94A6A]">
+            <span className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#c42342]">
               <MapPin className="h-3.5 w-3.5" />
               {t(
                 "Dirección o consultorio habitual Presencial (opcional)",
@@ -653,9 +653,9 @@ export function ConfiguradorHorariosSanador({
                 "Ej: Consultorio Honolulu · 1441 Kapiolani Blvd, Suite 910",
                 "E.g. Honolulu Office · 1441 Kapiolani Blvd, Suite 910"
               )}
-              className="w-full rounded-2xl border border-[#261C14]/12 bg-white px-3.5 py-2 text-xs text-[#261C14] placeholder:text-[#261C14]/40 focus:border-[#C94A6A] focus:outline-none"
+              className="w-full rounded-2xl border border-[#1E192B]/12 bg-white px-3.5 py-2 text-xs text-[#1E192B] placeholder:text-[#1E192B]/40 focus:border-[#c42342] focus:outline-none"
             />
-            <span className="mt-0.5 block text-[10px] text-[#261C14]/55">
+            <span className="mt-0.5 block text-[10px] text-[#1E192B]/55">
               {t(
                 "Se cargará automáticamente cuando aceptes una reserva Presencial.",
                 "Auto-filled whenever you accept an In-person booking."

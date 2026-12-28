@@ -30,48 +30,46 @@ export function StorySection() {
   return (
     <section
       id="que-brindamos"
-      style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
-      className="relative w-full overflow-hidden bg-white py-12 sm:py-16"
+      className="relative w-full overflow-hidden bg-white py-14 sm:py-20"
     >
-      {/* Círculos difuminados en los lados en rgb(228 155 123) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-20 top-1/4 h-[340px] w-[340px] rounded-full bg-[rgb(228,155,123)]/[0.22] blur-[65px]"
+        className="pointer-events-none absolute -left-20 top-1/4 h-[340px] w-[340px] rounded-full bg-[#4c0eb3]/[0.08] blur-[70px]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 bottom-1/4 h-[340px] w-[340px] rounded-full bg-[rgb(228,155,123)]/[0.22] blur-[65px]"
+        className="pointer-events-none absolute -right-20 bottom-1/4 h-[340px] w-[340px] rounded-full bg-[#0e32f0]/[0.07] blur-[70px]"
       />
 
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6">
         {/* Encabezado */}
         <div>
           {story.badge[locale] && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-espresso/10 bg-[#FAF9F6] px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#2D2B2A]/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#E8809A]" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#4c0eb3]/15 bg-[#F3EEFC] px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#4c0eb3]">
+              <span className="h-2 w-2 rounded-full bg-[#ec3657]" />
               {story.badge[locale]}
             </span>
           )}
-          <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#2D2B2A] sm:text-4xl">
+          <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-[#1E192B] sm:text-4xl">
             {story.headingStart[locale]}{" "}
-            <span className="font-light italic text-[#E8809A]">
+            <span className="font-normal italic text-[#4c0eb3]">
               {story.headingAccent[locale]}
             </span>
           </h2>
         </div>
 
-        {/* Pestañas con mayor presencia ubicadas encima de la tarjeta */}
+        {/* Pestañas */}
         <div className="mt-6 flex items-center justify-start sm:justify-center">
-          <div className="inline-flex gap-1.5 overflow-x-auto rounded-full border border-espresso/10 bg-[#FAF9F6] p-1.5 shadow-sm">
+          <div className="inline-flex gap-1.5 overflow-x-auto rounded-full border border-[#4c0eb3]/12 bg-[#FAF8F5] p-1.5 shadow-sm">
             {blocks.map((item, idx) => (
               <button
                 key={item.id || idx}
                 type="button"
                 onClick={() => setActive(idx)}
-                className={`relative shrink-0 overflow-hidden rounded-full px-5 py-2.5 text-xs font-semibold sm:px-6 sm:py-2.5 sm:text-sm transition-all duration-300 ${
+                className={`relative shrink-0 overflow-hidden rounded-full px-5 py-2.5 text-xs font-bold sm:px-6 sm:py-2.5 sm:text-sm transition-all duration-300 ${
                   idx === safeActive
-                    ? "bg-[#E8809A] text-white shadow-md shadow-[#E8809A]/35"
-                    : "text-[#2D2B2A]/75 hover:bg-[#FCECEE] hover:text-[#E8809A]"
+                    ? "bg-[#4c0eb3] text-white shadow-md shadow-[#4c0eb3]/30"
+                    : "text-[#1E192B]/75 hover:bg-[#F3EEFC] hover:text-[#4c0eb3]"
                 }`}
               >
                 {item.label[locale]}
@@ -79,7 +77,7 @@ export function StorySection() {
                   <span
                     key={`bar-${safeActive}`}
                     style={{ animation: `storyProgress ${INTERVAL}ms linear forwards` }}
-                    className="absolute bottom-0 left-0 h-[3px] w-full origin-left bg-white/90"
+                    className="absolute bottom-0 left-0 h-[3px] w-full origin-left bg-[#ffd700]"
                   />
                 )}
               </button>
@@ -87,8 +85,8 @@ export function StorySection() {
           </div>
         </div>
 
-        {/* Contenedor de diapositivas con transición suave (cross-fade) */}
-        <div className="mt-6 grid grid-cols-1 grid-rows-1 overflow-hidden rounded-[32px] border border-espresso/10 bg-[#FAF9F6] shadow-[0_20px_50px_rgba(38,35,34,0.06)]">
+        {/* Contenedor de diapositivas */}
+        <div className="mt-6 grid grid-cols-1 grid-rows-1 overflow-hidden rounded-[32px] border border-[#4c0eb3]/10 bg-[#FAF8F5] shadow-[0_20px_50px_rgba(30,25,43,0.06)]">
           {blocks.map((slide, idx) => {
             const isActive = idx === safeActive;
             const bullets = [
@@ -117,56 +115,58 @@ export function StorySection() {
                     />
                   </div>
                   {slide.tag[locale] && (
-                    <div className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#2D2B2A] shadow-lg">
-                      <span className="h-2 w-2 rounded-full bg-[#E8809A]" />
+                    <div className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-bold text-[#1E192B] shadow-lg">
+                      <span className="h-2 w-2 rounded-full bg-[#ec3657]" />
                       {slide.tag[locale]}
                     </div>
                   )}
                 </div>
 
                 <div className="px-1 pb-2 md:col-span-7 md:pr-6">
-                  <span className="text-5xl font-light italic text-[#E8809A]/70">
+                  <span className="font-serif text-5xl font-normal italic text-[#4c0eb3]/65">
                     {slide.number || `0${idx + 1}`}
                   </span>
 
-                  <h3 className="mt-1 text-2xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#2D2B2A] sm:text-4xl">
+                  <h3 className="mt-1 font-serif text-2xl font-semibold leading-[1.18] tracking-[-0.02em] text-[#1E192B] sm:text-4xl">
                     {slide.title[locale]}{" "}
-                    <span className="font-light italic text-[#E8809A]">
+                    <span className="font-normal italic text-[#ec3657]">
                       {slide.accent[locale]}
                     </span>{" "}
                     {slide.titleEnd[locale]}
                   </h3>
 
-                  <p className="mt-3 text-sm leading-relaxed text-[#2D2B2A]/70 sm:text-base">
+                  <p className="mt-3 text-sm leading-[1.6] text-[#1E192B]/75 sm:text-base">
                     {slide.text[locale]}
                   </p>
 
                   {bullets.length > 0 && (
-                    <ul className="mt-4 space-y-2">
+                    <ul className="mt-4 space-y-2.5">
                       {bullets.map((bullet, bIdx) => (
                         <li
                           key={bIdx}
-                          className="flex items-center gap-3 text-sm font-medium text-[#2D2B2A]"
+                          className="flex items-center gap-3 text-sm font-medium leading-[1.5] text-[#1E192B]"
                         >
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FCECEE] text-[#E8809A]">
-                            <Check className="h-3.5 w-3.5" />
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-[#0e32f0]">
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
                           </span>
-                          {bullet}
+                          <span>{bullet}</span>
                         </li>
                       ))}
                     </ul>
                   )}
 
                   {story.ctaText[locale] && (
-                    <Link
-                      href={story.ctaHref || "/auth/login"}
-                      className="group mt-6 inline-flex items-center gap-3 rounded-full bg-[#E8809A] py-2 pl-6 pr-2 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(232,128,154,0.28)] transition hover:brightness-105"
-                    >
-                      <span>{story.ctaText[locale]}</span>
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2D2B2A] text-white transition-transform group-hover:rotate-12">
-                        <ArrowUpRight className="h-4 w-4" />
-                      </span>
-                    </Link>
+                    <div className="mt-6">
+                      <Link
+                        href={story.ctaHref || "/auth/login"}
+                        className="group inline-flex items-center gap-3 rounded-full bg-[#ec3657] py-2 pl-6 pr-2 text-xs font-bold text-white shadow-[0_8px_20px_rgba(236,54,87,0.3)] transition hover:bg-[#4c0eb3] sm:text-sm"
+                      >
+                        <span>{story.ctaText[locale]}</span>
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#4c0eb3] text-[#ffd700] transition-transform group-hover:rotate-12 group-hover:bg-white group-hover:text-[#4c0eb3]">
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </span>
+                      </Link>
+                    </div>
                   )}
                 </div>
               </article>

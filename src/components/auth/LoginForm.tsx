@@ -216,12 +216,20 @@ export function LoginForm() {
       />
 
       {/* Bruma clara y suave (sin oscurecer el video) */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-lychee/35" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-[#F3EEFC]/40" />
 
-      {/* Tarjeta Light Glassmorphism (luminosa y pastel) */}
-      <div className="relative z-10 w-full max-w-[395px] rounded-[30px] border border-white/80 bg-white/75 p-7 text-espresso shadow-[0_24px_60px_rgba(107,177,173,0.22)] backdrop-blur-xl sm:p-8">
+      {/* Tarjeta Light Glassmorphism */}
+      <div className="relative z-10 w-full max-w-[405px] rounded-[30px] border border-white/85 bg-white/85 p-7 text-espresso shadow-[0_24px_60px_rgba(76,14,179,0.18)] backdrop-blur-xl sm:p-8">
+        <div className="mb-4 flex justify-center">
+          <img
+            src="/img/logo-vertical-purple.png"
+            alt="Love Heals Effect"
+            className="h-14 w-auto object-contain"
+          />
+        </div>
+
         <div className="flex items-center justify-between">
-          <span className="rounded-full bg-[#E5F2F1] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-veranda-blue">
+          <span className="rounded-full bg-[#F3EEFC] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4c0eb3]">
             {isSanadorPortal
               ? loginCms.healerBadge[locale]
               : isAdminPortal
@@ -229,13 +237,13 @@ export function LoginForm() {
                 : loginCms.badge[locale]}
           </span>
           {!isStaffPortal ? (
-            <div className="flex gap-1 rounded-full bg-white/80 p-1 text-[11px] font-semibold shadow-sm">
-              <span className="rounded-full bg-veranda-blue px-3 py-1 text-white">
+            <div className="flex gap-1 rounded-full bg-white/90 p-1 text-[11px] font-bold shadow-sm ring-1 ring-[#4c0eb3]/10">
+              <span className="rounded-full bg-[#4c0eb3] px-3 py-1 text-white">
                 Login
               </span>
               <Link
                 href="/auth/registro"
-                className="rounded-full px-3 py-1 text-espresso/70 transition hover:text-espresso"
+                className="rounded-full px-3 py-1 text-espresso/70 transition hover:text-[#4c0eb3]"
               >
                 {locale === "es" ? "Registro" : "Sign up"}
               </Link>
@@ -243,21 +251,21 @@ export function LoginForm() {
           ) : (
             <Link
               href="/auth/login"
-              className="rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold text-espresso/70 shadow-sm transition hover:text-espresso"
+              className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-[#0e32f0] shadow-sm ring-1 ring-[#0e32f0]/15 transition hover:bg-[#EEF2FF]"
             >
               {locale === "es" ? "Ir a familias" : "Family login"}
             </Link>
           )}
         </div>
 
-        <h1 className="mt-5 text-3xl font-semibold tracking-[-0.025em] tracking-tight text-espresso">
+        <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-espresso">
           {isSanadorPortal
             ? loginCms.healerTitle[locale]
             : isAdminPortal
               ? loginCms.adminTitle[locale]
               : loginCms.title[locale]}
         </h1>
-        <p className="mt-1.5 text-xs leading-relaxed text-espresso/70">
+        <p className="mt-1.5 text-xs leading-[1.55] text-espresso/70">
           {isSanadorPortal
             ? loginCms.healerSubtitle[locale]
             : isAdminPortal
@@ -267,7 +275,7 @@ export function LoginForm() {
 
         {pendingRedirect ? (
           <form onSubmit={handleFirstPasswordSubmit} className="mt-6 space-y-3.5">
-            <div className="rounded-2xl bg-[#FFF4E2] px-4 py-3 text-xs font-semibold text-[#8A6A00]">
+            <div className="rounded-2xl bg-[#FFFBEB] px-4 py-3 text-xs font-semibold text-[#7A5D00] ring-1 ring-[#ffd700]/60">
               {locale === "es"
                 ? "Primer ingreso: cambia tu contraseña temporal por una personal (mín. 6 caracteres, 1 mayúscula y 1 número)."
                 : "First login: replace your temporary password with a personal one (min. 6 chars, 1 uppercase, 1 number)."}
@@ -278,7 +286,7 @@ export function LoginForm() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder={locale === "es" ? "Nueva contraseña" : "New password"}
-              className="w-full rounded-2xl border border-sky-cloud/35 bg-white/80 py-3.5 px-4 text-sm text-espresso placeholder:text-espresso/45 focus:border-veranda-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-veranda-blue/15"
+              className="w-full rounded-2xl border border-[#4c0eb3]/18 bg-white/90 py-3.5 px-4 text-sm text-espresso placeholder:text-espresso/45 focus:border-[#4c0eb3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#4c0eb3]/12"
             />
             <input
               type="password"
@@ -286,22 +294,22 @@ export function LoginForm() {
               value={confirmNewPassword}
               onChange={(e) => setConfirmNewPassword(e.target.value)}
               placeholder={locale === "es" ? "Confirmar nueva contraseña" : "Confirm new password"}
-              className="w-full rounded-2xl border border-sky-cloud/35 bg-white/80 py-3.5 px-4 text-sm text-espresso placeholder:text-espresso/45 focus:border-veranda-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-veranda-blue/15"
+              className="w-full rounded-2xl border border-[#4c0eb3]/18 bg-white/90 py-3.5 px-4 text-sm text-espresso placeholder:text-espresso/45 focus:border-[#4c0eb3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#4c0eb3]/12"
             />
             {errorMsg && (
-              <div className="rounded-2xl border border-[#E8809A]/30 bg-[#FCECEE] px-4 py-2.5 text-xs font-medium text-[#C4546A]">
+              <div className="rounded-2xl border border-[#ec3657]/30 bg-[#FDECEF] px-4 py-2.5 text-xs font-medium text-[#c42342]">
                 {errorMsg}
               </div>
             )}
             {successMsg && (
-              <div className="rounded-2xl border border-[#5C8D67]/30 bg-[#F4F8F5] px-4 py-2.5 text-xs font-medium text-[#2A5C35]">
+              <div className="rounded-2xl border border-[#0e32f0]/25 bg-[#EEF2FF] px-4 py-2.5 text-xs font-medium text-[#0e32f0]">
                 {successMsg}
               </div>
             )}
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#239BA2] py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#4c0eb3] py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#0e32f0] disabled:opacity-60"
             >
               <span>
                 {loading
@@ -319,7 +327,7 @@ export function LoginForm() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
           {/* Selector de rol solo para familias (Paciente / Cuidador) */}
           {!isStaffPortal ? (
-            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white/90 p-1 shadow-sm">
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#FAF8F5] p-1 shadow-xs ring-1 ring-[#4c0eb3]/10">
               <button
                 type="button"
                 onClick={() => {
@@ -328,8 +336,8 @@ export function LoginForm() {
                 }}
                 className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
                   role === "paciente"
-                    ? "bg-[#E8809A] text-white shadow-sm"
-                    : "text-espresso/70 hover:text-espresso"
+                    ? "bg-[#ec3657] text-white shadow-sm"
+                    : "text-espresso/70 hover:text-[#ec3657]"
                 }`}
               >
                 <Heart className="h-3.5 w-3.5" />
@@ -343,8 +351,8 @@ export function LoginForm() {
                 }}
                 className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
                   role === "cuidador"
-                    ? "bg-[#E8809A] text-white shadow-sm"
-                    : "text-espresso/70 hover:text-espresso"
+                    ? "bg-[#4c0eb3] text-white shadow-sm"
+                    : "text-espresso/70 hover:text-[#4c0eb3]"
                 }`}
               >
                 <Users className="h-3.5 w-3.5" />
@@ -352,7 +360,7 @@ export function LoginForm() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2 rounded-2xl bg-[#E5F2F1]/90 px-4 py-2.5 text-xs font-bold text-[#1E747A]">
+            <div className="flex items-center gap-2 rounded-2xl bg-[#EEF2FF] px-4 py-2.5 text-xs font-bold text-[#0e32f0]">
               {isSanadorPortal ? (
                 <Sparkles className="h-4 w-4 shrink-0" />
               ) : (
@@ -378,9 +386,9 @@ export function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={loginCms.emailPlaceholder[locale] || t.emailPlaceholder}
-              className="w-full rounded-2xl border border-sky-cloud/35 bg-white/80 py-3.5 pl-4 pr-11 text-sm text-espresso placeholder:text-espresso/45 transition focus:border-veranda-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-veranda-blue/15"
+              className="w-full rounded-2xl border border-[#4c0eb3]/18 bg-white/90 py-3.5 pl-4 pr-11 text-sm text-espresso placeholder:text-espresso/45 transition focus:border-[#4c0eb3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#4c0eb3]/12"
             />
-            <Mail className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-veranda-blue" />
+            <Mail className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4c0eb3]" />
           </div>
 
           <div className="relative">
@@ -391,12 +399,12 @@ export function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t.passwordPlaceholder}
-              className="w-full rounded-2xl border border-sky-cloud/35 bg-white/80 py-3.5 pl-4 pr-11 text-sm text-espresso placeholder:text-espresso/45 transition focus:border-veranda-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-veranda-blue/15"
+              className="w-full rounded-2xl border border-[#4c0eb3]/18 bg-white/90 py-3.5 pl-4 pr-11 text-sm text-espresso placeholder:text-espresso/45 transition focus:border-[#4c0eb3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#4c0eb3]/12"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-cupid-pink transition hover:text-espresso"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#ec3657] transition hover:text-[#4c0eb3]"
               aria-label="Toggle password visibility"
             >
               {showPassword ? (
@@ -413,27 +421,27 @@ export function LoginForm() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-sky-cloud accent-[#E8809A]"
+                className="h-4 w-4 rounded border-[#4c0eb3]/30 accent-[#4c0eb3]"
               />
               <span>{locale === "es" ? "Recordarme" : "Remember me"}</span>
             </label>
 
             <Link
               href="/auth/recuperar-password"
-              className="text-xs font-bold text-[#E8809A] hover:underline transition"
+              className="text-xs font-bold text-[#0e32f0] hover:underline transition"
             >
               {locale === "es" ? "¿Olvidaste tu contraseña?" : "Forgot password?"}
             </Link>
           </div>
 
           {errorMsg && (
-            <div className="rounded-2xl border border-[#E8809A]/30 bg-[#FCECEE] px-4 py-2.5 text-xs font-medium text-[#C4546A]">
+            <div className="rounded-2xl border border-[#ec3657]/30 bg-[#FDECEF] px-4 py-2.5 text-xs font-medium text-[#c42342]">
               {errorMsg}
             </div>
           )}
 
           {successMsg && (
-            <div className="rounded-2xl border border-[#5C8D67]/30 bg-[#F4F8F5] px-4 py-2.5 text-xs font-medium text-[#2A5C35]">
+            <div className="rounded-2xl border border-[#0e32f0]/25 bg-[#EEF2FF] px-4 py-2.5 text-xs font-medium text-[#0e32f0]">
               {successMsg}
             </div>
           )}
@@ -441,7 +449,7 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E8809A] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(232,128,154,0.35)] transition hover:bg-[#df6f8a] active:scale-[0.99] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ec3657] py-3.5 text-sm font-bold text-white shadow-[0_8px_22px_rgba(236,54,87,0.34)] transition hover:bg-[#4c0eb3] active:scale-[0.99] disabled:opacity-60"
           >
             <span>
               {loading
@@ -460,7 +468,7 @@ export function LoginForm() {
             {loginCms.noAccountText[locale]}{" "}
             <Link
               href="/auth/registro"
-              className="font-bold text-cupid-pink hover:underline"
+              className="font-bold text-[#4c0eb3] hover:underline"
             >
               {loginCms.createAccountText[locale]}
             </Link>

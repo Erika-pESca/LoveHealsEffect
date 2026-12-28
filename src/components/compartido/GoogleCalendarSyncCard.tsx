@@ -319,43 +319,43 @@ export function GoogleCalendarSyncBanner({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#261C14]/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#1E192B]/50 p-4 backdrop-blur-sm"
       onClick={closeModalOnce}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-[28px] border border-white/90 bg-white p-6 text-[#261C14] shadow-[0_24px_60px_rgba(38,28,20,0.22)] sm:p-7"
+        className="relative w-full max-w-md rounded-[28px] border border-white/90 bg-white p-6 text-[#1E192B] shadow-[0_24px_60px_rgba(30, 25, 43,0.22)] sm:p-7"
       >
         <button
           type="button"
           onClick={closeModalOnce}
           aria-label={isEs ? "Cerrar" : "Close"}
-          className="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#261C14]/55 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+          className="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/55 transition hover:bg-[#FDECEF] hover:text-[#c42342]"
         >
           <X className="h-4 w-4" />
         </button>
 
         <div className="flex items-center gap-3.5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EAF6F4] text-[#239BA2]">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#0e32f0]">
             <CalendarCheck2 className="h-6 w-6" />
           </span>
           <div>
-            <h3 className="text-lg font-extrabold leading-snug text-[#261C14]">
+            <h3 className="text-lg font-extrabold leading-snug text-[#1E192B]">
               {isEs
                 ? "¿Sincronizar con Google Calendar?"
                 : "Sync with Google Calendar?"}
             </h3>
             {status.userEmail && (
-              <p className="mt-0.5 text-xs text-[#261C14]/60">
+              <p className="mt-0.5 text-xs text-[#1E192B]/60">
                 {status.userEmail}
               </p>
             )}
           </div>
         </div>
 
-        <p className="mt-3.5 text-xs leading-relaxed text-[#261C14]/75">
+        <p className="mt-3.5 text-xs leading-relaxed text-[#1E192B]/75">
           {isEs
             ? "Si deseas, podemos sincronizar tu agenda con Google Calendar para traer tus citas automáticamente y guardar allá tus sesiones. También puedes administrarlo cuando quieras desde tu Perfil."
             : "If you want, we can sync your schedule with Google Calendar automatically. You can also manage this anytime from your Profile."}
@@ -372,7 +372,7 @@ export function GoogleCalendarSyncBanner({
                 localStorage.setItem(key, "1");
               }
             }}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#239BA2] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85]"
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#0e32f0] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#4c0eb3]"
           >
             <Calendar className="h-4 w-4" />
             <span>{isEs ? "Sí, sincronizar" : "Yes, sync"}</span>
@@ -380,7 +380,7 @@ export function GoogleCalendarSyncBanner({
           <button
             type="button"
             onClick={closeModalOnce}
-            className="cursor-pointer rounded-full border border-[#261C14]/15 bg-white px-5 py-3 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#FAF8F5]"
+            className="cursor-pointer rounded-full border border-[#1E192B]/15 bg-white px-5 py-3 text-xs font-bold text-[#1E192B]/75 transition hover:bg-[#FAF8F5]"
           >
             {isEs ? "Ahora no" : "Not now"}
           </button>
@@ -417,7 +417,7 @@ export function GoogleCalendarGate({
       {isBlocked && (
         <div
           role="alert"
-          className="flex flex-col gap-4 rounded-[26px] border border-[#E5A93C]/45 bg-[#FFF8EB] p-4 text-[#261C14] shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5"
+          className="flex flex-col gap-4 rounded-[26px] border border-[#E5A93C]/45 bg-[#FFF8EB] p-4 text-[#1E192B] shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5"
         >
           <div className="flex items-start gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8C8] text-[#9A5D12]">
@@ -425,30 +425,30 @@ export function GoogleCalendarGate({
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-extrabold text-[#261C14] sm:text-base">
+                <h3 className="text-sm font-extrabold text-[#1E192B] sm:text-base">
                   {isEs
                     ? "Conecta Google Calendar para usar el calendario"
                     : "Connect Google Calendar to use the calendar"}
                 </h3>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#261C14]/8 px-2.5 py-0.5 text-[11px] font-bold text-[#261C14]/75">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#1E192B]/8 px-2.5 py-0.5 text-[11px] font-bold text-[#1E192B]/75">
                   <Lock className="h-3 w-3" />
                   {isEs ? "Bloqueado" : "Locked"}
                 </span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#261C14]/75">
+              <p className="mt-1 text-xs leading-relaxed text-[#1E192B]/75">
                 {isEs
                   ? "El calendario de la aplicación permanece bloqueado hasta que conectes tu cuenta de Google Calendar. Una vez conectado, podrás usarlo normalmente."
                   : "The app calendar remains locked until you connect your Google Calendar account. Once connected, it will work normally."}
               </p>
               {!status.configured && (
-                <p className="mt-1.5 text-[11px] font-semibold text-[#C94A6A]">
+                <p className="mt-1.5 text-[11px] font-semibold text-[#c42342]">
                   {isEs
                     ? "Faltan las credenciales de Google Calendar en el servidor."
                     : "Google Calendar credentials are not configured on the server."}
                 </p>
               )}
               {feedback && (
-                <p className="mt-1.5 text-[11px] font-semibold text-[#C94A6A]">
+                <p className="mt-1.5 text-[11px] font-semibold text-[#c42342]">
                   {feedback}
                 </p>
               )}
@@ -458,7 +458,7 @@ export function GoogleCalendarGate({
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <a
               href={connectUrl()}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#239BA2] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85]"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0e32f0] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#4c0eb3]"
             >
               <Calendar className="h-4 w-4" />
               <span>
@@ -469,7 +469,7 @@ export function GoogleCalendarGate({
               <button
                 type="button"
                 onClick={onOpenProfileSettings}
-                className="cursor-pointer rounded-full border border-[#261C14]/15 bg-white px-4 py-2.5 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#FAF8F5]"
+                className="cursor-pointer rounded-full border border-[#1E192B]/15 bg-white px-4 py-2.5 text-xs font-bold text-[#1E192B]/75 transition hover:bg-[#FAF8F5]"
               >
                 {isEs ? "Ir a Perfil" : "Go to Profile"}
               </button>
@@ -496,7 +496,7 @@ export function GoogleCalendarGate({
                 ? "Calendario bloqueado hasta conectar Google Calendar"
                 : "Calendar locked until Google Calendar is connected"
             }
-            className="absolute inset-0 z-10 cursor-not-allowed rounded-[32px] bg-[#261C14]/[0.07]"
+            className="absolute inset-0 z-10 cursor-not-allowed rounded-[32px] bg-[#1E192B]/[0.07]"
           />
         )}
       </div>
@@ -552,8 +552,8 @@ export function GoogleCalendarProfileCard({
           <span
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
               status.connected
-                ? "bg-[#E5F6EC] text-[#2A5C35]"
-                : "bg-[#EAF6F4] text-[#239BA2]"
+                ? "bg-[#E5F6EC] text-[#4c0eb3]"
+                : "bg-[#EEF2FF] text-[#0e32f0]"
             }`}
           >
             {status.connected ? (
@@ -564,14 +564,14 @@ export function GoogleCalendarProfileCard({
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-[#261C14]">
+              <h3 className="text-sm font-bold text-[#1E192B]">
                 Google Calendar
               </h3>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                   status.connected
-                    ? "bg-[#E5F6EC] text-[#2A5C35]"
-                    : "bg-[#FAF8F5] text-[#261C14]/55"
+                    ? "bg-[#E5F6EC] text-[#4c0eb3]"
+                    : "bg-[#FAF8F5] text-[#1E192B]/55"
                 }`}
               >
                 {status.connected
@@ -583,7 +583,7 @@ export function GoogleCalendarProfileCard({
                     : "Disconnected"}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-[#261C14]/60">
+            <p className="mt-0.5 text-xs text-[#1E192B]/60">
               {status.connected
                 ? status.googleEmail || status.userEmail
                 : isEs
@@ -595,7 +595,7 @@ export function GoogleCalendarProfileCard({
 
         <div className="flex items-center gap-2">
           {status.loading ? (
-            <span className="rounded-full bg-[#FAF8F5] px-3.5 py-2 text-xs font-semibold text-[#261C14]/45">
+            <span className="rounded-full bg-[#FAF8F5] px-3.5 py-2 text-xs font-semibold text-[#1E192B]/45">
               {isEs ? "Verificando..." : "Checking..."}
             </span>
           ) : status.connected ? (
@@ -603,7 +603,7 @@ export function GoogleCalendarProfileCard({
               type="button"
               onClick={handleDisconnect}
               disabled={syncing}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCECEE] px-3.5 py-2 text-xs font-bold text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FDECEF] px-3.5 py-2 text-xs font-bold text-[#c42342] transition hover:bg-[#c42342] hover:text-white disabled:cursor-not-allowed disabled:opacity-55"
             >
               <Unlink className="h-3.5 w-3.5" />
               <span>
@@ -619,7 +619,7 @@ export function GoogleCalendarProfileCard({
           ) : (
             <a
               href={connectUrl()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0e32f0] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#4c0eb3]"
             >
               <Calendar className="h-3.5 w-3.5" />
               <span>{isEs ? "Conectar" : "Connect"}</span>
@@ -630,7 +630,7 @@ export function GoogleCalendarProfileCard({
 
       {status.connected && showCellShareToggle && (
         <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] px-4 py-3">
-          <p className="text-xs font-semibold text-[#261C14]/80">
+          <p className="text-xs font-semibold text-[#1E192B]/80">
             {isEs
               ? "Compartir mis citas de Google en la célula familiar"
               : "Share my Google appointments with family cell"}
@@ -641,7 +641,7 @@ export function GoogleCalendarProfileCard({
             aria-checked={status.shareWithCell}
             onClick={() => void toggleShareWithCell(!status.shareWithCell)}
             className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
-              status.shareWithCell ? "bg-[#5C8D67]" : "bg-[#261C14]/20"
+              status.shareWithCell ? "bg-[#0e32f0]" : "bg-[#1E192B]/20"
             }`}
           >
             <span
@@ -657,8 +657,8 @@ export function GoogleCalendarProfileCard({
         <p
           className={`mt-2.5 text-xs font-semibold ${
             status.lastSyncError || !feedback.startsWith("✓")
-              ? "text-[#C94A6A]"
-              : "text-[#2A5C35]"
+              ? "text-[#c42342]"
+              : "text-[#4c0eb3]"
           }`}
         >
           {status.lastSyncError || feedback}

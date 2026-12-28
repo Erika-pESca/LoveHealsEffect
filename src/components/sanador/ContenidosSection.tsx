@@ -67,17 +67,17 @@ export function ContenidosSection({
     openSheet("publish", { tipo: "video_bam", publico: "ambos", duracion: "15 min" });
 
   return (
-    <main className="mt-6 space-y-6 pb-20 text-[#261C14]">
+    <main className="mt-6 space-y-6 pb-20 text-[#1E192B]">
       {/* Cabecera limpia con botón proporcionado */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#261C14]">
+          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#1E192B]">
             {isEs ? "Mis " : "My "}
-            <span className="font-serif font-normal italic text-[#E8809A]">
+            <span className="font-serif font-normal italic text-[#ec3657]">
               {isEs ? "recursos publicados" : "published resources"}
             </span>
           </h2>
-          <p className="mt-1 text-sm text-[#261C14]/60">
+          <p className="mt-1 text-sm text-[#1E192B]/60">
             {t(
               "Organiza tus meditaciones, lecturas, videos y guías disponibles para pacientes y cuidadores.",
               "Manage your meditations, readings, videos and guides for patients and caregivers."
@@ -88,7 +88,7 @@ export function ContenidosSection({
         <button
           type="button"
           onClick={openNew}
-          className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#C94A6A] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#B03052] active:scale-[0.98] sm:self-auto"
+          className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#c42342] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#4c0eb3] active:scale-[0.98] sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           <span>{t("Publicar recurso", "Publish resource")}</span>
@@ -97,7 +97,7 @@ export function ContenidosSection({
 
       {/* Barra de filtros sutil */}
       {published.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#261C14]/8 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E192B]/8 pb-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {filters.map((f) => (
               <button
@@ -106,15 +106,15 @@ export function ContenidosSection({
                 onClick={() => setFilter(f.id)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   filter === f.id
-                    ? "bg-[#261C14] text-white"
-                    : "bg-white text-[#261C14]/65 ring-1 ring-[#261C14]/8 hover:text-[#261C14]"
+                    ? "bg-[#4c0eb3] text-white"
+                    : "bg-white text-[#1E192B]/65 ring-1 ring-[#1E192B]/8 hover:text-[#1E192B]"
                 }`}
               >
                 {f.label}
               </button>
             ))}
           </div>
-          <span className="text-xs font-medium text-[#261C14]/50">
+          <span className="text-xs font-medium text-[#1E192B]/50">
             {filtered.length} {filtered.length === 1 ? t("recurso", "resource") : t("recursos", "resources")}
           </span>
         </div>
@@ -122,14 +122,14 @@ export function ContenidosSection({
 
       {/* Grilla editorial de recursos */}
       {published.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#261C14]/15 bg-white/80 p-10 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCECEE] text-[#C94A6A]">
+        <div className="rounded-3xl border border-dashed border-[#1E192B]/15 bg-white/80 p-10 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDECEF] text-[#c42342]">
             <Sparkles className="h-5 w-5" />
           </div>
-          <p className="mt-3 text-base font-bold text-[#261C14]">
+          <p className="mt-3 text-base font-bold text-[#1E192B]">
             {t("Tu biblioteca aún está vacía", "Your library is empty")}
           </p>
-          <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#261C14]/60">
+          <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#1E192B]/60">
             {t(
               "Publica tu primera meditación, libro recomendado, guía o clase BAM para que aparezca en el panel de tus pacientes.",
               "Publish your first meditation, book, guide or BAM class so it appears in your patients' panel."
@@ -138,15 +138,15 @@ export function ContenidosSection({
           <button
             type="button"
             onClick={openNew}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#C94A6A]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#4c0eb3] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#c42342]"
           >
             <Plus className="h-3.5 w-3.5" />
             {t("Crear primer recurso", "Create first resource")}
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl bg-white p-8 text-center ring-1 ring-[#261C14]/6">
-          <p className="text-sm font-semibold text-[#261C14]/70">
+        <div className="rounded-2xl bg-white p-8 text-center ring-1 ring-[#1E192B]/6">
+          <p className="text-sm font-semibold text-[#1E192B]/70">
             {t("No hay recursos en esta categoría todavía.", "No resources in this category yet.")}
           </p>
         </div>
@@ -156,7 +156,7 @@ export function ContenidosSection({
             const meta = TYPE_META[item.tipo_contenido] || TYPE_META.guia_autocuidado;
             const rawImg = String(item.imagen_url || "");
             const isColorBook = item.tipo_contenido === "libro" && rawImg.startsWith("color:");
-            const bookColor = isColorBook ? rawImg.slice(6) : "#DC5678";
+            const bookColor = isColorBook ? rawImg.slice(6) : "#ec3657";
             const photo = getResourcePhotoUrl(item);
             const title = isEs ? item.titulo_es : item.titulo_en || item.titulo_es;
             const desc = isEs ? item.descripcion_es : item.descripcion_en || item.descripcion_es;
@@ -171,10 +171,10 @@ export function ContenidosSection({
             return (
               <article
                 key={item.id}
-                className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_4px_20px_rgba(38,28,20,0.05)] ring-1 ring-[#261C14]/6 transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(38,28,20,0.09)]"
+                className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_4px_20px_rgba(30, 25, 43,0.05)] ring-1 ring-[#1E192B]/6 transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(30, 25, 43,0.09)]"
               >
                 {/* Portada */}
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#FAF7F2]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#FAF8F5]">
                   {isColorBook ? (
                     <div
                       className="flex h-full w-full items-center justify-center p-5"
@@ -182,7 +182,7 @@ export function ContenidosSection({
                     >
                       <div
                         className="relative flex h-32 w-24 flex-col justify-between overflow-hidden rounded-r-xl rounded-l-xs p-3 text-white shadow-md"
-                        style={{ background: `linear-gradient(145deg, ${bookColor}, #261C14)` }}
+                        style={{ background: `linear-gradient(145deg, ${bookColor}, #1E192B)` }}
                       >
                         <span className="absolute inset-y-0 left-0 w-1.5 bg-black/25" />
                         <span className="pl-1 text-[8px] font-bold uppercase tracking-wider opacity-80">
@@ -201,13 +201,13 @@ export function ContenidosSection({
                     />
                   )}
 
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#261C14] shadow-xs backdrop-blur-xs">
-                    <TypeIcon className="h-3 w-3 text-[#C94A6A]" />
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#1E192B] shadow-xs backdrop-blur-xs">
+                    <TypeIcon className="h-3 w-3 text-[#c42342]" />
                     {isEs ? meta.es : meta.en}
                   </span>
 
                   {item.duracion && (
-                    <span className="absolute bottom-3 right-3 rounded-full bg-[#261C14]/75 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                    <span className="absolute bottom-3 right-3 rounded-full bg-[#4c0eb3]/75 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
                       {item.duracion}
                     </span>
                   )}
@@ -215,13 +215,13 @@ export function ContenidosSection({
 
                 {/* Contenido */}
                 <div className="flex flex-1 flex-col p-4">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#239BA2]">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#0e32f0]">
                     <span>{audienceLabel(item.publico_objetivo)}</span>
                     <span
                       className={
                         item.es_gratuito === false
-                          ? "rounded-full bg-[#FFF1B8] px-2 py-0.5 text-[10px] font-bold text-[#8A6A00]"
-                          : "text-[#261C14]/45"
+                          ? "rounded-full bg-[#FFF5B8] px-2 py-0.5 text-[10px] font-bold text-[#7A5D00]"
+                          : "text-[#1E192B]/45"
                       }
                     >
                       {item.es_gratuito === false
@@ -232,21 +232,21 @@ export function ContenidosSection({
                     </span>
                   </div>
 
-                  <h3 className="mt-1.5 line-clamp-1 text-base font-bold text-[#261C14]">
+                  <h3 className="mt-1.5 line-clamp-1 text-base font-bold text-[#1E192B]">
                     {title}
                   </h3>
 
-                  <p className="mt-1 line-clamp-2 flex-1 text-xs leading-relaxed text-[#261C14]/65">
+                  <p className="mt-1 line-clamp-2 flex-1 text-xs leading-relaxed text-[#1E192B]/65">
                     {desc || t("Sin descripción adicional.", "No additional description.")}
                   </p>
 
                   {/* Pie de acciones */}
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#261C14]/6 pt-3">
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#1E192B]/6 pt-3">
                     {onPreview ? (
                       <button
                         type="button"
                         onClick={() => onPreview(item)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#261C14] transition hover:bg-[#261C14] hover:text-white"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-bold text-[#1E192B] transition hover:bg-[#4c0eb3] hover:text-white"
                       >
                         <Play className="h-3 w-3 fill-current" />
                         <span>{t("Vista previa", "Preview")}</span>
@@ -267,14 +267,14 @@ export function ContenidosSection({
                             );
                             setConfirmDeleteId(null);
                           }}
-                          className="rounded-full bg-[#C94A6A] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#B03052]"
+                          className="rounded-full bg-[#c42342] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#4c0eb3]"
                         >
                           {t("Confirmar", "Confirm")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#261C14]/70"
+                          className="rounded-full bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold text-[#1E192B]/70"
                         >
                           {t("Cancelar", "Cancel")}
                         </button>
@@ -301,7 +301,7 @@ export function ContenidosSection({
                               costo_usd: item.costo_usd ? String(item.costo_usd) : "",
                             })
                           }
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/55 transition hover:bg-[#FAF7F2] hover:text-[#261C14]"
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/55 transition hover:bg-[#FAF8F5] hover:text-[#1E192B]"
                           aria-label={t("Editar", "Edit")}
                           title={t("Editar", "Edit")}
                         >
@@ -310,7 +310,7 @@ export function ContenidosSection({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(item.id)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/45 transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/45 transition hover:bg-[#FDECEF] hover:text-[#c42342]"
                           aria-label={t("Eliminar", "Delete")}
                           title={t("Eliminar", "Delete")}
                         >

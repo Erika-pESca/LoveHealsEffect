@@ -86,9 +86,9 @@ export interface InicioSectionProps {
 }
 
 const MED_PASTELS = [
-  { bg: "bg-[#FFF1B8]", text: "text-[#8A6A00]" },
-  { bg: "bg-[#FFD6E5]", text: "text-[#9E2A47]" },
-  { bg: "bg-[#CFEDE8]", text: "text-[#166064]" },
+  { bg: "bg-[#FFF5B8]", text: "text-[#7A5D00]" },
+  { bg: "bg-[#FAD4DC]", text: "text-[#c42342]" },
+  { bg: "bg-[#DBE4FF]", text: "text-[#4c0eb3]" },
   { bg: "bg-[#E7E3FF]", text: "text-[#5648B8]" },
 ];
 
@@ -244,16 +244,16 @@ export function InicioSection({
   }, [isEs]);
 
   return (
-    <main className="mt-6 space-y-6 pb-12 font-sans text-[#261C14]">
+    <main className="mt-6 space-y-6 pb-12 font-sans text-[#1E192B]">
       {/* ===================================================================== */}
       {/* 1. CABECERA SERENA AURA PASTEL + RACHA + SEMANA                       */}
       {/* ===================================================================== */}
-      <section className="rounded-[32px] bg-gradient-to-br from-[#FFF1E6] via-[#FFF8FA] to-[#F1ECFF] p-6 shadow-xs ring-1 ring-[#261C14]/5">
+      <section className="rounded-[32px] bg-gradient-to-br from-[#FFF1E6] via-[#FFF8FA] to-[#F1ECFF] p-6 shadow-xs ring-1 ring-[#1E192B]/5">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="max-w-xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-[#C94A6A] shadow-2xs">
-                <Sparkles className="h-3.5 w-3.5 text-[#E8809A]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-[#c42342] shadow-2xs">
+                <Sparkles className="h-3.5 w-3.5 text-[#ec3657]" />
                 {t("PONO · Tu día", "PONO · Your day")}
               </span>
               {streak > 0 && (
@@ -264,13 +264,13 @@ export function InicioSection({
               )}
             </div>
 
-            <h2 className="mt-2.5 text-2xl font-bold leading-snug tracking-[-0.02em] text-[#261C14] sm:text-3xl">
+            <h2 className="mt-2.5 text-2xl font-bold leading-snug tracking-[-0.02em] text-[#1E192B] sm:text-3xl">
               {isEs ? "Un paso suave hoy, " : "One gentle step today, "}
-              <span className="font-serif italic font-normal text-[#E8809A]">
+              <span className="font-serif italic font-normal text-[#ec3657]">
                 {isEs ? "siempre acompañada." : "always supported."}
               </span>
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#261C14]/70">
+            <p className="mt-1 text-sm leading-relaxed text-[#1E192B]/70">
               {briefingLoading && !briefing
                 ? t("PONO está preparando tu resumen del día…", "PONO is preparing your daily summary…")
                 : briefing?.message || t("Aquí tienes tus cuidados esenciales para hoy.", "Here is your essential care for today.")}
@@ -281,13 +281,13 @@ export function InicioSection({
           <div className="flex items-center justify-between gap-2 rounded-[24px] bg-white/90 px-4 py-3 shadow-2xs sm:gap-3.5">
             {weekDays.map((d, i) => (
               <div key={i} className="flex flex-col items-center gap-1">
-                <span className="text-[10px] font-bold text-[#261C14]/45">{d.label}</span>
+                <span className="text-[10px] font-bold text-[#1E192B]/45">{d.label}</span>
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition ${d.isToday
-                      ? "bg-gradient-to-br from-[#E8809A] to-[#D85678] text-white shadow-[0_4px_12px_rgba(232,128,154,0.35)]"
+                      ? "bg-gradient-to-br from-[#ec3657] to-[#ec3657] text-white shadow-[0_4px_12px_rgba(236, 54, 87,0.35)]"
                       : d.isPast
-                        ? "border-2 border-[#239BA2]/55 bg-[#EAF6F4] text-[#1E747A]"
-                        : "border-2 border-[#261C14]/10 bg-[#FAF7F2] text-[#261C14]/50"
+                        ? "border-2 border-[#0e32f0]/55 bg-[#EEF2FF] text-[#4c0eb3]"
+                        : "border-2 border-[#1E192B]/10 bg-[#FAF8F5] text-[#1E192B]/50"
                     }`}
                 >
                   {d.num}
@@ -305,11 +305,11 @@ export function InicioSection({
                 key={ins.id}
                 className="flex items-start gap-3 rounded-2xl bg-white/90 p-3.5 shadow-2xs"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF1B8] text-sm">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF5B8] text-sm">
                   💡
                 </span>
                 <div className="flex-1">
-                  <p className="text-xs leading-relaxed text-[#261C14]/80">{ins.text}</p>
+                  <p className="text-xs leading-relaxed text-[#1E192B]/80">{ins.text}</p>
                   {ins.action && (
                     <button
                       type="button"
@@ -318,7 +318,7 @@ export function InicioSection({
                           ? openConsult("medico")
                           : openSheet("bitacora", { tipo: "nota", fecha: todayKey() })
                       }
-                      className="mt-1 text-xs font-bold text-[#C94A6A] hover:underline"
+                      className="mt-1 text-xs font-bold text-[#c42342] hover:underline"
                     >
                       {ins.action === "consult"
                         ? t("Ver resumen para la cita →", "See visit summary →")
@@ -338,19 +338,19 @@ export function InicioSection({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* IZQUIERDA (7 cols): Medicinas de Hoy + Hidratación */}
         <div className="space-y-6 lg:col-span-7">
-          <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 space-y-6">
+          <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 space-y-6">
             {/* Bloque Medicinas */}
             <div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FCECEE] text-[#C94A6A]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FDECEF] text-[#c42342]">
                     <Pill className="h-4 w-4" />
                   </span>
                   <div>
-                    <h3 className="text-lg font-bold text-[#261C14]">
+                    <h3 className="text-lg font-bold text-[#1E192B]">
                       {t("Tus medicinas de hoy", "Today's medications")}
                     </h3>
-                    <p className="text-xs text-[#261C14]/55">
+                    <p className="text-xs text-[#1E192B]/55">
                       {medsDone} {t("de", "of")} {medReminders.length} {t("completadas", "completed")}
                     </p>
                   </div>
@@ -358,16 +358,16 @@ export function InicioSection({
                 <button
                   type="button"
                   onClick={() => goToTab("alertas&sub=medicinas")}
-                  className="rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#239BA2] transition hover:bg-[#EAF6F4]"
+                  className="rounded-full bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-bold text-[#0e32f0] transition hover:bg-[#EEF2FF]"
                 >
                   {t("Administrar botiquín", "Manage kit")}
                 </button>
               </div>
 
               {medReminders.length > 0 && (
-                <div className="mt-3.5 h-2.5 overflow-hidden rounded-full bg-[#FAF7F2]">
+                <div className="mt-3.5 h-2.5 overflow-hidden rounded-full bg-[#FAF8F5]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#E8809A] to-[#239BA2] transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-[#ec3657] to-[#0e32f0] transition-all duration-500"
                     style={{ width: `${medsPct}%` }}
                   />
                 </div>
@@ -375,14 +375,14 @@ export function InicioSection({
 
               <div className="mt-4 space-y-2.5">
                 {medReminders.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#FAF7F2] p-5 text-center">
-                    <p className="text-xs font-medium text-[#261C14]/60">
+                  <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#FAF8F5] p-5 text-center">
+                    <p className="text-xs font-medium text-[#1E192B]/60">
                       {t("No tienes medicinas registradas para hoy.", "No medications scheduled for today.")}
                     </p>
                     <button
                       type="button"
                       onClick={() => goToTab("alertas&sub=medicinas")}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-4 py-2 text-xs font-bold text-[#C94A6A] shadow-2xs ring-1 ring-[#E8809A]/25 transition hover:bg-[#E8809A] hover:text-white active:scale-95"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-4 py-2 text-xs font-bold text-[#c42342] shadow-2xs ring-1 ring-[#ec3657]/25 transition hover:bg-[#ec3657] hover:text-white active:scale-95"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {t("Agregar medicinas", "Add medications")}
@@ -390,21 +390,21 @@ export function InicioSection({
                   </div>
                 ) : medsPct === 100 && !showMedsDetail ? (
                   /* TARJETA DE LOGRO DEL DÍA GUARDADO (ESTILO APP) */
-                  <div className="animate-fade-in relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#EAF6F4] via-[#F4FBF9] to-[#FFF6E5] p-6 text-center shadow-xs ring-1 ring-[#239BA2]/25">
-                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-[#239BA2] to-[#166064] text-white shadow-[0_10px_25px_rgba(35,155,162,0.35)]">
+                  <div className="animate-fade-in relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#EEF2FF] via-[#F4FBF9] to-[#FFF6E5] p-6 text-center shadow-xs ring-1 ring-[#0e32f0]/25">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-[#0e32f0] to-[#4c0eb3] text-white shadow-[0_10px_25px_rgba(14, 50, 240,0.35)]">
                       <Trophy className="h-8 w-8" />
                     </div>
 
-                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#166064] shadow-2xs ring-1 ring-[#239BA2]/20">
+                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#4c0eb3] shadow-2xs ring-1 ring-[#0e32f0]/20">
                       <Sparkles className="h-3 w-3 text-[#D97706]" />
                       {t("Logro del día guardado", "Daily achievement saved")}
                     </div>
 
-                    <h4 className="mt-2.5 text-lg font-extrabold tracking-[-0.02em] text-[#261C14] sm:text-xl">
+                    <h4 className="mt-2.5 text-lg font-extrabold tracking-[-0.02em] text-[#1E192B] sm:text-xl">
                       {t("¡Lo lograste! Cumpliste tu rutina de hoy", "You did it! Today's routine completed")}
                     </h4>
 
-                    <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#261C14]/70">
+                    <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#1E192B]/70">
                       {t(
                         "Tu registro de hoy ya quedó guardado en tu progreso. Descansa tranquila, mañana continuamos con tu misma rutina.",
                         "Today's log is saved in your progress. Rest easy, tomorrow we continue with your same routine."
@@ -418,13 +418,13 @@ export function InicioSection({
                         return (
                           <span
                             key={`done-chip-${m.key}`}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#166064] shadow-2xs ring-1 ring-[#239BA2]/20"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#4c0eb3] shadow-2xs ring-1 ring-[#0e32f0]/20"
                           >
-                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#239BA2] text-white">
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#0e32f0] text-white">
                               <Check className="h-2.5 w-2.5 stroke-[3]" />
                             </span>
                             {m.label}
-                            <span className="text-[10px] font-bold text-[#261C14]/45">
+                            <span className="text-[10px] font-bold text-[#1E192B]/45">
                               ({count}/{count})
                             </span>
                           </span>
@@ -436,7 +436,7 @@ export function InicioSection({
                       <button
                         type="button"
                         onClick={() => setShowMedsDetail(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-4 py-1.5 text-[11px] font-bold text-[#261C14]/65 ring-1 ring-[#261C14]/10 transition hover:bg-white hover:text-[#261C14]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-4 py-1.5 text-[11px] font-bold text-[#1E192B]/65 ring-1 ring-[#1E192B]/10 transition hover:bg-white hover:text-[#1E192B]"
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
                         {t("Ver o editar mis tomas de hoy", "View or edit today's doses")}
@@ -446,15 +446,15 @@ export function InicioSection({
                 ) : (
                   <>
                     {medsPct === 100 && showMedsDetail && (
-                      <div className="flex items-center justify-between rounded-2xl bg-[#EAF6F4] px-4 py-2.5 text-xs font-bold text-[#166064]">
+                      <div className="flex items-center justify-between rounded-2xl bg-[#EEF2FF] px-4 py-2.5 text-xs font-bold text-[#4c0eb3]">
                         <span className="flex items-center gap-1.5">
-                          <Trophy className="h-4 w-4 text-[#239BA2]" />
+                          <Trophy className="h-4 w-4 text-[#0e32f0]" />
                           {t("Logro de hoy guardado · Mañana seguimos con tu misma rutina", "Today's achievement saved · Tomorrow same routine")}
                         </span>
                         <button
                           type="button"
                           onClick={() => setShowMedsDetail(false)}
-                          className="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#166064] shadow-2xs"
+                          className="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#4c0eb3] shadow-2xs"
                         >
                           {t("Ver tarjeta de logro", "View achievement card")}
                         </button>
@@ -495,15 +495,15 @@ export function InicioSection({
                         <div
                           key={m.key}
                           className={`rounded-[24px] p-4 transition-all ${allDone
-                              ? "bg-[#EAF6F4]/70 ring-1 ring-[#239BA2]/25"
-                              : "bg-[#FAF7F2] ring-1 ring-[#261C14]/6"
+                              ? "bg-[#EEF2FF]/70 ring-1 ring-[#0e32f0]/25"
+                              : "bg-[#FAF8F5] ring-1 ring-[#1E192B]/6"
                             }`}
                         >
                           {/* Cabecera de la medicina única */}
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
                               <span
-                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${allDone ? "bg-[#239BA2] text-white" : `${p.bg} ${p.text}`
+                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${allDone ? "bg-[#0e32f0] text-white" : `${p.bg} ${p.text}`
                                   } transition-colors`}
                               >
                                 {allDone ? <Check className="h-5 w-5" /> : <MedIcon className="h-5 w-5" />}
@@ -511,18 +511,18 @@ export function InicioSection({
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <p
-                                    className={`truncate text-sm font-extrabold text-[#261C14] sm:text-base ${allDone ? "line-through opacity-75" : ""
+                                    className={`truncate text-sm font-extrabold text-[#1E192B] sm:text-base ${allDone ? "line-through opacity-75" : ""
                                       }`}
                                   >
                                     {m.label}
                                   </p>
                                   {m.dosis && (
-                                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#C94A6A] shadow-2xs">
+                                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#c42342] shadow-2xs">
                                       {m.dosis}
                                     </span>
                                   )}
                                 </div>
-                                <p className="mt-0.5 text-xs text-[#261C14]/60">
+                                <p className="mt-0.5 text-xs text-[#1E192B]/60">
                                   {m.indicaciones
                                     ? m.indicaciones
                                     : doses.length === 1
@@ -535,17 +535,17 @@ export function InicioSection({
                             {/* Aviso dinámico de próxima hora o completada */}
                             <div className="flex flex-col items-end gap-1">
                               {allDone ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-extrabold text-white shadow-2xs">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#0e32f0] px-3 py-1 text-[11px] font-extrabold text-white shadow-2xs">
                                   <Check className="h-3 w-3" />
                                   {t("¡Lo lograste! Día de hoy completado", "You did it! Completed for today")}
                                 </span>
                               ) : nextPending ? (
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#C94A6A] shadow-2xs ring-1 ring-[#E8809A]/25">
-                                  <Clock className="h-3 w-3 text-[#E8809A]" />
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#c42342] shadow-2xs ring-1 ring-[#ec3657]/25">
+                                  <Clock className="h-3 w-3 text-[#ec3657]" />
                                   {t("Próxima:", "Next:")} {nextPending.time}
                                 </span>
                               ) : null}
-                              <span className="text-[11px] font-bold text-[#261C14]/50">
+                              <span className="text-[11px] font-bold text-[#1E192B]/50">
                                 {takenCount} {t("de", "of")} {doses.length} {t("tomas", "doses")} ({medPct}%)
                               </span>
                             </div>
@@ -555,8 +555,8 @@ export function InicioSection({
                           <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/90">
                             <div
                               className={`h-full rounded-full transition-all duration-500 ${allDone
-                                  ? "bg-[#239BA2]"
-                                  : "bg-gradient-to-r from-[#E8809A] to-[#239BA2]"
+                                  ? "bg-[#0e32f0]"
+                                  : "bg-gradient-to-r from-[#ec3657] to-[#0e32f0]"
                                 }`}
                               style={{ width: `${medPct}%` }}
                             />
@@ -579,10 +579,10 @@ export function InicioSection({
                                   type="button"
                                   onClick={() => toggleDose(d)}
                                   className={`flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left transition active:scale-[0.98] ${taken
-                                      ? "bg-[#239BA2] text-white shadow-2xs"
+                                      ? "bg-[#0e32f0] text-white shadow-2xs"
                                       : isNext
-                                        ? "bg-white text-[#261C14] shadow-2xs ring-2 ring-[#E8809A]/55 hover:bg-[#FFF5F7]"
-                                        : "bg-white/85 text-[#261C14]/80 ring-1 ring-[#261C14]/10 hover:bg-white"
+                                        ? "bg-white text-[#1E192B] shadow-2xs ring-2 ring-[#ec3657]/55 hover:bg-[#FFF5F7]"
+                                        : "bg-white/85 text-[#1E192B]/80 ring-1 ring-[#1E192B]/10 hover:bg-white"
                                     }`}
                                 >
                                   <div className="min-w-0">
@@ -590,8 +590,8 @@ export function InicioSection({
                                       className={`block text-[10px] font-extrabold uppercase tracking-wider ${taken
                                           ? "text-white/80"
                                           : isNext
-                                            ? "text-[#C94A6A]"
-                                            : "text-[#261C14]/45"
+                                            ? "text-[#c42342]"
+                                            : "text-[#1E192B]/45"
                                         }`}
                                     >
                                       {ordLabel}
@@ -599,7 +599,7 @@ export function InicioSection({
                                     </span>
                                     <span className="mt-0.5 flex items-center gap-1 text-xs font-extrabold">
                                       <Clock
-                                        className={`h-3 w-3 shrink-0 ${taken ? "text-white/90" : "text-[#239BA2]"
+                                        className={`h-3 w-3 shrink-0 ${taken ? "text-white/90" : "text-[#0e32f0]"
                                           }`}
                                       />
                                       {d.time}
@@ -608,10 +608,10 @@ export function InicioSection({
 
                                   <span
                                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${taken
-                                        ? "border-white bg-white text-[#239BA2]"
+                                        ? "border-white bg-white text-[#0e32f0]"
                                         : isNext
-                                          ? "border-[#E8809A] bg-[#FCECEE]/50"
-                                          : "border-[#261C14]/20 bg-[#FAF7F2]"
+                                          ? "border-[#ec3657] bg-[#FDECEF]/50"
+                                          : "border-[#1E192B]/20 bg-[#FAF8F5]"
                                       }`}
                                   >
                                     {taken && <Check className="h-3.5 w-3.5 stroke-[3]" />}
@@ -669,7 +669,7 @@ export function InicioSection({
                         type="button"
                         onClick={() => updateDaily({ water: water === i + 1 ? i : i + 1 })}
                         className={`flex h-11 flex-1 flex-col items-center justify-center rounded-2xl transition active:scale-90 ${i < water
-                            ? "bg-gradient-to-t from-[#239BA2] to-[#4DB8E8] text-white shadow-2xs"
+                            ? "bg-gradient-to-t from-[#0e32f0] to-[#4DB8E8] text-white shadow-2xs"
                             : "bg-white/80 text-[#7CB5D2] hover:bg-white"
                           }`}
                         aria-label={`${i + 1} vasos (${formatearLitros(i + 1)})`}
@@ -718,8 +718,8 @@ export function InicioSection({
 
                   {/* Aviso inteligente de ritmo / cierre automático del día */}
                   {water >= 8 ? (
-                    <div className="animate-fade-in mt-3.5 flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 shadow-2xs ring-1 ring-[#239BA2]/25">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#239BA2] to-[#1B84B8] text-white shadow-2xs">
+                    <div className="animate-fade-in mt-3.5 flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 shadow-2xs ring-1 ring-[#0e32f0]/25">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0e32f0] to-[#1B84B8] text-white shadow-2xs">
                         <Trophy className="h-5 w-5" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -758,7 +758,7 @@ export function InicioSection({
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#1B84B8]/12 pt-2 text-[11px] text-[#154A66]/75">
                     {yesterdayWater !== null && yesterdayWater > 0 ? (
                       <span className="inline-flex items-center gap-1 font-medium">
-                        <Check className="h-3.5 w-3.5 text-[#239BA2]" />
+                        <Check className="h-3.5 w-3.5 text-[#0e32f0]" />
                         {t(
                           `Ayer quedó guardado automáticamente: ${yesterdayWater} vasos (${formatearLitros(yesterdayWater)})`,
                           `Yesterday auto-saved: ${yesterdayWater} glasses (${formatearLitros(yesterdayWater)})`
@@ -795,12 +795,12 @@ export function InicioSection({
 
         {/* DERECHA (5 cols): ¿Cómo te sientes hoy? + Recomendación de PONO */}
         <div className="lg:col-span-5">
-          <div className="h-full rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 flex flex-col justify-between space-y-5">
+          <div className="h-full rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 flex flex-col justify-between space-y-5">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#C94A6A]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#c42342]">
                 {t("Reflexión diaria", "Daily check-in")}
               </span>
-              <h3 className="mt-0.5 text-lg font-bold text-[#261C14]">
+              <h3 className="mt-0.5 text-lg font-bold text-[#1E192B]">
                 {t("¿Cómo te sientes hoy?", "How are you feeling today?")}
               </h3>
 
@@ -813,12 +813,12 @@ export function InicioSection({
                       type="button"
                       onClick={() => chooseMood(m.id)}
                       className={`flex flex-col items-center gap-1.5 rounded-[22px] ${m.bg} px-2 py-4 transition active:scale-95 ${active
-                          ? "scale-[1.03] shadow-sm ring-2 ring-[#E8809A]"
+                          ? "scale-[1.03] shadow-sm ring-2 ring-[#ec3657]"
                           : "opacity-90 hover:opacity-100"
                         }`}
                     >
                       <span className={`text-2xl ${active ? "animate-pop" : ""}`}>{m.emoji}</span>
-                      <span className="text-[11px] font-bold text-[#261C14]/80">
+                      <span className="text-[11px] font-bold text-[#1E192B]/80">
                         {isEs ? m.es : m.en}
                       </span>
                     </button>
@@ -828,12 +828,12 @@ export function InicioSection({
             </div>
 
             {reco ? (
-              <div className="space-y-3 rounded-2xl bg-[#FAF7F2] p-4 animate-fade-in">
+              <div className="space-y-3 rounded-2xl bg-[#FAF8F5] p-4 animate-fade-in">
                 <div className="flex items-start gap-2.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E8809A] to-[#D85678] text-white">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#ec3657] to-[#ec3657] text-white">
                     <Sparkles className="h-3.5 w-3.5" />
                   </span>
-                  <p className="text-xs leading-relaxed text-[#261C14]/80">
+                  <p className="text-xs leading-relaxed text-[#1E192B]/80">
                     {reco.loading
                       ? t("PONO está buscando lo mejor para ti…", "PONO is finding the best for you…")
                       : reco.message}
@@ -852,17 +852,17 @@ export function InicioSection({
                       className="flex w-full items-center gap-3 rounded-xl bg-white p-3 text-left shadow-2xs transition hover:shadow-sm"
                     >
                       <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${meta.grad} text-[#261C14]/75`}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${meta.grad} text-[#1E192B]/75`}
                       >
                         <Icon className="h-5 w-5" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold text-[#261C14]">
+                        <span className="block truncate text-xs font-bold text-[#1E192B]">
                           {isEs ? p.item.titulo_es : p.item.titulo_en || p.item.titulo_es}
                         </span>
-                        <span className="block truncate text-[11px] text-[#261C14]/55">{p.reason}</span>
+                        <span className="block truncate text-[11px] text-[#1E192B]/55">{p.reason}</span>
                       </span>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#239BA2] text-white">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0e32f0] text-white">
                         {can ? <Play className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                       </span>
                     </button>
@@ -888,7 +888,7 @@ export function InicioSection({
                     />
                     <button
                       type="submit"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#E8809A] to-[#D85678] text-white shadow-2xs"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#ec3657] to-[#ec3657] text-white shadow-2xs"
                       aria-label={t("Enviar", "Send")}
                     >
                       <Send className="h-3.5 w-3.5" />
@@ -897,7 +897,7 @@ export function InicioSection({
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl bg-[#FAF7F2] p-4 text-center text-xs text-[#261C14]/60">
+              <div className="rounded-2xl bg-[#FAF8F5] p-4 text-center text-xs text-[#1E192B]/60">
                 {t(
                   "Toca cómo te sientes arriba y PONO te recomendará una práctica suave para este momento.",
                   "Tap how you feel above and PONO will suggest a gentle practice for this moment."
@@ -942,7 +942,7 @@ export function InicioSection({
               <div
                 onMouseEnter={() => setHeroPaused(true)}
                 onMouseLeave={() => setHeroPaused(false)}
-                className="group flex h-full flex-col justify-between overflow-hidden rounded-[32px] bg-gradient-to-br from-[#F9E3EC] via-[#FDEFF4] to-[#E6F4F2] p-5 shadow-xs ring-1 ring-[#261C14]/5 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
+                className="group flex h-full flex-col justify-between overflow-hidden rounded-[32px] bg-gradient-to-br from-[#F9E3EC] via-[#FDEFF4] to-[#E6F4F2] p-5 shadow-xs ring-1 ring-[#1E192B]/5 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
               >
                 <div className="relative h-48 w-full shrink-0 overflow-hidden rounded-[22px] sm:h-52 sm:w-56">
                   {(liveCircles.length ? liveCircles : [null]).map((c: any, idx: number) => {
@@ -960,8 +960,8 @@ export function InicioSection({
                   })}
                   <span
                     className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold text-white shadow-xs ${nextCircle && evaluarVigenciaEvento(nextCircle, nowMs).enCurso
-                        ? "bg-[#D85678]"
-                        : "bg-[#239BA2]"
+                        ? "bg-[#ec3657]"
+                        : "bg-[#0e32f0]"
                       }`}
                   >
                     {nextCircle && etiquetaEstadoTiempoEvento(evaluarVigenciaEvento(nextCircle, nowMs), isEs) ? (
@@ -983,7 +983,7 @@ export function InicioSection({
                 <div key={nextCircle?.id ?? "empty"} className="animate-fade-in mt-4 flex flex-1 flex-col justify-between sm:mt-0">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#239BA2]">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#0e32f0]">
                         {nextCircle && dt
                           ? `📅 ${dt.shortFull}${dt.time ? ` · ${dt.time}` : ""} · ${host}`
                           : t("Meet / Zoom · Gratis", "Meet / Zoom · Free")}
@@ -996,17 +996,17 @@ export function InicioSection({
                               type="button"
                               aria-label={`${idx + 1}`}
                               onClick={() => setHeroIdx(idx)}
-                              className={`h-1.5 rounded-full transition-all duration-300 ${idx === heroIdx % liveCircles.length ? "w-4 bg-[#239BA2]" : "w-1.5 bg-[#239BA2]/30 hover:bg-[#239BA2]/60"
+                              className={`h-1.5 rounded-full transition-all duration-300 ${idx === heroIdx % liveCircles.length ? "w-4 bg-[#0e32f0]" : "w-1.5 bg-[#0e32f0]/30 hover:bg-[#0e32f0]/60"
                                 }`}
                             />
                           ))}
                         </span>
                       )}
                     </div>
-                    <h3 className="mt-1 font-serif text-2xl font-bold capitalize leading-snug text-[#261C14]">
+                    <h3 className="mt-1 font-serif text-2xl font-bold capitalize leading-snug text-[#1E192B]">
                       {cTitle}
                     </h3>
-                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#261C14]/70 sm:text-sm">
+                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#1E192B]/70 sm:text-sm">
                       {cDesc}
                     </p>
                   </div>
@@ -1020,8 +1020,8 @@ export function InicioSection({
                           setRsvpCircle(nextCircle);
                         }}
                         className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105 active:scale-95 ${registered
-                            ? "bg-gradient-to-r from-[#239BA2] to-[#1A7F86]"
-                            : "bg-gradient-to-r from-[#E8809A] to-[#D85678] shadow-[0_6px_14px_rgba(232,128,154,0.3)]"
+                            ? "bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3]"
+                            : "bg-gradient-to-r from-[#ec3657] to-[#ec3657] shadow-[0_6px_14px_rgba(236, 54, 87,0.3)]"
                           }`}
                       >
                         {registered ? <Video className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
@@ -1033,7 +1033,7 @@ export function InicioSection({
                     <button
                       type="button"
                       onClick={() => goToTab("recursos")}
-                      className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#261C14] shadow-2xs transition hover:bg-[#FAF7F2]"
+                      className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#1E192B] shadow-2xs transition hover:bg-[#FAF8F5]"
                     >
                       {t("Explorar recursos", "Explore resources")} →
                     </button>
@@ -1046,9 +1046,9 @@ export function InicioSection({
 
         {/* Tu Red y Camino (5 cols) */}
         <div className="lg:col-span-5">
-          <div className="flex h-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 space-y-3">
+          <div className="flex h-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#261C14]">
+              <h3 className="text-base font-bold text-[#1E192B]">
                 {t("Tu agenda y mi camino", "Schedule & my journey")}
               </h3>
               <button
@@ -1065,44 +1065,44 @@ export function InicioSection({
               <button
                 type="button"
                 onClick={() => goToTab("alertas")}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#CFEDE8]/65 p-3 text-left transition hover:brightness-97"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#DBE4FF]/65 p-3 text-left transition hover:brightness-97"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#166064]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#4c0eb3]">
                     <Calendar className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#166064]/75">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#4c0eb3]/75">
                       {t("Próxima cita", "Next visit")}
                     </span>
-                    <p className="truncate text-xs font-bold text-[#261C14]">
+                    <p className="truncate text-xs font-bold text-[#1E192B]">
                       {upcoming[0] ? `${upcoming[0].title} · ${fmtDate(upcoming[0].date)}` : t("Sin citas próximas", "No upcoming visits")}
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#166064]" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#4c0eb3]" />
               </button>
 
               {/* Cuidador */}
               <button
                 type="button"
                 onClick={() => openSheet("caregiver", { correo: ficha?.correo_invitacion_cuidador || "" })}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FCECEE]/75 p-3 text-left transition hover:brightness-97"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FDECEF]/75 p-3 text-left transition hover:brightness-97"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#C94A6A]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#c42342]">
                     <HeartHandshake className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#C94A6A]/75">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#c42342]/75">
                       {t("Tu cuidador", "Your caregiver")}
                     </span>
-                    <p className="truncate text-xs font-bold text-[#261C14]">
+                    <p className="truncate text-xs font-bold text-[#1E192B]">
                       {caregiver?.linked ? `${caregiver.nombre} · ✓ ${t("Sincronizados", "Synced")}` : t("Invitar a quien te acompaña", "Invite your companion")}
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#C94A6A]" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#c42342]" />
               </button>
 
               {/* Último registro en Mi Camino */}
@@ -1112,20 +1112,20 @@ export function InicioSection({
                   <button
                     type="button"
                     onClick={() => goToTab("salud")}
-                    className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3 text-left transition hover:bg-[#F3EDE3]"
+                    className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] p-3 text-left transition hover:bg-[#F3EDE3]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.bg} text-sm`}>
                         {meta.emoji}
                       </span>
                       <div className="min-w-0">
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                           {t("Último en bitácora", "Latest in journal")}
                         </span>
-                        <p className="truncate text-xs font-bold text-[#261C14]">{timeline[0].titulo}</p>
+                        <p className="truncate text-xs font-bold text-[#1E192B]">{timeline[0].titulo}</p>
                       </div>
                     </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#261C14]/35" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#1E192B]/35" />
                   </button>
                 );
               })()}
@@ -1138,15 +1138,15 @@ export function InicioSection({
                     key={r.id}
                     type="button"
                     onClick={() => onReminderClick(r)}
-                    className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3 text-left transition hover:bg-[#F3EDE3]"
+                    className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] p-3 text-left transition hover:bg-[#F3EDE3]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#239BA2]">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0e32f0]">
                         <Icon className="h-4 w-4" />
                       </span>
-                      <p className="truncate text-xs font-bold text-[#261C14]">{r.title}</p>
+                      <p className="truncate text-xs font-bold text-[#1E192B]">{r.title}</p>
                     </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#261C14]/35" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#1E192B]/35" />
                   </button>
                 );
               })}
@@ -1156,14 +1156,14 @@ export function InicioSection({
               <button
                 type="button"
                 onClick={() => openSheet("bitacora", { tipo: "nota", fecha: todayKey() })}
-                className="rounded-full bg-[#FCECEE] py-2.5 text-xs font-bold text-[#C94A6A] transition hover:bg-[#E8809A] hover:text-white active:scale-95"
+                className="rounded-full bg-[#FDECEF] py-2.5 text-xs font-bold text-[#c42342] transition hover:bg-[#ec3657] hover:text-white active:scale-95"
               >
                 + {t("Bitácora", "Journal")}
               </button>
               <button
                 type="button"
                 onClick={() => openConsult("medico")}
-                className="inline-flex items-center justify-center gap-1 rounded-full bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] py-2.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-105 active:scale-95"
+                className="inline-flex items-center justify-center gap-1 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] py-2.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-105 active:scale-95"
               >
                 <Stethoscope className="h-3.5 w-3.5" />
                 {t("Preparar cita", "Prep visit")}
@@ -1178,25 +1178,25 @@ export function InicioSection({
         <div className="!mt-0 fixed inset-0 z-[80] flex items-center justify-center p-4 animate-fade-in">
           <div
             onClick={() => setAchievementModal(null)}
-            className="absolute inset-0 bg-[#261C14]/55 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#1E192B]/55 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-[32px] bg-white p-7 text-center shadow-[0_24px_60px_rgba(38,28,20,0.28)] animate-sheet-up">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#239BA2] via-[#1B84B8] to-[#E8809A] text-white shadow-[0_14px_30px_rgba(35,155,162,0.38)]">
+          <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-[32px] bg-white p-7 text-center shadow-[0_24px_60px_rgba(30, 25, 43,0.28)] animate-sheet-up">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#0e32f0] via-[#1B84B8] to-[#ec3657] text-white shadow-[0_14px_30px_rgba(14, 50, 240,0.38)]">
               <Trophy className="h-10 w-10" />
             </div>
 
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#EAF6F4] px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#166064]">
-              <Award className="h-3.5 w-3.5 text-[#239BA2]" />
+            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#4c0eb3]">
+              <Award className="h-3.5 w-3.5 text-[#0e32f0]" />
               {t("Logro del día guardado", "Daily achievement saved")}
             </div>
 
-            <h3 className="mt-3 text-xl font-extrabold tracking-[-0.02em] text-[#261C14]">
+            <h3 className="mt-3 text-xl font-extrabold tracking-[-0.02em] text-[#1E192B]">
               {achievementModal === "meds"
                 ? t("¡Lo lograste! Rutina de hoy completada", "You did it! Today's routine completed")
                 : t("¡Meta de hidratación lograda!", "Hydration goal achieved!")}
             </h3>
 
-            <p className="mt-2 text-xs leading-relaxed text-[#261C14]/70">
+            <p className="mt-2 text-xs leading-relaxed text-[#1E192B]/70">
               {achievementModal === "meds"
                 ? t(
                   "Completaste todas tus tomas programadas para hoy. Tu cumplimiento ya quedó guardado en tu progreso y mañana continuamos con tu misma rutina.",
@@ -1209,13 +1209,13 @@ export function InicioSection({
             </p>
 
             {achievementModal === "meds" && medReminders.length > 0 && (
-              <div className="mt-4 flex flex-wrap justify-center gap-1.5 rounded-2xl bg-[#FAF7F2] p-3">
+              <div className="mt-4 flex flex-wrap justify-center gap-1.5 rounded-2xl bg-[#FAF8F5] p-3">
                 {medReminders.map((m: any) => (
                   <span
                     key={`modal-med-${m.key}`}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#166064] shadow-2xs"
+                    className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#4c0eb3] shadow-2xs"
                   >
-                    <Check className="h-3 w-3 text-[#239BA2]" />
+                    <Check className="h-3 w-3 text-[#0e32f0]" />
                     {m.label}
                   </span>
                 ))}
@@ -1225,7 +1225,7 @@ export function InicioSection({
             <button
               type="button"
               onClick={() => setAchievementModal(null)}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#166064] py-3.5 text-xs font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-95"
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3] py-3.5 text-xs font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-95"
             >
               <Sparkles className="h-4 w-4" />
               {t("¡Genial, mañana seguimos!", "Awesome, see you tomorrow!")}
@@ -1259,7 +1259,7 @@ export function InicioSection({
 
                 <div className="absolute inset-x-5 top-4 flex items-center justify-between">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${registered ? "bg-[#239BA2] text-white shadow-sm" : "bg-white/90 text-[#155E63] shadow-sm"
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${registered ? "bg-[#0e32f0] text-white shadow-sm" : "bg-white/90 text-[#155E63] shadow-sm"
                       }`}
                   >
                     {registered ? (
@@ -1269,7 +1269,7 @@ export function InicioSection({
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-3 w-3 text-[#239BA2]" />
+                        <Sparkles className="h-3 w-3 text-[#0e32f0]" />
                         {t("Encuentro gratuito en vivo", "Free live gathering")}
                       </>
                     )}
@@ -1303,14 +1303,14 @@ export function InicioSection({
 
               <div className="p-6 space-y-4">
                 {rDesc && (
-                  <p className="rounded-2xl bg-[#FAF7F2] p-3.5 text-xs leading-relaxed text-[#261C14]/80 ring-1 ring-[#261C14]/5">
+                  <p className="rounded-2xl bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#1E192B]/80 ring-1 ring-[#1E192B]/5">
                     {rDesc}
                   </p>
                 )}
 
                 {registered ? (
                   <div className="space-y-4">
-                    <div className="rounded-2xl border border-[#239BA2]/20 bg-[#F3FAF9] p-4">
+                    <div className="rounded-2xl border border-[#0e32f0]/20 bg-[#F3FAF9] p-4">
                       <p className="text-xs font-bold text-[#145357]">
                         {t(
                           "¡Tu lugar está confirmado y agendado en tus Recordatorios!",
@@ -1323,7 +1323,7 @@ export function InicioSection({
                             href={meetLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#239BA2] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1b7f85]"
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#0e32f0] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#4c0eb3]"
                           >
                             <Video className="h-4 w-4" />
                             {/meet\.google/i.test(meetLink)
@@ -1335,7 +1335,7 @@ export function InicioSection({
                           <button
                             type="button"
                             onClick={() => navigator.clipboard?.writeText(meetLink)}
-                            className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/15"
+                            className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/15"
                           >
                             {t("Copiar enlace", "Copy link")}
                           </button>
@@ -1353,7 +1353,7 @@ export function InicioSection({
                         );
                         setRsvpCircle(null);
                       }}
-                      className="w-full rounded-full py-2 text-xs font-bold text-[#261C14]/45 transition hover:text-[#C94A6A]"
+                      className="w-full rounded-full py-2 text-xs font-bold text-[#1E192B]/45 transition hover:text-[#c42342]"
                     >
                       {t("No podré asistir · Cancelar inscripción", "Can't make it · Cancel registration")}
                     </button>
@@ -1361,7 +1361,7 @@ export function InicioSection({
                 ) : (
                   <div className="space-y-4">
                     <div>
-                      <p className="mb-2 text-xs font-bold text-[#261C14]/75">
+                      <p className="mb-2 text-xs font-bold text-[#1E192B]/75">
                         {t("¿Cómo deseas participar?", "How would you like to join?")}
                       </p>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -1369,23 +1369,23 @@ export function InicioSection({
                           type="button"
                           onClick={() => setRsvpRol("solo")}
                           className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition ${rsvpRol === "solo"
-                              ? "border-[#239BA2] bg-[#EFF9F8] ring-1 ring-[#239BA2]"
-                              : "border-[#261C14]/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                              ? "border-[#0e32f0] bg-[#EEF2FF] ring-1 ring-[#0e32f0]"
+                              : "border-[#1E192B]/10 bg-[#FAF8F5]/70 hover:bg-[#FAF8F5]"
                             }`}
                         >
                           <div
                             className={`flex h-7 w-7 items-center justify-center rounded-xl ${rsvpRol === "solo"
-                                ? "bg-[#239BA2] text-white"
-                                : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10"
+                                ? "bg-[#0e32f0] text-white"
+                                : "bg-white text-[#1E192B]/60 ring-1 ring-[#1E192B]/10"
                               }`}
                           >
                             <Heart className="h-3.5 w-3.5" />
                           </div>
                           <div>
-                            <p className="text-xs font-extrabold text-[#261C14]">
+                            <p className="text-xs font-extrabold text-[#1E192B]">
                               {t("Asistiré yo", "Just me")}
                             </p>
-                            <p className="text-[11px] text-[#261C14]/55">
+                            <p className="text-[11px] text-[#1E192B]/55">
                               {t("Espacio personal", "Personal space")}
                             </p>
                           </div>
@@ -1395,23 +1395,23 @@ export function InicioSection({
                           type="button"
                           onClick={() => setRsvpRol("ambos")}
                           className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition ${rsvpRol === "ambos"
-                              ? "border-[#239BA2] bg-[#EFF9F8] ring-1 ring-[#239BA2]"
-                              : "border-[#261C14]/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                              ? "border-[#0e32f0] bg-[#EEF2FF] ring-1 ring-[#0e32f0]"
+                              : "border-[#1E192B]/10 bg-[#FAF8F5]/70 hover:bg-[#FAF8F5]"
                             }`}
                         >
                           <div
                             className={`flex h-7 w-7 items-center justify-center rounded-xl ${rsvpRol === "ambos"
-                                ? "bg-[#239BA2] text-white"
-                                : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10"
+                                ? "bg-[#0e32f0] text-white"
+                                : "bg-white text-[#1E192B]/60 ring-1 ring-[#1E192B]/10"
                               }`}
                           >
                             <HeartHandshake className="h-3.5 w-3.5" />
                           </div>
                           <div>
-                            <p className="text-xs font-extrabold text-[#261C14]">
+                            <p className="text-xs font-extrabold text-[#1E192B]">
                               {t("En familia", "Together")}
                             </p>
-                            <p className="text-[11px] text-[#261C14]/55">
+                            <p className="text-[11px] text-[#1E192B]/55">
                               {t("Paciente y Cuidador", "Patient & Caregiver")}
                             </p>
                           </div>
@@ -1419,7 +1419,7 @@ export function InicioSection({
                       </div>
                     </div>
 
-                    <p className="rounded-2xl bg-[#FAF7F2] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#261C14]/70">
+                    <p className="rounded-2xl bg-[#FAF8F5] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#1E192B]/70">
                       {rsvpRol === "ambos"
                         ? t(
                           "Enviaremos el enlace de Google Meet / Zoom a tu correo y también al de tu acompañante para que puedan reunirse o conectarse juntos.",
@@ -1452,7 +1452,7 @@ export function InicioSection({
                           setRsvpSubmitting(false);
                         }
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#1A7F86] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(35,155,162,0.5)] transition hover:brightness-105 disabled:opacity-60"
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(14, 50, 240,0.5)] transition hover:brightness-105 disabled:opacity-60"
                     >
                       <Calendar className="h-4 w-4" />
                       {rsvpSubmitting

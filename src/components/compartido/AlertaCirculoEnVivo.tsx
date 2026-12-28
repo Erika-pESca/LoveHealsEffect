@@ -119,13 +119,13 @@ export function AlertaCirculoEnVivo({
   const isLiveNow = alertItem.minsLeft <= 0;
 
   return (
-    <div className="animate-fade-in mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[#239BA2]/30 bg-gradient-to-r from-[#EAF6F4] via-[#FFF6F8] to-[#FCECEE] px-4 py-3.5 shadow-sm">
+    <div className="animate-fade-in mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[#0e32f0]/30 bg-gradient-to-r from-[#EEF2FF] via-[#FFF6F8] to-[#FDECEF] px-4 py-3.5 shadow-sm">
       <div className="flex items-center gap-3 min-w-0">
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#239BA2] text-white shadow-xs">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#0e32f0] text-white shadow-xs">
           <Bell className="h-5 w-5" />
           <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E8809A] opacity-75" />
-            <span className="relative inline-flex h-3 w-3 rounded-full bg-[#E8809A]" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ec3657] opacity-75" />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-[#ec3657]" />
           </span>
         </span>
         <div className="min-w-0">
@@ -138,7 +138,7 @@ export function AlertaCirculoEnVivo({
                 ? `⏰ Empieza en ${alertItem.minsLeft} ${alertItem.minsLeft === 1 ? "minuto" : "minutos"}`
                 : `⏰ Starting in ${alertItem.minsLeft} min`}
           </p>
-          <p className="truncate text-sm font-bold capitalize text-[#261C14]">
+          <p className="truncate text-sm font-bold capitalize text-[#1E192B]">
             {alertItem.title}
           </p>
         </div>
@@ -150,7 +150,7 @@ export function AlertaCirculoEnVivo({
             href={alertItem.meetLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#1A7F86]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0e32f0] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#4c0eb3]"
           >
             <Video className="h-3.5 w-3.5" />
             {isEs ? "Entrar a la sala" : "Join live room"}
@@ -160,7 +160,7 @@ export function AlertaCirculoEnVivo({
           type="button"
           aria-label={isEs ? "Ocultar aviso" : "Dismiss"}
           onClick={() => setDismissedIds((p) => ({ ...p, [alertItem.id]: true }))}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-[#261C14]/60 transition hover:bg-white hover:text-[#261C14]"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-[#1E192B]/60 transition hover:bg-white hover:text-[#1E192B]"
         >
           <X className="h-4 w-4" />
         </button>

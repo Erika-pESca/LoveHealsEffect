@@ -824,7 +824,7 @@ export const DEFAULT_WEB_CMS: WebCmsConfig = {
   },
 
   navbar: {
-    logoUrl: "/img/logo.jpg",
+    logoUrl: "/img/logo-horizontal-purple.png",
     brandName: "Love Heals",
     brandAccent: "· Effect",
     ctaText: { es: "Empieza aquí", en: "Start here" },

@@ -46,16 +46,16 @@ export function SoporteSugerenciasSheet({
       icon: Sparkles,
       label: t("Sugerencia", "Suggestion"),
       hint: t("Idea o recomendación", "Idea or improvement"),
-      activeCls: "border-[#C94A6A] bg-[#FCECEE]/70 text-[#9E2A47]",
-      iconCls: "bg-[#FCECEE] text-[#C94A6A]",
+      activeCls: "border-[#c42342] bg-[#FDECEF]/70 text-[#c42342]",
+      iconCls: "bg-[#FDECEF] text-[#c42342]",
     },
     {
       id: "soporte" as const,
       icon: HelpCircle,
       label: t("Necesito ayuda", "Need help"),
       hint: t("Cuenta, citas o vínculo", "Account, visits or link"),
-      activeCls: "border-[#239BA2] bg-[#EAF6F4] text-[#166064]",
-      iconCls: "bg-[#EAF6F4] text-[#239BA2]",
+      activeCls: "border-[#0e32f0] bg-[#EEF2FF] text-[#4c0eb3]",
+      iconCls: "bg-[#EEF2FF] text-[#0e32f0]",
     },
     {
       id: "bug" as const,
@@ -63,7 +63,7 @@ export function SoporteSugerenciasSheet({
       label: t("Reportar falla", "Report issue"),
       hint: t("Algo no funcionó bien", "Something didn't work"),
       activeCls: "border-[#D97706] bg-[#FFF6E5] text-[#8A5A00]",
-      iconCls: "bg-[#FFF1B8] text-[#8A6A00]",
+      iconCls: "bg-[#FFF5B8] text-[#7A5D00]",
     },
   ];
 
@@ -110,7 +110,7 @@ export function SoporteSugerenciasSheet({
             }
           }}
         >
-          <p className="text-xs leading-relaxed text-[#261C14]/65">
+          <p className="text-xs leading-relaxed text-[#1E192B]/65">
             {t(
               "Déjanos tus recomendaciones para mejorar la plataforma o escríbenos si necesitas ayuda. El equipo de Love Heals Effect te responderá por aquí mismo.",
               "Share your suggestions to improve the platform or let us know if you need help. The Love Heals Effect team will reply right here."
@@ -124,22 +124,22 @@ export function SoporteSugerenciasSheet({
                 icon: Sparkles,
                 eyebrow: t("IDEA", "IDEA"),
                 label: t("Sugerencia", "Suggestion"),
-                borderAccent: "border-l-[#C94A6A]",
+                borderAccent: "border-l-[#c42342]",
                 activeBg: "bg-[#FFF9FA]",
-                iconRing: "border-[#C94A6A]/35 text-[#C94A6A]",
-                iconFilled: "bg-[#C94A6A] text-white border-[#C94A6A]",
-                watermark: "text-[#C94A6A]",
+                iconRing: "border-[#c42342]/35 text-[#c42342]",
+                iconFilled: "bg-[#c42342] text-white border-[#c42342]",
+                watermark: "text-[#c42342]",
               },
               {
                 id: "soporte" as const,
                 icon: HelpCircle,
                 eyebrow: t("SOPORTE", "SUPPORT"),
                 label: t("Necesito ayuda", "Need help"),
-                borderAccent: "border-l-[#239BA2]",
+                borderAccent: "border-l-[#0e32f0]",
                 activeBg: "bg-[#F7FCFB]",
-                iconRing: "border-[#239BA2]/35 text-[#239BA2]",
-                iconFilled: "bg-[#239BA2] text-white border-[#239BA2]",
-                watermark: "text-[#239BA2]",
+                iconRing: "border-[#0e32f0]/35 text-[#0e32f0]",
+                iconFilled: "bg-[#0e32f0] text-white border-[#0e32f0]",
+                watermark: "text-[#0e32f0]",
               },
               {
                 id: "bug" as const,
@@ -160,9 +160,9 @@ export function SoporteSugerenciasSheet({
                   key={opt.id}
                   type="button"
                   onClick={() => setTipo(opt.id)}
-                  className={`relative overflow-hidden rounded-2xl border border-[#261C14]/10 border-l-4 ${opt.borderAccent} ${
+                  className={`relative overflow-hidden rounded-2xl border border-[#1E192B]/10 border-l-4 ${opt.borderAccent} ${
                     selected ? opt.activeBg : "bg-white"
-                  } p-3 text-left shadow-[0_2px_10px_rgba(38,28,20,0.04)] transition hover:shadow-sm`}
+                  } p-3 text-left shadow-[0_2px_10px_rgba(30, 25, 43,0.04)] transition hover:shadow-sm`}
                 >
                   <Icon
                     aria-hidden
@@ -176,10 +176,10 @@ export function SoporteSugerenciasSheet({
                     <Icon className="h-3.5 w-3.5" />
                   </span>
                   <div className="relative mt-2.5">
-                    <span className="block text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#261C14]/45">
+                    <span className="block text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#1E192B]/45">
                       {opt.eyebrow}
                     </span>
-                    <span className="block text-xs font-bold leading-tight text-[#261C14]">
+                    <span className="block text-xs font-bold leading-tight text-[#1E192B]">
                       {opt.label}
                     </span>
                   </div>
@@ -227,10 +227,10 @@ export function SoporteSugerenciasSheet({
         </form>
 
         {sortedTickets.length > 0 && (
-          <div className="space-y-2.5 border-t border-[#261C14]/8 pt-4">
+          <div className="space-y-2.5 border-t border-[#1E192B]/8 pt-4">
             <div className="flex items-center justify-between">
-              <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#261C14]/60">
-                <MessageSquareHeart className="h-3.5 w-3.5 text-[#C94A6A]" />
+              <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E192B]/60">
+                <MessageSquareHeart className="h-3.5 w-3.5 text-[#c42342]" />
                 {t("Tus mensajes enviados", "Your sent messages")} ({sortedTickets.length})
               </h4>
             </div>
@@ -244,23 +244,23 @@ export function SoporteSugerenciasSheet({
                 return (
                   <div
                     key={tk.id}
-                    className="rounded-2xl border border-[#261C14]/8 bg-[#FAF7F2]/85 p-3.5 text-xs"
+                    className="rounded-2xl border border-[#1E192B]/8 bg-[#FAF8F5]/85 p-3.5 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold text-[#261C14]">{tk.asunto}</span>
+                      <span className="font-bold text-[#1E192B]">{tk.asunto}</span>
                       <div className="flex items-center gap-1.5">
                         {tk.creado_en && (
-                          <span className="text-[10px] text-[#261C14]/45">
+                          <span className="text-[10px] text-[#1E192B]/45">
                             {formatDate(tk.creado_en)}
                           </span>
                         )}
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
                             isResolved
-                              ? "bg-[#EAF6F4] text-[#166064]"
+                              ? "bg-[#EEF2FF] text-[#4c0eb3]"
                               : isInReview
-                                ? "bg-[#FFF1B8] text-[#8A6A00]"
-                                : "bg-white text-[#261C14]/65 ring-1 ring-[#261C14]/10"
+                                ? "bg-[#FFF5B8] text-[#7A5D00]"
+                                : "bg-white text-[#1E192B]/65 ring-1 ring-[#1E192B]/10"
                           }`}
                         >
                           {isResolved ? (
@@ -281,17 +281,17 @@ export function SoporteSugerenciasSheet({
                     </div>
 
                     {tk.descripcion && (
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#261C14]/65">
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#1E192B]/65">
                         {tk.descripcion}
                       </p>
                     )}
 
                     {reply && (
-                      <div className="mt-2.5 rounded-xl bg-white p-2.5 ring-1 ring-[#239BA2]/25">
-                        <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#166064]">
+                      <div className="mt-2.5 rounded-xl bg-white p-2.5 ring-1 ring-[#0e32f0]/25">
+                        <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#4c0eb3]">
                           {t("Respuesta del equipo Love Heals", "Reply from Love Heals team")}
                         </span>
-                        <p className="mt-0.5 text-xs leading-relaxed text-[#261C14]">
+                        <p className="mt-0.5 text-xs leading-relaxed text-[#1E192B]">
                           {reply}
                         </p>
                       </div>

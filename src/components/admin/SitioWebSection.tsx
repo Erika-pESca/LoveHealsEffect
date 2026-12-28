@@ -260,7 +260,7 @@ const LINK_PRESETS: Array<{ value: string; es: string; en: string }> = [
 /* ========================================================================= */
 
 const inputClass =
-  "w-full rounded-xl border border-[#261C14]/15 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#261C14] placeholder:text-[#261C14]/35 focus:outline-none focus:border-[#E8809A] focus:bg-white focus:ring-2 focus:ring-[#E8809A]/15 transition";
+  "w-full rounded-xl border border-[#1E192B]/15 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#1E192B] placeholder:text-[#1E192B]/35 focus:outline-none focus:border-[#ec3657] focus:bg-white focus:ring-2 focus:ring-[#ec3657]/15 transition";
 
 function FieldCard({
   title,
@@ -274,10 +274,10 @@ function FieldCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[#261C14]/10 bg-white p-5 shadow-[0_4px_20px_rgba(38,35,34,0.04)] sm:p-6">
+    <section className="rounded-2xl border border-[#1E192B]/10 bg-white p-5 shadow-[0_4px_20px_rgba(38,35,34,0.04)] sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#261C14]">
-          {icon && <span className="text-[#C94A6A]">{icon}</span>}
+        <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#1E192B]">
+          {icon && <span className="text-[#c42342]">{icon}</span>}
           {title}
         </h3>
         {action}
@@ -309,9 +309,9 @@ function TextField({
   return (
     <label className="block">
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-xs font-bold text-[#261C14]">{label}</span>
+        <span className="text-xs font-bold text-[#1E192B]">{label}</span>
         {maxLength && (
-          <span className="text-[11px] text-[#261C14]/45">
+          <span className="text-[11px] text-[#1E192B]/45">
             {(value || "").length}/{maxLength}
           </span>
         )}
@@ -336,7 +336,7 @@ function TextField({
         />
       )}
       {hint && (
-        <span className="mt-1 block text-[11px] text-[#261C14]/50">{hint}</span>
+        <span className="mt-1 block text-[11px] text-[#1E192B]/50">{hint}</span>
       )}
     </label>
   );
@@ -387,8 +387,8 @@ function BiTextField({
   }
 
   return (
-    <div className="rounded-xl border border-[#261C14]/10 bg-[#FAF8F5]/60 p-3">
-      <span className="mb-2 block text-xs font-extrabold text-[#261C14]">
+    <div className="rounded-xl border border-[#1E192B]/10 bg-[#FAF8F5]/60 p-3">
+      <span className="mb-2 block text-xs font-extrabold text-[#1E192B]">
         {label}
       </span>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -412,7 +412,7 @@ function BiTextField({
         />
       </div>
       {hint && (
-        <span className="mt-1.5 block text-[11px] text-[#261C14]/50">
+        <span className="mt-1.5 block text-[11px] text-[#1E192B]/50">
           {hint}
         </span>
       )}
@@ -492,8 +492,8 @@ function LinkDestinationField({
 
   return (
     <div className="space-y-2">
-      <span className="flex items-center gap-1.5 text-xs font-bold text-[#261C14]">
-        <Link2 className="h-3.5 w-3.5 text-[#239BA2]" />
+      <span className="flex items-center gap-1.5 text-xs font-bold text-[#1E192B]">
+        <Link2 className="h-3.5 w-3.5 text-[#0e32f0]" />
         {label}
       </span>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -505,14 +505,14 @@ function LinkDestinationField({
           >
             <span className="truncate">{currentLabel}</span>
             <ChevronDown
-              className={`h-4 w-4 shrink-0 text-[#261C14]/55 transition-transform ${
+              className={`h-4 w-4 shrink-0 text-[#1E192B]/55 transition-transform ${
                 menuOpen ? "rotate-180" : ""
               }`}
             />
           </button>
 
           {menuOpen && (
-            <div className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-[#261C14]/12 bg-white p-1.5 shadow-[0_14px_34px_rgba(38,28,20,0.14)]">
+            <div className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-[#1E192B]/12 bg-white p-1.5 shadow-[0_14px_34px_rgba(30, 25, 43,0.14)]">
               {options.map((opt) => {
                 const active = selectVal === opt.val;
                 return (
@@ -531,8 +531,8 @@ function LinkDestinationField({
                     }}
                     className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
                       active
-                        ? "bg-[#FCECEE] text-[#C94A6A]"
-                        : "text-[#261C14]/80 hover:bg-[#FAF8F5] hover:text-[#261C14]"
+                        ? "bg-[#FDECEF] text-[#c42342]"
+                        : "text-[#1E192B]/80 hover:bg-[#FAF8F5] hover:text-[#1E192B]"
                     }`}
                   >
                     <span className="truncate">{opt.label}</span>
@@ -559,7 +559,7 @@ function LinkDestinationField({
         />
       </div>
       {hint && (
-        <span className="block text-[11px] text-[#261C14]/50">{hint}</span>
+        <span className="block text-[11px] text-[#1E192B]/50">{hint}</span>
       )}
     </div>
   );
@@ -606,7 +606,7 @@ function MediaField({
         onChange={onChange}
         placeholder="https://... o /img/..."
       />
-      <div className="relative flex aspect-[16/7] items-center justify-center overflow-hidden rounded-xl border border-[#261C14]/10 bg-[#FAF8F5]">
+      <div className="relative flex aspect-[16/7] items-center justify-center overflow-hidden rounded-xl border border-[#1E192B]/10 bg-[#FAF8F5]">
         {trimmed && !broken ? (
           isVideo ? (
             isBunnyEmbed ? (
@@ -637,7 +637,7 @@ function MediaField({
             />
           )
         ) : (
-          <span className="text-xs font-semibold text-[#261C14]/45">
+          <span className="text-xs font-semibold text-[#1E192B]/45">
             {broken
               ? isEs
                 ? "No se pudo cargar la vista previa del archivo"
@@ -666,9 +666,9 @@ function ToggleField({
   return (
     <div className="flex items-center justify-between gap-4">
       <div>
-        <span className="block text-xs font-bold text-[#261C14]">{label}</span>
+        <span className="block text-xs font-bold text-[#1E192B]">{label}</span>
         {hint && (
-          <span className="block text-[11px] text-[#261C14]/50">{hint}</span>
+          <span className="block text-[11px] text-[#1E192B]/50">{hint}</span>
         )}
       </div>
       <button
@@ -677,7 +677,7 @@ function ToggleField({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
-          checked ? "bg-[#5C8D67]" : "bg-[#261C14]/20"
+          checked ? "bg-[#0e32f0]" : "bg-[#1E192B]/20"
         }`}
       >
         <span
@@ -726,19 +726,19 @@ function WordsField({
 
   return (
     <div>
-      <span className="mb-1.5 block text-xs font-bold text-[#261C14]">
+      <span className="mb-1.5 block text-xs font-bold text-[#1E192B]">
         {label}
       </span>
       <div className="mb-3 flex flex-wrap gap-2">
         {words.length === 0 && (
-          <span className="text-xs text-[#261C14]/45">
+          <span className="text-xs text-[#1E192B]/45">
             {isEs ? "Aún no hay frases" : "No phrases yet"}
           </span>
         )}
         {words.map((w, i) => (
           <span
             key={`${w}-${i}`}
-            className="inline-flex items-center gap-1 rounded-full bg-[#FCECEE] py-1 pl-3 pr-1.5 text-xs font-bold text-[#C94A6A]"
+            className="inline-flex items-center gap-1 rounded-full bg-[#FDECEF] py-1 pl-3 pr-1.5 text-xs font-bold text-[#c42342]"
           >
             <button
               type="button"
@@ -762,7 +762,7 @@ function WordsField({
             <button
               type="button"
               onClick={() => commit(words.filter((_, k) => k !== i))}
-              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-[#E8809A]/25"
+              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-[#ec3657]/25"
               title="Quitar"
             >
               ✕
@@ -791,13 +791,13 @@ function WordsField({
         <button
           type="button"
           onClick={add}
-          className="shrink-0 cursor-pointer rounded-xl bg-[#C94A6A] px-4 text-xs font-bold text-white transition hover:bg-[#b23d5b]"
+          className="shrink-0 cursor-pointer rounded-xl bg-[#c42342] px-4 text-xs font-bold text-white transition hover:bg-[#b23d5b]"
         >
           {isEs ? "Agregar" : "Add"}
         </button>
       </div>
       {hint && (
-        <span className="mt-1 block text-[11px] text-[#261C14]/50">{hint}</span>
+        <span className="mt-1 block text-[11px] text-[#1E192B]/50">{hint}</span>
       )}
     </div>
   );
@@ -828,7 +828,7 @@ function CollectionManager({
   isEs: boolean;
 }) {
   return (
-    <div className="mb-5 space-y-2.5 rounded-2xl border border-[#261C14]/10 bg-white p-3.5 shadow-sm">
+    <div className="mb-5 space-y-2.5 rounded-2xl border border-[#1E192B]/10 bg-white p-3.5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {items.map((it, idx) => {
@@ -840,12 +840,12 @@ function CollectionManager({
                 onClick={() => onSelect(idx)}
                 className={`inline-flex max-w-[230px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                   isActive
-                    ? "border-[#C94A6A]/40 bg-[#FCECEE] text-[#C94A6A] shadow-sm"
-                    : "border-[#261C14]/10 bg-[#FAF8F5] text-[#261C14]/80 hover:border-[#C94A6A]/30 hover:text-[#C94A6A]"
+                    ? "border-[#c42342]/40 bg-[#FDECEF] text-[#c42342] shadow-sm"
+                    : "border-[#1E192B]/10 bg-[#FAF8F5] text-[#1E192B]/80 hover:border-[#c42342]/30 hover:text-[#c42342]"
                 }`}
               >
                 {it.hidden && (
-                  <EyeOff className="h-3.5 w-3.5 shrink-0 text-[#261C14]/45" />
+                  <EyeOff className="h-3.5 w-3.5 shrink-0 text-[#1E192B]/45" />
                 )}
                 <span className="truncate">{it.label}</span>
               </button>
@@ -855,7 +855,7 @@ function CollectionManager({
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#239BA2] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1c8288]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0e32f0] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1c8288]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{addLabel}</span>
@@ -869,7 +869,7 @@ function CollectionManager({
               onClick={() => onMove(-1)}
               disabled={activeIndex <= 0}
               title={isEs ? "Mover antes" : "Move earlier"}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#261C14]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#261C14]/75 transition hover:border-[#261C14]/30 disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#1E192B]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1E192B]/75 transition hover:border-[#1E192B]/30 disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ArrowLeft className="h-3 w-3" />
             </button>
@@ -878,7 +878,7 @@ function CollectionManager({
               onClick={() => onMove(1)}
               disabled={activeIndex >= items.length - 1}
               title={isEs ? "Mover después" : "Move later"}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#261C14]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#261C14]/75 transition hover:border-[#261C14]/30 disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#1E192B]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1E192B]/75 transition hover:border-[#1E192B]/30 disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ArrowRight className="h-3 w-3" />
             </button>
@@ -886,7 +886,7 @@ function CollectionManager({
               type="button"
               onClick={onDuplicate}
               title={isEs ? "Duplicar elemento" : "Duplicate item"}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#261C14]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#261C14]/75 transition hover:border-[#239BA2] hover:text-[#239BA2]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#1E192B]/12 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1E192B]/75 transition hover:border-[#0e32f0] hover:text-[#0e32f0]"
             >
               <Copy className="h-3 w-3" />
               <span>{isEs ? "Duplicar" : "Duplicate"}</span>
@@ -904,7 +904,7 @@ function CollectionManager({
                     ? "Eliminar elemento"
                     : "Delete item"
               }
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#C94A6A]/25 bg-[#FCECEE]/60 px-2.5 py-1.5 text-[11px] font-bold text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#c42342]/25 bg-[#FDECEF]/60 px-2.5 py-1.5 text-[11px] font-bold text-[#c42342] transition hover:bg-[#c42342] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
             >
               <Trash2 className="h-3 w-3" />
               <span>{isEs ? "Eliminar" : "Delete"}</span>
@@ -1300,16 +1300,16 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
       label: t("Página de Inicio", "Home Page"),
       sub: t("6 secciones", "6 sections"),
       icon: LayoutTemplate,
-      tileTone: "bg-[#FCECEE] text-[#D85678]",
-      activeRing: "ring-2 ring-[#C94A6A] shadow-[0_4px_12px_rgba(201,74,106,0.18)]",
+      tileTone: "bg-[#FDECEF] text-[#ec3657]",
+      activeRing: "ring-2 ring-[#c42342] shadow-[0_4px_12px_rgba(201,74,106,0.18)]",
     },
     {
       id: "auth" as SiteArea,
       label: t("Login y Registro", "Login & Sign Up"),
       sub: t("Accesos y video", "Auth & video"),
       icon: Lock,
-      tileTone: "bg-[#EAF6F4] text-[#239BA2]",
-      activeRing: "ring-2 ring-[#239BA2] shadow-[0_4px_12px_rgba(35,155,162,0.18)]",
+      tileTone: "bg-[#EEF2FF] text-[#0e32f0]",
+      activeRing: "ring-2 ring-[#0e32f0] shadow-[0_4px_12px_rgba(14, 50, 240,0.18)]",
     },
     {
       id: "layout" as SiteArea,
@@ -1322,12 +1322,12 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
   ] as const;
 
   const railCardClass =
-    "rounded-[24px] bg-white shadow-[0_1px_2px_rgba(38,28,20,0.04),0_8px_24px_rgba(38,28,20,0.05)] ring-1 ring-[#261C14]/[0.07]";
+    "rounded-[24px] bg-white shadow-[0_1px_2px_rgba(30, 25, 43,0.04),0_8px_24px_rgba(30, 25, 43,0.05)] ring-1 ring-[#1E192B]/[0.07]";
 
   return (
-    <main className="mt-6 pb-24 text-[#261C14]">
+    <main className="mt-6 pb-24 text-[#1E192B]">
       {/* Selector compacto para pantallas móviles (estilo Bitácora) */}
-      <div className="mb-3 flex items-center gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-sm ring-1 ring-[#261C14]/[0.08] lg:hidden">
+      <div className="mb-3 flex items-center gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-sm ring-1 ring-[#1E192B]/[0.08] lg:hidden">
         {navAreas.map((navItem) => {
           const Icon = navItem.icon;
           const active = area === navItem.id;
@@ -1338,8 +1338,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               onClick={() => handleSelectArea(navItem.id)}
               className={`flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition ${
                 active
-                  ? "bg-[#FCECEE] text-[#C94A6A]"
-                  : "text-[#261C14]/70 hover:bg-[#FAF8F5] hover:text-[#261C14]"
+                  ? "bg-[#FDECEF] text-[#c42342]"
+                  : "text-[#1E192B]/70 hover:bg-[#FAF8F5] hover:text-[#1E192B]"
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -1351,7 +1351,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
           type="button"
           onClick={() => setSiteModalOpen(true)}
           title={t("Vista completa en vivo", "Full live preview")}
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#EAF6F4] text-[#1E747A]"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#EEF2FF] text-[#4c0eb3]"
         >
           <Maximize2 className="h-3.5 w-3.5" />
         </button>
@@ -1371,7 +1371,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 onClick={() => setSidebarOpen(true)}
                 title={t("Expandir Estudio Web", "Expand Website Studio")}
                 aria-label={t("Expandir Estudio Web", "Expand Website Studio")}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-[#261C14]/50 transition hover:bg-[#F4F1EC] hover:text-[#261C14]"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-[#1E192B]/50 transition hover:bg-[#F4F1EC] hover:text-[#1E192B]"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
@@ -1397,14 +1397,14 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 );
               })}
 
-              <div className="my-1 h-px w-6 bg-[#261C14]/[0.08]" />
+              <div className="my-1 h-px w-6 bg-[#1E192B]/[0.08]" />
 
               <button
                 type="button"
                 onClick={() => setSiteModalOpen(true)}
                 title={t("Vista completa en vivo", "Full live preview")}
                 aria-label={t("Vista completa en vivo", "Full live preview")}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-[#F6F4F0] text-[#261C14]/65 transition hover:bg-[#EAF6F4] hover:text-[#1E747A]"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-[#F6F4F0] text-[#1E192B]/65 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
               >
                 <Maximize2 className="h-4 w-4" />
               </button>
@@ -1423,7 +1423,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     ? t("Abrir pantalla de Login", "Open Login page")
                     : t("Abrir página principal", "Open home page")
                 }
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#261C14]/45 transition hover:bg-[#F4F1EC] hover:text-[#261C14]"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#1E192B]/45 transition hover:bg-[#F4F1EC] hover:text-[#1E192B]"
               >
                 <ExternalLink className="h-4 w-4" />
               </a>
@@ -1435,16 +1435,16 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
           >
             <div className="sticky top-4 flex flex-col gap-5">
               <div>
-                <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#261C14]/[0.08] px-1 pb-3.5">
+                <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#1E192B]/[0.08] px-1 pb-3.5">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FDECEF] text-[#c42342]">
                       <Globe className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 leading-tight">
-                      <span className="block truncate text-sm font-extrabold text-[#261C14]">
+                      <span className="block truncate text-sm font-extrabold text-[#1E192B]">
                         {t("Estudio Web", "Website Studio")}
                       </span>
-                      <span className="block truncate font-serif text-xs italic text-[#239BA2]">
+                      <span className="block truncate font-serif text-xs italic text-[#0e32f0]">
                         {t("100% autogestionable", "100% self-managed")}
                       </span>
                     </div>
@@ -1454,7 +1454,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     onClick={() => setSidebarOpen(false)}
                     title={t("Contraer menú", "Collapse menu")}
                     aria-label={t("Contraer menú", "Collapse menu")}
-                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#261C14]/50 transition hover:bg-[#F4F1EC] hover:text-[#261C14]"
+                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#1E192B]/50 transition hover:bg-[#F4F1EC] hover:text-[#1E192B]"
                   >
                     <PanelLeftClose className="h-4 w-4" />
                   </button>
@@ -1475,8 +1475,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                         onClick={() => handleSelectArea(navItem.id)}
                         className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition ${
                           active
-                            ? "bg-[#FCECEE] text-[#C94A6A]"
-                            : "text-[#261C14]/75 hover:bg-[#261C14]/5 hover:text-[#261C14]"
+                            ? "bg-[#FDECEF] text-[#c42342]"
+                            : "text-[#1E192B]/75 hover:bg-[#1E192B]/5 hover:text-[#1E192B]"
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
@@ -1495,7 +1495,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                           </div>
                         </div>
                         {areaCustomCount > 0 && (
-                          <span className="rounded-full bg-[#5C8D67]/15 px-1.5 py-0.5 text-[9px] font-extrabold text-[#3F6B49]">
+                          <span className="rounded-full bg-[#0e32f0]/15 px-1.5 py-0.5 text-[9px] font-extrabold text-[#3F6B49]">
                             {areaCustomCount}
                           </span>
                         )}
@@ -1505,11 +1505,11 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 </nav>
               </div>
 
-              <div className="space-y-1.5 border-t border-[#261C14]/[0.08] pt-3">
+              <div className="space-y-1.5 border-t border-[#1E192B]/[0.08] pt-3">
                 <button
                   type="button"
                   onClick={() => setSiteModalOpen(true)}
-                  className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-[#EAF6F4] px-3 py-2 text-xs font-extrabold text-[#1E747A] transition hover:bg-[#d7efeb]"
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-[#EEF2FF] px-3 py-2 text-xs font-extrabold text-[#4c0eb3] transition hover:bg-[#d7efeb]"
                 >
                   <span>{t("Vista completa en vivo", "Full live preview")}</span>
                   <Maximize2 className="h-3.5 w-3.5" />
@@ -1518,7 +1518,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   href="/"
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#261C14]/5 hover:text-[#261C14]"
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#1E192B]/75 transition hover:bg-[#1E192B]/5 hover:text-[#1E192B]"
                 >
                   <span>{t("Abrir página principal", "Open home page")}</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -1527,7 +1527,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   href="/auth/login"
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#261C14]/5 hover:text-[#261C14]"
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#1E192B]/75 transition hover:bg-[#1E192B]/5 hover:text-[#1E192B]"
                 >
                   <span>{t("Abrir pantalla de Login", "Open Login page")}</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -1540,10 +1540,10 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
         {/* ================================================================= */}
         {/* PANEL DE EDICIÓN DE BLOQUES + VISTA PREVIA EN VIVO                */}
         {/* ================================================================= */}
-        <div className="min-w-0 flex-1 rounded-[30px] border border-[#261C14]/10 bg-[#FAF8F5] p-5 shadow-[0_12px_36px_rgba(38,35,34,0.05)] sm:p-7 lg:p-8">
+        <div className="min-w-0 flex-1 rounded-[30px] border border-[#1E192B]/10 bg-[#FAF8F5] p-5 shadow-[0_12px_36px_rgba(38,35,34,0.05)] sm:p-7 lg:p-8">
           {/* Barra superior: Pestañas de bloques del área seleccionada + Selector de idioma */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#261C14]/10 bg-white p-1.5 shadow-sm">
+            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#1E192B]/10 bg-white p-1.5 shadow-sm">
               {AREA_BLOCKS[area].map((b) => {
                 const active = blockKey === b.id;
                 const customized = isBlockCustomized(b.id);
@@ -1554,20 +1554,20 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     onClick={() => handleSelectBlock(b.id)}
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                       active
-                        ? "bg-[#FCECEE] text-[#C94A6A]"
-                        : "text-[#261C14]/75 hover:bg-[#FCECEE]/50 hover:text-[#C94A6A]"
+                        ? "bg-[#FDECEF] text-[#c42342]"
+                        : "text-[#1E192B]/75 hover:bg-[#FDECEF]/50 hover:text-[#c42342]"
                     }`}
                   >
                     <span>{isEs ? b.es : b.en}</span>
                     {active && dirty ? (
                       <span
                         title={t("Cambios sin guardar", "Unsaved changes")}
-                        className="h-2 w-2 rounded-full bg-[#C94A6A]"
+                        className="h-2 w-2 rounded-full bg-[#c42342]"
                       />
                     ) : customized ? (
                       <span
                         title={t("Personalizado", "Customized")}
-                        className="h-1.5 w-1.5 rounded-full bg-[#5C8D67]"
+                        className="h-1.5 w-1.5 rounded-full bg-[#0e32f0]"
                       />
                     ) : null}
                   </button>
@@ -1582,9 +1582,9 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   "Idioma nativo por defecto configurado en la tabla web_cms de la base de datos",
                   "Default native language configured in the web_cms database table"
                 )}
-                className="inline-flex items-center gap-1 rounded-full border border-[#239BA2]/25 bg-[#EAF6F4]/70 px-2.5 py-1 text-[11px] font-bold text-[#1E747A]"
+                className="inline-flex items-center gap-1 rounded-full border border-[#0e32f0]/25 bg-[#EEF2FF]/70 px-2.5 py-1 text-[11px] font-bold text-[#4c0eb3]"
               >
-                <Globe className="h-3 w-3 text-[#239BA2]" />
+                <Globe className="h-3 w-3 text-[#0e32f0]" />
                 <span>{t("Nativo BD:", "DB Default:")}</span>
                 <button
                   type="button"
@@ -1592,8 +1592,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   onClick={() => handleUpdateDefaultLocale("en")}
                   className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-extrabold transition ${
                     defaultLocale === "en"
-                      ? "bg-[#239BA2] text-white"
-                      : "text-[#1E747A]/70 hover:text-[#1E747A]"
+                      ? "bg-[#0e32f0] text-white"
+                      : "text-[#4c0eb3]/70 hover:text-[#4c0eb3]"
                   }`}
                 >
                   EN
@@ -1604,16 +1604,16 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   onClick={() => handleUpdateDefaultLocale("es")}
                   className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-extrabold transition ${
                     defaultLocale === "es"
-                      ? "bg-[#239BA2] text-white"
-                      : "text-[#1E747A]/70 hover:text-[#1E747A]"
+                      ? "bg-[#0e32f0] text-white"
+                      : "text-[#4c0eb3]/70 hover:text-[#4c0eb3]"
                   }`}
                 >
                   ES
                 </button>
               </div>
 
-              <div className="inline-flex items-center gap-1 rounded-full border border-[#261C14]/10 bg-white p-1 shadow-sm">
-                <Languages className="ml-2 h-3.5 w-3.5 text-[#239BA2]" />
+              <div className="inline-flex items-center gap-1 rounded-full border border-[#1E192B]/10 bg-white p-1 shadow-sm">
+                <Languages className="ml-2 h-3.5 w-3.5 text-[#0e32f0]" />
                 <button
                   type="button"
                   onClick={() => {
@@ -1623,8 +1623,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   }}
                   className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
                     !dualLang && editLang === "en"
-                      ? "bg-[#261C14] text-white"
-                      : "text-[#261C14]/60 hover:text-[#261C14]"
+                      ? "bg-[#4c0eb3] text-white"
+                      : "text-[#1E192B]/60 hover:text-[#1E192B]"
                   }`}
                 >
                   English
@@ -1638,8 +1638,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   }}
                   className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
                     !dualLang && editLang === "es"
-                      ? "bg-[#261C14] text-white"
-                      : "text-[#261C14]/60 hover:text-[#261C14]"
+                      ? "bg-[#4c0eb3] text-white"
+                      : "text-[#1E192B]/60 hover:text-[#1E192B]"
                   }`}
                 >
                   Español
@@ -1653,8 +1653,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   )}
                   className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
                     dualLang
-                      ? "bg-[#239BA2] text-white"
-                      : "text-[#239BA2] hover:bg-[#EAF6F4]"
+                      ? "bg-[#0e32f0] text-white"
+                      : "text-[#0e32f0] hover:bg-[#EEF2FF]"
                   }`}
                 >
                   ES + EN
@@ -1667,15 +1667,15 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-xl font-extrabold tracking-tight text-[#261C14]">
+                <h2 className="text-xl font-extrabold tracking-tight text-[#1E192B]">
                   {isEs ? blockMeta.es : blockMeta.en}
                 </h2>
                 {isBlockVisible !== undefined && (
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
                       isBlockVisible
-                        ? "bg-[#5C8D67]/15 text-[#3F6B49]"
-                        : "bg-[#261C14]/10 text-[#261C14]/60"
+                        ? "bg-[#0e32f0]/15 text-[#3F6B49]"
+                        : "bg-[#1E192B]/10 text-[#1E192B]/60"
                     }`}
                   >
                     {isBlockVisible
@@ -1684,12 +1684,12 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   </span>
                 )}
                 {isBlockCustomized(blockKey) && (
-                  <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E747A]">
+                  <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-extrabold text-[#4c0eb3]">
                     {t("Personalizado", "Customized")}
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-sm text-[#261C14]/60">
+              <p className="mt-1 text-sm text-[#1E192B]/60">
                 {isEs ? blockMeta.descEs : blockMeta.descEn}
               </p>
             </div>
@@ -1700,7 +1700,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94A6A] px-4 py-2 text-xs font-extrabold text-white shadow-[0_4px_12px_rgba(201,74,106,0.28)] transition hover:bg-[#b23d5b] disabled:cursor-not-allowed"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#c42342] px-4 py-2 text-xs font-extrabold text-white shadow-[0_4px_12px_rgba(201,74,106,0.28)] transition hover:bg-[#b23d5b] disabled:cursor-not-allowed"
                 >
                   <Check className="h-3.5 w-3.5" />
                   {saving
@@ -1713,7 +1713,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 type="button"
                 onClick={handleRestoreDefault}
                 disabled={saving}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#261C14]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#261C14]/70 shadow-sm transition hover:border-[#C94A6A] hover:text-[#C94A6A] disabled:opacity-40"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#1E192B]/15 bg-white px-3.5 py-2 text-xs font-bold text-[#1E192B]/70 shadow-sm transition hover:border-[#c42342] hover:text-[#c42342] disabled:opacity-40"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 {t("Restaurar original", "Reset default")}
@@ -1722,7 +1722,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               <button
                 type="button"
                 onClick={() => setSiteModalOpen(true)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#239BA2]/30 bg-[#EAF6F4] px-3.5 py-2 text-xs font-bold text-[#1E747A] shadow-sm transition hover:bg-[#239BA2] hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#0e32f0]/30 bg-[#EEF2FF] px-3.5 py-2 text-xs font-bold text-[#4c0eb3] shadow-sm transition hover:bg-[#0e32f0] hover:text-white"
               >
                 <Monitor className="h-3.5 w-3.5" />
                 {t("Vista completa", "Full view")}
@@ -1732,7 +1732,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 href={blockMeta.viewHref}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#261C14]/15 bg-white px-4 py-2 text-xs font-bold text-[#261C14] shadow-sm transition hover:border-[#239BA2] hover:text-[#239BA2]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#1E192B]/15 bg-white px-4 py-2 text-xs font-bold text-[#1E192B] shadow-sm transition hover:border-[#0e32f0] hover:text-[#0e32f0]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 {t("Abrir pestaña", "Open tab")}
@@ -1861,7 +1861,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     }
                   />
 
-                  <div className="border-t border-[#261C14]/10 pt-3">
+                  <div className="border-t border-[#1E192B]/10 pt-3">
                     <BiTextField
                       label={t(
                         "Texto del enlace secundario (deja vacío para ocultarlo)",
@@ -1895,7 +1895,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   title={t("Imagen o video de portada", "Hero image or video")}
                   icon={<ImageIcon className="h-4 w-4" />}
                 >
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#261C14]/10">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/10">
                     <button
                       type="button"
                       onClick={() =>
@@ -1906,8 +1906,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       }
                       className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
                         (draftConfig.hero.mediaType || "image") === "image"
-                          ? "bg-[#261C14] text-white"
-                          : "text-[#261C14]/65"
+                          ? "bg-[#4c0eb3] text-white"
+                          : "text-[#1E192B]/65"
                       }`}
                     >
                       {t("Fotografía", "Photograph")}
@@ -1922,8 +1922,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       }
                       className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
                         draftConfig.hero.mediaType === "video"
-                          ? "bg-[#261C14] text-white"
-                          : "text-[#261C14]/65"
+                          ? "bg-[#4c0eb3] text-white"
+                          : "text-[#1E192B]/65"
                       }`}
                     >
                       {t("Video en bucle (.mp4)", "Looping video (.mp4)")}
@@ -2187,7 +2187,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                         />
                       </div>
 
-                      <div className="border-t border-[#261C14]/10 pt-3 space-y-3">
+                      <div className="border-t border-[#1E192B]/10 pt-3 space-y-3">
                         <BiTextField
                           label={t(
                             "Texto del botón inferior (vacío para ocultar)",
@@ -2546,7 +2546,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                           />
 
                           <div>
-                            <span className="mb-2 block text-xs font-bold text-[#261C14]">
+                            <span className="mb-2 block text-xs font-bold text-[#1E192B]">
                               {t("Icono circular rosado", "Pink circle icon")}
                             </span>
                             <div className="grid grid-cols-5 gap-2">
@@ -2617,15 +2617,15 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                                     }
                                     className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-[10px] font-bold transition ${
                                       selected
-                                        ? "border-[#E8809A] bg-[#FCECEE] text-[#C94A6A] ring-2 ring-[#E8809A]/30"
-                                        : "border-[#261C14]/10 bg-[#FAF8F5] text-[#261C14]/70 hover:border-[#E8809A]/40 hover:bg-white hover:text-[#261C14]"
+                                        ? "border-[#ec3657] bg-[#FDECEF] text-[#c42342] ring-2 ring-[#ec3657]/30"
+                                        : "border-[#1E192B]/10 bg-[#FAF8F5] text-[#1E192B]/70 hover:border-[#ec3657]/40 hover:bg-white hover:text-[#1E192B]"
                                     }`}
                                   >
                                     <span
                                       className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
                                         selected
-                                          ? "bg-[#E8809A] text-white shadow-sm"
-                                          : "bg-white text-[#E8809A] ring-1 ring-[#261C14]/10"
+                                          ? "bg-[#ec3657] text-white shadow-sm"
+                                          : "bg-white text-[#ec3657] ring-1 ring-[#1E192B]/10"
                                       }`}
                                     >
                                       <Icon className="h-4 w-4" />
@@ -2929,10 +2929,10 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                               }
                             />
                             <div>
-                              <span className="mb-1.5 block text-xs font-bold text-[#261C14]">
+                              <span className="mb-1.5 block text-xs font-bold text-[#1E192B]">
                                 {t("Icono de formato", "Format icon")}
                               </span>
-                              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#261C14]/12">
+                              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/12">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -2943,8 +2943,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                                   }
                                   className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                                     cur.mediaKind === "audio"
-                                      ? "bg-[#261C14] text-white shadow-xs"
-                                      : "text-[#261C14]/65 hover:text-[#261C14]"
+                                      ? "bg-[#4c0eb3] text-white shadow-xs"
+                                      : "text-[#1E192B]/65 hover:text-[#1E192B]"
                                   }`}
                                 >
                                   <Headphones className="h-3.5 w-3.5" />
@@ -2960,8 +2960,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                                   }
                                   className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                                     cur.mediaKind === "video"
-                                      ? "bg-[#261C14] text-white shadow-xs"
-                                      : "text-[#261C14]/65 hover:text-[#261C14]"
+                                      ? "bg-[#4c0eb3] text-white shadow-xs"
+                                      : "text-[#1E192B]/65 hover:text-[#1E192B]"
                                   }`}
                                 >
                                   <Play className="h-3.5 w-3.5" />
@@ -3103,7 +3103,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     {([0, 1, 2] as const).map((cIdx) => (
                       <div
                         key={cIdx}
-                        className="space-y-2 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#261C14]/10"
+                        className="space-y-2 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#1E192B]/10"
                       >
                         <BiTextField
                           label={`${t("Mini tarjeta", "Mini card")} ${cIdx + 1}`}
@@ -3152,7 +3152,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   )}
                   icon={<Sparkles className="h-4 w-4" />}
                 >
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#261C14]/10">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/10">
                     <button
                       type="button"
                       onClick={() =>
@@ -3163,8 +3163,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       }
                       className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
                         !draftConfig.bitacora.mockupCustomImage?.trim()
-                          ? "bg-[#261C14] text-white"
-                          : "text-[#261C14]/65"
+                          ? "bg-[#4c0eb3] text-white"
+                          : "text-[#1E192B]/65"
                       }`}
                     >
                       {t("Tarjeta interactiva editable", "Editable interactive card")}
@@ -3180,8 +3180,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       }
                       className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
                         Boolean(draftConfig.bitacora.mockupCustomImage?.trim())
-                          ? "bg-[#261C14] text-white"
-                          : "text-[#261C14]/65"
+                          ? "bg-[#4c0eb3] text-white"
+                          : "text-[#1E192B]/65"
                       }`}
                     >
                       {t("Usar una imagen propia", "Use custom image")}
@@ -3244,7 +3244,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                         />
                       </div>
 
-                      <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#261C14]/10 sm:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#1E192B]/10 sm:grid-cols-3">
                         <BiTextField
                           label={t("Fila 1 · Medicamento", "Row 1 · Medication")}
                           pair={draftConfig.bitacora.mockupMedTitle}
@@ -3283,7 +3283,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                         />
                       </div>
 
-                      <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#261C14]/10 sm:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#FAF8F5] p-3 ring-1 ring-[#1E192B]/10 sm:grid-cols-3">
                         <BiTextField
                           label={t("Fila 2 · Consulta", "Row 2 · Visit")}
                           pair={draftConfig.bitacora.mockupVisitTitle}
@@ -3457,7 +3457,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   )}
                   icon={<ImageIcon className="h-4 w-4" />}
                 >
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#261C14]/10">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/10">
                     <button
                       type="button"
                       onClick={() =>
@@ -3468,8 +3468,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       }
                       className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
                         draftConfig.login.bgMediaType === "video"
-                          ? "bg-[#261C14] text-white"
-                          : "text-[#261C14]/65"
+                          ? "bg-[#4c0eb3] text-white"
+                          : "text-[#1E192B]/65"
                       }`}
                     >
                       {t("Video en bucle (.mp4)", "Looping video (.mp4)")}
@@ -3484,8 +3484,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       }
                       className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
                         draftConfig.login.bgMediaType === "image"
-                          ? "bg-[#261C14] text-white"
-                          : "text-[#261C14]/65"
+                          ? "bg-[#4c0eb3] text-white"
+                          : "text-[#1E192B]/65"
                       }`}
                     >
                       {t("Fotografía fija", "Static image")}
@@ -3672,7 +3672,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     }
                   />
 
-                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#261C14]/10 pt-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#1E192B]/10 pt-3 sm:grid-cols-2">
                     <BiTextField
                       label={t("Etiqueta Admin", "Admin badge")}
                       pair={draftConfig.login.adminBadge}
@@ -3819,7 +3819,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     }
                   />
 
-                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#261C14]/10 pt-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#1E192B]/10 pt-3 sm:grid-cols-2">
                     <BiTextField
                       label={t("Opción 2 · Etiqueta Cuidador", "Option 2 · Caregiver tag")}
                       pair={draftConfig.register.caregiverTag}
@@ -4011,7 +4011,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   ).map((lnk) => (
                     <div
                       key={lnk.labelKey}
-                      className="space-y-2.5 rounded-xl bg-[#FAF8F5] p-3.5 ring-1 ring-[#261C14]/10"
+                      className="space-y-2.5 rounded-xl bg-[#FAF8F5] p-3.5 ring-1 ring-[#1E192B]/10"
                     >
                       <BiTextField
                         label={`${lnk.title} · ${t("Nombre visible", "Visible label")}`}
@@ -4079,7 +4079,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     }
                   />
 
-                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#261C14]/10 pt-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3.5 border-t border-[#1E192B]/10 pt-3 sm:grid-cols-3">
                     <BiTextField
                       label={t("Enlace Inicio", "Home link")}
                       pair={draftConfig.footer.homeLabel}
@@ -4118,7 +4118,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                     />
                   </div>
 
-                  <div className="border-t border-[#261C14]/10 pt-3 space-y-3">
+                  <div className="border-t border-[#1E192B]/10 pt-3 space-y-3">
                     <ToggleField
                       label={t(
                         "Mostrar accesos rápidos de Sanadores y Admin en el pie",
@@ -4295,22 +4295,22 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
             {/* VISTA PREVIA REAL EN VIVO A GRAN TAMAÑO (7 COLUMNAS)          */}
             {/* ============================================================= */}
             <div className="xl:sticky xl:top-6 xl:col-span-7">
-              <div className="overflow-hidden rounded-[26px] border border-[#261C14]/15 bg-white shadow-[0_14px_40px_rgba(38,35,34,0.1)]">
+              <div className="overflow-hidden rounded-[26px] border border-[#1E192B]/15 bg-white shadow-[0_14px_40px_rgba(38,35,34,0.1)]">
                 {/* Barra superior tipo navegador */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#261C14]/10 bg-[#FAF8F5] px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E192B]/10 bg-[#FAF8F5] px-4 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#5C8D67]" />
-                    <span className="text-xs font-extrabold text-[#261C14]">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#0e32f0]" />
+                    <span className="text-xs font-extrabold text-[#1E192B]">
                       {t("Vista previa en vivo", "Live preview")}
                     </span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#261C14]/60 ring-1 ring-[#261C14]/10">
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#1E192B]/60 ring-1 ring-[#1E192B]/10">
                       {effectivePreviewHref}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     {blockKey === "login" && (
-                      <div className="mr-1 flex gap-0.5 rounded-full bg-white p-0.5 text-[10px] font-bold ring-1 ring-[#261C14]/10">
+                      <div className="mr-1 flex gap-0.5 rounded-full bg-white p-0.5 text-[10px] font-bold ring-1 ring-[#1E192B]/10">
                         {(
                           [
                             { id: "familia", label: t("Familias", "Families") },
@@ -4324,8 +4324,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                             onClick={() => setLoginPreviewMode(m.id)}
                             className={`cursor-pointer rounded-full px-2 py-0.5 transition ${
                               loginPreviewMode === m.id
-                                ? "bg-[#239BA2] text-white"
-                                : "text-[#261C14]/65 hover:text-[#261C14]"
+                                ? "bg-[#0e32f0] text-white"
+                                : "text-[#1E192B]/65 hover:text-[#1E192B]"
                             }`}
                           >
                             {m.label}
@@ -4339,8 +4339,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       onClick={() => setPreviewDevice("desktop")}
                       className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
                         previewDevice === "desktop"
-                          ? "bg-[#261C14] text-white"
-                          : "bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10"
+                          ? "bg-[#4c0eb3] text-white"
+                          : "bg-white text-[#1E192B]/70 ring-1 ring-[#1E192B]/10"
                       }`}
                     >
                       <Monitor className="h-3 w-3" />
@@ -4353,8 +4353,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       onClick={() => setPreviewDevice("mobile")}
                       className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
                         previewDevice === "mobile"
-                          ? "bg-[#261C14] text-white"
-                          : "bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10"
+                          ? "bg-[#4c0eb3] text-white"
+                          : "bg-white text-[#1E192B]/70 ring-1 ring-[#1E192B]/10"
                       }`}
                     >
                       <Smartphone className="h-3 w-3" />
@@ -4367,7 +4367,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       type="button"
                       onClick={() => setSiteModalNonce((n) => n + 1)}
                       title={t("Recargar vista previa", "Reload preview")}
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10 transition hover:text-[#239BA2]"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white text-[#1E192B]/70 ring-1 ring-[#1E192B]/10 transition hover:text-[#0e32f0]"
                     >
                       <RefreshCw className="h-3 w-3" />
                     </button>
@@ -4375,7 +4375,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                       type="button"
                       onClick={() => setSiteModalOpen(true)}
                       title={t("Ampliar a pantalla completa", "Expand fullscreen")}
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#EAF6F4] text-[#1E747A] transition hover:bg-[#239BA2] hover:text-white"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#EEF2FF] text-[#4c0eb3] transition hover:bg-[#0e32f0] hover:text-white"
                     >
                       <Maximize2 className="h-3 w-3" />
                     </button>
@@ -4399,21 +4399,21 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
           {/* =============================================================== */}
           {/* BARRA INFERIOR DE GUARDADO (EN FLUJO NORMAL, SIN TAPAR NADA)    */}
           {/* =============================================================== */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#261C14]/15 bg-white px-5 py-4 shadow-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#1E192B]/15 bg-white px-5 py-4 shadow-sm">
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
               {message ? (
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold ${
                     message.type === "success"
                       ? "bg-[#EEF6F0] text-[#2F5E39]"
-                      : "bg-[#FCECEE] text-[#C94A6A]"
+                      : "bg-[#FDECEF] text-[#c42342]"
                   }`}
                 >
                   {message.text}
                 </span>
               ) : dirty ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1 font-bold text-[#C94A6A]">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#C94A6A]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-3 py-1 font-bold text-[#c42342]">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#c42342]" />
                   {t("Cambios sin guardar", "Unsaved changes")}
                 </span>
               ) : (
@@ -4424,19 +4424,19 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
               )}
 
               {dualLang ? (
-                <span className="rounded-full bg-[#EAF6F4] px-3 py-1 text-[11px] font-bold text-[#1E747A]">
+                <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-bold text-[#4c0eb3]">
                   {t(
                     "Modo manual ES + EN activo (se guardan ambos idiomas tal cual)",
                     "Manual ES + EN mode active (both languages saved verbatim)"
                   )}
                 </span>
               ) : (
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#261C14]/12 bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#261C14]/80 transition hover:border-[#239BA2]/40">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#1E192B]/12 bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#1E192B]/80 transition hover:border-[#0e32f0]/40">
                   <input
                     type="checkbox"
                     checked={autoTranslate}
                     onChange={(e) => setAutoTranslate(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded accent-[#239BA2]"
+                    className="h-3.5 w-3.5 rounded accent-[#0e32f0]"
                   />
                   <span>
                     {t(
@@ -4455,8 +4455,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 disabled={!dirty || saving}
                 className={`cursor-pointer rounded-full border px-4 py-2.5 text-xs font-extrabold transition ${
                   dirty && !saving
-                    ? "border-[#261C14]/25 bg-[#FAF8F5] text-[#261C14] hover:border-[#C94A6A]/40 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
-                    : "cursor-not-allowed border-[#261C14]/15 bg-[#F4F1EC] text-[#261C14]/55"
+                    ? "border-[#1E192B]/25 bg-[#FAF8F5] text-[#1E192B] hover:border-[#c42342]/40 hover:bg-[#FDECEF] hover:text-[#c42342]"
+                    : "cursor-not-allowed border-[#1E192B]/15 bg-[#F4F1EC] text-[#1E192B]/55"
                 }`}
               >
                 {t("Descartar", "Discard")}
@@ -4465,7 +4465,7 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94A6A] px-5 py-2.5 text-xs font-extrabold text-white shadow-[0_4px_12px_rgba(201,74,106,0.28)] transition hover:bg-[#b23d5b] disabled:cursor-not-allowed"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#c42342] px-5 py-2.5 text-xs font-extrabold text-white shadow-[0_4px_12px_rgba(201,74,106,0.28)] transition hover:bg-[#b23d5b] disabled:cursor-not-allowed"
               >
                 <Check className="h-3.5 w-3.5" />
                 {saving
@@ -4483,13 +4483,13 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
       {siteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6">
           <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-[28px] bg-[#FAF8F5] shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#261C14]/10 bg-white px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E192B]/10 bg-white px-5 py-3">
               <div className="flex items-center gap-2.5">
-                <Globe className="h-4 w-4 text-[#239BA2]" />
-                <span className="text-xs font-extrabold text-[#261C14]">
+                <Globe className="h-4 w-4 text-[#0e32f0]" />
+                <span className="text-xs font-extrabold text-[#1E192B]">
                   {t("Vista en vivo del sitio publicado", "Live published site view")}
                 </span>
-                <span className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#261C14]/60">
+                <span className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E192B]/60">
                   {blockMeta.viewHref}
                 </span>
               </div>
@@ -4500,8 +4500,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   onClick={() => setSiteModalDevice("desktop")}
                   className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     siteModalDevice === "desktop"
-                      ? "bg-[#261C14] text-white"
-                      : "bg-[#FAF8F5] text-[#261C14]/70"
+                      ? "bg-[#4c0eb3] text-white"
+                      : "bg-[#FAF8F5] text-[#1E192B]/70"
                   }`}
                 >
                   <Monitor className="h-3.5 w-3.5" />
@@ -4512,8 +4512,8 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   onClick={() => setSiteModalDevice("mobile")}
                   className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     siteModalDevice === "mobile"
-                      ? "bg-[#261C14] text-white"
-                      : "bg-[#FAF8F5] text-[#261C14]/70"
+                      ? "bg-[#4c0eb3] text-white"
+                      : "bg-[#FAF8F5] text-[#1E192B]/70"
                   }`}
                 >
                   <Smartphone className="h-3.5 w-3.5" />
@@ -4523,14 +4523,14 @@ export function SitioWebSection({ t, isEs, showToast }: SitioWebSectionProps) {
                   type="button"
                   onClick={() => setSiteModalNonce((n) => n + 1)}
                   title={t("Recargar vista", "Reload view")}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#261C14]/75 transition hover:bg-[#EAF6F4] hover:text-[#239BA2]"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/75 transition hover:bg-[#EEF2FF] hover:text-[#0e32f0]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setSiteModalOpen(false)}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FCECEE] text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#FDECEF] text-[#c42342] transition hover:bg-[#c42342] hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>

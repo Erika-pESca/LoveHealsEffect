@@ -117,8 +117,8 @@ export const STAGES: Array<{ id: EtapaKey; es: string; en: string; emoji: string
 ];
 
 const MOODS = [
-  { id: "radiante", emoji: "😄", es: "Radiante", en: "Radiant", bg: "bg-[#FFF1B8]", msgEs: "¡Qué hermoso verte así!", msgEn: "How lovely to see you like this!" },
-  { id: "tranquila", emoji: "😌", es: "Tranquila", en: "Calm", bg: "bg-[#D7F3EA]", msgEs: "Qué bien que estés en calma.", msgEn: "Great that you feel calm." },
+  { id: "radiante", emoji: "😄", es: "Radiante", en: "Radiant", bg: "bg-[#FFF5B8]", msgEs: "¡Qué hermoso verte así!", msgEn: "How lovely to see you like this!" },
+  { id: "tranquila", emoji: "😌", es: "Tranquila", en: "Calm", bg: "bg-[#F3EEFC]", msgEs: "Qué bien que estés en calma.", msgEn: "Great that you feel calm." },
   { id: "cansada", emoji: "😴", es: "Cansada", en: "Tired", bg: "bg-[#E4E0FA]", msgEs: "Descansar también es sanar.", msgEn: "Resting is healing too." },
   { id: "ansiosa", emoji: "😟", es: "Ansiosa", en: "Anxious", bg: "bg-[#FFE0D2]", msgEs: "Respira conmigo.", msgEn: "Breathe with me." },
   { id: "triste", emoji: "😢", es: "Triste", en: "Sad", bg: "bg-[#D9E8FB]", msgEs: "Está bien sentirlo. No estás sola.", msgEn: "It's okay to feel it. You're not alone." },
@@ -130,22 +130,22 @@ export const TYPE_META: Record<
   { es: string; en: string; icon: React.ComponentType<{ className?: string }>; grad: string }
 > = {
   video_bam: { es: "Movimiento BAM", en: "BAM Movement", icon: Video, grad: "from-[#FCD5DE] to-[#FBE9D6]" },
-  meditacion_audio: { es: "Meditación", en: "Meditation", icon: Wind, grad: "from-[#D7F3EA] to-[#E4E0FA]" },
+  meditacion_audio: { es: "Meditación", en: "Meditation", icon: Wind, grad: "from-[#F3EEFC] to-[#E4E0FA]" },
   musicoterapia: { es: "Musicoterapia", en: "Music therapy", icon: Music, grad: "from-[#E4E0FA] to-[#D9E8FB]" },
-  guia_autocuidado: { es: "Guía", en: "Guide", icon: BookOpen, grad: "from-[#FFF1B8] to-[#FDE3E8]" },
+  guia_autocuidado: { es: "Guía", en: "Guide", icon: BookOpen, grad: "from-[#FFF5B8] to-[#FDE3E8]" },
   love_circle: { es: "Love Circle", en: "Love Circle", icon: Users, grad: "from-[#FDE3E8] to-[#F6E6FA]" },
-  workshop: { es: "Workshop", en: "Workshop", icon: CalendarHeart, grad: "from-[#D9E8FB] to-[#D7F3EA]" },
+  workshop: { es: "Workshop", en: "Workshop", icon: CalendarHeart, grad: "from-[#D9E8FB] to-[#F3EEFC]" },
   tapping_eft: { es: "Tapping EFT", en: "EFT Tapping", icon: Sparkles, grad: "from-[#FCD5DE] to-[#E4E0FA]" },
-  spotify: { es: "Spotify", en: "Spotify", icon: Music, grad: "from-[#D7F3EA] to-[#CFEDE8]" },
+  spotify: { es: "Spotify", en: "Spotify", icon: Music, grad: "from-[#F3EEFC] to-[#DBE4FF]" },
   podcast: { es: "Podcast", en: "Podcast", icon: Mic, grad: "from-[#FDE3E8] to-[#E4E0FA]" },
   libro: { es: "Libro", en: "Book", icon: BookOpen, grad: "from-[#FFF5DA] to-[#FAD4DC]" },
   guia_pdf: { es: "Guía PDF", en: "PDF Guide", icon: FileText, grad: "from-[#EFEAE2] to-[#D9E8FB]" },
 };
 
 export const HABIT_COLORS = [
-  "bg-[#D7F3EA]",
+  "bg-[#F3EEFC]",
   "bg-[#FAD4DC]",
-  "bg-[#FFF1B8]",
+  "bg-[#FFF5B8]",
   "bg-[#D9E8FB]",
   "bg-[#E4E0FA]",
 ];
@@ -177,8 +177,8 @@ const BITACORA_TYPE_OPTIONS: Array<{
       descEs: "Consulta con especialista",
       descEn: "Specialist appointment",
       icon: Stethoscope,
-      accent: "#239BA2",
-      pastelBg: "#E5F2F1",
+      accent: "#0e32f0",
+      pastelBg: "#EEF2FF",
     },
     {
       id: "procedimiento",
@@ -187,7 +187,7 @@ const BITACORA_TYPE_OPTIONS: Array<{
       descEs: "Quimio, radio o examen",
       descEn: "Chemo, radiation or exam",
       icon: Syringe,
-      accent: "#239BA2",
+      accent: "#0e32f0",
       pastelBg: "#E6F4F2",
     },
     {
@@ -197,8 +197,8 @@ const BITACORA_TYPE_OPTIONS: Array<{
       descEs: "Dosis, toma o ajuste",
       descEn: "Dose or adjustment",
       icon: Pill,
-      accent: "#C94A6A",
-      pastelBg: "#FCECEE",
+      accent: "#c42342",
+      pastelBg: "#FDECEF",
     },
     {
       id: "diagnostico",
@@ -208,7 +208,7 @@ const BITACORA_TYPE_OPTIONS: Array<{
       descEn: "Result or study",
       icon: ScanSearch,
       accent: "#B8862D",
-      pastelBg: "#FFF4E2",
+      pastelBg: "#FFFBEB",
     },
     {
       id: "documento",
@@ -227,7 +227,7 @@ const BITACORA_TYPE_OPTIONS: Array<{
       descEs: "Terapia o bienestar",
       descEn: "Therapy or wellness",
       icon: Sparkles,
-      accent: "#C94A6A",
+      accent: "#c42342",
       pastelBg: "#FFF5F7",
     },
     {
@@ -237,7 +237,7 @@ const BITACORA_TYPE_OPTIONS: Array<{
       descEs: "Dudas o reflexiones",
       descEn: "Questions or thoughts",
       icon: ClipboardList,
-      accent: "#5C8D67",
+      accent: "#0e32f0",
       pastelBg: "#EAF4EC",
     },
   ];
@@ -275,9 +275,9 @@ function BitacoraTypeDropdown({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex w-full items-center justify-between gap-2.5 rounded-2xl border bg-[#FAF7F2] px-3.5 py-2.5 text-left transition ${open
-          ? "border-[#E8809A] bg-white ring-2 ring-[#E8809A]/25"
-          : "border-espresso/10 hover:border-[#E8809A]/45 hover:bg-white"
+        className={`flex w-full items-center justify-between gap-2.5 rounded-2xl border bg-[#FAF8F5] px-3.5 py-2.5 text-left transition ${open
+          ? "border-[#ec3657] bg-white ring-2 ring-[#ec3657]/25"
+          : "border-espresso/10 hover:border-[#ec3657]/45 hover:bg-white"
           }`}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -297,13 +297,13 @@ function BitacoraTypeDropdown({
           </div>
         </div>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-espresso/45 transition-transform duration-200 ${open ? "rotate-180 text-[#E8809A]" : ""
+          className={`h-4 w-4 shrink-0 text-espresso/45 transition-transform duration-200 ${open ? "rotate-180 text-[#ec3657]" : ""
             }`}
         />
       </button>
 
       {open && (
-        <div className="animate-fade-in absolute left-0 right-0 top-[calc(100%+6px)] z-50 grid grid-cols-1 gap-1 rounded-2xl border border-[#E8809A]/25 bg-white p-2 shadow-[0_18px_40px_rgba(38,35,34,0.16)] sm:grid-cols-2 sm:w-[380px]">
+        <div className="animate-fade-in absolute left-0 right-0 top-[calc(100%+6px)] z-50 grid grid-cols-1 gap-1 rounded-2xl border border-[#ec3657]/25 bg-white p-2 shadow-[0_18px_40px_rgba(38,35,34,0.16)] sm:grid-cols-2 sm:w-[380px]">
           {BITACORA_TYPE_OPTIONS.map((opt) => {
             const Icon = opt.icon;
             const isSelected = opt.id === activeOpt.id;
@@ -316,8 +316,8 @@ function BitacoraTypeDropdown({
                   setOpen(false);
                 }}
                 className={`group flex items-center gap-2.5 rounded-xl p-2 text-left transition ${isSelected
-                  ? "bg-[#FFF5F7] ring-1 ring-[#E8809A]/45"
-                  : "hover:bg-[#FAF7F2]"
+                  ? "bg-[#FFF5F7] ring-1 ring-[#ec3657]/45"
+                  : "hover:bg-[#FAF8F5]"
                   }`}
               >
                 <span
@@ -335,7 +335,7 @@ function BitacoraTypeDropdown({
                   </p>
                 </div>
                 {isSelected && (
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E8809A] text-white">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ec3657] text-white">
                     <Check className="h-3 w-3 stroke-[3]" />
                   </span>
                 )}
@@ -349,12 +349,12 @@ function BitacoraTypeDropdown({
 }
 
 const TIMELINE_META: Record<string, { es: string; en: string; emoji: string; bg: string }> = {
-  etapa: { es: "Etapa", en: "Stage", emoji: "🌱", bg: "bg-[#D7F3EA]" },
+  etapa: { es: "Etapa", en: "Stage", emoji: "🌱", bg: "bg-[#F3EEFC]" },
   medicamento: { es: "Medicina", en: "Medication", emoji: "💊", bg: "bg-[#FAD4DC]" },
   cita: { es: "Cita", en: "Visit", emoji: "🩺", bg: "bg-[#D9E8FB]" },
   procedimiento: { es: "Procedimiento", en: "Procedure", emoji: "🏥", bg: "bg-[#E4E0FA]" },
   sintoma: { es: "Síntoma", en: "Symptom", emoji: "🌡️", bg: "bg-[#FFE0D2]" },
-  diagnostico: { es: "Diagnóstico", en: "Diagnosis", emoji: "📋", bg: "bg-[#FFF1B8]" },
+  diagnostico: { es: "Diagnóstico", en: "Diagnosis", emoji: "📋", bg: "bg-[#FFF5B8]" },
   documento: { es: "Documento", en: "Document", emoji: "📄", bg: "bg-[#EFEAE2]" },
   sanador: { es: "Sanador", en: "Healer", emoji: "✨", bg: "bg-[#FFE7D6]" },
   nota: { es: "Nota", en: "Note", emoji: "📝", bg: "bg-[#F1ECF5]" },
@@ -479,7 +479,7 @@ export function PracticePlayer({
     <div className="-mt-2 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
       {/* Columna izquierda: Portada fotográfica real + reproductor compacto */}
       <div className="space-y-3.5 lg:col-span-6">
-        <div className="relative overflow-hidden rounded-[26px] bg-[#FAF7F2] shadow-sm">
+        <div className="relative overflow-hidden rounded-[26px] bg-[#FAF8F5] shadow-sm">
           <div className="relative h-48 w-full sm:h-52">
             <img src={photoUrl} alt={title} className="h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-espresso/65 via-espresso/15 to-transparent" />
@@ -488,7 +488,7 @@ export function PracticePlayer({
               <span className="rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso shadow-sm">
                 {isEs ? meta.es : meta.en}
               </span>
-              <span className="rounded-full bg-[#E8809A] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+              <span className="rounded-full bg-[#ec3657] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
                 {item.duracion || "15 min"}
               </span>
             </div>
@@ -510,7 +510,7 @@ export function PracticePlayer({
 
         {/* Controles interactivos de audio/video */}
         {!isReading && (
-          <div className="rounded-[24px] bg-[#FAF7F2] p-4 text-center">
+          <div className="rounded-[24px] bg-[#FAF8F5] p-4 text-center">
             <div className="space-y-1">
               <div
                 onClick={(e) => {
@@ -522,7 +522,7 @@ export function PracticePlayer({
                 className="group relative h-2 w-full cursor-pointer overflow-hidden rounded-full bg-espresso/10 transition hover:h-2.5"
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#F48EA6] to-[#DC5678] transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-[#FF6B86] to-[#ec3657] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -540,7 +540,7 @@ export function PracticePlayer({
                 {Array.from({ length: 14 }).map((_, i) => (
                   <span
                     key={i}
-                    className="h-full w-1 origin-center animate-wave rounded-full bg-[#E8809A]/55"
+                    className="h-full w-1 origin-center animate-wave rounded-full bg-[#ec3657]/55"
                     style={{
                       animationDelay: `${(i % 7) * 0.11}s`,
                       animationPlayState: playing ? "running" : "paused",
@@ -562,7 +562,7 @@ export function PracticePlayer({
                 <button
                   type="button"
                   onClick={() => setPlaying((p) => !p)}
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[#E8809A] to-[#DC5678] text-white shadow-md transition duration-200 hover:scale-105 active:scale-95"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[#ec3657] to-[#ec3657] text-white shadow-md transition duration-200 hover:scale-105 active:scale-95"
                   aria-label={playing ? "Pausar" : "Reproducir"}
                 >
                   {playing ? <Pause className="h-5 w-5 fill-white" /> : <Play className="ml-0.5 h-5 w-5 fill-white" />}
@@ -584,8 +584,8 @@ export function PracticePlayer({
 
       {/* Columna derecha: Beneficio + Sanador con retrato real + Enlace externo */}
       <div className="flex flex-col justify-between gap-3.5 lg:col-span-6">
-        <div className="rounded-2xl bg-[#FAF7F2] p-4">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+        <div className="rounded-2xl bg-[#FAF8F5] p-4">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
             {isEs ? "¿Qué vas a manejar / en qué te ayuda?" : "What does this help you manage?"}
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-espresso/80 sm:text-sm">{desc}</p>
@@ -598,19 +598,19 @@ export function PracticePlayer({
                 <img
                   src={healerPortrait}
                   alt={primaryHealerName}
-                  className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FCECEE]"
+                  className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FDECEF]"
                 />
               ) : (
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-base font-bold text-white">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ec3657] to-[#c42342] text-base font-bold text-white">
                   {primaryHealerName.charAt(0)}
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#239BA2]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#0e32f0]">
                   {isEs ? "Sanador especialista" : "Specialist healer"}
                 </p>
                 <p className="truncate text-sm font-bold text-espresso">{primaryHealerName}</p>
-                <p className="line-clamp-1 text-[11px] font-semibold text-[#C94A6A]">{healerSpecialty}</p>
+                <p className="line-clamp-1 text-[11px] font-semibold text-[#c42342]">{healerSpecialty}</p>
               </div>
             </div>
             {healerBio && <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-espresso/70">{healerBio}</p>}
@@ -620,7 +620,7 @@ export function PracticePlayer({
                   <button
                     type="button"
                     onClick={() => onViewHealer(primaryHealerName)}
-                    className="rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-espresso transition hover:bg-espresso/10"
+                    className="rounded-full bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-bold text-espresso transition hover:bg-espresso/10"
                   >
                     {isEs ? "Ver perfil y recursos" : "Profile & resources"}
                   </button>
@@ -629,7 +629,7 @@ export function PracticePlayer({
                   <button
                     type="button"
                     onClick={() => onBookHealer(matchedHealer?.id)}
-                    className="rounded-full bg-[#E8809A] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#d86c88]"
+                    className="rounded-full bg-[#ec3657] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#d86c88]"
                   >
                     {isEs ? "Reservar sesión" : "Book session"}
                   </button>
@@ -645,8 +645,8 @@ export function PracticePlayer({
             target="_blank"
             rel="noreferrer"
             className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition ${item.tipo_contenido === "spotify"
-              ? "bg-[#239BA2] text-white shadow-sm hover:brightness-105"
-              : "border border-[#E8809A]/35 bg-[#FDF3EF] text-[#C94A6A] hover:bg-[#E8809A] hover:text-white"
+              ? "bg-[#0e32f0] text-white shadow-sm hover:brightness-105"
+              : "border border-[#ec3657]/35 bg-[#FDF3EF] text-[#c42342] hover:bg-[#ec3657] hover:text-white"
               }`}
           >
             <ExternalLink className="h-3.5 w-3.5" />
@@ -714,7 +714,7 @@ export function MiniCalendar({
         <button
           type="button"
           onClick={() => shift(-1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/70"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/70"
           aria-label="Mes anterior"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -725,7 +725,7 @@ export function MiniCalendar({
         <button
           type="button"
           onClick={() => shift(1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/70"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/70"
           aria-label="Mes siguiente"
         >
           <ChevronRight className="h-4 w-4" />
@@ -750,19 +750,19 @@ export function MiniCalendar({
               type="button"
               onClick={() => onSelect(key)}
               className={`mx-auto flex h-10 w-10 flex-col items-center justify-center rounded-full text-sm font-semibold transition ${isSel
-                ? "bg-[#D85678] text-white shadow-md"
+                ? "bg-[#ec3657] text-white shadow-md"
                 : isToday
-                  ? "bg-[#FCECEE] text-[#C94A6A]"
-                  : "text-espresso hover:bg-[#FAF7F2]"
+                  ? "bg-[#FDECEF] text-[#c42342]"
+                  : "text-espresso hover:bg-[#FAF8F5]"
                 }`}
             >
               <span className="leading-none">{day}</span>
               <span className="mt-0.5 flex h-1.5 gap-0.5">
                 {mark?.med ? (
-                  <span className={`h-1.5 w-1.5 rounded-full ${isSel ? "bg-white" : "bg-[#239BA2]"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${isSel ? "bg-white" : "bg-[#0e32f0]"}`} />
                 ) : null}
                 {mark?.ses ? (
-                  <span className={`h-1.5 w-1.5 rounded-full ${isSel ? "bg-white/80" : "bg-[#F49678]"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${isSel ? "bg-white/80" : "bg-[#ec3657]"}`} />
                 ) : null}
               </span>
             </button>
@@ -772,11 +772,11 @@ export function MiniCalendar({
 
       <div className="mt-3 flex items-center gap-4 text-[11px] font-semibold text-espresso/60">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#239BA2]" />
+          <span className="h-2 w-2 rounded-full bg-[#0e32f0]" />
           {isEs ? "Cita médica" : "Medical visit"}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#F49678]" />
+          <span className="h-2 w-2 rounded-full bg-[#ec3657]" />
           {isEs ? "Sesión con sanador" : "Healer session"}
         </span>
       </div>
@@ -1314,7 +1314,7 @@ function PacienteDashboardInner() {
         labelEs: "Hibisco",
         labelEn: "Hibiscus",
         url: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFD6E5"/><stop offset="100%" stop-color="#F48EA6"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌺</text></svg>`
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FAD4DC"/><stop offset="100%" stop-color="#FF6B86"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌺</text></svg>`
         )}`,
       },
       {
@@ -1330,7 +1330,7 @@ function PacienteDashboardInner() {
         labelEs: "Calma Verde",
         labelEn: "Green Calm",
         url: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#D7F3EA"/><stop offset="100%" stop-color="#76C7BD"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌿</text></svg>`
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F3EEFC"/><stop offset="100%" stop-color="#76C7BD"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">🌿</text></svg>`
         )}`,
       },
       {
@@ -1346,7 +1346,7 @@ function PacienteDashboardInner() {
         labelEs: "Luz Aloha",
         labelEn: "Aloha Sun",
         url: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF1B8"/><stop offset="100%" stop-color="#F7C97E"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">✨</text></svg>`
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF5B8"/><stop offset="100%" stop-color="#F7C97E"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><text x="60" y="76" font-size="54" text-anchor="middle">✨</text></svg>`
         )}`,
       },
     ],
@@ -1938,7 +1938,7 @@ function PacienteDashboardInner() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FFF8F4] px-4">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-2xl text-white shadow-lg">
+          <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-2xl text-white shadow-lg">
             🌺
           </div>
           <p className="text-lg font-bold text-espresso">
@@ -1986,7 +1986,7 @@ function PacienteDashboardInner() {
   /* ----------------------- Render ----------------------- */
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFF1EA] via-[#FBF6FF] to-[#EAF6F4] pb-44">
+    <div className="min-h-screen bg-gradient-to-b from-[#FFF1EA] via-[#FBF6FF] to-[#EEF2FF] pb-44">
       <Toast message={toast} />
 
       <div className="mx-auto w-full max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 transition-all">
@@ -2004,7 +2004,7 @@ function PacienteDashboardInner() {
                   avatar_url: avatarUrl,
                 })
               }
-              className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-lg font-bold text-white shadow-md ring-2 ring-white"
+              className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-lg font-bold text-white shadow-md ring-2 ring-white"
               aria-label={t("Mi foto de perfil", "My profile photo")}
               title={t("Cambiar foto de perfil", "Change profile photo")}
             >
@@ -2013,7 +2013,7 @@ function PacienteDashboardInner() {
               ) : (
                 firstName.charAt(0)
               )}
-              <span className="absolute inset-0 flex items-center justify-center bg-[#261C14]/40 opacity-0 transition group-hover:opacity-100">
+              <span className="absolute inset-0 flex items-center justify-center bg-[#1E192B]/40 opacity-0 transition group-hover:opacity-100">
                 <Camera className="h-4 w-4 text-white" />
               </span>
             </button>
@@ -2031,7 +2031,7 @@ function PacienteDashboardInner() {
                   key={l}
                   type="button"
                   onClick={() => setLocale(l)}
-                  className={`rounded-full px-2.5 py-1.5 transition ${locale === l ? "bg-espresso text-white" : "text-espresso/55"}`}
+                  className={`rounded-full px-2.5 py-1.5 transition ${locale === l ? "bg-[#4c0eb3] text-white" : "text-espresso/55"}`}
                 >
                   {l.toUpperCase()}
                 </button>
@@ -2047,14 +2047,14 @@ function PacienteDashboardInner() {
                   setNotifOpen((prev) => !prev);
                 }}
                 className={`relative flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition active:scale-95 ${notifOpen
-                  ? "bg-[#261C14] text-white"
-                  : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                  ? "bg-[#4c0eb3] text-white"
+                  : "bg-white text-espresso/75 hover:bg-[#FDECEF] hover:text-[#c42342]"
                   }`}
                 aria-label={t("Notificaciones", "Notifications")}
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#D85678] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#ec3657] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
                     {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
                   </span>
                 )}
@@ -2116,8 +2116,8 @@ function PacienteDashboardInner() {
                   setProfileMenuOpen((prev) => !prev);
                 }}
                 className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition active:scale-95 ${profileMenuOpen || activeTab === "perfil"
-                  ? "bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-white ring-2 ring-[#E8809A]"
-                  : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                  ? "bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-white ring-2 ring-[#ec3657]"
+                  : "bg-white text-espresso/75 hover:bg-[#FDECEF] hover:text-[#c42342]"
                   }`}
                 aria-label={t("Menú de perfil", "Profile menu")}
                 title={t("Mi cuenta y ajustes", "My account & settings")}
@@ -2130,9 +2130,9 @@ function PacienteDashboardInner() {
               </button>
 
               {profileMenuOpen && (
-                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#261C14]/8 bg-white shadow-[0_22px_50px_rgba(38,28,20,0.18)]">
+                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#1E192B]/8 bg-white shadow-[0_22px_50px_rgba(30, 25, 43,0.18)]">
                   {/* Cabecera con datos del usuario y cambio rápido de foto */}
-                  <div className="border-b border-[#261C14]/8 bg-gradient-to-br from-[#FFF5F7] via-[#FAF7F2] to-[#EAF6F4] p-4">
+                  <div className="border-b border-[#1E192B]/8 bg-gradient-to-br from-[#FFF5F7] via-[#FAF8F5] to-[#EEF2FF] p-4">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
@@ -2146,7 +2146,7 @@ function PacienteDashboardInner() {
                             avatar_url: avatarUrl,
                           });
                         }}
-                        className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-base font-extrabold text-white shadow-sm ring-2 ring-white"
+                        className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-base font-extrabold text-white shadow-sm ring-2 ring-white"
                         title={t("Cambiar foto de perfil", "Change profile photo")}
                       >
                         {avatarUrl ? (
@@ -2154,26 +2154,26 @@ function PacienteDashboardInner() {
                         ) : (
                           firstName.charAt(0)
                         )}
-                        <span className="absolute bottom-0 right-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#261C14] text-white ring-1 ring-white">
+                        <span className="absolute bottom-0 right-0 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#4c0eb3] text-white ring-1 ring-white">
                           <Camera className="h-2.5 w-2.5" />
                         </span>
                       </button>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-extrabold text-[#261C14]">
+                        <p className="truncate text-sm font-extrabold text-[#1E192B]">
                           {user.nombre}
                         </p>
-                        <p className="truncate text-[11px] text-[#261C14]/60">
+                        <p className="truncate text-[11px] text-[#1E192B]/60">
                           {user.correo}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#261C14]/80 shadow-2xs">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#1E192B]/80 shadow-2xs">
                             <span>{stage.emoji}</span>
                             {isEs ? stage.es : stage.en}
                           </span>
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${isPremium
-                              ? "bg-[#FFF1B8] text-[#8A6A00]"
-                              : "bg-white/90 text-[#239BA2]"
+                              ? "bg-[#FFF5B8] text-[#7A5D00]"
+                              : "bg-white/90 text-[#0e32f0]"
                               }`}
                           >
                             {isPremium ? "✨ Premium" : t("Plan Gratuito", "Free Plan")}
@@ -2184,13 +2184,13 @@ function PacienteDashboardInner() {
                   </div>
 
                   {/* Selector rápido de Idioma adentro de la ventana emergente */}
-                  <div className="border-b border-[#261C14]/6 px-4 py-3">
+                  <div className="border-b border-[#1E192B]/6 px-4 py-3">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 text-xs font-bold text-[#261C14]/75">
-                        <Globe className="h-3.5 w-3.5 text-[#239BA2]" />
+                      <span className="flex items-center gap-2 text-xs font-bold text-[#1E192B]/75">
+                        <Globe className="h-3.5 w-3.5 text-[#0e32f0]" />
                         {t("Idioma de la app", "App language")}
                       </span>
-                      <div className="inline-flex rounded-full bg-[#FAF7F2] p-0.5 ring-1 ring-[#261C14]/8">
+                      <div className="inline-flex rounded-full bg-[#FAF8F5] p-0.5 ring-1 ring-[#1E192B]/8">
                         {(
                           [
                             { id: "es", label: "Español" },
@@ -2202,8 +2202,8 @@ function PacienteDashboardInner() {
                             type="button"
                             onClick={() => setLocale(lang.id)}
                             className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${locale === lang.id
-                              ? "bg-[#261C14] text-white shadow-2xs"
-                              : "text-[#261C14]/60 hover:text-[#261C14]"
+                              ? "bg-[#4c0eb3] text-white shadow-2xs"
+                              : "text-[#1E192B]/60 hover:text-[#1E192B]"
                               }`}
                           >
                             {lang.label}
@@ -2221,15 +2221,15 @@ function PacienteDashboardInner() {
                         setProfileMenuOpen(false);
                         goToTab("perfil");
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FDECEF] text-[#c42342]">
                           <User className="h-3.5 w-3.5" />
                         </span>
                         {t("Ver mi perfil completo", "View full profile")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -2244,15 +2244,15 @@ function PacienteDashboardInner() {
                           avatar_url: avatarUrl,
                         });
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EAF6F4] text-[#239BA2]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0]">
                           <Camera className="h-3.5 w-3.5" />
                         </span>
                         {t("Foto de perfil y mis datos", "Profile photo & details")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -2261,15 +2261,15 @@ function PacienteDashboardInner() {
                         setProfileMenuOpen(false);
                         openSheet("password");
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF1B8] text-[#8A6A00]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF5B8] text-[#7A5D00]">
                           <KeyRound className="h-3.5 w-3.5" />
                         </span>
                         {t("Cambiar contraseña", "Change password")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -2278,15 +2278,15 @@ function PacienteDashboardInner() {
                         setProfileMenuOpen(false);
                         setSheet("membership");
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF1B8] text-[#B98A00]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF5B8] text-[#B98A00]">
                           <Crown className="h-3.5 w-3.5" />
                         </span>
                         {t("Mi membresía familiar", "Family membership")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -2295,7 +2295,7 @@ function PacienteDashboardInner() {
                         setProfileMenuOpen(false);
                         openSheet("help", { tipo: "feedback" });
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
                         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#E7E3FF] text-[#5648B8]">
@@ -2303,19 +2303,19 @@ function PacienteDashboardInner() {
                         </span>
                         {t("Soporte y sugerencias", "Support & suggestions")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
                   </div>
 
                   {/* Botón de Cerrar Sesión */}
-                  <div className="border-t border-[#261C14]/8 bg-[#FAF7F2] p-2.5">
+                  <div className="border-t border-[#1E192B]/8 bg-[#FAF8F5] p-2.5">
                     <button
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
                         handleLogout();
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FCECEE] py-2.5 text-xs font-extrabold text-[#C94A6A] transition hover:bg-[#D85678] hover:text-white active:scale-98"
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FDECEF] py-2.5 text-xs font-extrabold text-[#c42342] transition hover:bg-[#ec3657] hover:text-white active:scale-98"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       {t("Cerrar sesión", "Sign out")}
@@ -2546,10 +2546,10 @@ function PacienteDashboardInner() {
       <Sheet open={sheet === "premium" && !!lockedItem} onClose={() => setSheet(null)} title={t("Contenido Premium", "Premium content")}>
         {lockedItem && (
           <div className="space-y-4 text-center">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1B8] text-[#B98A00]"><Crown className="h-9 w-9" /></div>
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF5B8] text-[#B98A00]"><Crown className="h-9 w-9" /></div>
             <h4 className="text-lg font-bold text-espresso">{isEs ? lockedItem.titulo_es : lockedItem.titulo_en || lockedItem.titulo_es}</h4>
             <p className="text-sm leading-relaxed text-espresso/70">{isEs ? lockedItem.descripcion_es : lockedItem.descripcion_en || lockedItem.descripcion_es}</p>
-            <p className="rounded-2xl bg-[#FAF7F2] p-3 text-xs text-espresso/70">{t("Incluido en la membresía familiar de $10 USD/mes (paciente + cuidador).", "Included in the $10 USD/month family membership (patient + caregiver).")}</p>
+            <p className="rounded-2xl bg-[#FAF8F5] p-3 text-xs text-espresso/70">{t("Incluido en la membresía familiar de $10 USD/mes (paciente + cuidador).", "Included in the $10 USD/month family membership (patient + caregiver).")}</p>
             <PrimaryButton onClick={async () => { const ok = await runAction("create_ticket", { tipo: "soporte", asunto: "Activar membresía premium", descripcion: `Quiero acceder a: ${lockedItem.titulo_es}` }, t("¡Listo! El equipo te contactará para activar tu membresía.", "Done! The team will contact you to activate your membership.")); if (ok) setSheet(null); }}>
               <Crown className="h-4 w-4" />
               {t("Quiero activar mi membresía", "I want to activate my membership")}
@@ -2560,7 +2560,7 @@ function PacienteDashboardInner() {
 
       <Sheet open={sheet === "membership"} onClose={() => setSheet(null)} title={t("Membresía", "Membership")}>
         <div className="space-y-4">
-          <div className={`rounded-3xl p-5 ${isPremium ? "bg-[#FFF1B8]" : "bg-[#FAF7F2]"}`}>
+          <div className={`rounded-3xl p-5 ${isPremium ? "bg-[#FFF5B8]" : "bg-[#FAF8F5]"}`}>
             <p className="flex items-center gap-2 text-sm font-bold text-espresso">{isPremium && <Crown className="h-4 w-4 text-[#B98A00]" />}{isPremium ? t("Tienes Premium ✨", "You have Premium ✨") : t("Estás en el plan gratuito", "You're on the free plan")}</p>
             <ul className="mt-3 space-y-1.5 text-xs text-espresso/75">
               <li>✓ {t("Recursos gratuitos, Love Circles y tu sesión mensual de coaching", "Free resources, Love Circles and your monthly coaching session")}</li>
@@ -2584,13 +2584,13 @@ function PacienteDashboardInner() {
         title={t("Inscripción Gratuita · Love Circles", "Free RSVP · Love Circles")}
       >
         <div className="space-y-4">
-          <div className="rounded-3xl bg-gradient-to-br from-[#CFEDE8] via-[#E8F6F3] to-[#FDE3E8] p-4 text-espresso">
+          <div className="rounded-3xl bg-gradient-to-br from-[#DBE4FF] via-[#E8F6F3] to-[#FDE3E8] p-4 text-espresso">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#239BA2] text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0e32f0] text-white">
                 <Users className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#239BA2]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#0e32f0]">
                   {t("Support · 100% Gratuito en Vivo", "Support · 100% Free Live")}
                 </p>
                 <h4 className="text-base font-bold">
@@ -2695,7 +2695,7 @@ function PacienteDashboardInner() {
             </Field>
 
             <div className="rounded-2xl bg-[#FFF6D6] p-3 text-xs text-espresso/80">
-              <p className="flex items-center gap-1.5 font-bold text-[#8A6A00]">
+              <p className="flex items-center gap-1.5 font-bold text-[#7A5D00]">
                 <span>🌿</span>
                 {t("Evento 100% Libre de Costo · Sin Compromiso", "100% Free Event · No Strings Attached")}
               </p>
@@ -2721,7 +2721,7 @@ function PacienteDashboardInner() {
         title={t("¡Lugar Reservado!", "Spot Reserved!")}
       >
         <div className="space-y-4 text-center">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#D7F3EA] text-3xl">
+          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F3EEFC] text-3xl">
             🌸
           </span>
           <h4 className="text-xl font-semibold tracking-[-0.025em] text-espresso">
@@ -2734,8 +2734,8 @@ function PacienteDashboardInner() {
             )}
           </p>
 
-          <div className="rounded-2xl border border-espresso/10 bg-[#FAF7F2] p-4 text-left">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#239BA2]">
+          <div className="rounded-2xl border border-espresso/10 bg-[#FAF8F5] p-4 text-left">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#0e32f0]">
               {t("Enlace directo de acceso", "Direct Zoom Link")}
             </p>
             <p className="mt-1 text-xs font-bold text-espresso select-all break-all">
@@ -2757,7 +2757,7 @@ function PacienteDashboardInner() {
                 href="https://zoom.us/j/lovehealseffect-circle"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm"
+                className="flex items-center gap-1.5 rounded-full bg-[#0e32f0] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 {t("Entrar a Zoom", "Open Zoom")}
@@ -2779,7 +2779,7 @@ function PacienteDashboardInner() {
       >
         <div className="space-y-5">
           <div className="rounded-3xl bg-gradient-to-br from-[#FFF5DA] via-[#FFEADB] to-[#FDE3E8] p-5">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#B03052]">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#4c0eb3]">
               {t("Nuestra Misión en Honolulu", "Our Mission in Honolulu")}
             </span>
             <h3 className="mt-1 text-xl font-semibold tracking-[-0.025em] text-espresso">
@@ -2796,12 +2796,12 @@ function PacienteDashboardInner() {
           {/* Kelsie */}
           <div className="rounded-2xl border border-espresso/10 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-lg font-bold text-white">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#ec3657] to-[#c42342] text-lg font-bold text-white">
                 K
               </span>
               <div>
                 <h4 className="text-base font-bold text-espresso">Kelsie Reynolds</h4>
-                <p className="text-xs text-[#C94A6A] font-semibold">
+                <p className="text-xs text-[#c42342] font-semibold">
                   Co-Founder · Holistic Breast Cancer Coach & BAM Specialist
                 </p>
               </div>
@@ -2817,12 +2817,12 @@ function PacienteDashboardInner() {
           {/* Omar */}
           <div className="rounded-2xl border border-espresso/10 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#239BA2] to-[#166064] text-lg font-bold text-white">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#0e32f0] to-[#4c0eb3] text-lg font-bold text-white">
                 O
               </span>
               <div>
                 <h4 className="text-base font-bold text-espresso">Omar Melero</h4>
-                <p className="text-xs text-[#239BA2] font-semibold">
+                <p className="text-xs text-[#0e32f0] font-semibold">
                   Co-Founder · Integrative Coach & Caregiver Resilience Lead
                 </p>
               </div>
@@ -2955,8 +2955,8 @@ function PacienteDashboardInner() {
                 type="button"
                 onClick={toggleVoice}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${recording
-                  ? "animate-pulse bg-[#C94A6A] text-white"
-                  : "bg-[#E5F2F1] text-[#239BA2] hover:bg-[#d2eae8]"
+                  ? "animate-pulse bg-[#c42342] text-white"
+                  : "bg-[#EEF2FF] text-[#0e32f0] hover:bg-[#d2eae8]"
                   }`}
               >
                 {recording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -3006,9 +3006,9 @@ function PacienteDashboardInner() {
             if (ok) setSheet(null);
           }}
         >
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF8F5] p-1.5">
             {([["med", t("Medicina", "Medication")], ["sup", t("Suplemento", "Supplement")]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, kind: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("kind", "med") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>{label}</button>
+              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, kind: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("kind", "med") === id ? "bg-[#4c0eb3] text-white" : "text-espresso/60"}`}>{label}</button>
             ))}
           </div>
           <Field label={t("Nombre", "Name")}>
@@ -3151,23 +3151,23 @@ function PacienteDashboardInner() {
           )}
           <label
             className={`flex cursor-pointer items-center gap-3.5 rounded-2xl px-4 py-4 transition ${docFile
-              ? "border-2 border-[#239BA2] bg-[#EAF6F4] shadow-2xs"
-              : "flex-col justify-center gap-1.5 border-2 border-dashed border-[#239BA2]/35 bg-[#F4FAF9] py-5 text-center hover:border-[#239BA2]/65 hover:bg-[#EAF6F4]/70"
+              ? "border-2 border-[#0e32f0] bg-[#EEF2FF] shadow-2xs"
+              : "flex-col justify-center gap-1.5 border-2 border-dashed border-[#0e32f0]/35 bg-[#F4FAF9] py-5 text-center hover:border-[#0e32f0]/65 hover:bg-[#EEF2FF]/70"
               }`}
           >
             {docFile ? (
               <>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#239BA2] text-white shadow-xs">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0e32f0] text-white shadow-xs">
                   <Check className="h-5 w-5 stroke-[3]" />
                 </span>
                 <div className="min-w-0 flex-1 text-left">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#166064]">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4c0eb3]">
                     {t("Archivo adjunto correctamente", "File attached successfully")}
                   </p>
-                  <p className="mt-0.5 truncate text-sm font-bold text-[#261C14]">
+                  <p className="mt-0.5 truncate text-sm font-bold text-[#1E192B]">
                     {docFile.name}
                   </p>
-                  <p className="mt-0.5 text-[11px] font-medium text-[#166064]/80">
+                  <p className="mt-0.5 text-[11px] font-medium text-[#4c0eb3]/80">
                     {docFile.size >= 1024 * 1024
                       ? `${(docFile.size / (1024 * 1024)).toFixed(1)} MB`
                       : `${Math.max(1, Math.round(docFile.size / 1024))} KB`}{" "}
@@ -3177,16 +3177,16 @@ function PacienteDashboardInner() {
               </>
             ) : (
               <>
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#239BA2] shadow-2xs">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0e32f0] shadow-2xs">
                   <Upload className="h-5 w-5" />
                 </span>
-                <span className="text-xs font-bold text-[#166064]">
+                <span className="text-xs font-bold text-[#4c0eb3]">
                   {t("Seleccionar archivo PDF, Word o imagen (máx. 10 MB)", "Select PDF, Word or image file (max 10 MB)")}
                 </span>
-                <span className="text-[11px] font-normal text-[#261C14]/60">
+                <span className="text-[11px] font-normal text-[#1E192B]/60">
                   {t(
-                    "El sistema lee automáticamente el contenido para tus informes de 15 días.",
-                    "Text and key lab values are automatically extracted for your 15-day reports."
+                    "El sistema lee automáticamente el contenido para tus informes de 30 días.",
+                    "Text and key lab values are automatically extracted for your 30-day reports."
                   )}
                 </span>
               </>
@@ -3206,7 +3206,7 @@ function PacienteDashboardInner() {
             />
           </label>
           {docError && (
-            <p className="rounded-xl bg-[#FCECEE] px-3 py-2 text-xs font-semibold text-[#C94A6A]">
+            <p className="rounded-xl bg-[#FDECEF] px-3 py-2 text-xs font-semibold text-[#c42342]">
               {docError}
             </p>
           )}
@@ -3340,15 +3340,15 @@ function PacienteDashboardInner() {
           </Field>
 
           {apptConflict && (
-            <div className="rounded-2xl border border-[#C98A2C]/35 bg-[#FFF4E2] p-3.5 space-y-2.5">
-              <p className="text-xs font-bold leading-relaxed text-[#8A6A00]">
+            <div className="rounded-2xl border border-[#C98A2C]/35 bg-[#FFFBEB] p-3.5 space-y-2.5">
+              <p className="text-xs font-bold leading-relaxed text-[#7A5D00]">
                 {apptConflict}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setApptConflict(null)}
-                  className="rounded-full bg-white py-2 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/10"
+                  className="rounded-full bg-white py-2 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/10"
                 >
                   {t("Cambiar fecha/hora", "Change date/time")}
                 </button>
@@ -3384,7 +3384,7 @@ function PacienteDashboardInner() {
           <PrimaryButton
             type="submit"
             disabled={submittingAction}
-            color="from-[#4DB6B0] to-[#239BA2]"
+            color="from-[#4c0eb3] to-[#0e32f0]"
           >
             {submittingAction
               ? t("Guardando cita...", "Saving visit...")
@@ -3545,92 +3545,92 @@ function PacienteDashboardInner() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
                 <div className="min-w-0 space-y-3">
                   <div className="space-y-2">
-                {healers.map((h) => {
-                  const active = String(h.id) === String(selectedHealer?.id);
-                  const rawSpec = String(h.especialidad || "");
-                  const name =
-                    h.healerName ||
-                    rawSpec.split("·")[0].trim() ||
-                    t("Sanador", "Healer");
-                  const specialty = rawSpec.includes("·")
-                    ? rawSpec.split("·").slice(1).join("·").trim()
-                    : h.healerName
-                      ? rawSpec
-                      : "";
-                  const cardAvail = parseHealerAvailability(h.disponibilidad_horaria);
-                  const hModRaw = String(h.modalidades || "ambas").toLowerCase();
-                  return (
-                    <button
-                      key={h.id}
-                      type="button"
-                      onClick={() => {
-                        const nextMod: "online" | "presencial" =
-                          hModRaw === "presencial" ? "presencial" : "online";
-                        const targetSched = getScheduleForModality(cardAvail, nextMod);
-                        const curFecha = fv("fecha", todayKey());
-                        const nextFecha = isDateAvailableForHealer(
-                          curFecha,
-                          cardAvail,
-                          nextMod
-                        )
-                          ? curFecha
-                          : getNextAvailableDateForHealer(
-                              cardAvail,
+                    {healers.map((h) => {
+                      const active = String(h.id) === String(selectedHealer?.id);
+                      const rawSpec = String(h.especialidad || "");
+                      const name =
+                        h.healerName ||
+                        rawSpec.split("·")[0].trim() ||
+                        t("Sanador", "Healer");
+                      const specialty = rawSpec.includes("·")
+                        ? rawSpec.split("·").slice(1).join("·").trim()
+                        : h.healerName
+                          ? rawSpec
+                          : "";
+                      const cardAvail = parseHealerAvailability(h.disponibilidad_horaria);
+                      const hModRaw = String(h.modalidades || "ambas").toLowerCase();
+                      return (
+                        <button
+                          key={h.id}
+                          type="button"
+                          onClick={() => {
+                            const nextMod: "online" | "presencial" =
+                              hModRaw === "presencial" ? "presencial" : "online";
+                            const targetSched = getScheduleForModality(cardAvail, nextMod);
+                            const curFecha = fv("fecha", todayKey());
+                            const nextFecha = isDateAvailableForHealer(
                               curFecha,
+                              cardAvail,
                               nextMod
-                            );
-                        setForm((p) => ({
-                          ...p,
-                          healer: String(h.id),
-                          fecha: nextFecha,
-                          hora: targetSched.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
-                          modalidad: nextMod,
-                        }));
-                      }}
-                      className={`flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-2xl border-2 p-3 text-left transition ${active
-                        ? "border-[#D85678] bg-[#FCECEE]/60"
-                        : "border-transparent bg-[#FAF7F2]"
-                        }`}
-                    >
-                      {h.imagen_url ? (
-                        <img
-                          src={h.imagen_url}
-                          alt={name}
-                          className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
-                        />
-                      ) : (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F49678] to-[#D85678] text-base font-bold text-white">
-                          {name.charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-bold text-espresso">
-                            {name}
+                            )
+                              ? curFecha
+                              : getNextAvailableDateForHealer(
+                                cardAvail,
+                                curFecha,
+                                nextMod
+                              );
+                            setForm((p) => ({
+                              ...p,
+                              healer: String(h.id),
+                              fecha: nextFecha,
+                              hora: targetSched.franjas[0] || ALL_HALF_HOUR_SLOTS[0],
+                              modalidad: nextMod,
+                            }));
+                          }}
+                          className={`flex w-full min-w-0 items-start gap-3 overflow-hidden rounded-2xl border-2 p-3 text-left transition ${active
+                            ? "border-[#ec3657] bg-[#FDECEF]/60"
+                            : "border-transparent bg-[#FAF8F5]"
+                            }`}
+                        >
+                          {h.imagen_url ? (
+                            <img
+                              src={h.imagen_url}
+                              alt={name}
+                              className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
+                            />
+                          ) : (
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ec3657] to-[#ec3657] text-base font-bold text-white">
+                              {name.charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-bold text-espresso">
+                                {name}
+                              </span>
+                              <span className="shrink-0 rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
+                                {t("Gratuita", "Free")}
+                              </span>
+                            </span>
+                            {specialty && (
+                              <span className="block truncate text-[11px] font-semibold text-[#4c0eb3]">
+                                {specialty}
+                              </span>
+                            )}
+                            <span className="mt-1 flex w-full min-w-0 items-start gap-1 text-[11px] font-medium leading-snug text-espresso/75">
+                              <Clock className="mt-0.5 h-3 w-3 shrink-0 text-[#ec3657]" />
+                              <span className="min-w-0 flex-1 whitespace-normal break-words">
+                                {formatAvailabilitySummary(cardAvail, isEs, hModRaw)}
+                              </span>
+                            </span>
                           </span>
-                          <span className="shrink-0 rounded-full bg-[#EAF6F4] px-2 py-0.5 text-[10px] font-bold text-[#166064]">
-                            {t("Gratuita", "Free")}
-                          </span>
-                        </span>
-                        {specialty && (
-                          <span className="block truncate text-[11px] font-semibold text-[#166064]">
-                            {specialty}
-                          </span>
-                        )}
-                        <span className="mt-1 flex w-full min-w-0 items-start gap-1 text-[11px] font-medium leading-snug text-espresso/75">
-                          <Clock className="mt-0.5 h-3 w-3 shrink-0 text-[#D85678]" />
-                          <span className="min-w-0 flex-1 whitespace-normal break-words">
-                            {formatAvailabilitySummary(cardAvail, isEs, hModRaw)}
-                          </span>
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   {/* Selector de modalidad con cambio automático de fecha y horarios */}
-                  <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF8F5] p-1.5">
                     {([
                       ["online", "Online", allowsOnline],
                       ["presencial", t("En persona", "In person"), allowsPresencial],
@@ -3649,10 +3649,10 @@ function PacienteDashboardInner() {
                           )
                             ? curFecha
                             : getNextAvailableDateForHealer(
-                                healerAvail,
-                                todayKey(),
-                                id
-                              );
+                              healerAvail,
+                              todayKey(),
+                              id
+                            );
                           setForm((p) => ({
                             ...p,
                             modalidad: id,
@@ -3661,7 +3661,7 @@ function PacienteDashboardInner() {
                           }));
                         }}
                         className={`rounded-full py-2 text-xs font-bold transition ${currentMod === id
-                          ? "bg-espresso text-white"
+                          ? "bg-[#4c0eb3] text-white"
                           : enabled
                             ? "text-espresso/60 hover:text-espresso"
                             : "cursor-not-allowed text-espresso/30 line-through"
@@ -3673,7 +3673,7 @@ function PacienteDashboardInner() {
                   </div>
 
                   <Field label={t("¿Quién asiste?", "Who is attending?")}>
-                    <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF8F5] p-1.5">
                       {(
                         [
                           ["paciente", t("Solo yo (paciente)", "Just me (patient)")],
@@ -3686,11 +3686,10 @@ function PacienteDashboardInner() {
                           onClick={() =>
                             setForm((p) => ({ ...p, rol_asistente: id }))
                           }
-                          className={`truncate rounded-full py-2 px-3 text-xs font-bold transition ${
-                            fv("rol_asistente", "paciente") === id
-                              ? "bg-espresso text-white"
-                              : "text-espresso/60 hover:text-espresso"
-                          }`}
+                          className={`truncate rounded-full py-2 px-3 text-xs font-bold transition ${fv("rol_asistente", "paciente") === id
+                            ? "bg-[#4c0eb3] text-white"
+                            : "text-espresso/60 hover:text-espresso"
+                            }`}
                         >
                           {label}
                         </button>
@@ -3701,134 +3700,132 @@ function PacienteDashboardInner() {
 
                 <div className="min-w-0 space-y-3">
 
-              <Field
-                label={t(
-                  `Fecha ${currentMod === "presencial" ? "Presencial" : "Online"} (atiende: ${formatAvailabilityDays(healerAvail, true, currentMod)})`,
-                  `${currentMod === "presencial" ? "In-person" : "Online"} date (available: ${formatAvailabilityDays(healerAvail, false, currentMod)})`
-                )}
-              >
-                <DatePickerField
-                  value={datePicked}
-                  minDate={todayKey()}
-                  isDateDisabled={(d) =>
-                    !isDateAvailableForHealer(d, healerAvail, currentMod)
-                  }
-                  accent="rose"
-                  isEs={isEs}
-                  onChange={(val) => setForm((p) => ({ ...p, fecha: val }))}
-                />
+                  <Field
+                    label={t(
+                      `Fecha ${currentMod === "presencial" ? "Presencial" : "Online"} (atiende: ${formatAvailabilityDays(healerAvail, true, currentMod)})`,
+                      `${currentMod === "presencial" ? "In-person" : "Online"} date (available: ${formatAvailabilityDays(healerAvail, false, currentMod)})`
+                    )}
+                  >
+                    <DatePickerField
+                      value={datePicked}
+                      minDate={todayKey()}
+                      isDateDisabled={(d) =>
+                        !isDateAvailableForHealer(d, healerAvail, currentMod)
+                      }
+                      accent="rose"
+                      isEs={isEs}
+                      onChange={(val) => setForm((p) => ({ ...p, fecha: val }))}
+                    />
 
-                {/* Atajos rápidos en 1 clic a los próximos días válidos de esta modalidad */}
-                {upcomingValidDates.length > 0 && (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-espresso/45">
-                      {t("Próximos días:", "Upcoming days:")}
-                    </span>
-                    {upcomingValidDates.map((dKey) => {
-                      const activeDay = dKey === datePicked;
-                      const lbl = new Date(`${dKey}T12:00:00`).toLocaleDateString(
-                        isEs ? "es-ES" : "en-US",
-                        { weekday: "short", day: "numeric", month: "short" }
-                      );
-                      return (
+                    {/* Atajos rápidos en 1 clic a los próximos días válidos de esta modalidad */}
+                    {upcomingValidDates.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-espresso/45">
+                          {t("Próximos días:", "Upcoming days:")}
+                        </span>
+                        {upcomingValidDates.map((dKey) => {
+                          const activeDay = dKey === datePicked;
+                          const lbl = new Date(`${dKey}T12:00:00`).toLocaleDateString(
+                            isEs ? "es-ES" : "en-US",
+                            { weekday: "short", day: "numeric", month: "short" }
+                          );
+                          return (
+                            <button
+                              key={dKey}
+                              type="button"
+                              onClick={() =>
+                                setForm((p) => ({ ...p, fecha: dKey }))
+                              }
+                              className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize transition ${activeDay
+                                ? "bg-[#0e32f0] text-white shadow-2xs"
+                                : "bg-[#FAF8F5] text-espresso/75 hover:bg-[#EEF2FF]"
+                                }`}
+                            >
+                              {lbl}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {!dayIsAvailable && (
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3 py-2 text-xs text-espresso/80">
+                        <span>
+                          {t(
+                            `En modalidad ${currentMod === "presencial" ? "Presencial" : "Online"} no atiende el día seleccionado.`,
+                            `Not available for ${currentMod === "presencial" ? "In-person" : "Online"} sessions on this day.`
+                          )}
+                        </span>
                         <button
-                          key={dKey}
                           type="button"
                           onClick={() =>
-                            setForm((p) => ({ ...p, fecha: dKey }))
+                            setForm((p) => ({ ...p, fecha: nextAvailableDate }))
                           }
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize transition ${
-                            activeDay
-                              ? "bg-[#239BA2] text-white shadow-2xs"
-                              : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#EAF6F4]"
-                          }`}
+                          className="rounded-full bg-[#ec3657] px-3 py-1 text-[11px] font-bold text-white transition hover:brightness-105"
                         >
-                          {lbl}
+                          {t("Ir al próximo día disponible", "Next available day")}
                         </button>
-                      );
-                    })}
-                  </div>
-                )}
+                      </div>
+                    )}
+                  </Field>
 
-                {!dayIsAvailable && (
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3 py-2 text-xs text-espresso/80">
-                    <span>
-                      {t(
-                        `En modalidad ${currentMod === "presencial" ? "Presencial" : "Online"} no atiende el día seleccionado.`,
-                        `Not available for ${currentMod === "presencial" ? "In-person" : "Online"} sessions on this day.`
+                  {dayIsAvailable ? (
+                    <Field
+                      label={t(
+                        `Horarios ${currentMod === "presencial" ? "Presenciales" : "Online"} disponibles`,
+                        `Available ${currentMod === "presencial" ? "In-person" : "Online"} times`
                       )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm((p) => ({ ...p, fecha: nextAvailableDate }))
-                      }
-                      className="rounded-full bg-[#D85678] px-3 py-1 text-[11px] font-bold text-white transition hover:brightness-105"
                     >
-                      {t("Ir al próximo día disponible", "Next available day")}
-                    </button>
-                  </div>
-                )}
-              </Field>
+                      <div className="flex flex-wrap gap-2">
+                        {healerSlots.map((slot) => {
+                          const occupied = isSlotOccupied(slot);
+                          const active = !occupied && currentHourVal === slot;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              disabled={occupied}
+                              onClick={() => setForm((p) => ({ ...p, hora: slot }))}
+                              className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${occupied
+                                ? "cursor-not-allowed bg-[#FAF8F5] text-espresso/35 line-through ring-1 ring-espresso/8"
+                                : active
+                                  ? "bg-gradient-to-r from-[#ec3657] to-[#C84A6B] text-white shadow-sm"
+                                  : "bg-[#FAF8F5] text-espresso/75 hover:bg-[#F3ECE2]"
+                                }`}
+                            >
+                              {slot}
+                              {occupied ? ` · ${t("Ocupado", "Booked")}` : ""}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </Field>
+                  ) : (
+                    <div className="rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3.5 py-2.5 text-xs font-semibold text-[#c42342]">
+                      {t(
+                        "No hay horarios disponibles porque el sanador no trabaja este día.",
+                        "No time slots available because the healer does not work on this day."
+                      )}
+                    </div>
+                  )}
 
-              {dayIsAvailable ? (
-                <Field
-                  label={t(
-                    `Horarios ${currentMod === "presencial" ? "Presenciales" : "Online"} disponibles`,
-                    `Available ${currentMod === "presencial" ? "In-person" : "Online"} times`
-                  )}
-                >
-                  <div className="flex flex-wrap gap-2">
-                    {healerSlots.map((slot) => {
-                      const occupied = isSlotOccupied(slot);
-                      const active = !occupied && currentHourVal === slot;
-                      return (
-                        <button
-                          key={slot}
-                          type="button"
-                          disabled={occupied}
-                          onClick={() => setForm((p) => ({ ...p, hora: slot }))}
-                          className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
-                            occupied
-                              ? "cursor-not-allowed bg-[#FAF7F2] text-espresso/35 line-through ring-1 ring-espresso/8"
-                              : active
-                                ? "bg-gradient-to-r from-[#D85678] to-[#C84A6B] text-white shadow-sm"
-                                : "bg-[#FAF7F2] text-espresso/75 hover:bg-[#F3ECE2]"
-                          }`}
-                        >
-                          {slot}
-                          {occupied ? ` · ${t("Ocupado", "Booked")}` : ""}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Field>
-              ) : (
-                <div className="rounded-2xl border border-[#F2C6B6] bg-[#FFF5F0] px-3.5 py-2.5 text-xs font-semibold text-[#9E2A47]">
-                  {t(
-                    "No hay horarios disponibles porque el sanador no trabaja este día.",
-                    "No time slots available because the healer does not work on this day."
-                  )}
-                </div>
-              )}
-
-              <Field
-                label={t(
-                  "Motivo o nota para tu sanador (opcional)",
-                  "Note for your healer (optional)"
-                )}
-              >
-                <textarea
-                  rows={2}
-                  className={`${inputCls} resize-none`}
-                  value={fv("notas")}
-                  onChange={fs("notas")}
-                  placeholder={t(
-                    "Ej. Respiración, manejo de ansiedad, acompañamiento BAM...",
-                    "E.g. Breathwork, anxiety relief, BAM support..."
-                  )}
-                />
-              </Field>
+                  <Field
+                    label={t(
+                      "Motivo o nota para tu sanador (opcional)",
+                      "Note for your healer (optional)"
+                    )}
+                  >
+                    <textarea
+                      rows={2}
+                      className={`${inputCls} resize-none`}
+                      value={fv("notas")}
+                      onChange={fs("notas")}
+                      placeholder={t(
+                        "Ej. Respiración, manejo de ansiedad, acompañamiento BAM...",
+                        "E.g. Breathwork, anxiety relief, BAM support..."
+                      )}
+                    />
+                  </Field>
                 </div>
               </div>
 
@@ -3870,8 +3867,8 @@ function PacienteDashboardInner() {
           }}
         >
           {/* Selector visual de foto de perfil */}
-          <div className="rounded-3xl bg-[#FAF7F2] p-4 text-center space-y-3 ring-1 ring-espresso/6">
-            <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-3xl font-extrabold text-white shadow-md ring-4 ring-white">
+          <div className="rounded-3xl bg-[#FAF8F5] p-4 text-center space-y-3 ring-1 ring-espresso/6">
+            <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-3xl font-extrabold text-white shadow-md ring-4 ring-white">
               {fv("avatar_url") ? (
                 <img
                   src={fv("avatar_url")}
@@ -3884,7 +3881,7 @@ function PacienteDashboardInner() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#261C14] px-4 py-2 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[#3d2d20] active:scale-95">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[#380987] active:scale-95">
                 <Camera className="h-3.5 w-3.5" />
                 <span>{t("Subir mi foto", "Upload my photo")}</span>
                 <input
@@ -3908,7 +3905,7 @@ function PacienteDashboardInner() {
                 <button
                   type="button"
                   onClick={() => setForm((p) => ({ ...p, avatar_url: "" }))}
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/30 transition hover:bg-[#FCECEE]"
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#c42342] ring-1 ring-[#ec3657]/30 transition hover:bg-[#FDECEF]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {t("Usar inicial", "Use initial")}
@@ -3930,7 +3927,7 @@ function PacienteDashboardInner() {
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, avatar_url: av.url }))}
                       className={`h-11 w-11 overflow-hidden rounded-full transition active:scale-95 ${selected
-                        ? "ring-3 ring-[#239BA2] scale-105 shadow-sm"
+                        ? "ring-3 ring-[#0e32f0] scale-105 shadow-sm"
                         : "opacity-85 ring-2 ring-white hover:opacity-100"
                         }`}
                       title={isEs ? av.labelEs : av.labelEn}
@@ -3945,9 +3942,9 @@ function PacienteDashboardInner() {
 
           <Field label={t("Nombre", "Name")}><input required className={inputCls} value={fv("nombre")} onChange={fs("nombre")} /></Field>
           <Field label={t("Teléfono", "Phone")}><input className={inputCls} value={fv("telefono")} onChange={fs("telefono")} /></Field>
-          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+          <div className="grid grid-cols-2 gap-1.5 rounded-full bg-[#FAF8F5] p-1.5">
             {([["es", "Español"], ["en", "English"]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, idioma: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("idioma") === id ? "bg-espresso text-white" : "text-espresso/60"}`}>{label}</button>
+              <button key={id} type="button" onClick={() => setForm((p) => ({ ...p, idioma: id }))} className={`rounded-full py-2 text-xs font-bold ${fv("idioma") === id ? "bg-[#4c0eb3] text-white" : "text-espresso/60"}`}>{label}</button>
             ))}
           </div>
           <p className="text-xs text-espresso/55">{t("Correo", "Email")}: {user.correo}</p>
@@ -3981,22 +3978,22 @@ function PacienteDashboardInner() {
       <Sheet open={sheet === "caregiver"} onClose={() => setSheet(null)} title={t("Mi cuidador", "My caregiver")}>
         {caregiver.linked ? (
           <div className="space-y-4">
-            <div className="rounded-3xl bg-[#E7F2F1] p-5 text-sm text-espresso">
+            <div className="rounded-3xl bg-[#EEF2FF] p-5 text-sm text-espresso">
               <p className="font-bold">✓ {t("Vinculada con", "Linked with")} {caregiver.nombre}</p>
               <p className="mt-1 text-xs text-espresso/65">{caregiver.correo} · {caregiver.relacion}</p>
               <p className="mt-3 text-xs text-espresso/65">{t("Comparten tu calendario, medicinas y documentos.", "You share calendar, medications and documents.")}</p>
             </div>
             {fv("confirm") === "1" ? (
-              <div className="rounded-3xl bg-[#FCECEE] p-4">
-                <p className="text-sm font-bold text-[#9E2A47]">{t("¿Seguro que quieres cambiar de cuidador?", "Are you sure you want to change caregiver?")}</p>
+              <div className="rounded-3xl bg-[#FDECEF] p-4">
+                <p className="text-sm font-bold text-[#c42342]">{t("¿Seguro que quieres cambiar de cuidador?", "Are you sure you want to change caregiver?")}</p>
                 <p className="mt-1 text-xs text-espresso/70">{t("Se desvinculará a tu cuidador actual; podrás invitar a otra persona enseguida.", "Your current caregiver will be unlinked; you can invite someone else right away.")}</p>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => setForm((p) => ({ ...p, confirm: "0" }))} className="rounded-full border border-espresso/15 py-2.5 text-xs font-bold text-espresso/70">{t("Cancelar", "Cancel")}</button>
-                  <button type="button" onClick={() => runAction("unlink_caregiver", {}, t("Cuidador desvinculado", "Caregiver unlinked"))} className="rounded-full bg-[#C94A6A] py-2.5 text-xs font-bold text-white">{t("Sí, cambiar", "Yes, change")}</button>
+                  <button type="button" onClick={() => runAction("unlink_caregiver", {}, t("Cuidador desvinculado", "Caregiver unlinked"))} className="rounded-full bg-[#c42342] py-2.5 text-xs font-bold text-white">{t("Sí, cambiar", "Yes, change")}</button>
                 </div>
               </div>
             ) : (
-              <button type="button" onClick={() => setForm((p) => ({ ...p, confirm: "1" }))} className="w-full rounded-full border border-[#C94A6A]/40 py-3 text-sm font-bold text-[#C94A6A]">{t("Cambiar de cuidador", "Change caregiver")}</button>
+              <button type="button" onClick={() => setForm((p) => ({ ...p, confirm: "1" }))} className="w-full rounded-full border border-[#c42342]/40 py-3 text-sm font-bold text-[#c42342]">{t("Cambiar de cuidador", "Change caregiver")}</button>
             )}
           </div>
         ) : (
@@ -4050,13 +4047,13 @@ function PacienteDashboardInner() {
       <Sheet open={sheet === "contacts"} onClose={() => setSheet(null)} title={t("Mis contactos y médicos", "My contacts & doctors")}>
         <div className="space-y-2.5">
           {ficha.contactos_personales.map((c: any, idx: number) => (
-            <div key={idx} className="flex items-center gap-3 rounded-2xl bg-[#FAF7F2] px-4 py-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D7F3EA] text-[#239BA2]"><Phone className="h-4 w-4" /></span>
+            <div key={idx} className="flex items-center gap-3 rounded-2xl bg-[#FAF8F5] px-4 py-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F3EEFC] text-[#0e32f0]"><Phone className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-espresso">{c.nombre}</p>
                 <p className="truncate text-xs text-espresso/60">{c.rol} · {c.telefono}</p>
               </div>
-              <button type="button" onClick={() => runAction("delete_contact", { index: idx }, t("Contacto eliminado", "Removed"))} className="text-espresso/35 hover:text-[#C94A6A]" aria-label={t("Eliminar", "Delete")}><Trash2 className="h-4 w-4" /></button>
+              <button type="button" onClick={() => runAction("delete_contact", { index: idx }, t("Contacto eliminado", "Removed"))} className="text-espresso/35 hover:text-[#c42342]" aria-label={t("Eliminar", "Delete")}><Trash2 className="h-4 w-4" /></button>
             </div>
           ))}
         </div>
@@ -4172,37 +4169,37 @@ function PacienteDashboardInner() {
         };
 
         return (
-          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#261C14]/55 p-4 backdrop-blur-[2px]">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1E192B]/55 p-4 backdrop-blur-[2px]">
             <div className="w-full max-w-md rounded-[30px] bg-white p-6 shadow-2xl space-y-4">
               <div className="flex items-center gap-3">
                 {hProf?.imagen_url ? (
                   <img
                     src={hProf.imagen_url}
                     alt={counterpartName}
-                    className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FCECEE]"
+                    className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FDECEF]"
                   />
                 ) : (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] to-[#B03052] text-base font-bold text-white">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-base font-bold text-white">
                     {counterpartName.charAt(0).toUpperCase()}
                   </span>
                 )}
                 <div className="min-w-0">
-                  <span className="inline-block rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#166064]">
+                  <span className="inline-block rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4c0eb3]">
                     {t("Confirmación de asistencia", "Attendance check-in")}
                   </span>
-                  <h3 className="mt-1 text-base font-bold text-[#261C14]">
+                  <h3 className="mt-1 text-base font-bold text-[#1E192B]">
                     {t("¿Pudiste asistir a esta reunión?", "Were you able to attend this meeting?")}
                   </h3>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#FAF7F2] p-4 space-y-1">
-                <p className="text-sm font-bold text-[#261C14]">{cleanTitle}</p>
-                <p className="text-xs font-semibold text-[#C94A6A]">{counterpartName}</p>
-                <p className="text-xs text-[#261C14]/60">{dateLabel}</p>
+              <div className="rounded-2xl bg-[#FAF8F5] p-4 space-y-1">
+                <p className="text-sm font-bold text-[#1E192B]">{cleanTitle}</p>
+                <p className="text-xs font-semibold text-[#c42342]">{counterpartName}</p>
+                <p className="text-xs text-[#1E192B]/60">{dateLabel}</p>
               </div>
 
-              <p className="text-xs leading-relaxed text-[#261C14]/65">
+              <p className="text-xs leading-relaxed text-[#1E192B]/65">
                 {t(
                   "Tu respuesta se guarda automáticamente en tu bitácora para mantener tus informes al día.",
                   "Your answer is automatically saved to your journal to keep your reports up to date."
@@ -4214,7 +4211,7 @@ function PacienteDashboardInner() {
                   type="button"
                   disabled={submittingAction}
                   onClick={() => void submitAttendance("no_asistida")}
-                  className="rounded-full border border-[#261C14]/15 bg-white py-3 text-xs font-bold text-[#261C14]/75 transition hover:bg-[#FCECEE] hover:text-[#C94A6A] disabled:opacity-50"
+                  className="rounded-full border border-[#1E192B]/15 bg-white py-3 text-xs font-bold text-[#1E192B]/75 transition hover:bg-[#FDECEF] hover:text-[#c42342] disabled:opacity-50"
                 >
                   {t("No pude asistir", "Could not attend")}
                 </button>
@@ -4222,7 +4219,7 @@ function PacienteDashboardInner() {
                   type="button"
                   disabled={submittingAction}
                   onClick={() => void submitAttendance("asistida")}
-                  className="rounded-full bg-[#239BA2] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166064] disabled:opacity-50"
+                  className="rounded-full bg-[#0e32f0] py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#4c0eb3] disabled:opacity-50"
                 >
                   {t("Sí, asistí", "Yes, I attended")}
                 </button>

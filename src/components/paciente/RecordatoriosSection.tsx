@@ -107,8 +107,8 @@ function getTimeSlot(horario: string): {
   }
   return {
     id: "manana",
-    bg: "bg-[#FFF1B8]",
-    pillBg: "bg-white/85 text-[#8A6A00]",
+    bg: "bg-[#FFF5B8]",
+    pillBg: "bg-white/85 text-[#7A5D00]",
     icon: Sunrise,
     labelEs: "Mañana",
     labelEn: "Morning",
@@ -117,8 +117,8 @@ function getTimeSlot(horario: string): {
 
 /** Tarjetas pastel rotatorias para el Schedule (estilo referencia 3) */
 const SCHEDULE_PASTELS = [
-  { bg: "bg-[#FFD6E5]", iconBg: "bg-white text-[#C94A6A]", tag: "bg-white/80 text-[#9E2A47]" },
-  { bg: "bg-[#FFF0B5]", iconBg: "bg-white text-[#9A7400]", tag: "bg-white/80 text-[#7A5C00]" },
+  { bg: "bg-[#FAD4DC]", iconBg: "bg-white text-[#c42342]", tag: "bg-white/80 text-[#c42342]" },
+  { bg: "bg-[#FFF5B8]", iconBg: "bg-white text-[#9A7400]", tag: "bg-white/80 text-[#7A5C00]" },
   { bg: "bg-[#CBEFFF]", iconBg: "bg-white text-[#147496]", tag: "bg-white/80 text-[#115D78]" },
   { bg: "bg-[#D2F5C4]", iconBg: "bg-white text-[#2E7A38]", tag: "bg-white/80 text-[#225C2A]" },
 ];
@@ -611,7 +611,7 @@ export function RecordatoriosSection({
 
   const getDayMoment = (time12: string) => {
     const h = Number(to24hTime(time12).split(":")[0]);
-    if (h >= 5 && h < 12) return { es: "Mañana", en: "Morning", icon: Sunrise, bg: "bg-[#FFF1B8]", text: "text-[#8A6A00]" };
+    if (h >= 5 && h < 12) return { es: "Mañana", en: "Morning", icon: Sunrise, bg: "bg-[#FFF5B8]", text: "text-[#7A5D00]" };
     if (h >= 12 && h < 18) return { es: "Tarde", en: "Afternoon", icon: Sun, bg: "bg-[#FFE0D2]", text: "text-[#B4532A]" };
     return { es: "Noche", en: "Night", icon: Moon, bg: "bg-[#E7E3FF]", text: "text-[#5648B8]" };
   };
@@ -789,28 +789,28 @@ export function RecordatoriosSection({
     .toUpperCase();
 
   return (
-    <main className="mt-6 space-y-6 pb-12 font-sans text-[#261C14]">
+    <main className="mt-6 space-y-6 pb-12 font-sans text-[#1E192B]">
       {/* ===================== BARRA SUPERIOR LIMPIA Y MODERNA ===================== */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#261C14] sm:text-4xl">
+          <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#1E192B] sm:text-4xl">
             {patientName ? (
               <>
                 {isEs ? "Tus recordatorios con " : "Your reminders with "}
-                <span className="font-serif italic font-normal text-[#239BA2]">
+                <span className="font-serif italic font-normal text-[#0e32f0]">
                   {patientName}
                 </span>
               </>
             ) : (
               <>
                 {isEs ? "Tus " : "Your "}
-                <span className="font-serif italic font-normal text-[#E8809A]">
+                <span className="font-serif italic font-normal text-[#ec3657]">
                   {isEs ? "recordatorios" : "reminders"}
                 </span>
               </>
             )}
           </h2>
-          <p className="mt-0.5 text-sm text-[#261C14]/60">
+          <p className="mt-0.5 text-sm text-[#1E192B]/60">
             {patientName
               ? t(
                 `Para que estés al día con ${patientName}: su agenda de citas y su botiquín organizados en un solo lugar.`,
@@ -825,17 +825,17 @@ export function RecordatoriosSection({
 
         {/* Selector de vistas + vínculo cuidador compacto */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center rounded-full bg-white p-1.5 shadow-xs ring-1 ring-[#261C14]/5">
+          <div className="flex items-center rounded-full bg-white p-1.5 shadow-xs ring-1 ring-[#1E192B]/5">
             <button
               type="button"
               onClick={() => setTab("calendario")}
               className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${tab === "calendario"
                 ? isCaregiverView
-                  ? "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-[0_6px_16px_rgba(35,155,162,0.30)]"
-                  : "bg-gradient-to-r from-[#E8809A] to-[#D85678] text-white shadow-[0_6px_16px_rgba(232,128,154,0.32)]"
+                  ? "bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] text-white shadow-[0_6px_16px_rgba(14, 50, 240,0.30)]"
+                  : "bg-gradient-to-r from-[#ec3657] to-[#ec3657] text-white shadow-[0_6px_16px_rgba(236, 54, 87,0.32)]"
                 : isCaregiverView
-                  ? "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#166064]"
-                  : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#C94A6A]"
+                  ? "text-[#1E192B]/65 hover:bg-[#FAF8F5] hover:text-[#4c0eb3]"
+                  : "text-[#1E192B]/65 hover:bg-[#FAF8F5] hover:text-[#c42342]"
                 }`}
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -846,15 +846,15 @@ export function RecordatoriosSection({
               onClick={() => setTab("medicinas")}
               className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition ${tab === "medicinas"
                 ? isCaregiverView
-                  ? "bg-gradient-to-r from-[#5C8D67] to-[#2A5C35] text-white shadow-[0_6px_16px_rgba(42,92,53,0.28)]"
-                  : "bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)]"
-                : "text-[#261C14]/65 hover:bg-[#FAF7F2] hover:text-[#239BA2]"
+                  ? "bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3] text-white shadow-[0_6px_16px_rgba(42,92,53,0.28)]"
+                  : "bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] text-white shadow-[0_6px_16px_rgba(14, 50, 240,0.28)]"
+                : "text-[#1E192B]/65 hover:bg-[#FAF8F5] hover:text-[#0e32f0]"
                 }`}
             >
               <Pill className="h-3.5 w-3.5" />
               {t("Botiquín y Horarios", "Meds & Times")}
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${tab === "medicinas" ? "bg-white/25 text-white" : "bg-[#FCECEE] text-[#C94A6A]"
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${tab === "medicinas" ? "bg-white/25 text-white" : "bg-[#FDECEF] text-[#c42342]"
                   }`}
               >
                 {listaMedicamentos.length + listaSuplementos.length}
@@ -884,11 +884,11 @@ export function RecordatoriosSection({
             {/* COLUMNA IZQUIERDA (7 cols): Calendario Protagonista */}
             <div className="flex lg:col-span-7">
               {/* Calendario de Bolitas Pastel Grande */}
-              <div className="flex w-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5 sm:p-7">
+              <div className="flex w-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 sm:p-7">
                 {/* Cabecera Destacada del Mes */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#261C14]/5 pb-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E192B]/5 pb-5">
                   <div className="flex items-center gap-3">
-                    <h3 className="font-serif text-3xl font-bold capitalize tracking-tight text-[#261C14] sm:text-4xl">
+                    <h3 className="font-serif text-3xl font-bold capitalize tracking-tight text-[#1E192B] sm:text-4xl">
                       {new Date(viewDate.y, viewDate.m, 1).toLocaleDateString(
                         isEs ? "es-ES" : "en-US",
                         { month: "long" }
@@ -897,8 +897,8 @@ export function RecordatoriosSection({
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-extrabold ${
                         isCaregiverView
-                          ? "bg-[#EAF6F4] text-[#166064]"
-                          : "bg-[#FCECEE] text-[#C94A6A]"
+                          ? "bg-[#EEF2FF] text-[#4c0eb3]"
+                          : "bg-[#FDECEF] text-[#c42342]"
                       }`}
                     >
                       {viewDate.y}
@@ -906,7 +906,7 @@ export function RecordatoriosSection({
                   </div>
 
                   {/* Navegación rápida entre meses + botones < > */}
-                  <div className="flex items-center gap-1 rounded-full bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/5">
+                  <div className="flex items-center gap-1 rounded-full bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/5">
                     <button
                       type="button"
                       onClick={() =>
@@ -914,7 +914,7 @@ export function RecordatoriosSection({
                           p.m === 0 ? { y: p.y - 1, m: 11 } : { y: p.y, m: p.m - 1 }
                         )
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/65 transition hover:bg-white hover:text-[#C94A6A] hover:shadow-2xs"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/65 transition hover:bg-white hover:text-[#c42342] hover:shadow-2xs"
                       aria-label={t("Mes anterior", "Previous month")}
                     >
                       <ChevronLeft className="h-4 w-4" />
@@ -932,9 +932,9 @@ export function RecordatoriosSection({
                           onClick={() => setViewDate({ y: d.getFullYear(), m: d.getMonth() })}
                           className={`rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition ${isCurrentView
                             ? isCaregiverView
-                              ? "bg-[#239BA2] text-white shadow-[0_4px_12px_rgba(35,155,162,0.35)]"
-                              : "bg-[#E8809A] text-white shadow-[0_4px_12px_rgba(232,128,154,0.35)]"
-                            : "text-[#261C14]/60 hover:bg-white/80 hover:text-[#261C14]"
+                              ? "bg-[#0e32f0] text-white shadow-[0_4px_12px_rgba(14, 50, 240,0.35)]"
+                              : "bg-[#ec3657] text-white shadow-[0_4px_12px_rgba(236, 54, 87,0.35)]"
+                            : "text-[#1E192B]/60 hover:bg-white/80 hover:text-[#1E192B]"
                             }`}
                         >
                           {shortM}
@@ -948,7 +948,7 @@ export function RecordatoriosSection({
                           p.m === 11 ? { y: p.y + 1, m: 0 } : { y: p.y, m: p.m + 1 }
                         )
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#261C14]/65 transition hover:bg-white hover:text-[#C94A6A] hover:shadow-2xs"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/65 transition hover:bg-white hover:text-[#c42342] hover:shadow-2xs"
                       aria-label={t("Mes siguiente", "Next month")}
                     >
                       <ChevronRight className="h-4 w-4" />
@@ -959,7 +959,7 @@ export function RecordatoriosSection({
                 {/* Días de la semana */}
                 <div className="mt-6 grid grid-cols-7 gap-1 text-center">
                   {weekHeaders.map((d) => (
-                    <span key={d} className="text-xs font-bold uppercase tracking-wider text-[#261C14]/40">
+                    <span key={d} className="text-xs font-bold uppercase tracking-wider text-[#1E192B]/40">
                       {d}
                     </span>
                   ))}
@@ -993,29 +993,29 @@ export function RecordatoriosSection({
                           ev.ownerRole === "cuidador" || ev.ownerRole === "ambos"
                       );
 
-                    let bubbleCls = "bg-[#FAF7F2] text-[#261C14]/80 hover:bg-[#F0EAE0]";
+                    let bubbleCls = "bg-[#FAF8F5] text-[#1E192B]/80 hover:bg-[#F0EAE0]";
                     if (isCaregiverView) {
                       if (hasPatientEv && hasCaregiverEv) {
                         bubbleCls = "bg-[#CBEFFF] text-[#115D78] font-bold";
                       } else if (hasPatientEv) {
                         bubbleCls = "bg-[#EDE4FF] text-[#5B35A3] font-bold";
                       } else if (hasCaregiverEv || hasMed || hasSes) {
-                        bubbleCls = "bg-[#CFEDE8] text-[#166064] font-bold";
+                        bubbleCls = "bg-[#DBE4FF] text-[#4c0eb3] font-bold";
                       }
                     } else {
                       if (hasMed && hasSes) {
                         bubbleCls = "bg-[#CBEFFF] text-[#115D78] font-bold";
                       } else if (hasMed) {
-                        bubbleCls = "bg-[#CFEDE8] text-[#166064] font-bold";
+                        bubbleCls = "bg-[#DBE4FF] text-[#4c0eb3] font-bold";
                       } else if (hasSes) {
-                        bubbleCls = "bg-[#FFD6E5] text-[#9E2A47] font-bold";
+                        bubbleCls = "bg-[#FAD4DC] text-[#c42342] font-bold";
                       }
                     }
 
                     if (isSelected) {
                       bubbleCls = isCaregiverView
-                        ? "bg-gradient-to-br from-[#239BA2] to-[#166064] text-white font-bold shadow-[0_6px_16px_rgba(22,96,100,0.35)] scale-105"
-                        : "bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-white font-bold shadow-[0_6px_16px_rgba(201,74,106,0.35)] scale-105";
+                        ? "bg-gradient-to-br from-[#0e32f0] to-[#4c0eb3] text-white font-bold shadow-[0_6px_16px_rgba(22,96,100,0.35)] scale-105"
+                        : "bg-gradient-to-br from-[#ec3657] to-[#c42342] text-white font-bold shadow-[0_6px_16px_rgba(201,74,106,0.35)] scale-105";
                     }
 
                     return (
@@ -1026,8 +1026,8 @@ export function RecordatoriosSection({
                         className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${
                           isToday && !isSelected
                             ? isCaregiverView
-                              ? "ring-2 ring-[#239BA2]"
-                              : "ring-2 ring-[#E8809A]"
+                              ? "ring-2 ring-[#0e32f0]"
+                              : "ring-2 ring-[#ec3657]"
                             : ""
                         }`}
                       >
@@ -1035,7 +1035,7 @@ export function RecordatoriosSection({
                           <span
                             className={`absolute -right-1 -top-1 rounded-full px-1 text-[8px] font-extrabold leading-[14px] shadow-2xs ${
                               isSelected
-                                ? "bg-white text-[#166064]"
+                                ? "bg-white text-[#4c0eb3]"
                                 : "bg-[#6D4AFF] text-white"
                             }`}
                           >
@@ -1049,10 +1049,10 @@ export function RecordatoriosSection({
                               <span
                                 className={`h-1.5 w-1.5 rounded-full ${
                                   isSelected
-                                    ? "bg-[#CFEDE8]"
+                                    ? "bg-[#DBE4FF]"
                                     : isCaregiverView && hasPatientEv
                                       ? "bg-[#6D4AFF]"
-                                      : "bg-[#239BA2]"
+                                      : "bg-[#0e32f0]"
                                 }`}
                               />
                             )}
@@ -1060,10 +1060,10 @@ export function RecordatoriosSection({
                               <span
                                 className={`h-1.5 w-1.5 rounded-full ${
                                   isSelected
-                                    ? "bg-[#FFD6E5]"
+                                    ? "bg-[#FAD4DC]"
                                     : isCaregiverView && hasPatientEv
                                       ? "bg-[#6D4AFF]"
-                                      : "bg-[#E8809A]"
+                                      : "bg-[#ec3657]"
                                 }`}
                               />
                             )}
@@ -1075,7 +1075,7 @@ export function RecordatoriosSection({
                 </div>
 
                 {/* Leyenda limpia de bolitas */}
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#261C14]/5 pt-4 text-xs font-semibold text-[#261C14]/65">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E192B]/5 pt-4 text-xs font-semibold text-[#1E192B]/65">
                   {isCaregiverView ? (
                     <>
                       <span className="flex items-center gap-2">
@@ -1085,26 +1085,26 @@ export function RecordatoriosSection({
                         {patientName || t("Paciente", "Patient")}
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="h-3.5 w-3.5 rounded-full bg-[#CFEDE8]" />
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#DBE4FF]" />
                         {t("Míos", "Mine")}
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="h-3.5 w-3.5 rounded-full bg-[#239BA2]" />
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#0e32f0]" />
                         {t("Seleccionado", "Selected")}
                       </span>
                     </>
                   ) : (
                     <>
                       <span className="flex items-center gap-2">
-                        <span className="h-3.5 w-3.5 rounded-full bg-[#CFEDE8]" />
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#DBE4FF]" />
                         {t("Cita médica", "Medical visit")}
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="h-3.5 w-3.5 rounded-full bg-[#FFD6E5]" />
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#FAD4DC]" />
                         {t("Sanador / Círculo", "Healer / Circle")}
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="h-3.5 w-3.5 rounded-full bg-[#E8809A]" />
+                        <span className="h-3.5 w-3.5 rounded-full bg-[#ec3657]" />
                         {t("Seleccionado", "Selected")}
                       </span>
                     </>
@@ -1115,14 +1115,14 @@ export function RecordatoriosSection({
 
             {/* COLUMNA DERECHA (5 cols): Agenda del día a la misma altura que el calendario */}
             <div className="flex lg:col-span-5">
-              <div className="flex w-full flex-col rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+              <div className="flex w-full flex-col rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5">
                 {/* Header del Schedule */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                       {t("Agenda del día", "Day schedule")}
                     </span>
-                    <h3 className="text-xl font-bold capitalize text-[#261C14]">
+                    <h3 className="text-xl font-bold capitalize text-[#1E192B]">
                       {fmtDate(selectedDay)}
                     </h3>
                   </div>
@@ -1131,7 +1131,7 @@ export function RecordatoriosSection({
                     <button
                       type="button"
                       onClick={() => openSheet("add-cita", { fecha: selectedDay, hora: "09:30 AM" })}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_rgba(35,155,162,0.28)] transition hover:brightness-105 active:scale-95"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_rgba(14, 50, 240,0.28)] transition hover:brightness-105 active:scale-95"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {t("Nueva cita", "New visit")}
@@ -1146,7 +1146,7 @@ export function RecordatoriosSection({
                           gratis: "1",
                         })
                       }
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-4 py-2 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/25 transition hover:bg-[#E8809A] hover:text-white active:scale-95"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-4 py-2 text-xs font-bold text-[#c42342] ring-1 ring-[#ec3657]/25 transition hover:bg-[#ec3657] hover:text-white active:scale-95"
                     >
                       <CalendarHeart className="h-3.5 w-3.5" />
                       {t("Sanador", "Healer")}
@@ -1156,7 +1156,7 @@ export function RecordatoriosSection({
 
                 {/* Pestañas limpias para alternar entre eventos del Paciente y Míos */}
                 {audienceVariant === "cuidador" && (
-                  <div className="mt-4 inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/5">
+                  <div className="mt-4 inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/5">
                     {(
                       [
                         [
@@ -1174,8 +1174,8 @@ export function RecordatoriosSection({
                         onClick={() => setCaregiverEventFilter(id)}
                         className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition ${
                           caregiverEventFilter === id
-                            ? "bg-[#239BA2] text-white shadow-xs"
-                            : "text-[#261C14]/65 hover:text-[#261C14]"
+                            ? "bg-[#0e32f0] text-white shadow-xs"
+                            : "text-[#1E192B]/65 hover:text-[#1E192B]"
                         }`}
                       >
                         {label}
@@ -1208,10 +1208,10 @@ export function RecordatoriosSection({
                                 )}
                               </span>
                               <div className="min-w-0">
-                                <h4 className="truncate text-base font-bold text-[#261C14]">
+                                <h4 className="truncate text-base font-bold text-[#1E192B]">
                                   {ev.title}
                                 </h4>
-                                <p className="truncate text-xs font-medium text-[#261C14]/70">
+                                <p className="truncate text-xs font-medium text-[#1E192B]/70">
                                   {ev.hora || "09:30 AM"} {ev.lugar ? `· ${ev.lugar}` : ev.sub ? `· ${ev.sub}` : ""}
                                 </p>
                               </div>
@@ -1221,7 +1221,7 @@ export function RecordatoriosSection({
                               <button
                                 type="button"
                                 onClick={() => openDetail(ev)}
-                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#261C14]/75 shadow-sm transition hover:bg-[#239BA2] hover:text-white"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#1E192B]/75 shadow-sm transition hover:bg-[#0e32f0] hover:text-white"
                                 title={t("Editar cita", "Edit appointment")}
                                 aria-label={t("Editar", "Edit")}
                               >
@@ -1233,7 +1233,7 @@ export function RecordatoriosSection({
                                   openDetail(ev);
                                   setConfirmDeleteEvent(true);
                                 }}
-                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#261C14]/65 shadow-sm transition hover:bg-[#C94A6A] hover:text-white"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#1E192B]/65 shadow-sm transition hover:bg-[#c42342] hover:text-white"
                                 title={t("Eliminar cita", "Delete appointment")}
                                 aria-label={t("Eliminar", "Delete")}
                               >
@@ -1243,10 +1243,10 @@ export function RecordatoriosSection({
                           </div>
 
                           {(ev.notas || ev.healerMessage) && (
-                            <p className="mt-3 rounded-2xl bg-white/75 px-3.5 py-2.5 text-xs leading-relaxed text-[#261C14]/85">
+                            <p className="mt-3 rounded-2xl bg-white/75 px-3.5 py-2.5 text-xs leading-relaxed text-[#1E192B]/85">
                               {ev.healerMessage ? (
                                 <>
-                                  <strong className="text-[#166064]">
+                                  <strong className="text-[#4c0eb3]">
                                     {t("Mensaje del sanador:", "Message from healer:")}
                                   </strong>{" "}
                                   {ev.healerMessage}
@@ -1263,7 +1263,7 @@ export function RecordatoriosSection({
                                 {fmtDate(ev.date)}
                               </span>
                               {ev.confirmedByHealer && (
-                                <span className="rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[10px] font-bold text-[#166064]">
+                                <span className="rounded-full bg-[#EEF2FF] px-2.5 py-1 text-[10px] font-bold text-[#4c0eb3]">
                                   {t("Confirmada", "Confirmed")}
                                 </span>
                               )}
@@ -1273,8 +1273,8 @@ export function RecordatoriosSection({
                                     ev.ownerRole === "cuidador"
                                       ? "bg-[#EEF2FF] text-[#3730A3]"
                                       : ev.ownerRole === "ambos"
-                                        ? "bg-[#EAF6F4] text-[#166064]"
-                                        : "bg-white/85 text-[#9E2A47]"
+                                        ? "bg-[#EEF2FF] text-[#4c0eb3]"
+                                        : "bg-white/85 text-[#c42342]"
                                   }`}
                                 >
                                   {ev.ownerRole === "cuidador"
@@ -1285,13 +1285,13 @@ export function RecordatoriosSection({
                                 </span>
                               )}
                               {ev.isGoogle && (
-                                <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold text-[#1E747A]">
+                                <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold text-[#4c0eb3]">
                                   Google
                                 </span>
                               )}
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-bold text-[#261C14]/65">
+                              <span className="text-[11px] font-bold text-[#1E192B]/65">
                               {isMed
                                 ? t("Cita médica", "Medical visit")
                                 : ev.isCircle
@@ -1304,11 +1304,11 @@ export function RecordatoriosSection({
                       );
                     })
                   ) : (
-                    <div className="rounded-[24px] bg-[#FAF7F2] p-5 text-center">
-                      <p className="text-sm font-bold text-[#261C14]/75">
+                    <div className="rounded-[24px] bg-[#FAF8F5] p-5 text-center">
+                      <p className="text-sm font-bold text-[#1E192B]/75">
                         {t("Día libre de citas médicas 🌿", "No appointments scheduled today 🌿")}
                       </p>
-                      <p className="mt-1 text-xs text-[#261C14]/55">
+                      <p className="mt-1 text-xs text-[#1E192B]/55">
                         {t(
                           "Aquí abajo ves tus próximas fechas confirmadas.",
                           "See your upcoming confirmed dates below."
@@ -1320,12 +1320,12 @@ export function RecordatoriosSection({
 
                 {/* Próximas 3 fechas más cercanas a hoy */}
                 {closestUpcoming3.length > 0 && (
-                  <div className="mt-6 border-t border-[#261C14]/5 pt-5">
+                  <div className="mt-6 border-t border-[#1E192B]/5 pt-5">
                     <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#261C14]/45">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#1E192B]/45">
                         {t("Próximas fechas por acercarse", "Closest upcoming dates")}
                       </span>
-                      <span className="rounded-full bg-[#FAF7F2] px-2.5 py-0.5 text-[11px] font-bold text-[#261C14]/60">
+                      <span className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[11px] font-bold text-[#1E192B]/60">
                         {t(`Top ${closestUpcoming3.length}`, `Top ${closestUpcoming3.length}`)}
                       </span>
                     </div>
@@ -1356,20 +1356,20 @@ export function RecordatoriosSection({
                                 )}
                               </span>
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-bold text-[#261C14]">
+                                <p className="truncate text-sm font-bold text-[#1E192B]">
                                   {ev.title}
                                 </p>
-                                <p className="truncate text-[11px] font-medium text-[#261C14]/65">
+                                <p className="truncate text-[11px] font-medium text-[#1E192B]/65">
                                   {fmtDate(ev.date)} · {ev.hora || ev.sub}
                                   {ev.lugar ? ` · ${ev.lugar}` : ""}
                                 </p>
                               </div>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-0.5">
-                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#261C14]">
+                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1E192B]">
                                 {fmtBadgeDate(ev.date)}
                               </span>
-                              <span className="text-[10px] font-bold text-[#261C14]/55">
+                              <span className="text-[10px] font-bold text-[#1E192B]/55">
                                 {daysUntilLabel(ev.date)}
                               </span>
                             </div>
@@ -1384,16 +1384,16 @@ export function RecordatoriosSection({
           </div>
 
           {/* Tarjeta ancha de Healing Circles reales creados por Admin (a todo lo largo debajo del calendario y agenda) */}
-          <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#261C14]/5 sm:p-6">
-                <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-[#261C14]/6 pb-3.5">
+          <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#1E192B]/5 sm:p-6">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-[#1E192B]/6 pb-3.5">
                   <div>
-                    <h3 className="text-xl font-bold leading-snug tracking-[-0.025em] text-[#261C14] sm:text-2xl">
+                    <h3 className="text-xl font-bold leading-snug tracking-[-0.025em] text-[#1E192B] sm:text-2xl">
                       {isEs ? "Encuentros en vivo y " : "Live gatherings & "}
-                      <span className="font-serif italic font-normal text-[#E8809A]">
+                      <span className="font-serif italic font-normal text-[#ec3657]">
                         {isEs ? "espacios gratuitos" : "free spaces"}
                       </span>
                     </h3>
-                    <p className="mt-0.5 text-xs text-[#261C14]/60">
+                    <p className="mt-0.5 text-xs text-[#1E192B]/60">
                       {t(
                         "Inscríbete con un toque y se agendarán automáticamente en tu calendario.",
                         "Sign up in one tap and they'll be added automatically to your calendar."
@@ -1404,7 +1404,7 @@ export function RecordatoriosSection({
                     <button
                       type="button"
                       onClick={() => goToTab("recursos")}
-                      className="text-xs font-bold text-[#239BA2] hover:underline"
+                      className="text-xs font-bold text-[#0e32f0] hover:underline"
                     >
                       {t("Ver recursos →", "See resources →")}
                     </button>
@@ -1412,14 +1412,14 @@ export function RecordatoriosSection({
                 </div>
 
                 {liveCircles.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center rounded-[24px] bg-[#FAF7F2] px-5 py-7 text-center">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EAF6F4] text-[#239BA2]">
+                  <div className="flex flex-col items-center justify-center rounded-[24px] bg-[#FAF8F5] px-5 py-7 text-center">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#0e32f0]">
                       <Users className="h-5 w-5" />
                     </span>
-                    <p className="mt-2.5 text-sm font-bold text-[#261C14]">
+                    <p className="mt-2.5 text-sm font-bold text-[#1E192B]">
                       {t("Aún no hay encuentros programados", "No upcoming circles scheduled yet")}
                     </p>
-                    <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#261C14]/60">
+                    <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#1E192B]/60">
                       {t(
                         "Cuando Kelsie y Omar publiquen nuevas fechas de Healing Circles aparecerán aquí para sumarlos a tu agenda.",
                         "When Kelsie & Omar publish new Healing Circle dates, they will appear right here."
@@ -1462,14 +1462,14 @@ export function RecordatoriosSection({
                             if (!liveTag) return null;
                             return (
                               <span
-                                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white ${vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
+                                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white ${vig.enCurso ? "bg-[#ec3657]" : "bg-[#ec3657]"
                                   }`}
                               >
                                 {liveTag}
                               </span>
                             );
                           })()}
-                          <span className="inline-block rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                          <span className="inline-block rounded-full bg-[#0e32f0] px-2.5 py-0.5 text-[10px] font-bold text-white">
                             {heroCircle && isRegisteredInCircle(heroCircle.id)
                               ? `✓ ${t("Inscrito", "Joined")}`
                               : t("100% gratis", "100% free")}
@@ -1506,13 +1506,13 @@ export function RecordatoriosSection({
                     </button>
 
                     <div className="flex flex-col justify-center space-y-2.5 sm:col-span-7">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                         {t("Próximas fechas disponibles", "Upcoming available dates")} ({liveCircles.length})
                       </span>
 
                       <div className="space-y-2">
                         {visibleCircleList.map((c: any, idx: number) => {
-                          const pastels = ["bg-[#FFD6E5]", "bg-[#CFEDE8]", "bg-[#FFF0B5]"];
+                          const pastels = ["bg-[#FAD4DC]", "bg-[#DBE4FF]", "bg-[#FFF5B8]"];
                           const dt = formatCircleDateMeta(c.fecha_evento);
                           const registered = isRegisteredInCircle(c.id);
                           const cTitle = isEs ? c.titulo_es : c.titulo_en || c.titulo_es;
@@ -1527,29 +1527,29 @@ export function RecordatoriosSection({
                                 setCircleRsvpRol("solo");
                                 setSelectedCircle(c);
                               }}
-                              className={`flex w-full items-center justify-between gap-2 rounded-2xl ${pastels[colorIdx % pastels.length]} px-3.5 py-2.5 text-left transition-all duration-500 hover:brightness-97 active:scale-[0.99] ${isHero ? "ring-2 ring-[#239BA2]/45 shadow-sm" : ""
+                              className={`flex w-full items-center justify-between gap-2 rounded-2xl ${pastels[colorIdx % pastels.length]} px-3.5 py-2.5 text-left transition-all duration-500 hover:brightness-97 active:scale-[0.99] ${isHero ? "ring-2 ring-[#0e32f0]/45 shadow-sm" : ""
                                 }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[11px] font-extrabold leading-tight text-[#261C14] shadow-2xs">
+                                <span className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[11px] font-extrabold leading-tight text-[#1E192B] shadow-2xs">
                                   <span>{dt.dayNum}</span>
-                                  <span className="text-[8px] uppercase text-[#261C14]/55">
+                                  <span className="text-[8px] uppercase text-[#1E192B]/55">
                                     {dt.monthShort}
                                   </span>
                                 </span>
                                 <div className="min-w-0">
-                                  <p className="truncate text-xs font-bold capitalize text-[#261C14]">
+                                  <p className="truncate text-xs font-bold capitalize text-[#1E192B]">
                                     {cTitle}
                                   </p>
-                                  <p className="truncate text-[10px] font-medium text-[#261C14]/65">
+                                  <p className="truncate text-[10px] font-medium text-[#1E192B]/65">
                                     {dt.time ? `${dt.time} · ` : ""}{host}
                                   </p>
                                 </div>
                               </div>
                               <span
                                 className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${registered
-                                  ? "bg-[#239BA2] text-white"
-                                  : "bg-white text-[#261C14] shadow-2xs"
+                                  ? "bg-[#0e32f0] text-white"
+                                  : "bg-white text-[#1E192B] shadow-2xs"
                                   }`}
                               >
                                 {registered ? `✓ ${t("Inscrito", "Joined")}` : t("Inscribirme", "Join")}
@@ -1574,9 +1574,9 @@ export function RecordatoriosSection({
           {/* Top Bento Row: 2 Resumen Pastel + Filtro de Horarios */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             {/* Bento 1: Medicamentos Prescritos */}
-            <div className="flex flex-col justify-between rounded-[28px] bg-[#FFD6E5] p-5 md:col-span-6">
+            <div className="flex flex-col justify-between rounded-[28px] bg-[#FAD4DC] p-5 md:col-span-6">
               <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#9E2A47] shadow-2xs">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#c42342] shadow-2xs">
                   <Pill className="h-5 w-5" />
                 </span>
                 <button
@@ -1596,24 +1596,24 @@ export function RecordatoriosSection({
                       indicaciones: "",
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#9E2A47] shadow-2xs transition hover:bg-[#9E2A47] hover:text-white active:scale-95"
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#c42342] shadow-2xs transition hover:bg-[#c42342] hover:text-white active:scale-95"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("Agregar", "Add")}
                 </button>
               </div>
               <div className="mt-4">
-                <p className="text-3xl font-bold text-[#9E2A47]">{listaMedicamentos.length}</p>
-                <p className="text-xs font-bold text-[#9E2A47]/80">
+                <p className="text-3xl font-bold text-[#c42342]">{listaMedicamentos.length}</p>
+                <p className="text-xs font-bold text-[#c42342]/80">
                   {t("Medicamentos prescritos", "Prescribed medications")}
                 </p>
               </div>
             </div>
 
             {/* Bento 2: Suplementos */}
-            <div className="flex flex-col justify-between rounded-[28px] bg-[#CFEDE8] p-5 md:col-span-6">
+            <div className="flex flex-col justify-between rounded-[28px] bg-[#DBE4FF] p-5 md:col-span-6">
               <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#166064] shadow-2xs">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#4c0eb3] shadow-2xs">
                   <Leaf className="h-5 w-5" />
                 </span>
                 <button
@@ -1633,15 +1633,15 @@ export function RecordatoriosSection({
                       indicaciones: "",
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#166064] shadow-2xs transition hover:bg-[#166064] hover:text-white active:scale-95"
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#4c0eb3] shadow-2xs transition hover:bg-[#4c0eb3] hover:text-white active:scale-95"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("Agregar", "Add")}
                 </button>
               </div>
               <div className="mt-4">
-                <p className="text-3xl font-bold text-[#166064]">{listaSuplementos.length}</p>
-                <p className="text-xs font-bold text-[#166064]/80">
+                <p className="text-3xl font-bold text-[#4c0eb3]">{listaSuplementos.length}</p>
+                <p className="text-xs font-bold text-[#4c0eb3]/80">
                   {t("Suplementos y apoyo", "Supplements & support")}
                 </p>
               </div>
@@ -1653,16 +1653,16 @@ export function RecordatoriosSection({
             {/* Columna 1: Medicamentos Prescritos */}
             <div className="space-y-3">
               <div className="flex items-center justify-between px-1">
-                <h4 className="text-base font-bold text-[#261C14]">
+                <h4 className="text-base font-bold text-[#1E192B]">
                   {t("Medicamentos prescritos", "Prescribed medications")}
                 </h4>
-                <span className="text-xs font-semibold text-[#261C14]/45">
+                <span className="text-xs font-semibold text-[#1E192B]/45">
                   {listaMedicamentos.length} {t("elementos", "items")}
                 </span>
               </div>
 
               {listaMedicamentos.length === 0 ? (
-                <div className="rounded-[24px] bg-white p-6 text-center text-xs text-[#261C14]/55 ring-1 ring-[#261C14]/5">
+                <div className="rounded-[24px] bg-white p-6 text-center text-xs text-[#1E192B]/55 ring-1 ring-[#1E192B]/5">
                   {t("Aún no has registrado medicamentos en tu botiquín.", "No medications in your kit yet.")}
                 </div>
               ) : (
@@ -1675,31 +1675,31 @@ export function RecordatoriosSection({
                     return (
                       <div
                         key={m.index}
-                        className="rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/5 transition hover:shadow-sm space-y-3"
+                        className="rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#1E192B]/5 transition hover:shadow-sm space-y-3"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-start gap-3.5 min-w-0">
                             <span
-                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#261C14]`}
+                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#1E192B]`}
                             >
                               <SlotIcon className="h-5 w-5" />
                             </span>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h5 className="truncate text-sm font-bold text-[#261C14] sm:text-base">
+                                <h5 className="truncate text-sm font-bold text-[#1E192B] sm:text-base">
                                   {m.nombre}
                                 </h5>
                                 {m.dosis && (
-                                  <span className="rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[10px] font-bold text-[#C94A6A]">
+                                  <span className="rounded-full bg-[#FDECEF] px-2.5 py-0.5 text-[10px] font-bold text-[#c42342]">
                                     {m.dosis}
                                   </span>
                                 )}
                               </div>
-                              <p className="mt-0.5 text-xs font-semibold text-[#239BA2]">
+                              <p className="mt-0.5 text-xs font-semibold text-[#0e32f0]">
                                 {formatScheduleSummary(m)}
                               </p>
                               {m.indicaciones && (
-                                <p className="mt-0.5 text-xs text-[#261C14]/60">
+                                <p className="mt-0.5 text-xs text-[#1E192B]/60">
                                   {m.indicaciones}
                                 </p>
                               )}
@@ -1726,7 +1726,7 @@ export function RecordatoriosSection({
                                   indicaciones: m.indicaciones,
                                 })
                               }
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 transition hover:bg-[#239BA2] hover:text-white"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 transition hover:bg-[#0e32f0] hover:text-white"
                               aria-label={t("Editar", "Edit")}
                             >
                               <Edit2 className="h-3.5 w-3.5" />
@@ -1736,7 +1736,7 @@ export function RecordatoriosSection({
                               onClick={() =>
                                 setDeleteConfirm({ kind: "med", index: m.index, nombre: m.nombre })
                               }
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/50 transition hover:bg-[#E8809A] hover:text-white"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/50 transition hover:bg-[#ec3657] hover:text-white"
                               aria-label={t("Eliminar", "Delete")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1745,10 +1745,10 @@ export function RecordatoriosSection({
                         </div>
 
                         {/* Tomas interactivas del día para este único medicamento */}
-                        <div className="border-t border-[#261C14]/6 pt-2.5">
+                        <div className="border-t border-[#1E192B]/6 pt-2.5">
                           {dueToday ? (
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                                 {t("Tomas de hoy:", "Today's doses:")}
                               </span>
                               {horarios.map((hStr: string, dIdx: number) => {
@@ -1764,11 +1764,11 @@ export function RecordatoriosSection({
                                     type="button"
                                     onClick={() => toggleDoseToday("med", m, dIdx)}
                                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition active:scale-95 ${taken
-                                      ? "bg-[#239BA2] text-white shadow-2xs"
-                                      : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                                      ? "bg-[#0e32f0] text-white shadow-2xs"
+                                      : "bg-[#FAF8F5] text-[#1E192B]/75 ring-1 ring-[#1E192B]/10 hover:bg-[#FDECEF] hover:text-[#c42342]"
                                       }`}
                                   >
-                                    {taken ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3 w-3 text-[#E8809A]" />}
+                                    {taken ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3 w-3 text-[#ec3657]" />}
                                     <span>{hStr}</span>
                                     <span className="text-[10px] opacity-80">
                                       {taken ? t("· Tomada", "· Taken") : ""}
@@ -1781,13 +1781,13 @@ export function RecordatoriosSection({
                                   ? Boolean(todayHabits[`med-${m.id}-${dIdx}`] ?? todayHabits[`med-${m.id}`])
                                   : Boolean(todayHabits[`med-${m.id}-${dIdx}`])
                               ) && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#D7F3EA] px-3 py-1 text-[11px] font-extrabold text-[#166064]">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F3EEFC] px-3 py-1 text-[11px] font-extrabold text-[#4c0eb3]">
                                     🌟 {t("¡Lo lograste! Día de hoy completado", "You did it! Completed for today")}
                                   </span>
                                 )}
                             </div>
                           ) : (
-                            <p className="text-[11px] font-semibold text-[#261C14]/50">
+                            <p className="text-[11px] font-semibold text-[#1E192B]/50">
                               {t("Hoy no corresponde toma según tu calendario.", "No dose scheduled for today.")}
                             </p>
                           )}
@@ -1802,16 +1802,16 @@ export function RecordatoriosSection({
             {/* Columna 2: Suplementos y Apoyo */}
             <div className="space-y-3">
               <div className="flex items-center justify-between px-1">
-                <h4 className="text-base font-bold text-[#261C14]">
+                <h4 className="text-base font-bold text-[#1E192B]">
                   {t("Suplementos y apoyo", "Supplements & support")}
                 </h4>
-                <span className="text-xs font-semibold text-[#261C14]/45">
+                <span className="text-xs font-semibold text-[#1E192B]/45">
                   {listaSuplementos.length} {t("elementos", "items")}
                 </span>
               </div>
 
               {listaSuplementos.length === 0 ? (
-                <div className="rounded-[24px] bg-white p-6 text-center text-xs text-[#261C14]/55 ring-1 ring-[#261C14]/5">
+                <div className="rounded-[24px] bg-white p-6 text-center text-xs text-[#1E192B]/55 ring-1 ring-[#1E192B]/5">
                   {t("Aún no has registrado suplementos.", "No supplements registered yet.")}
                 </div>
               ) : (
@@ -1824,31 +1824,31 @@ export function RecordatoriosSection({
                     return (
                       <div
                         key={s.index}
-                        className="rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#261C14]/5 transition hover:shadow-sm space-y-3"
+                        className="rounded-[24px] bg-white p-4 shadow-2xs ring-1 ring-[#1E192B]/5 transition hover:shadow-sm space-y-3"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-start gap-3.5 min-w-0">
                             <span
-                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#261C14]`}
+                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${slot.bg} text-[#1E192B]`}
                             >
                               <SlotIcon className="h-5 w-5" />
                             </span>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h5 className="truncate text-sm font-bold text-[#261C14] sm:text-base">
+                                <h5 className="truncate text-sm font-bold text-[#1E192B] sm:text-base">
                                   {s.nombre}
                                 </h5>
                                 {s.dosis && (
-                                  <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-bold text-[#1E747A]">
+                                  <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                                     {s.dosis}
                                   </span>
                                 )}
                               </div>
-                              <p className="mt-0.5 text-xs font-semibold text-[#239BA2]">
+                              <p className="mt-0.5 text-xs font-semibold text-[#0e32f0]">
                                 {formatScheduleSummary(s)}
                               </p>
                               {s.indicaciones && (
-                                <p className="mt-0.5 text-xs text-[#261C14]/60">
+                                <p className="mt-0.5 text-xs text-[#1E192B]/60">
                                   {s.indicaciones}
                                 </p>
                               )}
@@ -1875,7 +1875,7 @@ export function RecordatoriosSection({
                                   indicaciones: s.indicaciones,
                                 })
                               }
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 transition hover:bg-[#239BA2] hover:text-white"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 transition hover:bg-[#0e32f0] hover:text-white"
                               aria-label={t("Editar", "Edit")}
                             >
                               <Edit2 className="h-3.5 w-3.5" />
@@ -1885,7 +1885,7 @@ export function RecordatoriosSection({
                               onClick={() =>
                                 setDeleteConfirm({ kind: "supp", index: s.index, nombre: s.nombre })
                               }
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/50 transition hover:bg-[#E8809A] hover:text-white"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/50 transition hover:bg-[#ec3657] hover:text-white"
                               aria-label={t("Eliminar", "Delete")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1893,10 +1893,10 @@ export function RecordatoriosSection({
                           </div>
                         </div>
 
-                        <div className="border-t border-[#261C14]/6 pt-2.5">
+                        <div className="border-t border-[#1E192B]/6 pt-2.5">
                           {dueToday ? (
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                                 {t("Tomas de hoy:", "Today's doses:")}
                               </span>
                               {horarios.map((hStr: string, dIdx: number) => {
@@ -1912,11 +1912,11 @@ export function RecordatoriosSection({
                                     type="button"
                                     onClick={() => toggleDoseToday("supp", s, dIdx)}
                                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition active:scale-95 ${taken
-                                      ? "bg-[#239BA2] text-white shadow-2xs"
-                                      : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4] hover:text-[#1E747A]"
+                                      ? "bg-[#0e32f0] text-white shadow-2xs"
+                                      : "bg-[#FAF8F5] text-[#1E192B]/75 ring-1 ring-[#1E192B]/10 hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
                                       }`}
                                   >
-                                    {taken ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3 w-3 text-[#239BA2]" />}
+                                    {taken ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3 w-3 text-[#0e32f0]" />}
                                     <span>{hStr}</span>
                                     <span className="text-[10px] opacity-80">
                                       {taken ? t("· Tomado", "· Taken") : ""}
@@ -1929,13 +1929,13 @@ export function RecordatoriosSection({
                                   ? Boolean(todayHabits[`supp-${s.id}-${dIdx}`] ?? todayHabits[`supp-${s.id}`])
                                   : Boolean(todayHabits[`supp-${s.id}-${dIdx}`])
                               ) && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#D7F3EA] px-3 py-1 text-[11px] font-extrabold text-[#166064]">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F3EEFC] px-3 py-1 text-[11px] font-extrabold text-[#4c0eb3]">
                                     🌟 {t("¡Lo lograste! Día de hoy completado", "You did it! Completed for today")}
                                   </span>
                                 )}
                             </div>
                           ) : (
-                            <p className="text-[11px] font-semibold text-[#261C14]/50">
+                            <p className="text-[11px] font-semibold text-[#1E192B]/50">
                               {t("Hoy no corresponde toma según tu calendario.", "No dose scheduled for today.")}
                             </p>
                           )}
@@ -1955,15 +1955,15 @@ export function RecordatoriosSection({
         <div className="!mt-0 fixed inset-0 z-[64] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
           <div
             onClick={() => setListModal(null)}
-            className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#1E192B]/50 backdrop-blur-xs"
           />
           <div className="relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px]">
-            <div className="flex items-center justify-between gap-3 border-b border-[#261C14]/8 pb-4">
+            <div className="flex items-center justify-between gap-3 border-b border-[#1E192B]/8 pb-4">
               <div className="flex items-center gap-3">
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${listModal === "med"
-                    ? "bg-[#CFEDE8] text-[#166064]"
-                    : "bg-[#FFD6E5] text-[#9E2A47]"
+                    ? "bg-[#DBE4FF] text-[#4c0eb3]"
+                    : "bg-[#FAD4DC] text-[#c42342]"
                     }`}
                 >
                   {listModal === "med" ? (
@@ -1973,12 +1973,12 @@ export function RecordatoriosSection({
                   )}
                 </span>
                 <div>
-                  <h3 className="text-lg font-bold text-[#261C14]">
+                  <h3 className="text-lg font-bold text-[#1E192B]">
                     {listModal === "med"
                       ? t("Todas mis citas médicas", "All my medical visits")
                       : t("Mis citas con sanadores", "My healer sessions")}
                   </h3>
-                  <p className="text-xs text-[#261C14]/55">
+                  <p className="text-xs text-[#1E192B]/55">
                     {listModal === "med"
                       ? t("Toca cualquier cita para ver detalles, reprogramar o eliminar.", "Tap any visit to view details, reschedule, or delete.")
                       : t("Toca cualquier sesión para ver con quién es, entrar a Zoom o reprogramar.", "Tap any session to see details, join Zoom, or reschedule.")}
@@ -1988,7 +1988,7 @@ export function RecordatoriosSection({
               <button
                 type="button"
                 onClick={() => setListModal(null)}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FFD6E5]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 hover:bg-[#FAD4DC]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1997,7 +1997,7 @@ export function RecordatoriosSection({
             <div className="mt-4 flex-1 space-y-2.5 overflow-y-auto pr-1">
               {listModal === "med" ? (
                 medicalVisits.length === 0 ? (
-                  <div className="rounded-2xl bg-[#FAF7F2] p-6 text-center text-xs font-medium text-[#261C14]/60">
+                  <div className="rounded-2xl bg-[#FAF8F5] p-6 text-center text-xs font-medium text-[#1E192B]/60">
                     {t("Aún no tienes citas médicas registradas.", "No medical visits scheduled yet.")}
                   </div>
                 ) : (
@@ -2012,30 +2012,30 @@ export function RecordatoriosSection({
                         setListModal(null);
                         openDetail(v);
                       }}
-                      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3.5 text-left ring-1 ring-[#261C14]/5 transition hover:bg-[#EAF6F4]/70 active:scale-[0.99]"
+                      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] p-3.5 text-left ring-1 ring-[#1E192B]/5 transition hover:bg-[#EEF2FF]/70 active:scale-[0.99]"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-[#261C14]">{v.title}</p>
-                        <p className="mt-0.5 truncate text-xs font-semibold text-[#1E747A]">
+                        <p className="truncate text-sm font-bold text-[#1E192B]">{v.title}</p>
+                        <p className="mt-0.5 truncate text-xs font-semibold text-[#4c0eb3]">
                           {fmtDate(v.date)} · {v.hora}
                         </p>
                         {(v.lugar || v.medico) && (
-                          <p className="mt-0.5 truncate text-xs text-[#261C14]/60">
+                          <p className="mt-0.5 truncate text-xs text-[#1E192B]/60">
                             {[v.medico, v.lugar].filter(Boolean).join(" · ")}
                           </p>
                         )}
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <span className="rounded-full bg-[#CFEDE8] px-3 py-1 text-xs font-bold text-[#166064]">
+                        <span className="rounded-full bg-[#DBE4FF] px-3 py-1 text-xs font-bold text-[#4c0eb3]">
                           {fmtBadgeDate(v.date)}
                         </span>
-                        <ChevronRight className="h-4 w-4 text-[#261C14]/40" />
+                        <ChevronRight className="h-4 w-4 text-[#1E192B]/40" />
                       </div>
                     </button>
                   ))
                 )
               ) : activeBookings.length === 0 ? (
-                <div className="rounded-2xl bg-[#FAF7F2] p-6 text-center text-xs font-medium text-[#261C14]/60">
+                <div className="rounded-2xl bg-[#FAF8F5] p-6 text-center text-xs font-medium text-[#1E192B]/60">
                   {t("Aún no tienes citas reservadas con sanadores.", "No healer sessions booked yet.")}
                 </div>
               ) : (
@@ -2050,33 +2050,33 @@ export function RecordatoriosSection({
                       setListModal(null);
                       openDetail(b);
                     }}
-                    className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3.5 text-left ring-1 ring-[#261C14]/5 transition hover:bg-[#FCECEE]/70 active:scale-[0.99]"
+                    className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] p-3.5 text-left ring-1 ring-[#1E192B]/5 transition hover:bg-[#FDECEF]/70 active:scale-[0.99]"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-[#261C14]">{b.title}</p>
-                      <p className="mt-0.5 truncate text-xs font-semibold text-[#C94A6A]">
+                      <p className="truncate text-sm font-bold text-[#1E192B]">{b.title}</p>
+                      <p className="mt-0.5 truncate text-xs font-semibold text-[#c42342]">
                         {fmtDate(b.date)} · {b.hora}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-[#261C14]/60">
+                      <p className="mt-0.5 truncate text-xs text-[#1E192B]/60">
                         {b.sub}
                         {b.gratis ? ` · ${t("Sesión gratuita", "Free session")}` : ""}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="rounded-full bg-[#FFD6E5] px-3 py-1 text-xs font-bold text-[#9E2A47]">
+                      <span className="rounded-full bg-[#FAD4DC] px-3 py-1 text-xs font-bold text-[#c42342]">
                         {fmtBadgeDate(b.date)}
                       </span>
-                      <ChevronRight className="h-4 w-4 text-[#261C14]/40" />
+                      <ChevronRight className="h-4 w-4 text-[#1E192B]/40" />
                     </div>
                   </button>
                 ))
               )}
             </div>
 
-            <div className="mt-4 border-t border-[#261C14]/8 pt-4">
+            <div className="mt-4 border-t border-[#1E192B]/8 pt-4">
               {listModal === "med" ? (
                 <PrimaryButton
-                  color="from-[#4DB6B0] to-[#239BA2]"
+                  color="from-[#4c0eb3] to-[#0e32f0]"
                   onClick={() => {
                     setListModal(null);
                     openSheet("add-cita", { fecha: selectedDay, hora: "09:30 AM" });
@@ -2111,16 +2111,16 @@ export function RecordatoriosSection({
         <div className="!mt-0 fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
           <div
             onClick={() => setDetailEvent(null)}
-            className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#1E192B]/50 backdrop-blur-xs"
           />
           <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px]">
             <div className="flex items-start justify-between gap-3">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold ${detailEvent.kind === "med"
-                  ? "bg-[#CFEDE8] text-[#166064]"
+                  ? "bg-[#DBE4FF] text-[#4c0eb3]"
                   : detailEvent.isCircle
-                    ? "bg-[#EAF6F4] text-[#155E63]"
-                    : "bg-[#FFD6E5] text-[#9E2A47]"
+                    ? "bg-[#EEF2FF] text-[#155E63]"
+                    : "bg-[#FAD4DC] text-[#c42342]"
                   }`}
               >
                 {detailEvent.kind === "med" ? (
@@ -2139,25 +2139,25 @@ export function RecordatoriosSection({
               <button
                 type="button"
                 onClick={() => setDetailEvent(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FFD6E5]"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 hover:bg-[#FAD4DC]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <h3 className="mt-3 text-xl font-bold capitalize text-[#261C14]">{detailEvent.title}</h3>
+            <h3 className="mt-3 text-xl font-bold capitalize text-[#1E192B]">{detailEvent.title}</h3>
 
             {/* Resumen limpio de la cita */}
-            <div className="mt-3 grid grid-cols-1 gap-2 rounded-2xl bg-[#FAF7F2] p-3.5 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-2 rounded-2xl bg-[#FAF8F5] p-3.5 sm:grid-cols-2">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#239BA2] shadow-2xs">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#0e32f0] shadow-2xs">
                   <Calendar className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                     {t("Fecha y hora", "Date & time")}
                   </span>
-                  <span className="block truncate text-xs font-bold text-[#261C14]">
+                  <span className="block truncate text-xs font-bold text-[#1E192B]">
                     {fmtDate(detailEvent.date)} {detailEvent.hora ? `· ${detailEvent.hora}` : ""}
                   </span>
                 </div>
@@ -2165,14 +2165,14 @@ export function RecordatoriosSection({
 
               {detailEvent.lugar && (
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#E8809A] shadow-2xs">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#ec3657] shadow-2xs">
                     <MapPin className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                       {t("Lugar", "Location")}
                     </span>
-                    <span className="block truncate text-xs font-bold text-[#261C14]">
+                    <span className="block truncate text-xs font-bold text-[#1E192B]">
                       {detailEvent.lugar}
                     </span>
                   </div>
@@ -2181,7 +2181,7 @@ export function RecordatoriosSection({
             </div>
 
             {detailEvent.notas && (
-              <div className="mt-3 rounded-2xl bg-[#FAF7F2] p-3.5 text-xs text-[#261C14]/80">
+              <div className="mt-3 rounded-2xl bg-[#FAF8F5] p-3.5 text-xs text-[#1E192B]/80">
                 {detailEvent.notas}
               </div>
             )}
@@ -2231,8 +2231,8 @@ export function RecordatoriosSection({
               };
 
               return (
-                <div className="mt-3 rounded-2xl border border-[#261C14]/8 bg-[#FFFCFA] p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/55">
+                <div className="mt-3 rounded-2xl border border-[#1E192B]/8 bg-[#FFFCFA] p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/55">
                     {detailEvent.kind === "med"
                       ? t("¿Se realizó esta consulta médica?", "Was this medical visit completed?")
                       : t("¿Participaste en este encuentro?", "Did you attend this session?")}
@@ -2242,8 +2242,8 @@ export function RecordatoriosSection({
                       type="button"
                       onClick={() => void setAttendance("asistida")}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-bold transition ${currentStatus === "asistida"
-                          ? "bg-[#239BA2] text-white shadow-2xs"
-                          : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4]"
+                          ? "bg-[#0e32f0] text-white shadow-2xs"
+                          : "bg-[#FAF8F5] text-[#1E192B]/75 ring-1 ring-[#1E192B]/10 hover:bg-[#EEF2FF]"
                         }`}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -2253,8 +2253,8 @@ export function RecordatoriosSection({
                       type="button"
                       onClick={() => void setAttendance("no_asistida")}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-3 text-xs font-bold transition ${currentStatus === "no_asistida"
-                          ? "bg-[#C94A6A] text-white shadow-2xs"
-                          : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE]"
+                          ? "bg-[#c42342] text-white shadow-2xs"
+                          : "bg-[#FAF8F5] text-[#1E192B]/75 ring-1 ring-[#1E192B]/10 hover:bg-[#FDECEF]"
                         }`}
                     >
                       <X className="h-3.5 w-3.5" />
@@ -2266,7 +2266,7 @@ export function RecordatoriosSection({
             })()}
 
             {detailEvent.kind === "ses" && (detailEvent.confirmedByHealer || detailEvent.healerMessage) && (
-              <div className="mt-3 rounded-2xl bg-[#EAF6F4] p-3.5 text-xs text-[#166064] space-y-1.5">
+              <div className="mt-3 rounded-2xl bg-[#EEF2FF] p-3.5 text-xs text-[#4c0eb3] space-y-1.5">
                 {detailEvent.confirmedByHealer && (
                   <p className="inline-flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[10px]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -2274,7 +2274,7 @@ export function RecordatoriosSection({
                   </p>
                 )}
                 {detailEvent.healerMessage && (
-                  <p className="leading-relaxed text-[#261C14]/85">
+                  <p className="leading-relaxed text-[#1E192B]/85">
                     <strong>{t("Mensaje del sanador:", "Message from healer:")}</strong>{" "}
                     {detailEvent.healerMessage}
                   </p>
@@ -2283,12 +2283,12 @@ export function RecordatoriosSection({
             )}
 
             {detailEvent.kind === "ses" && detailEvent.modalidad !== "presencial" && detailEvent.zoomUrl && (
-              <div className="mt-3 flex flex-wrap gap-2 rounded-2xl bg-[#CFEDE8]/60 p-3.5">
+              <div className="mt-3 flex flex-wrap gap-2 rounded-2xl bg-[#DBE4FF]/60 p-3.5">
                 <a
                   href={detailEvent.zoomUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#3a2c20]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#380987]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   {/meet\.google/i.test(detailEvent.zoomUrl)
@@ -2303,7 +2303,7 @@ export function RecordatoriosSection({
                     navigator.clipboard?.writeText(detailEvent.zoomUrl);
                     setCopiedZoom(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#261C14]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#1E192B]"
                 >
                   {copiedZoom ? (
                     <CheckCircle2 className="h-3.5 w-3.5 text-[#2E7A38]" />
@@ -2322,7 +2322,7 @@ export function RecordatoriosSection({
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteEvent(true)}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FCECEE] py-3 px-4 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/20 transition hover:bg-[#C94A6A] hover:text-white active:scale-95"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FDECEF] py-3 px-4 text-xs font-bold text-[#c42342] ring-1 ring-[#ec3657]/20 transition hover:bg-[#c42342] hover:text-white active:scale-95"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>{t("Cancelar mi inscripción", "Cancel my registration")}</span>
@@ -2337,7 +2337,7 @@ export function RecordatoriosSection({
                       setRescheduleOverlap(null);
                       setIsRescheduling(true);
                     }}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#EAF6F4] py-3 px-4 text-xs font-bold text-[#1E747A] ring-1 ring-[#239BA2]/20 transition hover:bg-[#239BA2] hover:text-white active:scale-95"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#EEF2FF] py-3 px-4 text-xs font-bold text-[#4c0eb3] ring-1 ring-[#0e32f0]/20 transition hover:bg-[#0e32f0] hover:text-white active:scale-95"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>{t("Cambiar fecha u hora", "Change date or time")}</span>
@@ -2345,7 +2345,7 @@ export function RecordatoriosSection({
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteEvent(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FCECEE] py-3 px-4 text-xs font-bold text-[#C94A6A] ring-1 ring-[#E8809A]/20 transition hover:bg-[#C94A6A] hover:text-white active:scale-95"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FDECEF] py-3 px-4 text-xs font-bold text-[#c42342] ring-1 ring-[#ec3657]/20 transition hover:bg-[#c42342] hover:text-white active:scale-95"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>
@@ -2360,9 +2360,9 @@ export function RecordatoriosSection({
 
             {/* 2. PANEL DESPLEGABLE PARA REPROGRAMAR FECHA Y HORA */}
             {isRescheduling && (
-              <div className="mt-4 space-y-3 rounded-2xl border border-[#239BA2]/20 bg-[#F2FAF8] p-4 animate-fade-in">
+              <div className="mt-4 space-y-3 rounded-2xl border border-[#0e32f0]/20 bg-[#EEF2FF] p-4 animate-fade-in">
                 <div className="flex items-center justify-between">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-[#1E747A]">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-[#4c0eb3]">
                     <RefreshCw className="h-3.5 w-3.5" />
                     {t("Elige la nueva fecha y hora", "Choose new date & time")}
                   </p>
@@ -2373,7 +2373,7 @@ export function RecordatoriosSection({
                       setRescheduleError("");
                       setRescheduleOverlap(null);
                     }}
-                    className="text-[11px] font-bold text-[#261C14]/55 hover:text-[#261C14]"
+                    className="text-[11px] font-bold text-[#1E192B]/55 hover:text-[#1E192B]"
                   >
                     {t("Cancelar", "Cancel")}
                   </button>
@@ -2381,7 +2381,7 @@ export function RecordatoriosSection({
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-[#261C14]/70">
+                    <label className="mb-1 block text-[11px] font-bold text-[#1E192B]/70">
                       {t("Nueva fecha", "New date")}
                     </label>
                     <DatePickerField
@@ -2397,7 +2397,7 @@ export function RecordatoriosSection({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-[#261C14]/70">
+                    <label className="mb-1 block text-[11px] font-bold text-[#1E192B]/70">
                       {t("Nueva hora", "New time")}
                     </label>
                     <input
@@ -2426,8 +2426,8 @@ export function RecordatoriosSection({
                         setRescheduleOverlap(null);
                       }}
                       className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${rescheduleTime.trim().toUpperCase() === slot
-                        ? "bg-[#239BA2] text-white"
-                        : "bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4]"
+                        ? "bg-[#0e32f0] text-white"
+                        : "bg-white text-[#1E192B]/70 ring-1 ring-[#1E192B]/10 hover:bg-[#EEF2FF]"
                         }`}
                     >
                       {slot}
@@ -2436,19 +2436,19 @@ export function RecordatoriosSection({
                 </div>
 
                 {rescheduleError && (
-                  <p className="text-xs font-semibold text-[#C94A6A]">{rescheduleError}</p>
+                  <p className="text-xs font-semibold text-[#c42342]">{rescheduleError}</p>
                 )}
 
                 {rescheduleOverlap && (
-                  <div className="rounded-xl border border-[#C98A2C]/35 bg-[#FFF4E2] p-3 space-y-2">
-                    <p className="text-xs font-bold leading-relaxed text-[#8A6A00]">
+                  <div className="rounded-xl border border-[#C98A2C]/35 bg-[#FFFBEB] p-3 space-y-2">
+                    <p className="text-xs font-bold leading-relaxed text-[#7A5D00]">
                       {rescheduleOverlap}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setRescheduleOverlap(null)}
-                        className="rounded-full bg-white py-1.5 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/10"
+                        className="rounded-full bg-white py-1.5 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/10"
                       >
                         {t("Cambiar hora", "Change time")}
                       </button>
@@ -2491,7 +2491,7 @@ export function RecordatoriosSection({
 
                 <PrimaryButton
                   disabled={savingDetail}
-                  color="from-[#4DB6B0] to-[#239BA2]"
+                  color="from-[#4c0eb3] to-[#0e32f0]"
                   onClick={async () => {
                     if (savingDetail) return;
                     if (!rescheduleDate) {
@@ -2560,8 +2560,8 @@ export function RecordatoriosSection({
 
             {/* 3. PANEL DE CONFIRMACIÓN PARA ELIMINAR / CANCELAR */}
             {confirmDeleteEvent && (
-              <div className="mt-4 rounded-2xl border border-[#C94A6A]/25 bg-[#FCECEE] p-4 text-center space-y-3 animate-fade-in">
-                <p className="text-xs font-bold text-[#9E2A47]">
+              <div className="mt-4 rounded-2xl border border-[#c42342]/25 bg-[#FDECEF] p-4 text-center space-y-3 animate-fade-in">
+                <p className="text-xs font-bold text-[#c42342]">
                   {detailEvent.kind === "med"
                     ? t("¿Seguro que deseas eliminar esta cita? Esta acción no se puede deshacer.", "Are you sure you want to delete this visit? This cannot be undone.")
                     : detailEvent.isCircle
@@ -2573,7 +2573,7 @@ export function RecordatoriosSection({
                     type="button"
                     disabled={savingDetail}
                     onClick={() => setConfirmDeleteEvent(false)}
-                    className="rounded-full bg-white py-2.5 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/10"
+                    className="rounded-full bg-white py-2.5 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/10"
                   >
                     {t("No, mantener", "Keep it")}
                   </button>
@@ -2608,7 +2608,7 @@ export function RecordatoriosSection({
                       setConfirmDeleteEvent(false);
                       setDetailEvent(null);
                     }}
-                    className="rounded-full bg-[#C94A6A] py-2.5 text-xs font-bold text-white shadow-xs disabled:opacity-60"
+                    className="rounded-full bg-[#c42342] py-2.5 text-xs font-bold text-white shadow-xs disabled:opacity-60"
                   >
                     {savingDetail
                       ? t("Cancelando...", "Cancelling...")
@@ -2650,7 +2650,7 @@ export function RecordatoriosSection({
 
                 <div className="absolute inset-x-5 top-4 flex items-center justify-between">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${registered ? "bg-[#239BA2] text-white shadow-sm" : "bg-white/90 text-[#155E63] shadow-sm"
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${registered ? "bg-[#0e32f0] text-white shadow-sm" : "bg-white/90 text-[#155E63] shadow-sm"
                       }`}
                   >
                     {registered ? (
@@ -2660,7 +2660,7 @@ export function RecordatoriosSection({
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-3 w-3 text-[#239BA2]" />
+                        <Sparkles className="h-3 w-3 text-[#0e32f0]" />
                         {t("Encuentro gratuito en vivo", "Free live gathering")}
                       </>
                     )}
@@ -2721,14 +2721,14 @@ export function RecordatoriosSection({
                 )}
 
                 {cDesc && (
-                  <p className="rounded-2xl bg-[#FAF7F2] p-3.5 text-xs leading-relaxed text-[#261C14]/80 ring-1 ring-[#261C14]/5">
+                  <p className="rounded-2xl bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#1E192B]/80 ring-1 ring-[#1E192B]/5">
                     {cDesc}
                   </p>
                 )}
 
                 {registered ? (
                   <div className="space-y-4">
-                    <div className="rounded-2xl border border-[#239BA2]/20 bg-[#F3FAF9] p-4">
+                    <div className="rounded-2xl border border-[#0e32f0]/20 bg-[#F3FAF9] p-4">
                       <p className="text-xs font-bold text-[#145357]">
                         {t(
                           "¡Ya tienes tu lugar reservado en tu calendario!",
@@ -2741,7 +2741,7 @@ export function RecordatoriosSection({
                             href={meetLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#239BA2] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1b7f85]"
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#0e32f0] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#4c0eb3]"
                           >
                             <Video className="h-4 w-4" />
                             {/meet\.google/i.test(meetLink)
@@ -2753,7 +2753,7 @@ export function RecordatoriosSection({
                           <button
                             type="button"
                             onClick={() => navigator.clipboard?.writeText(meetLink)}
-                            className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#261C14] ring-1 ring-[#261C14]/15"
+                            className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/15"
                           >
                             {t("Copiar enlace", "Copy link")}
                           </button>
@@ -2771,7 +2771,7 @@ export function RecordatoriosSection({
                         );
                         setSelectedCircle(null);
                       }}
-                      className="w-full rounded-full py-2 text-xs font-bold text-[#261C14]/45 transition hover:text-[#C94A6A]"
+                      className="w-full rounded-full py-2 text-xs font-bold text-[#1E192B]/45 transition hover:text-[#c42342]"
                     >
                       {t("No podré asistir · Cancelar inscripción", "Can't make it · Cancel registration")}
                     </button>
@@ -2779,7 +2779,7 @@ export function RecordatoriosSection({
                 ) : (
                   <div className="space-y-4">
                     <div>
-                      <p className="mb-2 text-xs font-bold text-[#261C14]/75">
+                      <p className="mb-2 text-xs font-bold text-[#1E192B]/75">
                         {t("¿Cómo deseas participar?", "How would you like to join?")}
                       </p>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -2787,23 +2787,23 @@ export function RecordatoriosSection({
                           type="button"
                           onClick={() => setCircleRsvpRol("solo")}
                           className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition ${circleRsvpRol === "solo"
-                            ? "border-[#239BA2] bg-[#EFF9F8] ring-1 ring-[#239BA2]"
-                            : "border-[#261C14]/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                            ? "border-[#0e32f0] bg-[#EEF2FF] ring-1 ring-[#0e32f0]"
+                            : "border-[#1E192B]/10 bg-[#FAF8F5]/70 hover:bg-[#FAF8F5]"
                             }`}
                         >
                           <div
                             className={`flex h-7 w-7 items-center justify-center rounded-xl ${circleRsvpRol === "solo"
-                              ? "bg-[#239BA2] text-white"
-                              : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10"
+                              ? "bg-[#0e32f0] text-white"
+                              : "bg-white text-[#1E192B]/60 ring-1 ring-[#1E192B]/10"
                               }`}
                           >
                             <Heart className="h-3.5 w-3.5" />
                           </div>
                           <div>
-                            <p className="text-xs font-extrabold text-[#261C14]">
+                            <p className="text-xs font-extrabold text-[#1E192B]">
                               {t("Asistiré yo", "Just me")}
                             </p>
-                            <p className="text-[11px] text-[#261C14]/55">
+                            <p className="text-[11px] text-[#1E192B]/55">
                               {t("Espacio personal", "Personal space")}
                             </p>
                           </div>
@@ -2813,23 +2813,23 @@ export function RecordatoriosSection({
                           type="button"
                           onClick={() => setCircleRsvpRol("ambos")}
                           className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition ${circleRsvpRol === "ambos"
-                            ? "border-[#239BA2] bg-[#EFF9F8] ring-1 ring-[#239BA2]"
-                            : "border-[#261C14]/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                            ? "border-[#0e32f0] bg-[#EEF2FF] ring-1 ring-[#0e32f0]"
+                            : "border-[#1E192B]/10 bg-[#FAF8F5]/70 hover:bg-[#FAF8F5]"
                             }`}
                         >
                           <div
                             className={`flex h-7 w-7 items-center justify-center rounded-xl ${circleRsvpRol === "ambos"
-                              ? "bg-[#239BA2] text-white"
-                              : "bg-white text-[#261C14]/60 ring-1 ring-[#261C14]/10"
+                              ? "bg-[#0e32f0] text-white"
+                              : "bg-white text-[#1E192B]/60 ring-1 ring-[#1E192B]/10"
                               }`}
                           >
                             <HeartHandshake className="h-3.5 w-3.5" />
                           </div>
                           <div>
-                            <p className="text-xs font-extrabold text-[#261C14]">
+                            <p className="text-xs font-extrabold text-[#1E192B]">
                               {t("En familia", "Together")}
                             </p>
-                            <p className="text-[11px] text-[#261C14]/55">
+                            <p className="text-[11px] text-[#1E192B]/55">
                               {t("Paciente y Cuidador", "Patient & Caregiver")}
                             </p>
                           </div>
@@ -2837,7 +2837,7 @@ export function RecordatoriosSection({
                       </div>
                     </div>
 
-                    <p className="rounded-2xl bg-[#FAF7F2] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#261C14]/70">
+                    <p className="rounded-2xl bg-[#FAF8F5] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#1E192B]/70">
                       {circleRsvpRol === "ambos"
                         ? t(
                           "Enviaremos el enlace de Google Meet / Zoom a tu correo y también al de tu acompañante para que puedan reunirse o conectarse juntos.",
@@ -2878,7 +2878,7 @@ export function RecordatoriosSection({
                           setCircleRsvpSubmitting(false);
                         }
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#1A7F86] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(35,155,162,0.5)] transition hover:brightness-105 disabled:opacity-60"
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(14, 50, 240,0.5)] transition hover:brightness-105 disabled:opacity-60"
                     >
                       <Calendar className="h-4 w-4" />
                       {circleRsvpSubmitting
@@ -2898,21 +2898,21 @@ export function RecordatoriosSection({
         <div className="!mt-0 fixed inset-0 z-[65] flex items-end justify-center p-0 sm:items-center sm:p-4 animate-fade-in">
           <div
             onClick={() => setMedModal((p) => ({ ...p, open: false }))}
-            className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#1E192B]/50 backdrop-blur-xs"
           />
           <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px] sm:p-7">
-            <div className="flex items-start justify-between gap-3 border-b border-[#261C14]/8 pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#1E192B]/8 pb-4">
               <div className="flex items-center gap-3">
                 <span
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${medModal.kind === "med"
-                    ? "bg-[#FFD6E5] text-[#9E2A47]"
-                    : "bg-[#CFEDE8] text-[#166064]"
+                    ? "bg-[#FAD4DC] text-[#c42342]"
+                    : "bg-[#DBE4FF] text-[#4c0eb3]"
                     }`}
                 >
                   {medModal.kind === "med" ? <Pill className="h-5 w-5" /> : <Leaf className="h-5 w-5" />}
                 </span>
                 <div>
-                  <h3 className="text-xl font-bold tracking-[-0.02em] text-[#261C14]">
+                  <h3 className="text-xl font-bold tracking-[-0.02em] text-[#1E192B]">
                     {medModal.isEditing
                       ? medModal.kind === "med"
                         ? t("Editar medicamento y horarios", "Edit medication & schedule")
@@ -2921,7 +2921,7 @@ export function RecordatoriosSection({
                         ? t("Registrar medicamento", "Add medication")
                         : t("Registrar suplemento", "Add supplement")}
                   </h3>
-                  <p className="text-xs text-[#261C14]/55">
+                  <p className="text-xs text-[#1E192B]/55">
                     {t(
                       "Regístralo una sola vez y calculamos tus tomas del día automáticamente.",
                       "Register it once and we calculate your daily doses automatically."
@@ -2932,7 +2932,7 @@ export function RecordatoriosSection({
               <button
                 type="button"
                 onClick={() => setMedModal((p) => ({ ...p, open: false }))}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FFD6E5]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 hover:bg-[#FAD4DC]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2942,7 +2942,7 @@ export function RecordatoriosSection({
               {/* 1. Nombre y Dosis */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                 <div className="sm:col-span-7">
-                  <label className="text-xs font-bold text-[#261C14]/75">
+                  <label className="text-xs font-bold text-[#1E192B]/75">
                     {medModal.kind === "med"
                       ? t("Nombre del medicamento *", "Medication name *")
                       : t("Nombre del suplemento *", "Supplement name *")}
@@ -2957,7 +2957,7 @@ export function RecordatoriosSection({
                   />
                 </div>
                 <div className="sm:col-span-5">
-                  <label className="text-xs font-bold text-[#261C14]/75">
+                  <label className="text-xs font-bold text-[#1E192B]/75">
                     {t("Dosis", "Dose")}
                   </label>
                   <input
@@ -2971,7 +2971,7 @@ export function RecordatoriosSection({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-[#261C14]/45 mr-1">
+                <span className="text-[11px] font-semibold text-[#1E192B]/45 mr-1">
                   {t("Dosis rápidas:", "Quick doses:")}
                 </span>
                 {["1 tableta", "1 cápsula", "10 mg", "20 mg", "500 mg", "10 ml"].map((d) => (
@@ -2980,8 +2980,8 @@ export function RecordatoriosSection({
                     type="button"
                     onClick={() => setMedModal((p) => ({ ...p, dosis: d }))}
                     className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${medModal.dosis === d
-                      ? "bg-[#E8809A] text-white"
-                      : "bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FCECEE]"
+                      ? "bg-[#ec3657] text-white"
+                      : "bg-[#FAF8F5] text-[#1E192B]/70 hover:bg-[#FDECEF]"
                       }`}
                   >
                     {d}
@@ -3027,12 +3027,12 @@ export function RecordatoriosSection({
                 ];
 
                 return (
-                  <div className="rounded-2xl bg-[#FAF7F2]/80 p-4 ring-1 ring-[#261C14]/5 space-y-4">
+                  <div className="rounded-2xl bg-[#FAF8F5]/80 p-4 ring-1 ring-[#1E192B]/5 space-y-4">
                     <div>
-                      <label className="block text-xs font-bold text-[#261C14]">
+                      <label className="block text-xs font-bold text-[#1E192B]">
                         {t("1. ¿Cuántas veces al día lo tomas?", "1. How many times a day do you take it?")}
                       </label>
-                      <p className="mt-0.5 text-[11px] text-[#261C14]/55">
+                      <p className="mt-0.5 text-[11px] text-[#1E192B]/55">
                         {t(
                           "Elige el número de tomas y luego la hora de cada una, según tu propia rutina.",
                           "Choose how many doses, then the time of each one, following your own routine."
@@ -3049,12 +3049,12 @@ export function RecordatoriosSection({
                             type="button"
                             onClick={() => setCount(n)}
                             className={`flex h-14 w-14 flex-col items-center justify-center rounded-2xl transition active:scale-95 ${active
-                              ? "bg-[#261C14] text-white shadow-sm"
-                              : "bg-white text-[#261C14] ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE]/60"
+                              ? "bg-[#4c0eb3] text-white shadow-sm"
+                              : "bg-white text-[#1E192B] ring-1 ring-[#1E192B]/10 hover:bg-[#FDECEF]/60"
                               }`}
                           >
                             <span className="text-lg font-extrabold leading-none">{n}</span>
-                            <span className={`mt-0.5 text-[9px] font-bold ${active ? "text-white/70" : "text-[#261C14]/45"}`}>
+                            <span className={`mt-0.5 text-[9px] font-bold ${active ? "text-white/70" : "text-[#1E192B]/45"}`}>
                               {n === 1 ? t("vez", "time") : t("veces", "times")}
                             </span>
                           </button>
@@ -3064,19 +3064,19 @@ export function RecordatoriosSection({
                         type="button"
                         onClick={() => setMedModal((p) => ({ ...p, frecuencia: "sos", horarios: [] }))}
                         className={`flex h-14 flex-col items-start justify-center rounded-2xl px-3.5 transition active:scale-95 ${isSos
-                          ? "bg-[#261C14] text-white shadow-sm"
-                          : "bg-white text-[#261C14] ring-1 ring-[#261C14]/10 hover:bg-[#FCECEE]/60"
+                          ? "bg-[#4c0eb3] text-white shadow-sm"
+                          : "bg-white text-[#1E192B] ring-1 ring-[#1E192B]/10 hover:bg-[#FDECEF]/60"
                           }`}
                       >
                         <span className="text-xs font-extrabold">{t("Solo si lo necesito", "Only when needed")}</span>
-                        <span className={`text-[9px] font-bold ${isSos ? "text-white/70" : "text-[#261C14]/45"}`}>
+                        <span className={`text-[9px] font-bold ${isSos ? "text-white/70" : "text-[#1E192B]/45"}`}>
                           {t("Sin horario fijo", "No fixed time")}
                         </span>
                       </button>
                     </div>
 
                     {isSos ? (
-                      <div className="rounded-2xl bg-white p-3.5 text-xs text-[#261C14]/65 ring-1 ring-[#261C14]/8">
+                      <div className="rounded-2xl bg-white p-3.5 text-xs text-[#1E192B]/65 ring-1 ring-[#1E192B]/8">
                         {t(
                           "No te enviaremos recordatorios de hora. Podrás marcarlo cada vez que lo tomes.",
                           "We won't send time reminders. You can log it each time you take it."
@@ -3093,7 +3093,7 @@ export function RecordatoriosSection({
                           return (
                             <div
                               key={`dose-${idx}`}
-                              className={`rounded-2xl bg-white p-3.5 shadow-2xs ring-1 transition ${isDup ? "ring-[#E8809A]" : "ring-[#261C14]/8"
+                              className={`rounded-2xl bg-white p-3.5 shadow-2xs ring-1 transition ${isDup ? "ring-[#ec3657]" : "ring-[#1E192B]/8"
                                 }`}
                             >
                               <div className="flex items-center justify-between gap-3">
@@ -3102,7 +3102,7 @@ export function RecordatoriosSection({
                                     <MomentIcon className="h-4 w-4" />
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="text-xs font-extrabold text-[#261C14]">
+                                    <p className="text-xs font-extrabold text-[#1E192B]">
                                       {count === 1
                                         ? t("Hora de tu toma", "Your dose time")
                                         : `${isEs ? DOSE_ORDINALS_ES[idx] : DOSE_ORDINALS_EN[idx]} ${t("toma", "dose")}`}
@@ -3114,23 +3114,23 @@ export function RecordatoriosSection({
                                 </div>
 
                                 {/* Selector de hora sin escribir: hora · minutos · AM/PM */}
-                                <div className="flex items-center gap-1 rounded-xl bg-[#FAF7F2] p-1 ring-1 ring-[#261C14]/8">
+                                <div className="flex items-center gap-1 rounded-xl bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/8">
                                   <select
                                     aria-label={t("Hora", "Hour")}
                                     value={parts.hour}
                                     onChange={(e) => setDoseTime(idx, `${e.target.value}:${parts.minute} ${parts.period}`)}
-                                    className="cursor-pointer appearance-none rounded-lg bg-white px-2.5 py-1.5 text-center text-sm font-extrabold text-[#261C14] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#239BA2]/40"
+                                    className="cursor-pointer appearance-none rounded-lg bg-white px-2.5 py-1.5 text-center text-sm font-extrabold text-[#1E192B] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#0e32f0]/40"
                                   >
                                     {HOURS.map((hh) => (
                                       <option key={hh} value={hh}>{hh}</option>
                                     ))}
                                   </select>
-                                  <span className="text-sm font-extrabold text-[#261C14]/40">:</span>
+                                  <span className="text-sm font-extrabold text-[#1E192B]/40">:</span>
                                   <select
                                     aria-label={t("Minutos", "Minutes")}
                                     value={parts.minute}
                                     onChange={(e) => setDoseTime(idx, `${parts.hour}:${e.target.value} ${parts.period}`)}
-                                    className="cursor-pointer appearance-none rounded-lg bg-white px-2.5 py-1.5 text-center text-sm font-extrabold text-[#261C14] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#239BA2]/40"
+                                    className="cursor-pointer appearance-none rounded-lg bg-white px-2.5 py-1.5 text-center text-sm font-extrabold text-[#1E192B] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#0e32f0]/40"
                                   >
                                     {minuteOptions.map((mm) => (
                                       <option key={mm} value={mm}>{mm}</option>
@@ -3142,7 +3142,7 @@ export function RecordatoriosSection({
                                         key={ap}
                                         type="button"
                                         onClick={() => setDoseTime(idx, `${parts.hour}:${parts.minute} ${ap}`)}
-                                        className={`rounded-md px-2 py-1 text-[10px] font-extrabold transition ${parts.period === ap ? "bg-[#239BA2] text-white" : "text-[#261C14]/50 hover:text-[#261C14]"
+                                        className={`rounded-md px-2 py-1 text-[10px] font-extrabold transition ${parts.period === ap ? "bg-[#0e32f0] text-white" : "text-[#1E192B]/50 hover:text-[#1E192B]"
                                           }`}
                                       >
                                         {ap}
@@ -3162,8 +3162,8 @@ export function RecordatoriosSection({
                                       type="button"
                                       onClick={() => setDoseTime(idx, chip.time)}
                                       className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${sel
-                                        ? "bg-[#239BA2] text-white"
-                                        : "bg-[#FAF7F2] text-[#261C14]/65 hover:bg-[#EAF6F4] hover:text-[#166064]"
+                                        ? "bg-[#0e32f0] text-white"
+                                        : "bg-[#FAF8F5] text-[#1E192B]/65 hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
                                         }`}
                                     >
                                       {isEs ? chip.es : chip.en} · {chip.time}
@@ -3173,7 +3173,7 @@ export function RecordatoriosSection({
                               </div>
 
                               {isDup && (
-                                <p className="mt-2 text-[11px] font-semibold text-[#C94A6A]">
+                                <p className="mt-2 text-[11px] font-semibold text-[#c42342]">
                                   {t("Esta hora ya está elegida en otra toma. Elige una hora distinta.", "This time is already used by another dose. Pick a different time.")}
                                 </p>
                               )}
@@ -3182,14 +3182,14 @@ export function RecordatoriosSection({
                         })}
 
                         {/* Resumen visual del día */}
-                        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-[#EAF6F4] px-3.5 py-2.5">
-                          <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-[#1E747A]">
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-[#EEF2FF] px-3.5 py-2.5">
+                          <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-[#4c0eb3]">
                             {t("Te recordaremos a las:", "We'll remind you at:")}
                           </span>
                           {sortTimes12(doseTimes).map((tm, i) => (
                             <span
                               key={`sum-${i}`}
-                              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#166064] shadow-2xs"
+                              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#4c0eb3] shadow-2xs"
                             >
                               <Clock className="h-3 w-3" />
                               {tm}
@@ -3203,8 +3203,8 @@ export function RecordatoriosSection({
               })()}
 
               {/* 3. ¿Qué días se repite? */}
-              <div className="rounded-2xl bg-[#FAF7F2]/80 p-4 ring-1 ring-[#261C14]/5 space-y-3">
-                <label className="block text-xs font-bold text-[#261C14]">
+              <div className="rounded-2xl bg-[#FAF8F5]/80 p-4 ring-1 ring-[#1E192B]/5 space-y-3">
+                <label className="block text-xs font-bold text-[#1E192B]">
                   {t("2. ¿Qué días se repite?", "2. Which days does it repeat?")}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -3231,8 +3231,8 @@ export function RecordatoriosSection({
                           }))
                         }
                         className={`rounded-xl py-2.5 px-2 text-center text-xs font-bold transition ${active
-                          ? "bg-[#E8809A] text-white shadow-xs"
-                          : "bg-white text-[#261C14]/75 ring-1 ring-[#261C14]/10"
+                          ? "bg-[#ec3657] text-white shadow-xs"
+                          : "bg-white text-[#1E192B]/75 ring-1 ring-[#1E192B]/10"
                           }`}
                       >
                         {isEs ? rep.es : rep.en}
@@ -3243,7 +3243,7 @@ export function RecordatoriosSection({
 
                 {medModal.repeticion === "dias_semana" && (
                   <div className="pt-1 space-y-2">
-                    <p className="text-[11px] font-semibold text-[#261C14]/65">
+                    <p className="text-[11px] font-semibold text-[#1E192B]/65">
                       {t("Selecciona los días de la semana en que lo tomas:", "Select the days of the week:")}
                     </p>
                     <div className="flex justify-between gap-1.5">
@@ -3263,8 +3263,8 @@ export function RecordatoriosSection({
                               });
                             }}
                             className={`flex h-10 w-10 flex-col items-center justify-center rounded-full text-xs font-bold transition ${selected
-                              ? "bg-[#239BA2] text-white shadow-xs"
-                              : "bg-white text-[#261C14]/65 ring-1 ring-[#261C14]/10 hover:bg-[#EAF6F4]"
+                              ? "bg-[#0e32f0] text-white shadow-xs"
+                              : "bg-white text-[#1E192B]/65 ring-1 ring-[#1E192B]/10 hover:bg-[#EEF2FF]"
                               }`}
                           >
                             {isEs ? d.labelEs : d.labelEn}
@@ -3273,7 +3273,7 @@ export function RecordatoriosSection({
                       })}
                     </div>
                     {medModal.dias_semana.length === 0 && (
-                      <p className="text-[11px] font-semibold text-[#C94A6A]">
+                      <p className="text-[11px] font-semibold text-[#c42342]">
                         {t("Toca al menos un día de la semana para continuar.", "Tap at least one day of the week to continue.")}
                       </p>
                     )}
@@ -3283,7 +3283,7 @@ export function RecordatoriosSection({
                 {medModal.repeticion === "por_dias" && (
                   <div className="pt-1 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#261C14]/75">
+                      <span className="text-xs font-bold text-[#1E192B]/75">
                         {t("¿Durante cuántos días seguidos?", "For how many consecutive days?")}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -3293,9 +3293,9 @@ export function RecordatoriosSection({
                           max={365}
                           value={medModal.duracion_dias}
                           onChange={(e) => setMedModal((p) => ({ ...p, duracion_dias: e.target.value }))}
-                          className="w-20 rounded-xl border border-[#261C14]/15 bg-white px-3 py-1.5 text-center text-xs font-bold text-[#261C14]"
+                          className="w-20 rounded-xl border border-[#1E192B]/15 bg-white px-3 py-1.5 text-center text-xs font-bold text-[#1E192B]"
                         />
-                        <span className="text-xs font-semibold text-[#261C14]/65">
+                        <span className="text-xs font-semibold text-[#1E192B]/65">
                           {t("días", "days")}
                         </span>
                       </div>
@@ -3307,8 +3307,8 @@ export function RecordatoriosSection({
                           type="button"
                           onClick={() => setMedModal((p) => ({ ...p, duracion_dias: num }))}
                           className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${medModal.duracion_dias === num
-                            ? "bg-[#239BA2] text-white"
-                            : "bg-white text-[#261C14]/70 ring-1 ring-[#261C14]/10"
+                            ? "bg-[#0e32f0] text-white"
+                            : "bg-white text-[#1E192B]/70 ring-1 ring-[#1E192B]/10"
                             }`}
                         >
                           {num} {t("días", "days")}
@@ -3321,7 +3321,7 @@ export function RecordatoriosSection({
 
               {/* 4. Indicaciones */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-[#261C14]/75">
+                <label className="text-xs font-bold text-[#1E192B]/75">
                   {t("3. Indicaciones o cómo tomarlo (opcional)", "3. Instructions (optional)")}
                 </label>
                 <input
@@ -3344,8 +3344,8 @@ export function RecordatoriosSection({
                       type="button"
                       onClick={() => setMedModal((p) => ({ ...p, indicaciones: ind }))}
                       className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${medModal.indicaciones === ind
-                        ? "bg-[#261C14] text-white"
-                        : "bg-[#FAF7F2] text-[#261C14]/70 hover:bg-[#FCECEE]"
+                        ? "bg-[#4c0eb3] text-white"
+                        : "bg-[#FAF8F5] text-[#1E192B]/70 hover:bg-[#FDECEF]"
                         }`}
                     >
                       {ind}
@@ -3370,27 +3370,27 @@ export function RecordatoriosSection({
         <div className="!mt-0 fixed inset-0 z-[70] flex items-center justify-center p-4 animate-fade-in">
           <div
             onClick={() => setDeleteConfirm(null)}
-            className="absolute inset-0 bg-[#261C14]/50 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#1E192B]/50 backdrop-blur-xs"
           />
           <div className="relative z-10 w-full max-w-sm rounded-[28px] bg-white p-6 text-center shadow-2xl">
-            <h4 className="text-lg font-bold text-[#261C14]">
+            <h4 className="text-lg font-bold text-[#1E192B]">
               {t("¿Eliminar de tu botiquín?", "Remove from your kit?")}
             </h4>
-            <p className="mt-1 text-xs text-[#261C14]/65">
+            <p className="mt-1 text-xs text-[#1E192B]/65">
               {deleteConfirm.nombre}
             </p>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteConfirm(null)}
-                className="rounded-full bg-[#FAF7F2] py-2.5 text-xs font-bold text-[#261C14]"
+                className="rounded-full bg-[#FAF8F5] py-2.5 text-xs font-bold text-[#1E192B]"
               >
                 {t("Cancelar", "Cancel")}
               </button>
               <button
                 type="button"
                 onClick={handleDeleteMed}
-                className="rounded-full bg-[#C94A6A] py-2.5 text-xs font-bold text-white"
+                className="rounded-full bg-[#c42342] py-2.5 text-xs font-bold text-white"
               >
                 {t("Eliminar", "Delete")}
               </button>

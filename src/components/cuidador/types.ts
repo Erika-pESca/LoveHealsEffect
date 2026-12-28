@@ -1,4 +1,4 @@
-export const TEAL = "from-[#4DB6B0] to-[#239BA2]";
+export const TEAL = "from-[#4c0eb3] to-[#0e32f0]";
 
 export const CMOODS = [
   {
@@ -6,7 +6,7 @@ export const CMOODS = [
     emoji: "😊",
     es: "Con energía",
     en: "Energized",
-    bg: "bg-[#FFF1B8]",
+    bg: "bg-[#FFF5B8]",
     type: "guia_autocuidado",
     msgEs: "¡Qué bueno! Aprovecha para adelantar algo de autocuidado.",
     msgEn: "Great! Use it to get ahead on some self-care.",
@@ -16,7 +16,7 @@ export const CMOODS = [
     emoji: "😌",
     es: "Tranquilo/a",
     en: "Calm",
-    bg: "bg-[#D7F3EA]",
+    bg: "bg-[#F3EEFC]",
     type: "guia_autocuidado",
     msgEs: "Qué bien. Esa calma también la siente tu paciente.",
     msgEn: "Wonderful. Your patient feels that calm too.",

@@ -367,8 +367,8 @@ export function InicioSection({
   /* Donut de usuarios por rol */
   const totalUsersSafe = Math.max(1, users.length);
   const donutSegments = [
-    { label: t("Pacientes", "Patients"), value: stats.patientsCount, color: "#E8809A" },
-    { label: t("Cuidadores", "Caregivers"), value: stats.caregiversCount, color: "#239BA2" },
+    { label: t("Pacientes", "Patients"), value: stats.patientsCount, color: "#ec3657" },
+    { label: t("Cuidadores", "Caregivers"), value: stats.caregiversCount, color: "#0e32f0" },
     { label: t("Sanadores", "Healers"), value: stats.healersCount, color: "#F59E0B" },
     { label: "Admins", value: stats.adminsCount, color: "#8B6FD6" },
   ];
@@ -377,23 +377,23 @@ export function InicioSection({
   let cumulativePct = 0;
 
   return (
-    <main className="mt-6 space-y-6 pb-20 font-sans text-[#261C14]">
+    <main className="mt-6 space-y-6 pb-20 font-sans text-[#1E192B]">
       {/* ===================================================================== */}
       {/* 1. CABECERA EJECUTIVA + ACCIONES RÁPIDAS                              */}
       {/* ===================================================================== */}
-      <section className="rounded-[32px] bg-gradient-to-br from-[#FFF1E6] via-[#FFF8FA] to-[#F1ECFF] p-6 shadow-xs ring-1 ring-[#261C14]/5">
+      <section className="rounded-[32px] bg-gradient-to-br from-[#FFF1E6] via-[#FFF8FA] to-[#F1ECFF] p-6 shadow-xs ring-1 ring-[#1E192B]/5">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-[#C94A6A] shadow-2xs">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#E8809A]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-[#c42342] shadow-2xs">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#ec3657]" />
                 {t("Panel Administrador · Love Heals Effect", "Admin Panel · Love Heals Effect")}
               </span>
               {stats.openTickets.length > 0 && (
                 <button
                   type="button"
                   onClick={() => goToTab("alertas")}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#FCECEE] px-3 py-1 text-[11px] font-bold text-[#C94A6A] transition hover:bg-[#FAD4DC]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#FDECEF] px-3 py-1 text-[11px] font-bold text-[#c42342] transition hover:bg-[#FAD4DC]"
                 >
                   <MessageSquareHeart className="h-3 w-3" />
                   {stats.openTickets.length}{" "}
@@ -404,7 +404,7 @@ export function InicioSection({
                 <button
                   type="button"
                   onClick={() => goToTab("familias")}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#FFF1B8] px-3 py-1 text-[11px] font-bold text-[#8A6A00] transition hover:brightness-95"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#FFF5B8] px-3 py-1 text-[11px] font-bold text-[#7A5D00] transition hover:brightness-95"
                 >
                   <UserCheck className="h-3 w-3" />
                   {stats.pendingActivation.length}{" "}
@@ -413,13 +413,13 @@ export function InicioSection({
               )}
             </div>
 
-            <h2 className="mt-2.5 text-2xl font-bold leading-snug tracking-[-0.02em] text-[#261C14] sm:text-3xl">
+            <h2 className="mt-2.5 text-2xl font-bold leading-snug tracking-[-0.02em] text-[#1E192B] sm:text-3xl">
               {t("Resumen general de ", "Executive overview of ")}
-              <span className="font-serif font-normal italic text-[#E8809A]">
+              <span className="font-serif font-normal italic text-[#ec3657]">
                 {t("usuarios, recursos y comunidad.", "users, resources & community.")}
               </span>
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#261C14]/70">
+            <p className="mt-1 text-sm leading-relaxed text-[#1E192B]/70">
               {t(
                 "Supervisa inscripciones a encuentros, crecimiento de familias, mensajes de soporte y monetización del catálogo.",
                 "Monitor circle registrations, family growth, support inbox, and resource catalog monetization."
@@ -431,7 +431,7 @@ export function InicioSection({
             <button
               type="button"
               onClick={() => openSheet("new-user", { rol: "paciente" })}
-              className="inline-flex items-center gap-2 rounded-full bg-[#261C14] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#3A2C21]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#4c0eb3] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#380987]"
             >
               <UserPlus className="h-3.5 w-3.5" />
               {t("Invitar usuario", "Invite user")}
@@ -444,7 +444,7 @@ export function InicioSection({
                   publico: "ambos",
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E8809A] to-[#D85678] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:brightness-105"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ec3657] to-[#ec3657] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:brightness-105"
             >
               <Plus className="h-3.5 w-3.5" />
               {t("Publicar recurso", "Publish resource")}
@@ -458,7 +458,7 @@ export function InicioSection({
                   anfitrion: "Kelsie & Omar",
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#1b7f85]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0e32f0] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#4c0eb3]"
             >
               <Calendar className="h-3.5 w-3.5" />
               {t("Programar círculo", "Schedule circle")}
@@ -467,9 +467,9 @@ export function InicioSection({
               <button
                 type="button"
                 onClick={handleExport}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2.5 text-xs font-bold text-[#261C14] shadow-2xs ring-1 ring-[#261C14]/10 transition hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2.5 text-xs font-bold text-[#1E192B] shadow-2xs ring-1 ring-[#1E192B]/10 transition hover:bg-white"
               >
-                <Download className="h-3.5 w-3.5 text-[#239BA2]" />
+                <Download className="h-3.5 w-3.5 text-[#0e32f0]" />
                 {t("Respaldo", "Backup")}
               </button>
             )}
@@ -485,71 +485,71 @@ export function InicioSection({
         <button
           type="button"
           onClick={() => goToTab("familias")}
-          className="group relative overflow-hidden rounded-[24px] border border-[#261C14]/8 border-l-4 border-l-[#239BA2] bg-white p-5 text-left shadow-2xs transition hover:shadow-md"
+          className="group relative overflow-hidden rounded-[24px] border border-[#1E192B]/8 border-l-4 border-l-[#0e32f0] bg-white p-5 text-left shadow-2xs transition hover:shadow-md"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#239BA2]/25 bg-[#EAF6F4] text-[#239BA2]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#0e32f0]/25 bg-[#EEF2FF] text-[#0e32f0]">
             <Users className="h-4 w-4" />
           </div>
-          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#261C14]/45">
+          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#1E192B]/45">
             {t("Comunidad", "Community")}
           </p>
-          <p className="mt-0.5 text-2xl font-extrabold text-[#261C14]">
+          <p className="mt-0.5 text-2xl font-extrabold text-[#1E192B]">
             {users.length}{" "}
-            <span className="text-sm font-bold text-[#261C14]/65">
+            <span className="text-sm font-bold text-[#1E192B]/65">
               {t("usuarios", "users")}
             </span>
           </p>
-          <p className="mt-1 text-xs text-[#261C14]/60">
+          <p className="mt-1 text-xs text-[#1E192B]/60">
             {stats.activeUsersCount} {t("activos", "active")} ·{" "}
             {stats.pendingActivation.length} {t("por activar", "pending")}
           </p>
-          <Users className="pointer-events-none absolute -bottom-3 -right-2 h-20 w-20 -rotate-12 text-[#239BA2]/8 transition group-hover:scale-105" />
+          <Users className="pointer-events-none absolute -bottom-3 -right-2 h-20 w-20 -rotate-12 text-[#0e32f0]/8 transition group-hover:scale-105" />
         </button>
 
         {/* KPI 2: Familias */}
         <button
           type="button"
           onClick={() => goToTab("familias")}
-          className="group relative overflow-hidden rounded-[24px] border border-[#261C14]/8 border-l-4 border-l-[#E8809A] bg-white p-5 text-left shadow-2xs transition hover:shadow-md"
+          className="group relative overflow-hidden rounded-[24px] border border-[#1E192B]/8 border-l-4 border-l-[#ec3657] bg-white p-5 text-left shadow-2xs transition hover:shadow-md"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E8809A]/30 bg-[#FCECEE] text-[#C94A6A]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#ec3657]/30 bg-[#FDECEF] text-[#c42342]">
             <HeartHandshake className="h-4 w-4" />
           </div>
-          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#261C14]/45">
+          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#1E192B]/45">
             {t("Familias registradas", "Registered families")}
           </p>
-          <p className="mt-0.5 text-2xl font-extrabold text-[#261C14]">
+          <p className="mt-0.5 text-2xl font-extrabold text-[#1E192B]">
             {familyCells.length}{" "}
-            <span className="text-sm font-bold text-[#261C14]/65">
+            <span className="text-sm font-bold text-[#1E192B]/65">
               {t("familias", "families")}
             </span>
           </p>
-          <p className="mt-1 text-xs text-[#261C14]/60">
+          <p className="mt-1 text-xs text-[#1E192B]/60">
             {stats.linkedFamilies.length} {t("con cuidador", "with caregiver")} ·{" "}
             {stats.unlinkedFamilies.length} {t("sin vincular", "unlinked")}
           </p>
-          <HeartHandshake className="pointer-events-none absolute -bottom-3 -right-2 h-20 w-20 -rotate-12 text-[#E8809A]/10 transition group-hover:scale-105" />
+          <HeartHandshake className="pointer-events-none absolute -bottom-3 -right-2 h-20 w-20 -rotate-12 text-[#ec3657]/10 transition group-hover:scale-105" />
         </button>
 
         {/* KPI 3: Recursos e Inscritos */}
         <button
           type="button"
           onClick={() => goToTab("contenidos")}
-          className="group relative overflow-hidden rounded-[24px] border border-[#261C14]/8 border-l-4 border-l-[#8B6FD6] bg-white p-5 text-left shadow-2xs transition hover:shadow-md"
+          className="group relative overflow-hidden rounded-[24px] border border-[#1E192B]/8 border-l-4 border-l-[#8B6FD6] bg-white p-5 text-left shadow-2xs transition hover:shadow-md"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#8B6FD6]/25 bg-[#F3EEFF] text-[#6D4FC2]">
             <Layers className="h-4 w-4" />
           </div>
-          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#261C14]/45">
+          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#1E192B]/45">
             {t("Recursos y encuentros", "Resources & circles")}
           </p>
-          <p className="mt-0.5 text-2xl font-extrabold text-[#261C14]">
+          <p className="mt-0.5 text-2xl font-extrabold text-[#1E192B]">
             {stats.libraryResources.length}{" "}
-            <span className="text-sm font-bold text-[#261C14]/65">
+            <span className="text-sm font-bold text-[#1E192B]/65">
               {t("recursos", "resources")}
             </span>
           </p>
-          <p className="mt-1 text-xs text-[#261C14]/60">
+          <p className="mt-1 text-xs text-[#1E192B]/60">
             {stats.liveCirclesCount} {t("círculos", "circles")} ·{" "}
             {circleRegistrations.length} {t("inscripciones", "registrations")}
           </p>
@@ -560,19 +560,19 @@ export function InicioSection({
         <button
           type="button"
           onClick={() => goToTab("contenidos")}
-          className="group relative overflow-hidden rounded-[24px] border border-[#261C14]/8 border-l-4 border-l-[#D99B26] bg-white p-5 text-left shadow-2xs transition hover:shadow-md"
+          className="group relative overflow-hidden rounded-[24px] border border-[#1E192B]/8 border-l-4 border-l-[#D99B26] bg-white p-5 text-left shadow-2xs transition hover:shadow-md"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D99B26]/30 bg-[#FFF7E6] text-[#9A6700]">
             <DollarSign className="h-4 w-4" />
           </div>
-          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#261C14]/45">
+          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-[#1E192B]/45">
             {t("Pagos de recursos", "Resource payments")}
           </p>
-          <p className="mt-0.5 text-2xl font-extrabold text-[#261C14]">
+          <p className="mt-0.5 text-2xl font-extrabold text-[#1E192B]">
             ${stats.resourceRevenueUsd.toFixed(2)}{" "}
-            <span className="text-xs font-bold text-[#261C14]/55">USD</span>
+            <span className="text-xs font-bold text-[#1E192B]/55">USD</span>
           </p>
-          <p className="mt-1 text-xs text-[#261C14]/60">
+          <p className="mt-1 text-xs text-[#1E192B]/60">
             {stats.paidResources.length} {t("de pago", "paid")} ·{" "}
             {stats.freeResources.length} {t("gratuitos", "free")}
           </p>
@@ -587,13 +587,13 @@ export function InicioSection({
         {/* IZQUIERDA (7 cols): Control visual de inscritos a encuentros + Biblioteca con fotos */}
         <div className="space-y-6 lg:col-span-7">
           {/* A) Encuentros y Talleres: ¿Quién se inscribió y quién falta? */}
-          <div className="overflow-hidden rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+          <div className="overflow-hidden rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
                   {t("Participación en encuentros", "Circle & workshop attendance")}
                 </span>
-                <h3 className="mt-0.5 text-lg font-bold text-[#261C14]">
+                <h3 className="mt-0.5 text-lg font-bold text-[#1E192B]">
                   {t("¿Quién se inscribió y quién falta?", "Who registered & who hasn't yet")}
                 </h3>
               </div>
@@ -609,8 +609,8 @@ export function InicioSection({
                         onClick={() => setCircleIdx(idx)}
                         className={`max-w-[140px] truncate rounded-full px-3 py-1 text-[11px] font-bold transition ${
                           selected
-                            ? "bg-[#239BA2] text-white shadow-2xs"
-                            : "bg-[#FAF7F2] text-[#261C14]/65 hover:bg-[#EAF6F4]"
+                            ? "bg-[#0e32f0] text-white shadow-2xs"
+                            : "bg-[#FAF8F5] text-[#1E192B]/65 hover:bg-[#EEF2FF]"
                         }`}
                       >
                         {isEs ? c.titulo_es : c.titulo_en || c.titulo_es}
@@ -622,11 +622,11 @@ export function InicioSection({
             </div>
 
             {!activeCircle ? (
-              <div className="mt-4 rounded-3xl bg-[#FAF7F2] p-6 text-center">
-                <p className="text-sm font-bold text-[#261C14]">
+              <div className="mt-4 rounded-3xl bg-[#FAF8F5] p-6 text-center">
+                <p className="text-sm font-bold text-[#1E192B]">
                   {t("Aún no hay encuentros programados", "No gatherings scheduled yet")}
                 </p>
-                <p className="mt-1 text-xs text-[#261C14]/60">
+                <p className="mt-1 text-xs text-[#1E192B]/60">
                   {t(
                     "Programa un Healing Circle para ver en tiempo real qué familias ya se inscribieron y quiénes faltan.",
                     "Schedule a Healing Circle to track which families signed up and who hasn't yet."
@@ -641,7 +641,7 @@ export function InicioSection({
                       anfitrion: "Kelsie & Omar",
                     })
                   }
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-4 py-2 text-xs font-bold text-white"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#0e32f0] px-4 py-2 text-xs font-bold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("Programar encuentro", "Schedule circle")}
@@ -657,17 +657,17 @@ export function InicioSection({
                       alt={isEs ? activeCircle.titulo_es : activeCircle.titulo_en}
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute left-2.5 top-2.5 rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                    <span className="absolute left-2.5 top-2.5 rounded-full bg-[#0e32f0] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
                       {audienceLabel(activeCircle.publico_objetivo)}
                     </span>
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#239BA2]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#0e32f0]">
                       📅 {formatDateTime(activeCircle.fecha_evento)} ·{" "}
                       {activeCircle.disponibilidad_horaria?.anfitrion || "Kelsie & Omar"}
                     </p>
-                    <h4 className="mt-1 line-clamp-1 font-serif text-xl font-bold text-[#261C14]">
+                    <h4 className="mt-1 line-clamp-1 font-serif text-xl font-bold text-[#1E192B]">
                       {isEs
                         ? activeCircle.titulo_es
                         : activeCircle.titulo_en || activeCircle.titulo_es}
@@ -676,11 +676,11 @@ export function InicioSection({
                     {/* Barra de progreso de familias inscritas */}
                     <div className="mt-2.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#166064]">
+                        <span className="font-bold text-[#4c0eb3]">
                           {circleParticipation.registeredList.length}{" "}
                           {t("inscritos", "registered")}
                         </span>
-                        <span className="text-[#261C14]/60">
+                        <span className="text-[#1E192B]/60">
                           {circleParticipation.notRegisteredList.length}{" "}
                           {t("sin inscribirse aún", "not registered yet")} (
                           {circleParticipation.pct}%)
@@ -688,7 +688,7 @@ export function InicioSection({
                       </div>
                       <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/80">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#239BA2] to-[#E8809A] transition-all"
+                          className="h-full rounded-full bg-gradient-to-r from-[#0e32f0] to-[#ec3657] transition-all"
                           style={{ width: `${Math.max(6, circleParticipation.pct)}%` }}
                         />
                       </div>
@@ -699,7 +699,7 @@ export function InicioSection({
                         <button
                           type="button"
                           onClick={() => onViewCircleAttendees(activeCircle)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#239BA2]"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#4c0eb3] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#0e32f0]"
                         >
                           <Users className="h-3.5 w-3.5" />
                           {t("Ver fichas e inscritos", "View full attendee list")}
@@ -728,9 +728,9 @@ export function InicioSection({
                               activeCircle.disponibilidad_horaria?.video_promo_url || "",
                           })
                         }
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#261C14] shadow-2xs transition hover:bg-[#FAF7F2]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#1E192B] shadow-2xs transition hover:bg-[#FAF8F5]"
                       >
-                        <Pencil className="h-3 w-3 text-[#C94A6A]" />
+                        <Pencil className="h-3 w-3 text-[#c42342]" />
                         {t("Editar encuentro", "Edit circle")}
                       </button>
                     </div>
@@ -740,17 +740,17 @@ export function InicioSection({
                 {/* Dos columnas: YA INSCRITOS vs AÚN NO INSCRITOS */}
                 <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   {/* Columna 1: Ya inscritos */}
-                  <div className="rounded-2xl bg-[#EAF6F4]/55 p-3.5 ring-1 ring-[#239BA2]/15">
+                  <div className="rounded-2xl bg-[#EEF2FF]/55 p-3.5 ring-1 ring-[#0e32f0]/15">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#166064]">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#239BA2]" />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#4c0eb3]">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#0e32f0]" />
                         {t("Ya inscritos", "Registered")} (
                         {circleParticipation.registeredList.length})
                       </span>
                     </div>
 
                     {circleParticipation.registeredList.length === 0 ? (
-                      <p className="mt-3 py-3 text-center text-xs text-[#261C14]/55">
+                      <p className="mt-3 py-3 text-center text-xs text-[#1E192B]/55">
                         {t(
                           "Nadie se ha inscrito todavía.",
                           "No one has registered yet."
@@ -771,22 +771,22 @@ export function InicioSection({
                                   className="h-7 w-7 shrink-0 rounded-full object-cover"
                                 />
                               ) : (
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EAF6F4] text-[11px] font-bold text-[#166064]">
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-[11px] font-bold text-[#4c0eb3]">
                                   {String(p.name || "P").charAt(0).toUpperCase()}
                                 </span>
                               )}
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-bold text-[#261C14]">
+                                <p className="truncate text-xs font-bold text-[#1E192B]">
                                   {p.name}
                                 </p>
                                 {p.subtitle && (
-                                  <p className="truncate text-[10px] text-[#261C14]/55">
+                                  <p className="truncate text-[10px] text-[#1E192B]/55">
                                     {p.subtitle}
                                   </p>
                                 )}
                               </div>
                             </div>
-                            <span className="shrink-0 rounded-full bg-[#EAF6F4] px-2 py-0.5 text-[10px] font-bold text-[#166064]">
+                            <span className="shrink-0 rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                               {p.roleTag}
                             </span>
                           </div>
@@ -796,7 +796,7 @@ export function InicioSection({
                             <button
                               type="button"
                               onClick={() => onViewCircleAttendees(activeCircle)}
-                              className="w-full pt-1 text-center text-[11px] font-bold text-[#166064] hover:underline"
+                              className="w-full pt-1 text-center text-[11px] font-bold text-[#4c0eb3] hover:underline"
                             >
                               + {circleParticipation.registeredList.length - 4}{" "}
                               {t("inscritos más →", "more registered →")}
@@ -807,7 +807,7 @@ export function InicioSection({
                   </div>
 
                   {/* Columna 2: Aún no inscritos */}
-                  <div className="rounded-2xl bg-[#FAF7F2] p-3.5 ring-1 ring-[#261C14]/6">
+                  <div className="rounded-2xl bg-[#FAF8F5] p-3.5 ring-1 ring-[#1E192B]/6">
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#8A5A00]">
                         <UserX className="h-3.5 w-3.5 text-[#D99B26]" />
@@ -817,7 +817,7 @@ export function InicioSection({
                     </div>
 
                     {circleParticipation.notRegisteredList.length === 0 ? (
-                      <p className="mt-3 py-3 text-center text-xs font-semibold text-[#166064]">
+                      <p className="mt-3 py-3 text-center text-xs font-semibold text-[#4c0eb3]">
                         {t(
                           "¡Todas las familias activas están inscritas!",
                           "All active families are registered!"
@@ -847,15 +847,15 @@ export function InicioSection({
                                   className="h-7 w-7 shrink-0 rounded-full object-cover"
                                 />
                               ) : (
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FCECEE] text-[11px] font-bold text-[#C94A6A]">
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FDECEF] text-[11px] font-bold text-[#c42342]">
                                   {String(p.name || "F").charAt(0).toUpperCase()}
                                 </span>
                               )}
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-bold text-[#261C14]">
+                                <p className="truncate text-xs font-bold text-[#1E192B]">
                                   {p.name}
                                 </p>
-                                <p className="truncate text-[10px] text-[#261C14]/55">
+                                <p className="truncate text-[10px] text-[#1E192B]/55">
                                   {p.subtitle}
                                 </p>
                               </div>
@@ -884,23 +884,23 @@ export function InicioSection({
           </div>
 
           {/* B) Biblioteca de Recursos con portadas fotográficas y etiqueta Gratis / De pago */}
-          <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+          <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-[#261C14]">
+                <h3 className="text-base font-bold text-[#1E192B]">
                   {t("Catálogo de recursos publicados", "Published resource catalog")}
                 </h3>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#261C14]/60">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] px-2.5 py-0.5">
-                    <Video className="h-3 w-3 text-[#C94A6A]" />
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#1E192B]/60">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-0.5">
+                    <Video className="h-3 w-3 text-[#c42342]" />
                     {stats.videoCount} {t("videos", "videos")}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] px-2.5 py-0.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-0.5">
                     <Wind className="h-3 w-3 text-[#6D4FC2]" />
                     {stats.audioCount} {t("audios", "audios")}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] px-2.5 py-0.5">
-                    <BookOpen className="h-3 w-3 text-[#239BA2]" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-0.5">
+                    <BookOpen className="h-3 w-3 text-[#0e32f0]" />
                     {stats.docBookCount} {t("guías y libros", "guides & books")}
                   </span>
                 </div>
@@ -909,7 +909,7 @@ export function InicioSection({
               <button
                 type="button"
                 onClick={() => goToTab("contenidos")}
-                className="inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-bold text-[#239BA2] transition hover:bg-[#EAF6F4]"
+                className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-bold text-[#0e32f0] transition hover:bg-[#EEF2FF]"
               >
                 {t("Ver todos los recursos", "View all resources")}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -917,7 +917,7 @@ export function InicioSection({
             </div>
 
             {stats.libraryResources.length === 0 ? (
-              <div className="mt-4 rounded-2xl bg-[#FAF7F2] p-6 text-center text-xs text-[#261C14]/60">
+              <div className="mt-4 rounded-2xl bg-[#FAF8F5] p-6 text-center text-xs text-[#1E192B]/60">
                 {t(
                   "Todavía no hay recursos publicados en la biblioteca.",
                   "No library resources published yet."
@@ -949,7 +949,7 @@ export function InicioSection({
                           costo_usd: res.costo_usd ? String(res.costo_usd) : "",
                         })
                       }
-                      className="group flex flex-col overflow-hidden rounded-2xl bg-[#FAF7F2]/80 text-left ring-1 ring-[#261C14]/6 transition hover:bg-white hover:shadow-sm"
+                      className="group flex flex-col overflow-hidden rounded-2xl bg-[#FAF8F5]/80 text-left ring-1 ring-[#1E192B]/6 transition hover:bg-white hover:shadow-sm"
                     >
                       <div className="relative h-28 w-full overflow-hidden">
                         <img
@@ -962,7 +962,7 @@ export function InicioSection({
                           className={`absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold shadow-2xs ${
                             isPaid
                               ? "bg-[#FFF7E6] text-[#9A6700]"
-                              : "bg-[#EAF6F4] text-[#166064]"
+                              : "bg-[#EEF2FF] text-[#4c0eb3]"
                           }`}
                         >
                           {isPaid
@@ -971,18 +971,18 @@ export function InicioSection({
                                 .replace(/\.00$/, "")} USD`
                             : t("Gratis", "Free")}
                         </span>
-                        <span className="absolute bottom-2 left-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#261C14]">
+                        <span className="absolute bottom-2 left-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#1E192B]">
                           {isEs ? meta.es : meta.en}
                         </span>
-                        <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#261C14] shadow-2xs">
+                        <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#1E192B] shadow-2xs">
                           <Pencil className="h-3 w-3" />
                         </span>
                       </div>
                       <div className="p-3">
-                        <p className="line-clamp-1 text-xs font-bold text-[#261C14]">
+                        <p className="line-clamp-1 text-xs font-bold text-[#1E192B]">
                           {isEs ? res.titulo_es : res.titulo_en || res.titulo_es}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-[#261C14]/55">
+                        <p className="mt-0.5 truncate text-[11px] text-[#1E192B]/55">
                           {audienceLabel(res.publico_objetivo)}
                           {res.duracion ? ` · ${res.duracion}` : ""}
                         </p>
@@ -997,28 +997,28 @@ export function InicioSection({
 
         {/* DERECHA (5 cols): Familias, Usuarios por Rol y Etapas */}
         <div className="lg:col-span-5">
-          <div className="flex h-full flex-col justify-between space-y-6 rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+          <div className="flex h-full flex-col justify-between space-y-6 rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5">
             {/* 1. Usuarios por Rol */}
             <div>
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C94A6A]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#c42342]">
                     {t("Usuarios y accesos", "Users & access")}
                   </span>
-                  <h3 className="mt-0.5 text-lg font-bold text-[#261C14]">
+                  <h3 className="mt-0.5 text-lg font-bold text-[#1E192B]">
                     {t("Distribución por rol", "Users by role")}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => goToTab("familias")}
-                  className="rounded-full bg-[#FAF7F2] px-3 py-1.5 text-xs font-bold text-[#239BA2] hover:bg-[#EAF6F4]"
+                  className="rounded-full bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#0e32f0] hover:bg-[#EEF2FF]"
                 >
                   {t("Directorio", "Directory")} →
                 </button>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-[#FAF7F2]/85 p-4">
+              <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-[#FAF8F5]/85 p-4">
                 <div className="flex-1 space-y-2.5">
                   {donutSegments.map((seg) => (
                     <button
@@ -1027,14 +1027,14 @@ export function InicioSection({
                       onClick={() => goToTab("familias")}
                       className="flex w-full items-center justify-between text-left text-xs hover:opacity-80"
                     >
-                      <span className="flex items-center gap-2 font-semibold text-[#261C14]/80">
+                      <span className="flex items-center gap-2 font-semibold text-[#1E192B]/80">
                         <span
                           className="h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: seg.color }}
                         />
                         {seg.label}
                       </span>
-                      <span className="font-extrabold text-[#261C14]">
+                      <span className="font-extrabold text-[#1E192B]">
                         {seg.value}
                       </span>
                     </button>
@@ -1074,10 +1074,10 @@ export function InicioSection({
                     })}
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-xl font-extrabold leading-none text-[#261C14]">
+                    <span className="text-xl font-extrabold leading-none text-[#1E192B]">
                       {users.length}
                     </span>
-                    <span className="mt-0.5 text-[9px] font-bold uppercase text-[#261C14]/45">
+                    <span className="mt-0.5 text-[9px] font-bold uppercase text-[#1E192B]/45">
                       {t("Usuarios", "Users")}
                     </span>
                   </div>
@@ -1086,27 +1086,27 @@ export function InicioSection({
             </div>
 
             {/* 2. Familias vinculadas vs sin vincular + Etapas */}
-            <div className="border-t border-[#261C14]/6 pt-5">
+            <div className="border-t border-[#1E192B]/6 pt-5">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-[#261C14]">
+                <h4 className="text-sm font-bold text-[#1E192B]">
                   {t("Estado de las familias", "Family linking & stages")} (
                   {familyCells.length})
                 </h4>
-                <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-bold text-[#166064]">
+                <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                   {stats.linkedFamilies.length}{" "}
                   {t("completas (Paciente + Cuidador)", "complete pairs")}
                 </span>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2.5">
-                <div className="rounded-2xl bg-[#EAF6F4]/60 p-3 ring-1 ring-[#239BA2]/15">
-                  <p className="text-[10px] font-bold uppercase text-[#166064]">
+                <div className="rounded-2xl bg-[#EEF2FF]/60 p-3 ring-1 ring-[#0e32f0]/15">
+                  <p className="text-[10px] font-bold uppercase text-[#4c0eb3]">
                     {t("Familias vinculadas", "Linked families")}
                   </p>
-                  <p className="mt-0.5 text-xl font-extrabold text-[#166064]">
+                  <p className="mt-0.5 text-xl font-extrabold text-[#4c0eb3]">
                     {stats.linkedFamilies.length}
                   </p>
-                  <p className="text-[11px] text-[#166064]/75">
+                  <p className="text-[11px] text-[#4c0eb3]/75">
                     {t("Paciente y cuidador unidos", "Patient & caregiver paired")}
                   </p>
                 </div>
@@ -1126,7 +1126,7 @@ export function InicioSection({
 
               {/* Barras limpias por etapa del proceso */}
               <div className="mt-4 space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#261C14]/45">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
                   {t("Familias por etapa del proceso", "Families by journey stage")}
                 </p>
                 {stats.stageDistribution.map((st) => {
@@ -1137,19 +1137,19 @@ export function InicioSection({
                   return (
                     <div key={st.id} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[#261C14]/80">
+                        <span className="font-semibold text-[#1E192B]/80">
                           {isEs ? st.es : st.en}
                         </span>
-                        <span className="font-bold text-[#261C14]">
+                        <span className="font-bold text-[#1E192B]">
                           {st.count}{" "}
-                          <span className="text-[10px] font-normal text-[#261C14]/45">
+                          <span className="text-[10px] font-normal text-[#1E192B]/45">
                             ({pct}%)
                           </span>
                         </span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFEAE2]">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#E8809A] to-[#239BA2]"
+                          className="h-full rounded-full bg-gradient-to-r from-[#ec3657] to-[#0e32f0]"
                           style={{ width: `${st.count > 0 ? Math.max(8, pct) : 0}%` }}
                         />
                       </div>
@@ -1168,7 +1168,7 @@ export function InicioSection({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* IZQUIERDA (7 cols): Pagos y Monetización de Recursos */}
         <div className="lg:col-span-7">
-          <div className="flex h-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+          <div className="flex h-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
@@ -1176,13 +1176,13 @@ export function InicioSection({
                     <CreditCard className="h-4 w-4" />
                   </span>
                   <div>
-                    <h3 className="text-base font-bold text-[#261C14]">
+                    <h3 className="text-base font-bold text-[#1E192B]">
                       {t(
                         "Pagos y monetización de recursos",
                         "Resource payments & monetization"
                       )}
                     </h3>
-                    <p className="text-xs text-[#261C14]/55">
+                    <p className="text-xs text-[#1E192B]/55">
                       {t(
                         "Control de recursos gratuitos, recursos de pago e ingresos recaudados.",
                         "Track free vs paid resources and revenue collected."
@@ -1194,7 +1194,7 @@ export function InicioSection({
                 <span
                   className={`rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
                     stats.completedResourcePayments.length > 0
-                      ? "bg-[#EAF6F4] text-[#166064]"
+                      ? "bg-[#EEF2FF] text-[#4c0eb3]"
                       : "bg-[#FFF7E6] text-[#9A6700]"
                   }`}
                 >
@@ -1206,40 +1206,40 @@ export function InicioSection({
 
               {/* 3 indicadores financieros de recursos */}
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-[#FAF7F2] p-3.5 ring-1 ring-[#261C14]/5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                <div className="rounded-2xl bg-[#FAF8F5] p-3.5 ring-1 ring-[#1E192B]/5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
                     {t("Recaudado en recursos", "Resource revenue")}
                   </p>
-                  <p className="mt-1 text-xl font-extrabold text-[#261C14]">
+                  <p className="mt-1 text-xl font-extrabold text-[#1E192B]">
                     ${stats.resourceRevenueUsd.toFixed(2)}{" "}
-                    <span className="text-xs font-bold text-[#261C14]/50">USD</span>
+                    <span className="text-xs font-bold text-[#1E192B]/50">USD</span>
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#261C14]/55">
+                  <p className="mt-0.5 text-[11px] text-[#1E192B]/55">
                     {stats.completedResourcePayments.length}{" "}
                     {t("compras completadas", "completed purchases")}
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-[#FAF7F2] p-3.5 ring-1 ring-[#261C14]/5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                <div className="rounded-2xl bg-[#FAF8F5] p-3.5 ring-1 ring-[#1E192B]/5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
                     {t("Recursos de pago", "Paid resources")}
                   </p>
                   <p className="mt-1 text-xl font-extrabold text-[#9A6700]">
                     {stats.paidResources.length}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#261C14]/55">
+                  <p className="mt-0.5 text-[11px] text-[#1E192B]/55">
                     {t("Con precio asignado en USD", "Priced in USD")}
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-[#FAF7F2] p-3.5 ring-1 ring-[#261C14]/5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#261C14]/50">
+                <div className="rounded-2xl bg-[#FAF8F5] p-3.5 ring-1 ring-[#1E192B]/5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
                     {t("Recursos gratuitos", "Free resources")}
                   </p>
-                  <p className="mt-1 text-xl font-extrabold text-[#166064]">
+                  <p className="mt-1 text-xl font-extrabold text-[#4c0eb3]">
                     {stats.freeResources.length}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#261C14]/55">
+                  <p className="mt-0.5 text-[11px] text-[#1E192B]/55">
                     {t("Acceso libre para familias", "Open access for families")}
                   </p>
                 </div>
@@ -1249,7 +1249,7 @@ export function InicioSection({
               <div className="mt-4">
                 {stats.resourcePayments.length > 0 ? (
                   <div className="space-y-2">
-                    <p className="text-xs font-bold text-[#261C14]">
+                    <p className="text-xs font-bold text-[#1E192B]">
                       {t("Últimos movimientos de pago", "Recent payment transactions")}
                     </p>
                     {stats.resourcePayments.slice(0, 4).map((p: any) => {
@@ -1259,27 +1259,27 @@ export function InicioSection({
                       return (
                         <div
                           key={p.id}
-                          className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2]/80 px-3.5 py-2.5 text-xs"
+                          className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5]/80 px-3.5 py-2.5 text-xs"
                         >
                           <div className="min-w-0">
-                            <p className="truncate font-bold text-[#261C14]">
+                            <p className="truncate font-bold text-[#1E192B]">
                               {buyer?.nombre || t("Usuario", "User")} ·{" "}
-                              <span className="font-normal text-[#261C14]/60">
+                              <span className="font-normal text-[#1E192B]/60">
                                 {p.tipo_pago}
                               </span>
                             </p>
-                            <p className="truncate text-[11px] text-[#261C14]/50">
+                            <p className="truncate text-[11px] text-[#1E192B]/50">
                               {p.referencia_pasarela || "—"}
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
-                            <span className="font-extrabold text-[#261C14]">
+                            <span className="font-extrabold text-[#1E192B]">
                               ${Number(p.monto_usd || 0).toFixed(2)} USD
                             </span>
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 p.estado_pago === "completado"
-                                  ? "bg-[#EAF6F4] text-[#166064]"
+                                  ? "bg-[#EEF2FF] text-[#4c0eb3]"
                                   : "bg-[#FFF7E6] text-[#9A6700]"
                               }`}
                             >
@@ -1292,7 +1292,7 @@ export function InicioSection({
                   </div>
                 ) : stats.paidResources.length > 0 ? (
                   <div className="space-y-2">
-                    <p className="text-xs font-bold text-[#261C14]">
+                    <p className="text-xs font-bold text-[#1E192B]">
                       {t(
                         "Recursos configurados con precio",
                         "Resources configured with a price"
@@ -1301,7 +1301,7 @@ export function InicioSection({
                     {stats.paidResources.slice(0, 3).map((res: any) => (
                       <div
                         key={res.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2]/85 p-2.5"
+                        className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5]/85 p-2.5"
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <img
@@ -1310,10 +1310,10 @@ export function InicioSection({
                             className="h-10 w-10 shrink-0 rounded-xl object-cover"
                           />
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-bold text-[#261C14]">
+                            <p className="truncate text-xs font-bold text-[#1E192B]">
                               {isEs ? res.titulo_es : res.titulo_en || res.titulo_es}
                             </p>
-                            <p className="text-[11px] text-[#261C14]/55">
+                            <p className="text-[11px] text-[#1E192B]/55">
                               {audienceLabel(res.publico_objetivo)}
                             </p>
                           </div>
@@ -1328,13 +1328,13 @@ export function InicioSection({
                   <div className="rounded-2xl border border-dashed border-[#D99B26]/35 bg-[#FFFDF8] p-4">
                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                       <div>
-                        <p className="text-xs font-bold text-[#261C14]">
+                        <p className="text-xs font-bold text-[#1E192B]">
                           {t(
                             "Módulo listo para cuando activen el cobro de recursos",
                             "Ready for when resource payments are enabled"
                           )}
                         </p>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#261C14]/65">
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#1E192B]/65">
                           {t(
                             "Hoy todo el catálogo es 100% gratuito. Cuando habilites recursos de pago, aquí verás quién compró cada recurso, la fecha, el método de pago y el total recaudado.",
                             "All resources are currently 100% free. Once paid resources go live, every purchase, buyer, and payout will appear right here."
@@ -1344,7 +1344,7 @@ export function InicioSection({
                       <button
                         type="button"
                         onClick={() => goToTab("contenidos")}
-                        className="shrink-0 rounded-full bg-[#261C14] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#3A2C21]"
+                        className="shrink-0 rounded-full bg-[#4c0eb3] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#380987]"
                       >
                         {t("Ir a Recursos →", "Go to Resources →")}
                       </button>
@@ -1355,22 +1355,22 @@ export function InicioSection({
             </div>
 
             {/* Franja inferior compacta: Pulso de citas 1 a 1 con sanadores */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#261C14]/6 pt-4">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#1E192B]/6 pt-4">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-[#239BA2]" />
-                <span className="text-xs font-bold text-[#261C14]">
+                <Clock className="h-4 w-4 text-[#0e32f0]" />
+                <span className="text-xs font-bold text-[#1E192B]">
                   {t("Citas 1 a 1 con sanadores:", "1-on-1 healer sessions:")}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                <span className="rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[#166064]">
+                <span className="rounded-full bg-[#EEF2FF] px-2.5 py-1 text-[#4c0eb3]">
                   ✓ {stats.confirmedSessionsCount} {t("confirmadas", "confirmed")}
                 </span>
                 <span className="rounded-full bg-[#FFF7E6] px-2.5 py-1 text-[#9A6700]">
                   ⏳ {stats.awaitingHealerCount}{" "}
                   {t("por confirmar sanador", "awaiting healer")}
                 </span>
-                <span className="rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[#261C14]/70">
+                <span className="rounded-full bg-[#FAF8F5] px-2.5 py-1 text-[#1E192B]/70">
                   📓 {stats.completedLogsCount}{" "}
                   {t("bitácoras registradas", "completed logs")}
                 </span>
@@ -1381,18 +1381,18 @@ export function InicioSection({
 
         {/* DERECHA (5 cols): Mensajes de Soporte y Sugerencias */}
         <div className="lg:col-span-5">
-          <div className="flex h-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#261C14]/5">
+          <div className="flex h-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FCECEE] text-[#C94A6A]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FDECEF] text-[#c42342]">
                     <MessageSquareHeart className="h-4 w-4" />
                   </span>
                   <div>
-                    <h3 className="text-base font-bold text-[#261C14]">
+                    <h3 className="text-base font-bold text-[#1E192B]">
                       {t("Mensajes de soporte", "Support & suggestions")}
                     </h3>
-                    <p className="text-xs text-[#261C14]/55">
+                    <p className="text-xs text-[#1E192B]/55">
                       {stats.openTickets.length} {t("pendientes", "open")} ·{" "}
                       {stats.resolvedTicketsCount} {t("resueltos", "resolved")}
                     </p>
@@ -1401,7 +1401,7 @@ export function InicioSection({
                 <button
                   type="button"
                   onClick={() => goToTab("alertas")}
-                  className="rounded-full bg-[#FAF7F2] px-3 py-1.5 text-xs font-bold text-[#C94A6A] transition hover:bg-[#FCECEE]"
+                  className="rounded-full bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#c42342] transition hover:bg-[#FDECEF]"
                 >
                   {t("Abrir buzón", "Open inbox")} →
                 </button>
@@ -1409,12 +1409,12 @@ export function InicioSection({
 
               <div className="mt-4 space-y-2.5">
                 {stats.latestTickets.length === 0 ? (
-                  <div className="rounded-2xl bg-[#FAF7F2] p-6 text-center">
-                    <CalendarCheck className="mx-auto h-6 w-6 text-[#239BA2]" />
-                    <p className="mt-1.5 text-xs font-bold text-[#261C14]">
+                  <div className="rounded-2xl bg-[#FAF8F5] p-6 text-center">
+                    <CalendarCheck className="mx-auto h-6 w-6 text-[#0e32f0]" />
+                    <p className="mt-1.5 text-xs font-bold text-[#1E192B]">
                       {t("Aún no hay mensajes recibidos", "No support messages yet")}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#261C14]/55">
+                    <p className="mt-0.5 text-[11px] text-[#1E192B]/55">
                       {t(
                         "Aquí verás las dudas, sugerencias o reportes que envíen pacientes, cuidadores y sanadores.",
                         "Questions, suggestions and reports sent by users will appear here."
@@ -1444,19 +1444,19 @@ export function InicioSection({
                           setSelectedId(tk.id);
                           openSheet("ticket", { respuesta: tk.respuesta_admin || "" });
                         }}
-                        className="flex w-full items-start justify-between gap-3 rounded-2xl bg-[#FAF7F2]/85 p-3.5 text-left ring-1 ring-[#261C14]/5 transition hover:bg-[#F3ECE3]"
+                        className="flex w-full items-start justify-between gap-3 rounded-2xl bg-[#FAF8F5]/85 p-3.5 text-left ring-1 ring-[#1E192B]/5 transition hover:bg-[#F3ECE3]"
                       >
                         <div className="flex min-w-0 items-start gap-3">
                           <span
                             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white shadow-2xs ${
-                              isResolved ? "text-[#239BA2]" : "text-[#C94A6A]"
+                              isResolved ? "text-[#0e32f0]" : "text-[#c42342]"
                             }`}
                           >
                             <TypeIcon className="h-4 w-4" />
                           </span>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="truncate text-xs font-bold text-[#261C14]">
+                              <span className="truncate text-xs font-bold text-[#1E192B]">
                                 {sender?.nombre || t("Usuario", "User")}
                               </span>
                               <span
@@ -1465,10 +1465,10 @@ export function InicioSection({
                                 {roleLabels[senderRole] || senderRole}
                               </span>
                             </div>
-                            <p className="mt-0.5 truncate text-xs font-semibold text-[#261C14]/85">
+                            <p className="mt-0.5 truncate text-xs font-semibold text-[#1E192B]/85">
                               {tk.asunto}
                             </p>
-                            <p className="line-clamp-1 text-[11px] text-[#261C14]/55">
+                            <p className="line-clamp-1 text-[11px] text-[#1E192B]/55">
                               {tk.descripcion}
                             </p>
                           </div>
@@ -1477,8 +1477,8 @@ export function InicioSection({
                         <span
                           className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
                             isResolved
-                              ? "bg-[#EAF6F4] text-[#166064]"
-                              : "bg-[#FCECEE] text-[#C94A6A]"
+                              ? "bg-[#EEF2FF] text-[#4c0eb3]"
+                              : "bg-[#FDECEF] text-[#c42342]"
                           }`}
                         >
                           {isResolved
@@ -1496,7 +1496,7 @@ export function InicioSection({
               <button
                 type="button"
                 onClick={() => goToTab("alertas")}
-                className="mt-4 w-full rounded-2xl bg-[#FCECEE] py-2.5 text-center text-xs font-bold text-[#C94A6A] transition hover:bg-[#FAD4DC]"
+                className="mt-4 w-full rounded-2xl bg-[#FDECEF] py-2.5 text-center text-xs font-bold text-[#c42342] transition hover:bg-[#FAD4DC]"
               >
                 {t(
                   `Responder ${stats.openTickets.length} mensaje${stats.openTickets.length > 1 ? "s" : ""} pendiente${stats.openTickets.length > 1 ? "s" : ""} →`,

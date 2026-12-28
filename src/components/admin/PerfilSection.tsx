@@ -60,7 +60,7 @@ export function PerfilSection({
           {avatarUrl ? (
             <img src={avatarUrl} alt={adminUser.nombre} className="h-full w-full object-cover" />
           ) : (
-            <ShieldCheck className="h-10 w-10 text-[#E8809A]" />
+            <ShieldCheck className="h-10 w-10 text-[#ec3657]" />
           )}
         </div>
         <h2 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-espresso">
@@ -71,9 +71,9 @@ export function PerfilSection({
           <button
             type="button"
             onClick={onEditProfile}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-espresso shadow-xs ring-1 ring-espresso/10 transition hover:bg-[#FAF7F2]"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-espresso shadow-xs ring-1 ring-espresso/10 transition hover:bg-[#FAF8F5]"
           >
-            <Camera className="h-3.5 w-3.5 text-[#E8809A]" />
+            <Camera className="h-3.5 w-3.5 text-[#ec3657]" />
             {t("Editar perfil y foto", "Edit profile & photo")}
           </button>
         )}
@@ -103,7 +103,7 @@ export function PerfilSection({
                   <span className="flex-1 text-xs font-bold text-espresso">
                     {r.n}
                   </span>
-                  <span className="rounded-full bg-[#E7F2F1] px-3 py-1 text-[11px] font-bold text-[#239BA2]">
+                  <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-bold text-[#0e32f0]">
                     {r.c}
                   </span>
                 </div>
@@ -124,7 +124,7 @@ export function PerfilSection({
             <button
               type="button"
               onClick={() => setLocale(isEs ? "en" : "es")}
-              className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-[#FAF7F2]"
+              className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-[#FAF8F5]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EFEAE2] text-espresso/70">
                 <Globe className="h-5 w-5" />
@@ -138,9 +138,9 @@ export function PerfilSection({
             <button
               type="button"
               onClick={handleLogout}
-              className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left text-[#C94A6A] transition hover:bg-[#FCECEE]"
+              className="flex w-full items-center gap-3 border-t border-espresso/5 px-5 py-4 text-left text-[#c42342] transition hover:bg-[#FDECEF]"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FCECEE]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FDECEF]">
                 <LogOut className="h-5 w-5" />
               </span>
               <span className="flex-1 text-sm font-bold">{t("Cerrar sesión", "Log out")}</span>

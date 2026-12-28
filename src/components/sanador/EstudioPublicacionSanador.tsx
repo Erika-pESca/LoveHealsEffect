@@ -61,7 +61,7 @@ const CATEGORIES: Array<{
       hintEs: "Videos horizontales",
       hintEn: "Landscape videos",
       icon: Video,
-      color: "#DC5678",
+      color: "#ec3657",
       layout: "videos",
       defaultCover: "/img/bam-movement.jpg",
       accept: "video/*",
@@ -85,7 +85,7 @@ const CATEGORIES: Array<{
       hintEs: "Cuencos y sonidos",
       hintEn: "Bowls & sounds",
       icon: Music,
-      color: "#239BA2",
+      color: "#0e32f0",
       layout: "tracks",
       defaultCover: "/img/sound-healing.jpg",
       accept: "audio/*,video/*",
@@ -97,7 +97,7 @@ const CATEGORIES: Array<{
       hintEs: "Pista o paisaje sonoro",
       hintEn: "Track or soundscape",
       icon: Headphones,
-      color: "#239BA2",
+      color: "#0e32f0",
       layout: "tracks",
       defaultCover: "/img/meditation-calm.jpg",
       accept: "audio/*,video/*",
@@ -121,7 +121,7 @@ const CATEGORIES: Array<{
       hintEs: "Recetas en video",
       hintEn: "Recipe videos",
       icon: Utensils,
-      color: "#5C8D67",
+      color: "#0e32f0",
       layout: "videos",
       defaultCover: "/img/healthy-cooking.jpg",
       accept: "video/*,application/pdf,image/*",
@@ -133,7 +133,7 @@ const CATEGORIES: Array<{
       hintEs: "Episodio de audio",
       hintEn: "Audio episode",
       icon: Mic,
-      color: "#C94A6A",
+      color: "#c42342",
       layout: "tracks",
       defaultCover: "/img/love-circle.jpg",
       accept: "audio/*,video/*",
@@ -147,7 +147,7 @@ const CATEGORIES: Array<{
       icon: BookOpen,
       color: "#B98A00",
       layout: "books",
-      defaultCover: "color:#DC5678",
+      defaultCover: "color:#ec3657",
       accept: "application/pdf,image/*",
     },
     {
@@ -157,7 +157,7 @@ const CATEGORIES: Array<{
       hintEs: "Documento descargable",
       hintEn: "Downloadable PDF",
       icon: FileText,
-      color: "#262322",
+      color: "#1E192B",
       layout: "docs",
       defaultCover: "/img/academy-lesson.jpg",
       accept: "application/pdf",
@@ -165,12 +165,12 @@ const CATEGORIES: Array<{
   ];
 
 const BOOK_COLORS = [
-  { hex: "#DC5678", es: "Rosa Coral", en: "Coral Rose" },
-  { hex: "#239BA2", es: "Turquesa", en: "Teal" },
+  { hex: "#ec3657", es: "Rosa Coral", en: "Coral Rose" },
+  { hex: "#0e32f0", es: "Turquesa", en: "Teal" },
   { hex: "#7A4FD1", es: "Lavanda", en: "Lavender" },
   { hex: "#E8A23A", es: "Ámbar", en: "Amber" },
-  { hex: "#5C8D67", es: "Salvia", en: "Sage" },
-  { hex: "#261C14", es: "Espresso", en: "Espresso" },
+  { hex: "#0e32f0", es: "Salvia", en: "Sage" },
+  { hex: "#1E192B", es: "Espresso", en: "Espresso" },
 ];
 
 const TRACK_COVERS = [
@@ -249,7 +249,7 @@ export function EstudioPublicacionSanador({
   const [bookColor, setBookColor] = useState(
     initialValues.imagenUrl?.startsWith("color:")
       ? initialValues.imagenUrl.slice(6)
-      : "#DC5678"
+      : "#ec3657"
   );
   const [fechaEvento, setFechaEvento] = useState(initialValues.fecha || "");
   const [esGratuito, setEsGratuito] = useState(
@@ -343,7 +343,7 @@ export function EstudioPublicacionSanador({
   );
 
   const inputCls =
-    "w-full rounded-2xl border border-espresso/12 bg-[#FAF7F2] px-4 py-2.5 text-sm text-espresso outline-none transition focus:border-[#239BA2] focus:bg-white";
+    "w-full rounded-2xl border border-espresso/12 bg-[#FAF8F5] px-4 py-2.5 text-sm text-espresso outline-none transition focus:border-[#0e32f0] focus:bg-white";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -399,8 +399,8 @@ export function EstudioPublicacionSanador({
             </label>
             <span
               className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${esGratuito
-                  ? "bg-[#EAF6F4] text-[#239BA2]"
-                  : "bg-[#FFF1B8] text-[#8A6A00]"
+                  ? "bg-[#EEF2FF] text-[#0e32f0]"
+                  : "bg-[#FFF5B8] text-[#7A5D00]"
                 }`}
             >
               {esGratuito
@@ -428,8 +428,8 @@ export function EstudioPublicacionSanador({
                     }
                   }}
                   className={`flex items-start gap-2.5 rounded-2xl border p-2.5 text-left transition active:scale-[0.98] ${selected
-                    ? "border-[#261C14] bg-[#261C14] text-white shadow-sm"
-                    : "border-espresso/8 bg-[#FAF7F2]/80 text-espresso hover:bg-[#FAF7F2]"
+                    ? "border-[#4c0eb3] bg-[#4c0eb3] text-white shadow-sm"
+                    : "border-espresso/8 bg-[#FAF8F5]/80 text-espresso hover:bg-[#FAF8F5]"
                     }`}
                 >
                   <span
@@ -493,8 +493,8 @@ export function EstudioPublicacionSanador({
                   type="button"
                   onClick={() => setPublico(opt.id)}
                   className={`rounded-2xl border p-3 text-left transition ${active
-                    ? "border-[#239BA2] bg-[#EAF6F4] text-[#155E63] ring-1 ring-[#239BA2]"
-                    : "border-espresso/10 bg-white text-espresso/75 hover:bg-[#FAF7F2]"
+                    ? "border-[#0e32f0] bg-[#EEF2FF] text-[#155E63] ring-1 ring-[#0e32f0]"
+                    : "border-espresso/10 bg-white text-espresso/75 hover:bg-[#FAF8F5]"
                     }`}
                 >
                   <p className="text-xs font-extrabold">{isEs ? opt.es : opt.en}</p>
@@ -592,14 +592,14 @@ export function EstudioPublicacionSanador({
                           setImagenUrl(`color:${c.hex}`);
                         }}
                         className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2 transition ${selected
-                          ? "border-[#261C14] bg-[#FAF7F2] ring-1 ring-[#261C14]"
-                          : "border-espresso/8 hover:bg-[#FAF7F2]/60"
+                          ? "border-[#1E192B] bg-[#FAF8F5] ring-1 ring-[#1E192B]"
+                          : "border-espresso/8 hover:bg-[#FAF8F5]/60"
                           }`}
                       >
                         <span
                           className="relative flex h-12 w-9 items-end rounded-r-md rounded-l-2xs p-1 shadow-sm"
                           style={{
-                            background: `linear-gradient(135deg, ${c.hex}, ${c.hex}CC 65%, #262322)`,
+                            background: `linear-gradient(135deg, ${c.hex}, ${c.hex}CC 65%, #1E192B)`,
                           }}
                         >
                           <span className="absolute inset-y-0 left-0 w-1 bg-black/25" />
@@ -663,7 +663,7 @@ export function EstudioPublicacionSanador({
                         type="button"
                         onClick={() => setImagenUrl(preset.url)}
                         className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 transition ${isSelected
-                          ? "border-[#239BA2] ring-2 ring-[#239BA2]/30"
+                          ? "border-[#0e32f0] ring-2 ring-[#0e32f0]/30"
                           : "border-transparent opacity-80 hover:opacity-100"
                           }`}
                       >
@@ -710,7 +710,7 @@ export function EstudioPublicacionSanador({
                       type="button"
                       onClick={() => setImagenUrl(preset.url)}
                       className={`relative h-14 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${isSelected
-                        ? "border-[#261C14] ring-2 ring-espresso/20"
+                        ? "border-[#1E192B] ring-2 ring-espresso/20"
                         : "border-transparent opacity-80 hover:opacity-100"
                         }`}
                     >
@@ -742,7 +742,7 @@ export function EstudioPublicacionSanador({
                   <button
                     type="button"
                     onClick={() => setImagenUrl(videoAutoThumb)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1.5 text-[11px] font-bold text-[#C94A6A] transition hover:brightness-95"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-3 py-1.5 text-[11px] font-bold text-[#c42342] transition hover:brightness-95"
                   >
                     <Film className="h-3.5 w-3.5" />
                     {t("Usar fotograma del video", "Use video frame")}
@@ -768,7 +768,7 @@ export function EstudioPublicacionSanador({
                       type="button"
                       onClick={() => setImagenUrl(preset.url)}
                       className={`relative h-14 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${isSelected
-                        ? "border-[#C94A6A] ring-2 ring-[#C94A6A]/30"
+                        ? "border-[#c42342] ring-2 ring-[#c42342]/30"
                         : "border-transparent opacity-80 hover:opacity-100"
                         }`}
                     >
@@ -790,8 +790,8 @@ export function EstudioPublicacionSanador({
             <p className="text-xs font-extrabold uppercase tracking-wider text-espresso/75">
               5. {t("Información del recurso", "Resource details")}
             </p>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[10.5px] font-semibold text-espresso/65">
-              <Globe className="h-3 w-3 text-[#239BA2]" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-1 text-[10.5px] font-semibold text-espresso/65">
+              <Globe className="h-3 w-3 text-[#0e32f0]" />
               {t("Traducción automática EN ↔ ES", "Auto-translated EN ↔ ES")}
             </span>
           </div>
@@ -870,7 +870,7 @@ export function EstudioPublicacionSanador({
                 <button
                   type="button"
                   onClick={addCustomTag}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-2xl bg-[#261C14] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#239BA2]"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-2xl bg-[#4c0eb3] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#0e32f0]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("Agregar", "Add")}
@@ -881,13 +881,13 @@ export function EstudioPublicacionSanador({
                   {customTags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#FCECEE] px-3 py-1 text-xs font-bold text-[#C94A6A]"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#FDECEF] px-3 py-1 text-xs font-bold text-[#c42342]"
                     >
                       {tag}
                       <button
                         type="button"
                         onClick={() => removeCustomTag(tag)}
-                        className="rounded-full p-0.5 hover:bg-[#C94A6A]/15"
+                        className="rounded-full p-0.5 hover:bg-[#c42342]/15"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -939,7 +939,7 @@ export function EstudioPublicacionSanador({
           </div>
 
           {/* Modalidad de acceso: Gratuito o De pago con valor personalizado */}
-          <div className="space-y-2.5 rounded-2xl border border-espresso/10 bg-[#FAF7F2]/70 p-3.5">
+          <div className="space-y-2.5 rounded-2xl border border-espresso/10 bg-[#FAF8F5]/70 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-espresso/80">
                 {t("¿Este recurso es gratuito o de pago?", "Is this resource free or paid?")}
@@ -952,7 +952,7 @@ export function EstudioPublicacionSanador({
                     setCostoUsd("");
                   }}
                   className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${esGratuito
-                      ? "bg-[#239BA2] text-white shadow-2xs"
+                      ? "bg-[#0e32f0] text-white shadow-2xs"
                       : "text-espresso/60 hover:text-espresso"
                     }`}
                 >
@@ -962,7 +962,7 @@ export function EstudioPublicacionSanador({
                   type="button"
                   onClick={() => setEsGratuito(false)}
                   className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${!esGratuito
-                      ? "bg-[#C94A6A] text-white shadow-2xs"
+                      ? "bg-[#c42342] text-white shadow-2xs"
                       : "text-espresso/60 hover:text-espresso"
                     }`}
                 >
@@ -1009,7 +1009,7 @@ export function EstudioPublicacionSanador({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full bg-[#FAF7F2] px-5 py-3 text-xs font-bold text-espresso/70 transition hover:bg-espresso/10"
+            className="rounded-full bg-[#FAF8F5] px-5 py-3 text-xs font-bold text-espresso/70 transition hover:bg-espresso/10"
           >
             {t("Cancelar", "Cancel")}
           </button>
@@ -1028,10 +1028,10 @@ export function EstudioPublicacionSanador({
 
       {/* ==================== COLUMNA DERECHA: VISTA PREVIA ADAPTADA AL FORMATO ==================== */}
       <div className="lg:col-span-5">
-        <div className="sticky top-2 space-y-3 rounded-[28px] bg-[#FAF7F2] p-4 ring-1 ring-espresso/8">
+        <div className="sticky top-2 space-y-3 rounded-[28px] bg-[#FAF8F5] p-4 ring-1 ring-espresso/8">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Eye className="h-4 w-4 text-[#239BA2]" />
+              <Eye className="h-4 w-4 text-[#0e32f0]" />
               <span className="text-xs font-extrabold text-espresso">
                 {t("Vista previa", "Live preview")}
               </span>
@@ -1041,7 +1041,7 @@ export function EstudioPublicacionSanador({
                 <button
                   type="button"
                   onClick={() => setPreviewTab("card")}
-                  className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ${previewTab === "card" ? "bg-[#261C14] text-white" : "text-espresso/60"
+                  className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ${previewTab === "card" ? "bg-[#4c0eb3] text-white" : "text-espresso/60"
                     }`}
                 >
                   {t("En Biblioteca", "In Library")}
@@ -1049,7 +1049,7 @@ export function EstudioPublicacionSanador({
                 <button
                   type="button"
                   onClick={() => setPreviewTab("player")}
-                  className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ${previewTab === "player" ? "bg-[#261C14] text-white" : "text-espresso/60"
+                  className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ${previewTab === "player" ? "bg-[#4c0eb3] text-white" : "text-espresso/60"
                     }`}
                 >
                   {t("Al abrir", "When opened")}
@@ -1062,7 +1062,7 @@ export function EstudioPublicacionSanador({
             <span className="rounded-full bg-white px-2.5 py-1 text-espresso shadow-2xs">
               📂 {isEs ? activeCat.es : activeCat.en}
             </span>
-            <span className="rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[#239BA2]">
+            <span className="rounded-full bg-[#EEF2FF] px-2.5 py-1 text-[#0e32f0]">
               👥{" "}
               {publico === "ambos"
                 ? t("Paciente y Cuidador", "Patient & Caregiver")
@@ -1074,7 +1074,7 @@ export function EstudioPublicacionSanador({
 
           {!hasDraft ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-[24px] bg-white px-5 py-14 text-center shadow-2xs ring-1 ring-espresso/5">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/40">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/40">
                 <Eye className="h-5 w-5" />
               </span>
               <p className="text-sm font-bold text-espresso">
@@ -1098,7 +1098,7 @@ export function EstudioPublicacionSanador({
                 <div
                   className="relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-r-xl rounded-l-sm p-2.5 shadow-[5px_7px_16px_rgba(38,35,34,0.22)]"
                   style={{
-                    background: `linear-gradient(135deg, ${bookColor}, ${bookColor}CC 60%, #262322)`,
+                    background: `linear-gradient(135deg, ${bookColor}, ${bookColor}CC 60%, #1E192B)`,
                   }}
                 >
                   {imagenUrl && !imagenUrl.startsWith("color:") && (
@@ -1158,7 +1158,7 @@ export function EstudioPublicacionSanador({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h4 className="text-sm font-bold text-espresso">{previewItem.titulo_es}</h4>
                     {previewItem.nivel && (
-                      <span className="rounded-full bg-[#FAF7F2] px-2 py-0.5 text-[10px] font-bold text-espresso/60">
+                      <span className="rounded-full bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-bold text-espresso/60">
                         {previewItem.nivel}
                       </span>
                     )}
@@ -1210,7 +1210,7 @@ export function EstudioPublicacionSanador({
                   onClick={() => setPreviewTab("player")}
                   className="absolute inset-0 flex items-center justify-center"
                 >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E8809A] text-white shadow-lg transition hover:scale-110">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#ec3657] text-white shadow-lg transition hover:scale-110">
                     {layout === "docs" ? (
                       <FileText className="h-5 w-5" />
                     ) : (
@@ -1230,7 +1230,7 @@ export function EstudioPublicacionSanador({
 
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-espresso/8 pt-3">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E8809A] to-[#C94A6A] text-xs font-bold text-white">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ec3657] to-[#c42342] text-xs font-bold text-white">
                       {(healerName || "S").charAt(0)}
                     </span>
                     <div className="min-w-0">
@@ -1240,7 +1240,7 @@ export function EstudioPublicacionSanador({
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 text-xs font-bold text-[#C94A6A]">
+                  <span className="shrink-0 text-xs font-bold text-[#c42342]">
                     {layout === "docs" ? t("Abrir guía →", "Open guide →") : t("Iniciar →", "Start →")}
                   </span>
                 </div>

@@ -117,7 +117,7 @@ export function ContenidosSection({
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2]/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0e32f0]/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
               <Sparkles className="h-3.5 w-3.5" />
               {t("Exclusivo Admin · Encuentros en Vivo", "Admin Exclusive · Live Gatherings")}
             </span>
@@ -142,7 +142,7 @@ export function ContenidosSection({
                 anfitrion: "Kelsie & Omar",
               })
             }
-            className="inline-flex items-center gap-2 rounded-full bg-[#239BA2] px-5 py-3 text-xs font-extrabold text-white shadow-md transition hover:bg-[#1b7f85] active:scale-95"
+            className="inline-flex items-center gap-2 rounded-full bg-[#0e32f0] px-5 py-3 text-xs font-extrabold text-white shadow-md transition hover:bg-[#4c0eb3] active:scale-95"
           >
             <Plus className="h-4 w-4" />
             {t("Programar Healing Circle", "Schedule Healing Circle")}
@@ -151,7 +151,7 @@ export function ContenidosSection({
 
         {circles.length === 0 ? (
           <div className="rounded-[28px] bg-white p-8 text-center shadow-sm">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EAF6F4] text-[#239BA2]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF2FF] text-[#0e32f0]">
               <Calendar className="h-5 w-5" />
             </span>
             <p className="mt-3 text-sm font-bold text-espresso">
@@ -190,7 +190,7 @@ export function ContenidosSection({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="absolute left-3 right-3 top-3 flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="rounded-full bg-[#239BA2] px-2.5 py-1 text-[10px] font-extrabold text-white">
+                        <span className="rounded-full bg-[#0e32f0] px-2.5 py-1 text-[10px] font-extrabold text-white">
                           {c.nivel || "Healing Circle"}
                         </span>
                         <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-espresso">
@@ -220,7 +220,7 @@ export function ContenidosSection({
                           href={c.media_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#239BA2] hover:underline"
+                          className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#0e32f0] hover:underline"
                         >
                           <Video className="h-3.5 w-3.5" />
                           {t("Abrir sala Meet / Zoom", "Open Meet / Zoom room")}
@@ -230,11 +230,11 @@ export function ContenidosSection({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 border-t border-espresso/8 bg-[#FAF7F2] px-4 py-3">
+                  <div className="flex items-center justify-between gap-2 border-t border-espresso/8 bg-[#FAF8F5] px-4 py-3">
                     <button
                       type="button"
                       onClick={() => onViewAttendees?.(c)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#261C14] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#239BA2]"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#4c0eb3] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#0e32f0]"
                     >
                       <Users className="h-3.5 w-3.5" />
                       {regs.length}{" "}
@@ -276,7 +276,7 @@ export function ContenidosSection({
                             t("Encuentro eliminado", "Circle removed")
                           )
                         }
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FCECEE] text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FDECEF] text-[#c42342] transition hover:bg-[#c42342] hover:text-white"
                         aria-label={t("Eliminar", "Delete")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -294,7 +294,7 @@ export function ContenidosSection({
       <section className="space-y-4 border-t border-espresso/10 pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#C94A6A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#c42342]">
               <LayoutGrid className="h-3.5 w-3.5" />
               {t("Portadas y textos en Recursos", "Resource Category Cards")}
             </span>
@@ -319,11 +319,11 @@ export function ContenidosSection({
                 descripcion: "",
                 imagen_url: "/img/meditation-calm.jpg",
                 iconKey: "sparkles",
-                accent: "#239BA2",
+                accent: "#0e32f0",
                 layout: "guides",
               })
             }
-            className="inline-flex items-center gap-2 rounded-full bg-[#E8809A] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#d66c87] active:scale-95"
+            className="inline-flex items-center gap-2 rounded-full bg-[#ec3657] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#4c0eb3] active:scale-95"
           >
             <Plus className="h-4 w-4" />
             {t("Nueva tarjeta", "New card")}
@@ -388,7 +388,7 @@ export function ContenidosSection({
                           types: cat.types.join(","),
                         })
                       }
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FAF7F2] py-2 text-xs font-bold text-espresso transition hover:bg-[#239BA2] hover:text-white"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FAF8F5] py-2 text-xs font-bold text-espresso transition hover:bg-[#0e32f0] hover:text-white"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       {t("Editar", "Edit")}
@@ -422,8 +422,8 @@ export function ContenidosSection({
                       }
                       className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
                         cat.isDefault
-                          ? "bg-[#FAF7F2] text-espresso/60 hover:bg-espresso/10"
-                          : "bg-[#FCECEE] text-[#C94A6A] hover:bg-[#C94A6A] hover:text-white"
+                          ? "bg-[#FAF8F5] text-espresso/60 hover:bg-espresso/10"
+                          : "bg-[#FDECEF] text-[#c42342] hover:bg-[#c42342] hover:text-white"
                       }`}
                     >
                       {cat.isDefault ? (
@@ -518,7 +518,7 @@ export function ContenidosSection({
                         costo_usd: c.costo_usd ? String(c.costo_usd) : "",
                       })
                     }
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/70 transition hover:bg-[#239BA2] hover:text-white"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/70 transition hover:bg-[#0e32f0] hover:text-white"
                     aria-label={t("Editar", "Edit")}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -532,7 +532,7 @@ export function ContenidosSection({
                         t("Contenido eliminado", "Removed")
                       )
                     }
-                    className="p-2 text-espresso/35 transition hover:text-[#C94A6A]"
+                    className="p-2 text-espresso/35 transition hover:text-[#c42342]"
                     aria-label={t("Eliminar", "Delete")}
                   >
                     <Trash2 className="h-4 w-4" />

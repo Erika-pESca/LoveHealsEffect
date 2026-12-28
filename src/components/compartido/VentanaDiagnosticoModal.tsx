@@ -62,7 +62,7 @@ export function VentanaDiagnosticoModal({
   if (!open || !mounted) return null;
 
   const inputBase =
-    "w-full rounded-xl border border-[#261C14]/15 bg-[#FFFDFA] px-3.5 py-2.5 text-sm text-[#261C14] placeholder:italic placeholder:text-[#261C14]/32 focus:border-[#239BA2] focus:bg-white focus:outline-none";
+    "w-full rounded-xl border border-[#1E192B]/15 bg-[#FFFDFA] px-3.5 py-2.5 text-sm text-[#1E192B] placeholder:italic placeholder:text-[#1E192B]/32 focus:border-[#0e32f0] focus:bg-white focus:outline-none";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,25 +83,25 @@ export function VentanaDiagnosticoModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#261C14]/50 p-3 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#1E192B]/50 p-3 backdrop-blur-[2px] sm:p-5"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] bg-white shadow-2xl ring-1 ring-[#261C14]/10"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] bg-white shadow-2xl ring-1 ring-[#1E192B]/10"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera limpia de ventana */}
-        <div className="border-t-4 border-[#E8809A] border-b border-b-[#261C14]/8 bg-[#FFFCFA] px-5 py-4 sm:px-7">
+        <div className="border-t-4 border-[#ec3657] border-b border-b-[#1E192B]/8 bg-[#FFFCFA] px-5 py-4 sm:px-7">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDECEF] text-[#c42342]">
                 <ClipboardList className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#C94A6A]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#c42342]">
                   Love Heals Effect · {t("Ficha Base", "Core Chart")}
                 </p>
-                <h3 className="text-lg font-bold text-[#261C14]">
+                <h3 className="text-lg font-bold text-[#1E192B]">
                   {isCaregiver
                     ? t(
                         `Diagnóstico y ficha de ${patientName || "la paciente"}`,
@@ -115,12 +115,12 @@ export function VentanaDiagnosticoModal({
               type="button"
               onClick={onClose}
               aria-label={t("Cerrar", "Close")}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2] text-[#261C14]/65 hover:text-[#C94A6A]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/65 hover:text-[#c42342]"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="mt-2 text-xs text-[#261C14]/60">
+          <p className="mt-2 text-xs text-[#1E192B]/60">
             {t(
               "Esta información encabeza tu expediente y se incluye automáticamente en los informes para tu médico, tu sanador y tu cuidador.",
               "This information heads your record and is automatically included in reports for your doctor, healer and caregiver."
@@ -132,7 +132,7 @@ export function VentanaDiagnosticoModal({
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-5 space-y-5 sm:px-7">
           {/* 1. Etapa */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#261C14]/65">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#1E192B]/65">
               1. {t("Etapa actual del proceso", "Current stage")}
             </label>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -145,12 +145,12 @@ export function VentanaDiagnosticoModal({
                     onClick={() => setEtapa(s.id)}
                     className={`flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
                       selected
-                        ? "bg-[#261C14] text-white shadow-2xs"
-                        : "bg-[#FAF7F2] text-[#261C14]/75 ring-1 ring-[#261C14]/8 hover:bg-[#FCECEE]/50"
+                        ? "bg-[#4c0eb3] text-white shadow-2xs"
+                        : "bg-[#FAF8F5] text-[#1E192B]/75 ring-1 ring-[#1E192B]/8 hover:bg-[#FDECEF]/50"
                     }`}
                   >
                     <span className="truncate">{isEs ? s.es : s.en}</span>
-                    {selected && <Check className="h-3.5 w-3.5 shrink-0 text-[#F48EA6]" />}
+                    {selected && <Check className="h-3.5 w-3.5 shrink-0 text-[#FF6B86]" />}
                   </button>
                 );
               })}
@@ -159,10 +159,10 @@ export function VentanaDiagnosticoModal({
 
           {/* 2. Diagnóstico */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#261C14]/65">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#1E192B]/65">
               2. {t("Diagnóstico y resumen del caso", "Diagnosis & case summary")}
             </label>
-            <p className="mt-0.5 text-[11px] text-[#261C14]/50">
+            <p className="mt-0.5 text-[11px] text-[#1E192B]/50">
               {t(
                 "Año o fecha de diagnóstico, tipo/etapa y tratamiento principal actual.",
                 "Diagnosis date, type/stage, and current main treatment."
@@ -182,7 +182,7 @@ export function VentanaDiagnosticoModal({
 
           {/* 3. Alergias */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#261C14]/65">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#1E192B]/65">
               3. {t("Alergias y precauciones importantes", "Allergies & key cautions")}
             </label>
             <input
@@ -199,7 +199,7 @@ export function VentanaDiagnosticoModal({
 
           {/* 4. Alimentación */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#261C14]/65">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#1E192B]/65">
               4. {t("Alimentación e hidratación habitual", "Nutrition & daily hydration")}
             </label>
             <input
@@ -215,18 +215,18 @@ export function VentanaDiagnosticoModal({
           </div>
 
           {/* Acciones */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#261C14]/8 pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-[#1E192B]/8 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full bg-[#FAF7F2] px-4 py-2.5 text-xs font-bold text-[#261C14]/70 hover:bg-[#ece7e0]"
+              className="rounded-full bg-[#FAF8F5] px-4 py-2.5 text-xs font-bold text-[#1E192B]/70 hover:bg-[#ece7e0]"
             >
               {t("Cancelar", "Cancel")}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E8809A] to-[#D85678] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ec3657] to-[#ec3657] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
             >
               <Check className="h-4 w-4" />
               {saving

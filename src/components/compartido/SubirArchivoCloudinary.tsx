@@ -370,16 +370,16 @@ export function SubirArchivoCloudinary({
   );
 
   return (
-    <div className="space-y-2 rounded-2xl border border-dashed border-[#239BA2]/35 bg-[#F4FBF9] p-3">
+    <div className="space-y-2 rounded-2xl border border-dashed border-[#0e32f0]/35 bg-[#F4FBF9] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold text-[#261C14]">
+          <p className="text-xs font-bold text-[#1E192B]">
             {label ||
               (isEs
                 ? "Subir video, audio, imagen o PDF propio"
                 : "Upload video, audio, image or PDF")}
           </p>
-          <p className="text-[11px] text-[#261C14]/60">
+          <p className="text-[11px] text-[#1E192B]/60">
             {isEs
               ? "Se reproducirá dentro de Love Heals Effect sin salir a páginas externas."
               : "Plays directly inside Love Heals Effect without external redirects."}
@@ -389,14 +389,14 @@ export function SubirArchivoCloudinary({
         <div className="flex shrink-0 items-center gap-1.5">
           {uploading ? (
             <>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2] px-3.5 py-2 text-xs font-bold text-white shadow-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0e32f0] px-3.5 py-2 text-xs font-bold text-white shadow-sm">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>{progress}%</span>
               </span>
               <button
                 type="button"
                 onClick={handleCancelUpload}
-                className="inline-flex items-center gap-1 rounded-full bg-[#FCECEE] px-3 py-2 text-xs font-bold text-[#C94A6A] ring-1 ring-[#C94A6A]/25 transition hover:bg-[#C94A6A] hover:text-white active:scale-95"
+                className="inline-flex items-center gap-1 rounded-full bg-[#FDECEF] px-3 py-2 text-xs font-bold text-[#c42342] ring-1 ring-[#c42342]/25 transition hover:bg-[#c42342] hover:text-white active:scale-95"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>{isEs ? "Cancelar" : "Cancel"}</span>
@@ -404,7 +404,7 @@ export function SubirArchivoCloudinary({
             </>
           ) : (
             <>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#239BA2] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1b7f85] active:scale-95">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0e32f0] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#4c0eb3] active:scale-95">
                 {hasCurrentFile ? (
                   <RefreshCw className="h-3.5 w-3.5" />
                 ) : (
@@ -434,7 +434,7 @@ export function SubirArchivoCloudinary({
                   type="button"
                   onClick={handleRemoveUploaded}
                   title={isEs ? "Quitar archivo subido" : "Remove uploaded file"}
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-xs font-bold text-[#C94A6A] ring-1 ring-[#C94A6A]/25 transition hover:bg-[#FCECEE] active:scale-95"
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-xs font-bold text-[#c42342] ring-1 ring-[#c42342]/25 transition hover:bg-[#FDECEF] active:scale-95"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>{isEs ? "Quitar" : "Remove"}</span>
@@ -446,16 +446,16 @@ export function SubirArchivoCloudinary({
       </div>
 
       {uploading && (
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#239BA2]/15">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#0e32f0]/15">
           <div
-            className="h-full rounded-full bg-[#239BA2] transition-all duration-200"
+            className="h-full rounded-full bg-[#0e32f0] transition-all duration-200"
             style={{ width: `${progress}%` }}
           />
         </div>
       )}
 
       {hasCurrentFile && !uploading && (
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#239BA2]">
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0e32f0]">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">
             {uploadedName
@@ -468,10 +468,10 @@ export function SubirArchivoCloudinary({
       )}
 
       {statusNote && !uploading && !hasCurrentFile && !error && (
-        <p className="text-[11px] font-medium text-[#261C14]/55">{statusNote}</p>
+        <p className="text-[11px] font-medium text-[#1E192B]/55">{statusNote}</p>
       )}
 
-      {error && <p className="text-[11px] font-semibold text-[#C94A6A]">{error}</p>}
+      {error && <p className="text-[11px] font-semibold text-[#c42342]">{error}</p>}
     </div>
   );
 }

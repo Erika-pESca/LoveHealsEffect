@@ -406,7 +406,7 @@ function AdminDashboardInner() {
               {adminAvatar ? (
                 <img src={adminAvatar} alt={adminUser?.nombre} className="h-full w-full object-cover" />
               ) : (
-                <ShieldCheck className="h-5 w-5 text-[#E8809A]" />
+                <ShieldCheck className="h-5 w-5 text-[#ec3657]" />
               )}
             </button>
             <div>
@@ -425,7 +425,7 @@ function AdminDashboardInner() {
                   type="button"
                   onClick={() => setLocale(l)}
                   className={`rounded-full px-2.5 py-1.5 transition ${
-                    locale === l ? "bg-espresso text-white" : "text-espresso/55"
+                    locale === l ? "bg-[#4c0eb3] text-white" : "text-espresso/55"
                   }`}
                 >
                   {l.toUpperCase()}
@@ -443,14 +443,14 @@ function AdminDashboardInner() {
                 }}
                 className={`relative flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition active:scale-95 ${
                   notifOpen
-                    ? "bg-[#261C14] text-white"
-                    : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                    ? "bg-[#4c0eb3] text-white"
+                    : "bg-white text-espresso/75 hover:bg-[#FDECEF] hover:text-[#c42342]"
                 }`}
                 aria-label={t("Notificaciones", "Notifications")}
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#D85678] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#ec3657] px-1 text-[10px] font-extrabold text-white ring-2 ring-white">
                     {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
                   </span>
                 )}
@@ -498,8 +498,8 @@ function AdminDashboardInner() {
                 }}
                 className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full shadow-sm transition active:scale-95 ${
                   profileMenuOpen || activeTab === "perfil"
-                    ? `bg-gradient-to-br ${DARK} text-white ring-2 ring-[#E8809A]`
-                    : "bg-white text-espresso/75 hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+                    ? `bg-gradient-to-br ${DARK} text-white ring-2 ring-[#ec3657]`
+                    : "bg-white text-espresso/75 hover:bg-[#FDECEF] hover:text-[#c42342]"
                 }`}
                 aria-label={t("Menú de perfil", "Profile menu")}
                 title={t("Mi cuenta y ajustes", "My account & settings")}
@@ -512,8 +512,8 @@ function AdminDashboardInner() {
               </button>
 
               {profileMenuOpen && (
-                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#261C14]/8 bg-white shadow-[0_22px_50px_rgba(38,28,20,0.18)]">
-                  <div className="border-b border-[#261C14]/8 bg-gradient-to-br from-[#EFEAE2] via-[#FAF7F2] to-[#EAF1F4] p-4">
+                <div className="animate-fade-in absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] sm:w-[320px] overflow-hidden rounded-[28px] border border-[#1E192B]/8 bg-white shadow-[0_22px_50px_rgba(30, 25, 43,0.18)]">
+                  <div className="border-b border-[#1E192B]/8 bg-gradient-to-br from-[#EFEAE2] via-[#FAF8F5] to-[#EAF1F4] p-4">
                     <div className="flex items-center gap-3">
                       <span
                         className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${DARK} text-base font-bold text-white shadow-sm ring-2 ring-white`}
@@ -521,17 +521,17 @@ function AdminDashboardInner() {
                         {adminAvatar ? (
                           <img src={adminAvatar} alt={adminUser?.nombre} className="h-full w-full object-cover" />
                         ) : (
-                          <ShieldCheck className="h-5 w-5 text-[#E8809A]" />
+                          <ShieldCheck className="h-5 w-5 text-[#ec3657]" />
                         )}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-extrabold text-[#261C14]">
+                        <p className="truncate text-sm font-extrabold text-[#1E192B]">
                           {adminUser?.nombre}
                         </p>
-                        <p className="truncate text-[11px] font-medium text-[#261C14]/60">
+                        <p className="truncate text-[11px] font-medium text-[#1E192B]/60">
                           {adminUser?.correo}
                         </p>
-                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#C94A6A] shadow-2xs">
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#c42342] shadow-2xs">
                           <ShieldCheck className="h-2.5 w-2.5" />
                           {t("Administración", "Administrator")}
                         </span>
@@ -539,11 +539,11 @@ function AdminDashboardInner() {
                     </div>
 
                     <div className="mt-3 flex items-center justify-between rounded-2xl bg-white/90 px-3 py-2 shadow-2xs">
-                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#261C14]/75">
-                        <Globe className="h-3.5 w-3.5 text-[#239BA2]" />
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#1E192B]/75">
+                        <Globe className="h-3.5 w-3.5 text-[#0e32f0]" />
                         {t("Idioma", "Language")}
                       </span>
-                      <div className="inline-flex rounded-full bg-[#FAF7F2] p-0.5">
+                      <div className="inline-flex rounded-full bg-[#FAF8F5] p-0.5">
                         {(
                           [
                             { id: "es", label: "Español" },
@@ -556,8 +556,8 @@ function AdminDashboardInner() {
                             onClick={() => setLocale(lang.id)}
                             className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${
                               locale === lang.id
-                                ? "bg-[#261C14] text-white shadow-2xs"
-                                : "text-[#261C14]/60 hover:text-[#261C14]"
+                                ? "bg-[#4c0eb3] text-white shadow-2xs"
+                                : "text-[#1E192B]/60 hover:text-[#1E192B]"
                             }`}
                           >
                             {lang.label}
@@ -574,15 +574,15 @@ function AdminDashboardInner() {
                         setProfileMenuOpen(false);
                         goToTab("perfil");
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FCECEE] text-[#C94A6A]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FDECEF] text-[#c42342]">
                           <User className="h-3.5 w-3.5" />
                         </span>
                         {t("Ver mi perfil completo", "View full profile")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -591,15 +591,15 @@ function AdminDashboardInner() {
                         setProfileMenuOpen(false);
                         openEditAdminProfile();
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EAF6F4] text-[#239BA2]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0]">
                           <Camera className="h-3.5 w-3.5" />
                         </span>
                         {t("Foto de perfil y mis datos", "Profile photo & details")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
 
                     <button
@@ -608,26 +608,26 @@ function AdminDashboardInner() {
                         setProfileMenuOpen(false);
                         handleExport();
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#261C14] transition hover:bg-[#FAF7F2]"
+                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-xs font-bold text-[#1E192B] transition hover:bg-[#FAF8F5]"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EFEAE2] text-[#261C14]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#EFEAE2] text-[#1E192B]">
                           <Download className="h-3.5 w-3.5" />
                         </span>
                         {t("Exportar base de datos", "Export database")}
                       </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[#261C14]/35" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[#1E192B]/35" />
                     </button>
                   </div>
 
-                  <div className="border-t border-[#261C14]/8 bg-[#FAF7F2] p-2.5">
+                  <div className="border-t border-[#1E192B]/8 bg-[#FAF8F5] p-2.5">
                     <button
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
                         handleLogout();
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FCECEE] py-2.5 text-xs font-extrabold text-[#C94A6A] transition hover:bg-[#D85678] hover:text-white active:scale-98"
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FDECEF] py-2.5 text-xs font-extrabold text-[#c42342] transition hover:bg-[#ec3657] hover:text-white active:scale-98"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       {t("Cerrar sesión", "Sign out")}
@@ -768,14 +768,14 @@ function AdminDashboardInner() {
             if (res) setSheet(null);
           }}
         >
-          <div className="flex items-center gap-4 rounded-2xl bg-[#FAF7F2] p-4">
+          <div className="flex items-center gap-4 rounded-2xl bg-[#FAF8F5] p-4">
             <span
               className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${DARK} text-white shadow-sm ring-2 ring-white`}
             >
               {fv("imagen_url") ? (
                 <img src={fv("imagen_url")} alt="Admin" className="h-full w-full object-cover" />
               ) : (
-                <ShieldCheck className="h-7 w-7 text-[#E8809A]" />
+                <ShieldCheck className="h-7 w-7 text-[#ec3657]" />
               )}
             </span>
             <div className="min-w-0 flex-1">
@@ -822,7 +822,7 @@ function AdminDashboardInner() {
                 if (res?.summary) setForm((p) => ({ ...p, resumen: res.summary }));
                 setRegenerating(false);
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-[#239BA2]/40 bg-[#E7F2F1] px-6 py-3 text-sm font-bold text-[#239BA2] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-[#0e32f0]/40 bg-[#EEF2FF] px-6 py-3 text-sm font-bold text-[#0e32f0] disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${regenerating ? "animate-spin" : ""}`} />
               {t("Regenerar desde la ficha", "Regenerate from chart")}
@@ -846,7 +846,7 @@ function AdminDashboardInner() {
         {selectedUser && (
           <div className="space-y-5">
             {/* Estado de acceso: Habilitado vs Deshabilitado */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] p-3.5">
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] p-3.5">
               <div>
                 <p className="text-xs font-extrabold text-espresso">
                   {t("Estado de la cuenta", "Account status")}
@@ -873,8 +873,8 @@ function AdminDashboardInner() {
                 }}
                 className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold text-white shadow-xs transition active:scale-95 ${
                   selectedUser.estado === "inactivo"
-                    ? "bg-[#5C8D67] hover:brightness-95"
-                    : "bg-[#C94A6A] hover:brightness-95"
+                    ? "bg-[#0e32f0] hover:brightness-95"
+                    : "bg-[#c42342] hover:brightness-95"
                 }`}
               >
                 {selectedUser.estado === "inactivo"
@@ -940,7 +940,7 @@ function AdminDashboardInner() {
                   const rs = ROLE_STYLE[r];
                   const active = selectedUser.rol === r;
                   return (
-                    <button key={r} type="button" onClick={() => runAction("update_user_access", { userId: selectedUser.id, rol: r }, t("Rol actualizado", "Role updated"))} className={`rounded-2xl py-3 text-xs font-bold capitalize transition ${active ? `${rs.bg} ${rs.fg} ring-2 ring-current` : "bg-[#FAF7F2] text-espresso/60"}`}>
+                    <button key={r} type="button" onClick={() => runAction("update_user_access", { userId: selectedUser.id, rol: r }, t("Rol actualizado", "Role updated"))} className={`rounded-2xl py-3 text-xs font-bold capitalize transition ${active ? `${rs.bg} ${rs.fg} ring-2 ring-current` : "bg-[#FAF8F5] text-espresso/60"}`}>
                       {r}
                     </button>
                   );
@@ -951,7 +951,7 @@ function AdminDashboardInner() {
               <p className="mb-2 text-xs font-bold text-espresso/70">{t("Suscripción", "Subscription")}</p>
               <div className="grid grid-cols-2 gap-2">
                 {([["gratuita", t("Gratuita", "Free")], ["pagada", "★ $10 / mes"]] as const).map(([id, label]) => (
-                  <button key={id} type="button" onClick={() => runAction("update_user_access", { userId: selectedUser.id, nivel_suscripcion: id }, t("Suscripción actualizada", "Subscription updated"))} className={`rounded-2xl py-3 text-xs font-bold transition ${selectedUser.nivel_suscripcion === id ? "bg-espresso text-white" : "bg-[#FAF7F2] text-espresso/60"}`}>
+                  <button key={id} type="button" onClick={() => runAction("update_user_access", { userId: selectedUser.id, nivel_suscripcion: id }, t("Suscripción actualizada", "Subscription updated"))} className={`rounded-2xl py-3 text-xs font-bold transition ${selectedUser.nivel_suscripcion === id ? "bg-[#4c0eb3] text-white" : "bg-[#FAF8F5] text-espresso/60"}`}>
                     {label}
                   </button>
                 ))}
@@ -994,7 +994,7 @@ function AdminDashboardInner() {
                         navigator.clipboard?.writeText(msg);
                         showToast(t("Mensaje copiado", "Message copied"));
                       }}
-                      className="inline-flex items-center justify-center rounded-full bg-white px-3 py-2 text-xs font-bold text-[#239BA2] ring-1 ring-[#239BA2]/30"
+                      className="inline-flex items-center justify-center rounded-full bg-white px-3 py-2 text-xs font-bold text-[#0e32f0] ring-1 ring-[#0e32f0]/30"
                     >
                       {t("Copiar mensaje", "Copy message")}
                     </button>
@@ -1027,7 +1027,7 @@ function AdminDashboardInner() {
                     setSheet(null);
                   }
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-[#C94A6A]/30 bg-[#FCECEE] py-2.5 text-xs font-bold text-[#C94A6A] transition hover:bg-[#C94A6A] hover:text-white"
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-[#c42342]/30 bg-[#FDECEF] py-2.5 text-xs font-bold text-[#c42342] transition hover:bg-[#c42342] hover:text-white"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {t("Eliminar usuario permanentemente", "Delete user permanently")}
@@ -1154,7 +1154,7 @@ function AdminDashboardInner() {
                   onChange={fs("pass")}
                 />
               </Field>
-              <p className="rounded-2xl bg-[#EAF6F4] p-3 text-xs leading-relaxed text-[#1A6B70]">
+              <p className="rounded-2xl bg-[#EEF2FF] p-3 text-xs leading-relaxed text-[#4c0eb3]">
                 {fv("rol") === "admin"
                   ? t(
                       `Al guardar, el administrador entra en /auth/login?tipo=admin con su correo y la clave temporal ${fv("pass", "admin321")}. Apenas ingrese, la plataforma le pedirá crear su contraseña personal.`,
@@ -1235,7 +1235,7 @@ function AdminDashboardInner() {
                       navigator.clipboard?.writeText(inviteMsg);
                       showToast(t("Mensaje copiado", "Message copied"));
                     }}
-                    className="inline-flex items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-bold text-[#239BA2] ring-1 ring-[#239BA2]/30"
+                    className="inline-flex items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0e32f0] ring-1 ring-[#0e32f0]/30"
                   >
                     {t("Copiar mensaje", "Copy message")}
                   </button>
@@ -1315,7 +1315,7 @@ function AdminDashboardInner() {
                 descripcion_en: biDesc.en,
                 imagen_url: fv("imagen_url") || "/img/meditation-calm.jpg",
                 iconKey: fv("iconKey", "sparkles"),
-                accent: fv("accent", "#239BA2"),
+                accent: fv("accent", "#0e32f0"),
                 layout: fv("layout", "guides"),
                 types: rawTypes,
               },
@@ -1388,8 +1388,8 @@ function AdminDashboardInner() {
                         onClick={() => setForm((p) => ({ ...p, iconKey: key }))}
                         className={`flex flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-[10px] font-bold transition ${
                           selected
-                            ? "border-[#261C14] bg-[#261C14] text-white shadow-xs"
-                            : "border-espresso/10 bg-[#FAF7F2] text-espresso/70 hover:bg-white hover:text-espresso"
+                            ? "border-[#4c0eb3] bg-[#4c0eb3] text-white shadow-xs"
+                            : "border-espresso/10 bg-[#FAF8F5] text-espresso/70 hover:bg-white hover:text-espresso"
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -1402,14 +1402,14 @@ function AdminDashboardInner() {
 
               <Field label={t("Color del icono", "Icon color")}>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {["#239BA2", "#7A4FD1", "#DC5678", "#B98A00", "#C94A6A", "#5C8D67", "#262322"].map((hex) => (
+                  {["#0e32f0", "#7A4FD1", "#ec3657", "#B98A00", "#c42342", "#0e32f0", "#1E192B"].map((hex) => (
                     <button
                       key={hex}
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, accent: hex }))}
                       aria-label={hex}
                       className={`h-7 w-7 rounded-full transition ${
-                        fv("accent", "#239BA2") === hex
+                        fv("accent", "#0e32f0") === hex
                           ? "scale-110 ring-2 ring-espresso ring-offset-2"
                           : "opacity-80 hover:opacity-100"
                       }`}
@@ -1442,9 +1442,9 @@ function AdminDashboardInner() {
 
           {/* Vista previa en vivo a la derecha */}
           <div className="lg:col-span-5">
-            <div className="space-y-3 rounded-[28px] border border-espresso/8 bg-[#FAF7F2] p-4 lg:sticky lg:top-2">
+            <div className="space-y-3 rounded-[28px] border border-espresso/8 bg-[#FAF8F5] p-4 lg:sticky lg:top-2">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
                   <Eye className="h-3.5 w-3.5" />
                   {t("Vista previa en vivo", "Live preview")}
                 </span>
@@ -1462,7 +1462,7 @@ function AdminDashboardInner() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
                 <span
                   className="absolute left-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-md"
-                  style={{ backgroundColor: fv("accent", "#239BA2") }}
+                  style={{ backgroundColor: fv("accent", "#0e32f0") }}
                 >
                   {(() => {
                     const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -1520,7 +1520,7 @@ function AdminDashboardInner() {
           return (
             <div className="space-y-4">
               {/* Tarjeta del remitente */}
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-espresso/8 bg-[#FAF7F2] p-3.5">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-espresso/8 bg-[#FAF8F5] p-3.5">
                 <div className="flex min-w-0 items-center gap-3">
                   <span
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${rs.bg} ${rs.fg} text-sm font-bold`}
@@ -1576,7 +1576,7 @@ function AdminDashboardInner() {
                       key={idx}
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, respuesta: qr }))}
-                      className="rounded-full bg-[#FAF7F2] px-3 py-1 text-[11px] font-semibold text-espresso/70 ring-1 ring-espresso/10 transition hover:bg-espresso hover:text-white"
+                      className="rounded-full bg-[#FAF8F5] px-3 py-1 text-[11px] font-semibold text-espresso/70 ring-1 ring-espresso/10 transition hover:bg-[#4c0eb3] hover:text-white"
                     >
                       {idx === 0
                         ? t("+ Agradecer sugerencia", "+ Thank suggestion")
@@ -1604,12 +1604,12 @@ function AdminDashboardInner() {
                     );
                     if (ok) setSheet(null);
                   }}
-                  className="rounded-full border border-espresso/15 bg-white py-3 text-xs font-bold text-espresso/80 transition hover:bg-[#FAF7F2] disabled:opacity-50"
+                  className="rounded-full border border-espresso/15 bg-white py-3 text-xs font-bold text-espresso/80 transition hover:bg-[#FAF8F5] disabled:opacity-50"
                 >
                   {t("Guardar en revisión", "Save in review")}
                 </button>
                 <PrimaryButton
-                  color="from-[#239BA2] to-[#166064]"
+                  color="from-[#0e32f0] to-[#4c0eb3]"
                   disabled={submitting}
                   onClick={async () => {
                     const ok = await runAction(
@@ -1707,7 +1707,7 @@ function AdminDashboardInner() {
             </div>
 
             <Field label={t("¿Quiénes pueden inscribirse?", "Who can sign up?")}>
-              <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FAF7F2] p-1.5">
+              <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#FAF8F5] p-1.5">
                 {(
                   [
                     ["ambos", t("Pacientes y Cuidadores", "Both")],
@@ -1720,7 +1720,7 @@ function AdminDashboardInner() {
                     type="button"
                     onClick={() => setForm((p) => ({ ...p, publico: id }))}
                     className={`rounded-full py-2 text-xs font-bold transition ${
-                      fv("publico", "ambos") === id ? "bg-espresso text-white" : "text-espresso/60"
+                      fv("publico", "ambos") === id ? "bg-[#4c0eb3] text-white" : "text-espresso/60"
                     }`}
                   >
                     {label}
@@ -1816,7 +1816,7 @@ function AdminDashboardInner() {
               }}
             />
 
-            <PrimaryButton type="submit" color="from-[#239BA2] to-[#166064]" disabled={submitting}>
+            <PrimaryButton type="submit" color="from-[#0e32f0] to-[#4c0eb3]" disabled={submitting}>
               <Sparkles className="h-4 w-4" />
               {submitting
                 ? t("Guardando…", "Saving…")
@@ -1859,9 +1859,9 @@ function AdminDashboardInner() {
               const embedSrc = pVideo ? resolveEmbedVideoUrl(pVideo, false) : null;
 
               return (
-                <div className="space-y-3 rounded-[28px] border border-espresso/8 bg-[#FAF7F2] p-4 lg:sticky lg:top-2">
+                <div className="space-y-3 rounded-[28px] border border-espresso/8 bg-[#FAF8F5] p-4 lg:sticky lg:top-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
                       <Eye className="h-3.5 w-3.5" />
                       {t("Vista previa en vivo", "Live preview")}
                     </span>
@@ -1872,7 +1872,7 @@ function AdminDashboardInner() {
                         onClick={() => setCirclePreviewTab("card")}
                         className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
                           circlePreviewTab === "card"
-                            ? "bg-espresso text-white"
+                            ? "bg-[#4c0eb3] text-white"
                             : "text-espresso/65 hover:text-espresso"
                         }`}
                       >
@@ -1883,7 +1883,7 @@ function AdminDashboardInner() {
                         onClick={() => setCirclePreviewTab("video")}
                         className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
                           circlePreviewTab === "video"
-                            ? "bg-[#239BA2] text-white"
+                            ? "bg-[#0e32f0] text-white"
                             : "text-espresso/65 hover:text-espresso"
                         }`}
                       >
@@ -1907,7 +1907,7 @@ function AdminDashboardInner() {
                           onClick={() => setCirclePreviewTab("video")}
                           className="inline-flex items-center gap-1.5 rounded-full bg-black/45 py-1.5 pl-2.5 pr-3.5 text-[11px] font-bold text-white backdrop-blur-md transition hover:bg-black/65"
                         >
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E8809A] text-white">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#ec3657] text-white">
                             <Play className="ml-0.5 h-2.5 w-2.5 fill-white" />
                           </span>
                           {pVideo
@@ -1919,7 +1919,7 @@ function AdminDashboardInner() {
                       <div className="relative z-10 flex min-h-[260px] flex-col justify-end p-5">
                         <div className="flex flex-wrap gap-1.5">
                           {pNivel && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#239BA2] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#0e32f0] px-2.5 py-0.5 text-[10px] font-bold text-white">
                               <span className="h-1.5 w-1.5 rounded-full bg-white" />
                               {pNivel}
                             </span>
@@ -1937,7 +1937,7 @@ function AdminDashboardInner() {
                         <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/85">
                           {pDesc}
                         </p>
-                        <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#CFEDE8]">
+                        <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#DBE4FF]">
                           <Video className="h-3.5 w-3.5 shrink-0" />
                           <span>
                             {t("En vivo por Meet / Zoom · Con ", "Live on Meet / Zoom · With ")}
@@ -1984,7 +1984,7 @@ function AdminDashboardInner() {
                         )}
 
                         <div>
-                          <p className="text-[11px] font-bold text-[#239BA2]">
+                          <p className="text-[11px] font-bold text-[#0e32f0]">
                             {pDur} · {t("Con", "With")} {pHost}
                           </p>
                           <h4 className="mt-0.5 text-base font-bold capitalize text-espresso">
@@ -1992,7 +1992,7 @@ function AdminDashboardInner() {
                           </h4>
                         </div>
 
-                        <div className="rounded-2xl bg-[#FAF7F2] p-3 ring-1 ring-espresso/5">
+                        <div className="rounded-2xl bg-[#FAF8F5] p-3 ring-1 ring-espresso/5">
                           <p className="line-clamp-4 text-xs leading-relaxed text-espresso/80">
                             {pDesc}
                           </p>
@@ -2002,7 +2002,7 @@ function AdminDashboardInner() {
                           <span className="text-[11px] font-semibold text-espresso/55">
                             📅 {formattedDate}
                           </span>
-                          <span className="rounded-full bg-[#239BA2] px-3.5 py-1.5 text-[11px] font-bold text-white">
+                          <span className="rounded-full bg-[#0e32f0] px-3.5 py-1.5 text-[11px] font-bold text-white">
                             {t("Inscribirme gratis", "Register free")}
                           </span>
                         </div>
@@ -2033,8 +2033,8 @@ function AdminDashboardInner() {
           );
           return (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EAF6F4] px-4 py-3">
-                <p className="text-xs font-bold text-[#166064]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EEF2FF] px-4 py-3">
+                <p className="text-xs font-bold text-[#4c0eb3]">
                   {regs.length}{" "}
                   {regs.length === 1
                     ? t("familia inscrita en este encuentro", "family registered for this gathering")
@@ -2045,7 +2045,7 @@ function AdminDashboardInner() {
                     href={selectedCircle.media_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-full bg-[#239BA2] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[#1b7f85]"
+                    className="rounded-full bg-[#0e32f0] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[#4c0eb3]"
                   >
                     {t("Abrir sala Meet / Zoom →", "Open Meet / Zoom →")}
                   </a>
@@ -2053,7 +2053,7 @@ function AdminDashboardInner() {
               </div>
 
               {regs.length === 0 ? (
-                <div className="rounded-3xl bg-[#FAF7F2] p-8 text-center">
+                <div className="rounded-3xl bg-[#FAF8F5] p-8 text-center">
                   <p className="text-sm font-bold text-espresso">
                     {t("Todavía no hay inscritos en este encuentro", "No registrants yet for this circle")}
                   </p>
@@ -2087,7 +2087,7 @@ function AdminDashboardInner() {
                               <p className="text-sm font-extrabold text-espresso">
                                 {regUser?.nombre || cell?.nombre_paciente || "Participante"}
                               </p>
-                              <span className="rounded-full bg-[#FCECEE] px-2.5 py-0.5 text-[10px] font-bold text-[#C94A6A]">
+                              <span className="rounded-full bg-[#FDECEF] px-2.5 py-0.5 text-[10px] font-bold text-[#c42342]">
                                 {r.asistenteRol === "ambos"
                                   ? t("Asisten: Paciente y Cuidador", "Attending: Patient & Caregiver")
                                   : r.asistenteRol === "cuidador"
@@ -2100,17 +2100,17 @@ function AdminDashboardInner() {
                             </p>
                             {cell && (
                               <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-espresso/75">
-                                <span className="rounded-full bg-[#FAF7F2] px-2.5 py-1">
+                                <span className="rounded-full bg-[#FAF8F5] px-2.5 py-1">
                                   💗 {t("Paciente:", "Patient:")} <strong>{cell.nombre_paciente}</strong>
                                 </span>
-                                <span className="rounded-full bg-[#FAF7F2] px-2.5 py-1">
+                                <span className="rounded-full bg-[#FAF8F5] px-2.5 py-1">
                                   🌿 {t("Cuidador:", "Caregiver:")}{" "}
                                   <strong>
                                     {cell.caregiverUser?.nombre || t("Sin vincular aún", "Not linked yet")}
                                   </strong>
                                 </span>
                                 {cell.etapa_actual && (
-                                  <span className="rounded-full bg-[#EAF6F4] px-2.5 py-1 text-[#239BA2]">
+                                  <span className="rounded-full bg-[#EEF2FF] px-2.5 py-1 text-[#0e32f0]">
                                     {t("Etapa:", "Stage:")} {cell.etapa_actual}
                                   </span>
                                 )}
@@ -2124,7 +2124,7 @@ function AdminDashboardInner() {
                               onClick={() =>
                                 setExpandedChartId(isExpanded ? null : Number(cell.id))
                               }
-                              className="shrink-0 rounded-full bg-[#261C14] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#239BA2]"
+                              className="shrink-0 rounded-full bg-[#4c0eb3] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#0e32f0]"
                             >
                               {isExpanded
                                 ? t("Ocultar bitácora", "Hide chart")
@@ -2134,10 +2134,10 @@ function AdminDashboardInner() {
                         </div>
 
                         {isExpanded && cell && (
-                          <div className="space-y-3 border-t border-espresso/8 bg-[#FAF7F2] p-4 text-xs">
+                          <div className="space-y-3 border-t border-espresso/8 bg-[#FAF8F5] p-4 text-xs">
                             {cell.resumen_ia_pono && (
                               <div className="rounded-2xl bg-white p-3">
-                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
                                   ✨ {t("Resumen de contexto PONO", "PONO context summary")}
                                 </p>
                                 <p className="mt-1 leading-relaxed text-espresso/80">
@@ -2148,14 +2148,14 @@ function AdminDashboardInner() {
 
                             {meds.length > 0 && (
                               <div className="rounded-2xl bg-white p-3">
-                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#C94A6A]">
+                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#c42342]">
                                   💊 {t("Medicamentos actuales", "Current medications")}
                                 </p>
                                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                                   {meds.map((m: any, idx: number) => (
                                     <span
                                       key={idx}
-                                      className="rounded-full bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-espresso"
+                                      className="rounded-full bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold text-espresso"
                                     >
                                       {m.nombre} {m.dosis ? `· ${m.dosis}` : ""}
                                     </span>
@@ -2177,7 +2177,7 @@ function AdminDashboardInner() {
                                   {logs.map((entry: any, i: number) => (
                                     <div
                                       key={i}
-                                      className="rounded-xl bg-[#FAF7F2] px-3 py-2"
+                                      className="rounded-xl bg-[#FAF8F5] px-3 py-2"
                                     >
                                       <p className="font-bold text-espresso">
                                         {entry.fecha ? `${entry.fecha} · ` : ""}

@@ -117,7 +117,7 @@ const COLLECTIONS: Collection[] = [
     tagsEn: ["Chemo calm", "Lower anxiety", "Better sleep", "Gentle mood"],
     img: "/img/meditation-calm.jpg",
     icon: Headphones,
-    accent: "#239BA2",
+    accent: "#0e32f0",
     layout: "tracks",
   },
   {
@@ -153,7 +153,7 @@ const COLLECTIONS: Collection[] = [
     tagsEn: ["Lymphatic flow", "Post-surgery mobility", "Zero impact"],
     img: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80",
     icon: Video,
-    accent: "#DC5678",
+    accent: "#ec3657",
     layout: "videos",
   },
   {
@@ -189,7 +189,7 @@ const COLLECTIONS: Collection[] = [
     tagsEn: ["Emotional support", "Family & caregiver", "Stories"],
     img: "/img/love-circle.jpg",
     icon: Mic,
-    accent: "#C94A6A",
+    accent: "#c42342",
     layout: "tracks",
   },
   {
@@ -207,7 +207,7 @@ const COLLECTIONS: Collection[] = [
     tagsEn: ["432 Hz bowls", "Nervous system rest", "Deep relaxation"],
     img: "/img/sound-healing.jpg",
     icon: Music,
-    accent: "#239BA2",
+    accent: "#0e32f0",
     layout: "tracks",
   },
   {
@@ -243,7 +243,7 @@ const COLLECTIONS: Collection[] = [
     tagsEn: ["Ease nausea", "Broths & teas", "Easy for caregivers"],
     img: "/img/healthy-cooking.jpg",
     icon: Utensils,
-    accent: "#5C8D67",
+    accent: "#0e32f0",
     layout: "videos",
   },
   {
@@ -261,7 +261,7 @@ const COLLECTIONS: Collection[] = [
     tagsEn: ["Step-by-step lists", "Print or save", "Patient & caregiver"],
     img: "/img/academy-lesson.jpg",
     icon: FileText,
-    accent: "#262322",
+    accent: "#1E192B",
     layout: "docs",
   },
 ];
@@ -307,7 +307,7 @@ const FALLBACK_HEALERS: Record<string, HealerSummary> = {
       "Cofundadora de Love Heals Effect en Honolulu. Acompaña a mujeres en tratamiento y recuperación a liberar tensión linfática, habitar su cuerpo con calma y sostener la esperanza.",
     bioEn:
       "Co-founder of Love Heals Effect in Honolulu. Helps women in treatment and recovery release lymphatic tension, inhabit their body gently, and hold grounded hope.",
-    grad: "from-[#E8809A] to-[#C94A6A]",
+    grad: "from-[#ec3657] to-[#c42342]",
     avatarUrl:
       "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80",
   },
@@ -320,7 +320,7 @@ const FALLBACK_HEALERS: Record<string, HealerSummary> = {
       "Cofundador de Love Heals Effect. Especialista en respiración consciente, descanso profundo, Tapping EFT y resiliencia emocional para pacientes y quienes cuidan en casa.",
     bioEn:
       "Co-founder of Love Heals Effect. Specialist in conscious breathwork, deep rest, EFT Tapping, and emotional resilience for patients and family caregivers.",
-    grad: "from-[#239BA2] to-[#166064]",
+    grad: "from-[#0e32f0] to-[#4c0eb3]",
     avatarUrl:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
   },
@@ -332,7 +332,7 @@ const FALLBACK_HEALERS: Record<string, HealerSummary> = {
       "Especialista invitada en Honolulu en alimentación alcalina, alivio natural de náuseas post-quimioterapia y equilibrio digestivo.",
     bioEn:
       "Guest specialist in Honolulu focused on alkaline nutrition, natural post-chemo nausea relief, and digestive balance.",
-    grad: "from-[#5C8D67] to-[#239BA2]",
+    grad: "from-[#0e32f0] to-[#0e32f0]",
     avatarUrl:
       "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=400&q=80",
   },
@@ -516,7 +516,7 @@ function HealerAvatar({
       <img
         src={healer.avatarUrl}
         alt={healer.name}
-        className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-[#FCECEE]`}
+        className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-[#FDECEF]`}
       />
     );
   }
@@ -654,7 +654,7 @@ export function RecursosSection({
         specialtyEn: specFromRow || existing?.specialtyEn || "Integrative Healer · Love Heals Effect",
         bioEs: h.short_bio_es || existing?.bioEs || "",
         bioEn: h.short_bio_en || h.short_bio_es || existing?.bioEn || "",
-        grad: existing?.grad || "from-[#F49678] to-[#D85678]",
+        grad: existing?.grad || "from-[#ec3657] to-[#ec3657]",
         avatarUrl: h.imagen_url || existing?.avatarUrl,
       });
     });
@@ -669,7 +669,7 @@ export function RecursosSection({
       specialtyEn: "Holistic & integrative health specialist",
       bioEs: "Comparte recursos gratuitos en la comunidad Love Heals Effect para acompañar tu bienestar.",
       bioEn: "Shares free resources in the Love Heals Effect community to support your well-being.",
-      grad: "from-[#F49678] to-[#D85678]",
+      grad: "from-[#ec3657] to-[#ec3657]",
     };
 
   /* ---------------- Vista actual (persistida en el padre) ---------------- */
@@ -806,7 +806,7 @@ export function RecursosSection({
         <section className="rounded-[26px] border border-espresso/5 bg-white/95 p-5 shadow-sm">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="max-w-3xl">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C94A6A]">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#c42342]">
                 <HeartHandshake className="h-3.5 w-3.5" />
                 {t("¿En qué te ayuda este espacio?", "How does this space help you?")}
               </span>
@@ -818,7 +818,7 @@ export function RecursosSection({
               {(isEs ? col.tagsEs : col.tagsEn).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full bg-[#FAF7F2] px-3 py-1 text-[11px] font-bold text-espresso/70"
+                  className="rounded-full bg-[#FAF8F5] px-3 py-1 text-[11px] font-bold text-espresso/70"
                 >
                   ✨ {tag}
                 </span>
@@ -852,7 +852,7 @@ export function RecursosSection({
                 <button
                   type="button"
                   onClick={() => go(`col:${col.id}`)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition active:scale-95 ${!view.healer ? "bg-espresso text-white shadow" : "bg-white text-espresso/65 shadow-sm hover:bg-espresso/5"
+                  className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition active:scale-95 ${!view.healer ? "bg-[#4c0eb3] text-white shadow" : "bg-white text-espresso/65 shadow-sm hover:bg-espresso/5"
                     }`}
                 >
                   {t("Todos los sanadores", "All healers")}
@@ -866,7 +866,7 @@ export function RecursosSection({
                       key={h}
                       type="button"
                       onClick={() => go(`col:${col.id}|${h}`)}
-                      className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-left text-xs transition active:scale-95 ${active ? "bg-espresso text-white shadow" : "bg-white text-espresso/75 shadow-sm hover:bg-espresso/5"
+                      className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-left text-xs transition active:scale-95 ${active ? "bg-[#4c0eb3] text-white shadow" : "bg-white text-espresso/75 shadow-sm hover:bg-espresso/5"
                         }`}
                     >
                       <HealerAvatar healer={info} sizeClass="h-6 w-6" textClass="text-[11px]" />
@@ -893,7 +893,7 @@ export function RecursosSection({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-bold tracking-[-0.015em] text-espresso">{selectedHealerInfo.name}</h3>
-                      <span className="rounded-full bg-[#E8809A]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#C94A6A]">
+                      <span className="rounded-full bg-[#ec3657]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#c42342]">
                         {isEs ? selectedHealerInfo.specialtyEs : selectedHealerInfo.specialtyEn}
                       </span>
                     </div>
@@ -908,7 +908,7 @@ export function RecursosSection({
                   <button
                     type="button"
                     onClick={() => go(`healer:${selectedHealerInfo.name}`)}
-                    className="rounded-full bg-[#FAF7F2] px-3.5 py-2 text-xs font-bold text-espresso transition hover:bg-espresso/10"
+                    className="rounded-full bg-[#FAF8F5] px-3.5 py-2 text-xs font-bold text-espresso transition hover:bg-espresso/10"
                   >
                     {t("Ver todos sus recursos", "See all their resources")}
                   </button>
@@ -917,7 +917,7 @@ export function RecursosSection({
                     onClick={() =>
                       openSheet("book", selectedHealerInfo.id ? { healer: String(selectedHealerInfo.id) } : {})
                     }
-                    className="rounded-full bg-espresso px-4 py-2 text-xs font-bold text-white transition hover:brightness-110"
+                    className="rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-bold text-white transition hover:brightness-110"
                   >
                     {t("Reservar sesión", "Book session")}
                   </button>
@@ -930,7 +930,7 @@ export function RecursosSection({
         {/* Contenido según el tipo de colección */}
         {all.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-3xl bg-white px-6 py-12 text-center shadow-sm">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF7F2] text-espresso/45">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF8F5] text-espresso/45">
               <Icon className="h-5 w-5" />
             </span>
             <p className="text-sm font-bold text-espresso">
@@ -1059,11 +1059,11 @@ export function RecursosSection({
             <div className="flex items-center gap-4">
               <HealerAvatar healer={info} sizeClass="h-16 w-16" textClass="text-2xl" />
               <div className="min-w-0">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
                   {t("Especialidad del sanador", "Healer's specialty")}
                 </span>
                 <h2 className="text-2xl font-semibold tracking-[-0.025em] text-espresso">{view.name}</h2>
-                <p className="text-xs font-semibold text-[#C94A6A]">
+                <p className="text-xs font-semibold text-[#c42342]">
                   {isEs ? info.specialtyEs : info.specialtyEn}
                 </p>
               </div>
@@ -1071,7 +1071,7 @@ export function RecursosSection({
             <button
               type="button"
               onClick={() => openSheet("book", info.id ? { healer: String(info.id) } : {})}
-              className="rounded-full bg-espresso px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
+              className="rounded-full bg-[#4c0eb3] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
             >
               {t("Reservar sesión con ", "Book a session with ")}
               {view.name.split(" ")[0]}
@@ -1079,7 +1079,7 @@ export function RecursosSection({
           </div>
 
           {(isEs ? info.bioEs : info.bioEn) && (
-            <div className="rounded-2xl bg-[#FAF7F2] p-4">
+            <div className="rounded-2xl bg-[#FAF8F5] p-4">
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-espresso/50">
                 {t("¿Cómo te puede ayudar en tu proceso?", "How can they support your journey?")}
               </p>
@@ -1100,7 +1100,7 @@ export function RecursosSection({
               <button
                 type="button"
                 onClick={() => go(`col:${col.id}|${view.name}`)}
-                className="flex shrink-0 items-center gap-0.5 text-xs font-bold text-[#C94A6A]"
+                className="flex shrink-0 items-center gap-0.5 text-xs font-bold text-[#c42342]"
               >
                 {t("Ver todo", "See all")} ({items.length})
                 <ChevronRight className="h-4 w-4" />
@@ -1125,13 +1125,13 @@ export function RecursosSection({
       {/* ---------- 1. HEALING & LOVE CIRCLES (compañía + eventos gratuitos) ---------- */}
       <section className="animate-fade-in space-y-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CFEDE8]/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1E747A]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DBE4FF]/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#4c0eb3]">
             <Users className="h-3.5 w-3.5" />
             {t("Healing Circles · Compañía y Eventos Gratuitos", "Healing Circles · Companionship & Free Events")}
           </span>
-          <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#2D2B2A] sm:text-4xl">
+          <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1E192B] sm:text-4xl">
             {isEs ? "Healing Circles: Un espacio " : "Healing Circles: A space "}
-            <span className="font-light italic text-[#E8809A]">
+            <span className="font-light italic text-[#ec3657]">
               {isEs ? "donde siempre tendrás compañía." : "where you are never alone."}
             </span>
           </h2>
@@ -1145,7 +1145,7 @@ export function RecursosSection({
 
         {liveCircles.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-[30px] bg-white px-6 py-12 text-center shadow-sm">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF6F4] text-[#239BA2]">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EEF2FF] text-[#0e32f0]">
               <Calendar className="h-6 w-6" />
             </span>
             <h3 className="mt-3 text-lg font-bold text-espresso">
@@ -1163,7 +1163,7 @@ export function RecursosSection({
             <button
               type="button"
               onClick={() => openSheet("meet_founders")}
-              className="mt-4 rounded-full bg-[#FAF7F2] px-5 py-2.5 text-xs font-bold text-espresso transition hover:bg-espresso/10"
+              className="mt-4 rounded-full bg-[#FAF8F5] px-5 py-2.5 text-xs font-bold text-espresso transition hover:bg-espresso/10"
             >
               {t("Conocer a Kelsie y Omar", "Meet Kelsie & Omar")}
             </button>
@@ -1188,12 +1188,12 @@ export function RecursosSection({
                 <div
                   onMouseEnter={() => setHeroPaused(true)}
                   onMouseLeave={() => setHeroPaused(false)}
-                  className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[#261C14]/10 bg-white shadow-sm md:grid-cols-12"
+                  className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[#1E192B]/10 bg-white shadow-sm md:grid-cols-12"
                 >
                   {/* Bloque multimedia izquierdo: amplio, limpio, sin textos ni cintas flotantes */}
                   <div
                     onClick={() => setPreviewCircle(activeCircle)}
-                    className="relative min-h-[260px] cursor-pointer overflow-hidden bg-[#261C14] md:col-span-6 md:min-h-[340px]"
+                    className="relative min-h-[260px] cursor-pointer overflow-hidden bg-[#1E192B] md:col-span-6 md:min-h-[340px]"
                   >
                     {liveCircles.map((circleItem, idx) => {
                       const imgUrl = circleItem.imagen_url || "/img/love-circle.jpg";
@@ -1214,8 +1214,8 @@ export function RecursosSection({
 
                     {/* Botón Play centrado y limpio */}
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-[#261C14] shadow-lg">
-                        <Play className="ml-0.5 h-6 w-6 fill-[#261C14]" />
+                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-[#1E192B] shadow-lg">
+                        <Play className="ml-0.5 h-6 w-6 fill-[#1E192B]" />
                       </span>
                     </div>
 
@@ -1267,7 +1267,7 @@ export function RecursosSection({
                           return (
                             <span
                               className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white ${
-                                vig.enCurso ? "bg-[#D85678]" : "bg-[#E8809A]"
+                                vig.enCurso ? "bg-[#ec3657]" : "bg-[#ec3657]"
                               }`}
                             >
                               {liveTag}
@@ -1275,28 +1275,28 @@ export function RecursosSection({
                           );
                         })()}
                         {activeCircle.nivel && (
-                          <span className="rounded-full bg-[#EAF6F4] px-2.5 py-0.5 text-[10px] font-bold text-[#166064]">
+                          <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                             {activeCircle.nivel}
                           </span>
                         )}
-                        <span className="rounded-full bg-[#E5F6EC] px-2.5 py-0.5 text-[10px] font-bold text-[#2A5C35]">
+                        <span className="rounded-full bg-[#E5F6EC] px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                           {t("100% gratis", "100% free")}
                         </span>
                       </div>
 
-                      <h3 className="mt-3 text-xl font-bold capitalize leading-snug text-[#261C14] sm:text-2xl">
+                      <h3 className="mt-3 text-xl font-bold capitalize leading-snug text-[#1E192B] sm:text-2xl">
                         {title}
                       </h3>
 
                       {desc && (
-                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#261C14]/70">
+                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#1E192B]/70">
                           {desc}
                         </p>
                       )}
 
-                      <div className="mt-4 space-y-1.5 border-t border-[#261C14]/8 pt-3.5 text-xs text-[#261C14]/75">
+                      <div className="mt-4 space-y-1.5 border-t border-[#1E192B]/8 pt-3.5 text-xs text-[#1E192B]/75">
                         <p className="flex items-center gap-2 font-semibold">
-                          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#E8809A]" />
+                          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#ec3657]" />
                           <span>
                             {dt.shortFull}
                             {dt.time ? ` · ${dt.time}` : ""}
@@ -1304,13 +1304,13 @@ export function RecursosSection({
                           </span>
                         </p>
                         <p className="flex items-center gap-2 font-semibold">
-                          <Video className="h-3.5 w-3.5 shrink-0 text-[#239BA2]" />
+                          <Video className="h-3.5 w-3.5 shrink-0 text-[#0e32f0]" />
                           <span>
                             {t("En vivo por Meet / Zoom · Con ", "Live on Meet / Zoom · With ")}
                             <button
                               type="button"
                               onClick={() => openSheet("meet_founders")}
-                              className="font-bold text-[#166064] underline hover:text-[#239BA2]"
+                              className="font-bold text-[#4c0eb3] underline hover:text-[#0e32f0]"
                             >
                               {host}
                             </button>
@@ -1324,7 +1324,7 @@ export function RecursosSection({
                         <button
                           type="button"
                           onClick={() => setRsvpCircle(activeCircle)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#166064] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0f484b]"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#4c0eb3] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0f484b]"
                         >
                           <CheckCircle2 className="h-4 w-4" />
                           {t("Inscrito/a · Ver enlace", "Registered · View link")}
@@ -1336,7 +1336,7 @@ export function RecursosSection({
                             setRsvpRol("solo");
                             setRsvpCircle(activeCircle);
                           }}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#E8809A] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#C94A6A]"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ec3657] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#c42342]"
                         >
                           <Calendar className="h-4 w-4" />
                           {t("Inscribirme gratis", "Sign up for free")}
@@ -1346,7 +1346,7 @@ export function RecursosSection({
                       <button
                         type="button"
                         onClick={() => setPreviewCircle(activeCircle)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#261C14]/15 bg-[#FAF7F2] px-4 py-2.5 text-xs font-bold text-[#261C14] hover:bg-[#FCECEE]"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#1E192B]/15 bg-[#FAF8F5] px-4 py-2.5 text-xs font-bold text-[#1E192B] hover:bg-[#FDECEF]"
                       >
                         <Play className="h-3.5 w-3.5" />
                         {promoVid
@@ -1361,12 +1361,12 @@ export function RecursosSection({
 
             {/* Próximas fechas reales a lo ancho debajo de la tarjeta principal */}
             <div>
-              <div className="rounded-3xl border border-[#261C14]/8 bg-white p-4 shadow-sm sm:p-5">
+              <div className="rounded-3xl border border-[#1E192B]/8 bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-espresso/50">
                     {t("Próximas fechas", "Upcoming dates")} ({liveCircles.length})
                   </p>
-                  <span className="text-[11px] font-semibold text-[#239BA2]">
+                  <span className="text-[11px] font-semibold text-[#0e32f0]">
                     {t("Toca una fecha para explorar", "Tap a date to explore")}
                   </span>
                 </div>
@@ -1387,13 +1387,13 @@ export function RecursosSection({
                           setSelectedCircleIdx(idx);
                           setPreviewCircle(c);
                         }}
-                        className={`group flex w-full items-center gap-3 rounded-2xl p-2 text-left transition active:scale-[0.99] ${isSelected ? "bg-[#EAF6F4] ring-1 ring-[#239BA2]/35" : "hover:bg-[#FAF7F2]"
+                        className={`group flex w-full items-center gap-3 rounded-2xl p-2 text-left transition active:scale-[0.99] ${isSelected ? "bg-[#EEF2FF] ring-1 ring-[#0e32f0]/35" : "hover:bg-[#FAF8F5]"
                           }`}
                       >
                         <span
                           className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl transition ${isSelected
-                            ? "bg-[#239BA2] text-white shadow-sm"
-                            : "bg-[#CFEDE8] text-[#1E747A]"
+                            ? "bg-[#0e32f0] text-white shadow-sm"
+                            : "bg-[#DBE4FF] text-[#4c0eb3]"
                             }`}
                         >
                           <span className="text-[9px] font-bold uppercase leading-none">{dt.dayLabel}</span>
@@ -1412,7 +1412,7 @@ export function RecursosSection({
                           </span>
                           <span className="block truncate text-[11px] text-espresso/55">
                             {liveTag ? (
-                              <strong className={vig.enCurso ? "text-[#C94A6A]" : "text-[#1E747A]"}>
+                              <strong className={vig.enCurso ? "text-[#c42342]" : "text-[#4c0eb3]"}>
                                 {liveTag} ·{" "}
                               </strong>
                             ) : null}
@@ -1422,10 +1422,10 @@ export function RecursosSection({
                         </span>
                         <span
                           className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${registered
-                            ? "bg-[#5C8D67]/15 text-[#2A5C35]"
+                            ? "bg-[#0e32f0]/15 text-[#4c0eb3]"
                             : isSelected
-                              ? "bg-[#239BA2] text-white"
-                              : "bg-[#239BA2]/10 text-[#239BA2] group-hover:bg-[#239BA2] group-hover:text-white"
+                              ? "bg-[#0e32f0] text-white"
+                              : "bg-[#0e32f0]/10 text-[#0e32f0] group-hover:bg-[#0e32f0] group-hover:text-white"
                             }`}
                         >
                           {registered ? `✓ ${t("Inscrito", "Joined")}` : t("Ver detalles", "Details")}
@@ -1456,22 +1456,22 @@ export function RecursosSection({
                 className="fixed inset-0 bg-[#1D1612]/60 backdrop-blur-md transition-opacity"
               />
               <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[32px] bg-white shadow-[0_28px_80px_-16px_rgba(29,22,18,0.45)] ring-1 ring-white/20 sm:rounded-[32px]">
-                <div className="flex items-center justify-between border-b border-espresso/8 bg-[#FAF7F2] px-6 py-4">
+                <div className="flex items-center justify-between border-b border-espresso/8 bg-[#FAF8F5] px-6 py-4">
                   <div className="flex flex-wrap items-center gap-2">
                     {previewCircle.nivel && (
-                      <span className="rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white">
+                      <span className="rounded-full bg-[#0e32f0] px-3 py-1 text-[11px] font-bold text-white">
                         {previewCircle.nivel}
                       </span>
                     )}
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-espresso/80 ring-1 ring-espresso/10">
-                      <Calendar className="h-3.5 w-3.5 text-[#239BA2]" />
+                      <Calendar className="h-3.5 w-3.5 text-[#0e32f0]" />
                       {dt.shortFull} {dt.time ? `· ${dt.time}` : ""}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setPreviewCircle(null)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-espresso/70 shadow-sm ring-1 ring-espresso/10 transition hover:text-[#C94A6A]"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-espresso/70 shadow-sm ring-1 ring-espresso/10 transition hover:text-[#c42342]"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1514,14 +1514,14 @@ export function RecursosSection({
                   )}
 
                   <div>
-                    <p className="text-xs font-bold text-[#239BA2]">
+                    <p className="text-xs font-bold text-[#0e32f0]">
                       {previewCircle.duracion || "60 min"} · {t("Con", "With")} {host}
                     </p>
                     <h3 className="mt-1 text-2xl font-bold capitalize tracking-tight text-espresso">{pTitle}</h3>
                   </div>
 
                   {pDesc && (
-                    <div className="rounded-2xl bg-[#FAF7F2] p-4 ring-1 ring-espresso/5">
+                    <div className="rounded-2xl bg-[#FAF8F5] p-4 ring-1 ring-espresso/5">
                       <p className="text-sm leading-relaxed text-espresso/85">{pDesc}</p>
                     </div>
                   )}
@@ -1545,7 +1545,7 @@ export function RecursosSection({
                       setPreviewCircle(null);
                       setRsvpCircle(target);
                     }}
-                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#1D8389] px-6 py-3 text-xs font-bold text-white shadow-md transition hover:brightness-105"
+                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#1D8389] px-6 py-3 text-xs font-bold text-white shadow-md transition hover:brightness-105"
                   >
                     <Calendar className="h-4 w-4" />
                     {registered
@@ -1588,7 +1588,7 @@ export function RecursosSection({
                   <div className="absolute inset-x-5 top-4 flex items-center justify-between">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tracking-wide backdrop-blur-md ${registered
-                          ? "bg-[#239BA2] text-white shadow-sm"
+                          ? "bg-[#0e32f0] text-white shadow-sm"
                           : "bg-white/90 text-[#155E63] shadow-sm"
                         }`}
                     >
@@ -1599,7 +1599,7 @@ export function RecursosSection({
                         </>
                       ) : (
                         <>
-                          <Sparkles className="h-3 w-3 text-[#239BA2]" />
+                          <Sparkles className="h-3 w-3 text-[#0e32f0]" />
                           {t("Encuentro gratuito en vivo", "Free live gathering")}
                         </>
                       )}
@@ -1635,9 +1635,9 @@ export function RecursosSection({
                 <div className="p-6">
                   {registered ? (
                     <div className="space-y-4">
-                      <div className="rounded-2xl border border-[#239BA2]/20 bg-[#F3FAF9] p-4">
+                      <div className="rounded-2xl border border-[#0e32f0]/20 bg-[#F3FAF9] p-4">
                         <div className="flex items-start gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#239BA2]/15 text-[#239BA2]">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0e32f0]/15 text-[#0e32f0]">
                             <CheckCircle2 className="h-5 w-5" />
                           </div>
                           <div>
@@ -1659,7 +1659,7 @@ export function RecursosSection({
                               href={meetLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#239BA2] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1b7f85]"
+                              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#0e32f0] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#4c0eb3]"
                             >
                               <Video className="h-4 w-4" />
                               {t("Entrar a la sala en vivo", "Join live room")}
@@ -1685,7 +1685,7 @@ export function RecursosSection({
                           );
                           setRsvpCircle(null);
                         }}
-                        className="w-full rounded-full py-2 text-xs font-bold text-espresso/45 transition hover:text-[#C94A6A]"
+                        className="w-full rounded-full py-2 text-xs font-bold text-espresso/45 transition hover:text-[#c42342]"
                       >
                         {t("No podré asistir · Cancelar inscripción", "Can't make it · Cancel registration")}
                       </button>
@@ -1701,13 +1701,13 @@ export function RecursosSection({
                             type="button"
                             onClick={() => setRsvpRol("solo")}
                             className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${rsvpRol === "solo"
-                                ? "border-[#239BA2] bg-[#EFF9F8] shadow-xs ring-1 ring-[#239BA2]"
-                                : "border-espresso/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                                ? "border-[#0e32f0] bg-[#EEF2FF] shadow-xs ring-1 ring-[#0e32f0]"
+                                : "border-espresso/10 bg-[#FAF8F5]/70 hover:bg-[#FAF8F5]"
                               }`}
                           >
                             <div
                               className={`flex h-8 w-8 items-center justify-center rounded-xl ${rsvpRol === "solo"
-                                  ? "bg-[#239BA2] text-white"
+                                  ? "bg-[#0e32f0] text-white"
                                   : "bg-white text-espresso/60 ring-1 ring-espresso/10"
                                 }`}
                             >
@@ -1727,13 +1727,13 @@ export function RecursosSection({
                             type="button"
                             onClick={() => setRsvpRol("ambos")}
                             className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${rsvpRol === "ambos"
-                                ? "border-[#239BA2] bg-[#EFF9F8] shadow-xs ring-1 ring-[#239BA2]"
-                                : "border-espresso/10 bg-[#FAF7F2]/70 hover:bg-[#FAF7F2]"
+                                ? "border-[#0e32f0] bg-[#EEF2FF] shadow-xs ring-1 ring-[#0e32f0]"
+                                : "border-espresso/10 bg-[#FAF8F5]/70 hover:bg-[#FAF8F5]"
                               }`}
                           >
                             <div
                               className={`flex h-8 w-8 items-center justify-center rounded-xl ${rsvpRol === "ambos"
-                                  ? "bg-[#239BA2] text-white"
+                                  ? "bg-[#0e32f0] text-white"
                                   : "bg-white text-espresso/60 ring-1 ring-espresso/10"
                                 }`}
                             >
@@ -1751,8 +1751,8 @@ export function RecursosSection({
                         </div>
                       </div>
 
-                      <div className="flex items-start gap-3 rounded-2xl bg-[#FAF7F2] px-4 py-3 ring-1 ring-espresso/5">
-                        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#239BA2] shadow-2xs">
+                      <div className="flex items-start gap-3 rounded-2xl bg-[#FAF8F5] px-4 py-3 ring-1 ring-espresso/5">
+                        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#0e32f0] shadow-2xs">
                           <Video className="h-3.5 w-3.5" />
                         </div>
                         <p className="text-xs leading-relaxed text-espresso/70">
@@ -1790,7 +1790,7 @@ export function RecursosSection({
                             setRsvpSubmitting(false);
                           }
                         }}
-                        className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#1A7F86] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(35,155,162,0.5)] transition hover:brightness-105 disabled:opacity-60"
+                        className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(14, 50, 240,0.5)] transition hover:brightness-105 disabled:opacity-60"
                       >
                         <Calendar className="h-4 w-4" />
                         {rsvpSubmitting
@@ -1853,7 +1853,7 @@ export function RecursosSection({
                         <p className="truncate text-xs font-bold text-espresso">
                           {isEs ? r.titulo_es : r.titulo_en || r.titulo_es}
                         </p>
-                        {isFav && <Heart className="h-3 w-3 shrink-0 fill-[#C94A6A] text-[#C94A6A]" />}
+                        {isFav && <Heart className="h-3 w-3 shrink-0 fill-[#c42342] text-[#c42342]" />}
                       </div>
                       <p className="mt-0.5 text-[10.5px] font-semibold text-espresso/55">
                         {prog?.completed
@@ -1865,7 +1865,7 @@ export function RecursosSection({
                       {pct > 0 && (
                         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-espresso/10">
                           <div
-                            className={`h-full rounded-full ${prog?.completed ? "bg-[#239BA2]" : "bg-[#E8809A]"}`}
+                            className={`h-full rounded-full ${prog?.completed ? "bg-[#0e32f0]" : "bg-[#ec3657]"}`}
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -1883,22 +1883,22 @@ export function RecursosSection({
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8809A]/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#C94A6A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ec3657]/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#c42342]">
               <Sparkles className="h-3.5 w-3.5" />
               {t("Support · Recursos de Sanación y Bienestar", "Support · Healing & Wellness Resources")}
             </span>
-            <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.03em] text-[#2D2B2A] sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.03em] text-[#1E192B] sm:text-3xl">
               {audienceVariant === "cuidador" ? (
                 <>
                   {isEs ? "Recursos que abrazan " : "Resources that embrace "}
-                  <span className="font-light italic text-[#239BA2]">
+                  <span className="font-light italic text-[#0e32f0]">
                     {isEs ? "tu bienestar como cuidador/a." : "your wellbeing as a caregiver."}
                   </span>
                 </>
               ) : (
                 <>
                   {isEs ? "Recursos que abrazan " : "Resources that embrace "}
-                  <span className="font-light italic text-[#E8809A]">
+                  <span className="font-light italic text-[#ec3657]">
                     {isEs ? "tu sanación cada día." : "your healing every day."}
                   </span>
                 </>
@@ -1953,12 +1953,12 @@ export function RecursosSection({
       {healers.length > 0 && (
         <section className="space-y-3">
           <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
               {t("Nuestros sanadores", "Our healers")}
             </span>
-            <h2 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[#2D2B2A] sm:text-3xl">
+            <h2 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[#1E192B] sm:text-3xl">
               {isEs ? "Recursos según " : "Resources by "}
-              <span className="font-light italic text-[#239BA2]">
+              <span className="font-light italic text-[#0e32f0]">
                 {isEs ? "cada especialista." : "each specialist."}
               </span>
             </h2>
@@ -1984,7 +1984,7 @@ export function RecursosSection({
                       <HealerAvatar healer={info} sizeClass="h-12 w-12" textClass="text-lg" />
                       <div className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-bold text-espresso">{name}</span>
-                        <span className="line-clamp-2 block text-[11px] font-semibold text-[#C94A6A]">
+                        <span className="line-clamp-2 block text-[11px] font-semibold text-[#c42342]">
                           {isEs ? info.specialtyEs : info.specialtyEn}
                         </span>
                       </div>
@@ -1996,7 +1996,7 @@ export function RecursosSection({
                     )}
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-espresso/5 pt-2.5 text-xs">
-                    <span className="font-bold text-[#239BA2]">
+                    <span className="font-bold text-[#0e32f0]">
                       {count} {t("recursos publicados", "published resources")}
                     </span>
                     <span className="flex items-center gap-0.5 font-bold text-espresso/70">
@@ -2099,17 +2099,17 @@ function TrackRow({
             <button
               type="button"
               onClick={onOpen}
-              className="text-left text-base font-semibold leading-snug tracking-[-0.015em] text-espresso transition hover:text-[#C94A6A] sm:text-lg"
+              className="text-left text-base font-semibold leading-snug tracking-[-0.015em] text-espresso transition hover:text-[#c42342] sm:text-lg"
             >
               {isEs ? item.titulo_es : item.titulo_en || item.titulo_es}
             </button>
             {item.nivel && (
-              <span className="rounded-full bg-[#FAF7F2] px-2.5 py-0.5 text-[10px] font-bold text-espresso/60">
+              <span className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[10px] font-bold text-espresso/60">
                 {item.nivel}
               </span>
             )}
             {locked && Number(item.costo_usd || 0) > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1B8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#8A6A00]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF5B8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#7A5D00]">
                 <Lock className="h-2.5 w-2.5" />
                 ${Number(item.costo_usd)} USD
               </span>
@@ -2118,7 +2118,7 @@ function TrackRow({
 
           {desc && (
             <p className="mt-1 text-xs leading-relaxed text-espresso/75 sm:text-[13px]">
-              <strong className="font-bold text-[#239BA2]">
+              <strong className="font-bold text-[#0e32f0]">
                 ✨ {t("Te ayuda a:", "Helps you:")}{" "}
               </strong>
               {desc}
@@ -2130,7 +2130,7 @@ function TrackRow({
             <button
               type="button"
               onClick={onSelectHealer}
-              className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#FAF7F2] py-1 pl-1.5 pr-3 text-left text-[11px] transition hover:bg-espresso/10"
+              className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#FAF8F5] py-1 pl-1.5 pr-3 text-left text-[11px] transition hover:bg-espresso/10"
             >
               <HealerAvatar healer={healer} sizeClass="h-5 w-5" textClass="text-[10px]" />
               <span className="truncate">
@@ -2147,7 +2147,7 @@ function TrackRow({
             type="button"
             onClick={onOpen}
             className="flex h-11 w-11 items-center justify-center rounded-full text-white shadow-md transition hover:scale-105 active:scale-95"
-            style={{ backgroundColor: locked ? "#262322" : accent }}
+            style={{ backgroundColor: locked ? "#1E192B" : accent }}
             aria-label={t("Abrir recurso", "Open resource")}
           >
             {locked ? <Lock className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4 fill-white" />}
@@ -2191,7 +2191,7 @@ function MediaCard({
             {item.duracion}
           </span>
           {locked && Number(item.costo_usd || 0) > 0 ? (
-            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#FFF1B8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#8A6A00] shadow-xs">
+            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#FFF5B8] px-2.5 py-0.5 text-[10px] font-extrabold text-[#7A5D00] shadow-xs">
               <Lock className="h-2.5 w-2.5" />
               ${Number(item.costo_usd)} USD
             </span>
@@ -2202,7 +2202,7 @@ function MediaCard({
             </span>
           )}
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className={`flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg transition group-hover:scale-110 ${locked ? "bg-espresso/80" : "bg-[#E8809A]"}`}>
+            <span className={`flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg transition group-hover:scale-110 ${locked ? "bg-espresso/80" : "bg-[#ec3657]"}`}>
               {locked ? <Lock className="h-5 w-5" /> : doc ? <FileText className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5 fill-white" />}
             </span>
           </span>
@@ -2212,13 +2212,13 @@ function MediaCard({
           <button
             type="button"
             onClick={onOpen}
-            className="line-clamp-2 text-left text-base font-semibold leading-snug tracking-[-0.015em] text-espresso transition hover:text-[#C94A6A]"
+            className="line-clamp-2 text-left text-base font-semibold leading-snug tracking-[-0.015em] text-espresso transition hover:text-[#c42342]"
           >
             {isEs ? item.titulo_es : item.titulo_en || item.titulo_es}
           </button>
           {desc && (
             <p className="mt-1.5 text-xs leading-relaxed text-espresso/75">
-              <strong className="font-bold text-[#239BA2]">✨ {t("Te ayuda a:", "Helps you:")} </strong>
+              <strong className="font-bold text-[#0e32f0]">✨ {t("Te ayuda a:", "Helps you:")} </strong>
               {desc}
             </p>
           )}
@@ -2239,7 +2239,7 @@ function MediaCard({
               <span className="block truncate text-[10px] text-espresso/55">{spec}</span>
             </span>
           </button>
-          <button type="button" onClick={onOpen} className="shrink-0 text-xs font-bold text-[#C94A6A] hover:underline">
+          <button type="button" onClick={onOpen} className="shrink-0 text-xs font-bold text-[#c42342] hover:underline">
             {locked
               ? Number(item.costo_usd || 0) > 0
                 ? `${t("De pago", "Paid")} · $${Number(item.costo_usd)} USD`
@@ -2275,7 +2275,7 @@ function BookCover({
   const rawImg = String(item.imagen_url || "").trim();
   const color =
     item.color ||
-    (rawImg.startsWith("color:") ? rawImg.slice(6) : "#DC5678");
+    (rawImg.startsWith("color:") ? rawImg.slice(6) : "#ec3657");
   const realCoverImg = rawImg && !rawImg.startsWith("color:") ? rawImg : "";
   const bookAuthor = item.autor || item.nivel || "";
   const desc = isEs ? item.descripcion_es : item.descripcion_en || item.descripcion_es;
@@ -2287,7 +2287,7 @@ function BookCover({
       <button type="button" onClick={onOpen} className="w-24 shrink-0 text-left sm:w-28">
         <span
           className="relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-r-xl rounded-l-sm p-2.5 shadow-[5px_7px_16px_rgba(38,35,34,0.22)] transition duration-300 group-hover:rotate-[-1deg]"
-          style={{ background: `linear-gradient(135deg, ${color}, ${color}CC 60%, #262322)` }}
+          style={{ background: `linear-gradient(135deg, ${color}, ${color}CC 60%, #1E192B)` }}
         >
           {realCoverImg && (
             <img
@@ -2317,12 +2317,12 @@ function BookCover({
             <button
               type="button"
               onClick={onOpen}
-              className="text-left text-base font-semibold leading-snug tracking-[-0.015em] text-espresso transition hover:text-[#C94A6A]"
+              className="text-left text-base font-semibold leading-snug tracking-[-0.015em] text-espresso transition hover:text-[#c42342]"
             >
               {isEs ? item.titulo_es : item.titulo_en}
             </button>
             {locked && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFF1B8] px-2 py-0.5 text-[10px] font-extrabold text-[#8A6A00]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFF5B8] px-2 py-0.5 text-[10px] font-extrabold text-[#7A5D00]">
                 <Lock className="h-2.5 w-2.5" />
                 {Number(item.costo_usd || 0) > 0
                   ? `$${Number(item.costo_usd)} USD`
@@ -2333,7 +2333,7 @@ function BookCover({
           {bookAuthor && <p className="text-xs font-semibold text-espresso/55">{bookAuthor}</p>}
           {desc && (
             <p className="mt-1.5 text-xs leading-relaxed text-espresso/75">
-              <strong className="font-bold text-[#239BA2]">✨ {t("Te ayuda a:", "Helps you:")} </strong>
+              <strong className="font-bold text-[#0e32f0]">✨ {t("Te ayuda a:", "Helps you:")} </strong>
               {desc}
             </p>
           )}
@@ -2372,7 +2372,7 @@ function MiniTile({ item, img, onOpen, isEs }: { item: any; img: string; onOpen:
       <span className="absolute inset-x-3 bottom-3">
         <span className="line-clamp-2 block text-sm font-bold leading-tight text-white">{isEs ? item.titulo_es : item.titulo_en || item.titulo_es}</span>
         {desc && <span className="mt-1 line-clamp-2 block text-[11px] leading-snug text-white/80">{desc}</span>}
-        <span className="mt-1 block text-[10px] font-bold text-[#CFEDE8]">{item.duracion}</span>
+        <span className="mt-1 block text-[10px] font-bold text-[#DBE4FF]">{item.duracion}</span>
       </span>
     </button>
   );
@@ -2424,7 +2424,7 @@ function CircleEventPreviewModal({
 
       <div className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[32px] bg-white shadow-2xl animate-sheet-up sm:rounded-[32px]">
         {/* Selector interactivo superior de fechas */}
-        <div className="flex items-center justify-between gap-2 border-b border-espresso/10 bg-[#FAF7F2] px-4 py-3 sm:px-6">
+        <div className="flex items-center justify-between gap-2 border-b border-espresso/10 bg-[#FAF8F5] px-4 py-3 sm:px-6">
           <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
             {circles.map((c, idx) => {
               const active = idx === activeIndex;
@@ -2434,7 +2434,7 @@ function CircleEventPreviewModal({
                   type="button"
                   onClick={() => switchDate(idx)}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${active
-                    ? "bg-[#239BA2] text-white shadow-sm"
+                    ? "bg-[#0e32f0] text-white shadow-sm"
                     : "bg-white text-espresso/65 hover:bg-espresso/5"
                     }`}
                 >
@@ -2447,7 +2447,7 @@ function CircleEventPreviewModal({
             type="button"
             onClick={onClose}
             aria-label={t("Cerrar", "Close")}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-espresso/70 shadow-sm transition hover:bg-[#FCECEE] hover:text-[#C94A6A]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-espresso/70 shadow-sm transition hover:bg-[#FDECEF] hover:text-[#c42342]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -2492,7 +2492,7 @@ function CircleEventPreviewModal({
 
                 {/* Badges inferiores */}
                 <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#239BA2] px-3 py-1 text-[11px] font-bold text-white">
+                  <span className="rounded-full bg-[#0e32f0] px-3 py-1 text-[11px] font-bold text-white">
                     {isEs ? event.badgeEs : event.badgeEn}
                   </span>
                   <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
@@ -2516,7 +2516,7 @@ function CircleEventPreviewModal({
               <button
                 type="button"
                 onClick={() => setMediaMode("video")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${mediaMode === "video" ? "bg-[#E8809A] text-white" : "text-white/80 hover:text-white"
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${mediaMode === "video" ? "bg-[#ec3657] text-white" : "text-white/80 hover:text-white"
                   }`}
               >
                 <Video className="h-3 w-3" />
@@ -2527,11 +2527,11 @@ function CircleEventPreviewModal({
 
           {/* Encabezado de la fecha */}
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#239BA2]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#0e32f0]">
               <Calendar className="h-3.5 w-3.5" />
               <span>{isEs ? event.fullDateEs : event.fullDateEn}</span>
               <span className="text-espresso/30">·</span>
-              <Clock className="h-3.5 w-3.5 text-[#E8809A]" />
+              <Clock className="h-3.5 w-3.5 text-[#ec3657]" />
               <span className="text-espresso/65">60 min</span>
             </div>
             <h3 className="mt-1 text-2xl font-semibold leading-tight tracking-[-0.025em] text-espresso">
@@ -2544,7 +2544,7 @@ function CircleEventPreviewModal({
           </div>
 
           {/* Pestañas interactivas de información */}
-          <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#FAF7F2] p-1.5">
+          <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#FAF8F5] p-1.5">
             {(
               [
                 ["resumen", t("✨ De qué trata", "✨ About")],
@@ -2569,13 +2569,13 @@ function CircleEventPreviewModal({
           {/* Contenido según pestaña elegida */}
           {tab === "resumen" && (
             <div className="space-y-3 animate-fade-in">
-              <div className="rounded-2xl bg-[#FAF7F2] p-4">
+              <div className="rounded-2xl bg-[#FAF8F5] p-4">
                 <p className="text-sm leading-relaxed text-espresso/85">
                   {isEs ? event.summaryEs : event.summaryEn}
                 </p>
               </div>
-              <div className="flex items-start gap-3 rounded-2xl border border-[#239BA2]/20 bg-[#EAF6F4]/70 p-3.5">
-                <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#239BA2]" />
+              <div className="flex items-start gap-3 rounded-2xl border border-[#0e32f0]/20 bg-[#EEF2FF]/70 p-3.5">
+                <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#0e32f0]" />
                 <div className="text-xs leading-relaxed text-espresso/80">
                   <strong className="block font-bold text-espresso">
                     {t("¿Para quién es este encuentro?", "Who is this gathering for?")}
@@ -2597,15 +2597,15 @@ function CircleEventPreviewModal({
               {steps.map((s, idx) => (
                 <div
                   key={idx}
-                  className="flex items-start gap-3 rounded-2xl bg-[#FAF7F2] p-3.5"
+                  className="flex items-start gap-3 rounded-2xl bg-[#FAF8F5] p-3.5"
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#239BA2] text-xs font-bold text-white">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0e32f0] text-xs font-bold text-white">
                     {idx + 1}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-espresso">{s.title}</span>
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#C94A6A]">
+                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#c42342]">
                         {s.time}
                       </span>
                     </div>
@@ -2618,8 +2618,8 @@ function CircleEventPreviewModal({
 
           {tab === "donde" && (
             <div className="space-y-3 animate-fade-in">
-              <div className="rounded-2xl bg-[#FAF7F2] p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#239BA2]">
+              <div className="rounded-2xl bg-[#FAF8F5] p-4 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0e32f0]">
                   <MapPin className="h-4 w-4" />
                   {t("Dónde y cómo te conectas", "Where & how you join")}
                 </div>
@@ -2636,7 +2636,7 @@ function CircleEventPreviewModal({
                   {bring.map((b) => (
                     <span
                       key={b}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FCECEE] px-3 py-1.5 text-xs font-semibold text-[#C94A6A]"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-3 py-1.5 text-xs font-semibold text-[#c42342]"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {b}
@@ -2660,7 +2660,7 @@ function CircleEventPreviewModal({
           <button
             type="button"
             onClick={() => onRsvp(event.iso)}
-            className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#239BA2] to-[#1D8389] px-6 py-3 text-xs font-bold text-white shadow-md transition hover:brightness-105 active:scale-95"
+            className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#1D8389] px-6 py-3 text-xs font-bold text-white shadow-md transition hover:brightness-105 active:scale-95"
           >
             <Calendar className="h-4 w-4" />
             {t("Quiero participar · Inscribirme gratis", "I want to join · Sign up free")} (

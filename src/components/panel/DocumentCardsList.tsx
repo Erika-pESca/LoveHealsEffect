@@ -505,7 +505,7 @@ export function DocumentCardsList({
                   }
                 }}
                 className={`cursor-pointer rounded-xl border p-3.5 transition-colors ${isSelected
-                    ? "border-teal-700 bg-teal-50/40"
+                    ? "border-[#0e32f0] bg-[#EEF2FF]/60"
                     : "border-stone-200 bg-white hover:border-stone-300"
                   }`}
               >
@@ -729,7 +729,7 @@ export function DocumentCardsList({
                   setPendingDelete(null);
                   onDelete(idx);
                 }}
-                className="rounded-md bg-rose-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+                className="rounded-md bg-[#ec3657] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#c42342]"
               >
                 {t("Eliminar", "Delete")}
               </button>

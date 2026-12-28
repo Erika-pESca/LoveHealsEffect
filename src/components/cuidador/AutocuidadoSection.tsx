@@ -62,7 +62,7 @@ export function AutocuidadoSection({
     <main className="mt-6 space-y-7 pb-8">
       {/* ===================== ENCABEZADO ===================== */}
       <div className="animate-fade-in">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#239BA2]/15 px-3 py-1 text-[11px] font-bold text-[#239BA2]">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0e32f0]/15 px-3 py-1 text-[11px] font-bold text-[#0e32f0]">
           <Heart className="h-3.5 w-3.5" />
           {t("Espacio de Autocuidado del Cuidador", "Caregiver Self-Care Sanctuary")}
         </div>
@@ -80,7 +80,7 @@ export function AutocuidadoSection({
       {/* ===================== HERO CARD CUÍDATE (Estilo Image 1 & 2) ===================== */}
       {heroCaregiver && (
         <section className="animate-fade-in">
-          <div className="group relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#1C4143] to-[#2B6064] shadow-[0_16px_38px_rgba(35,155,162,0.25)]">
+          <div className="group relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#1C4143] to-[#2B6064] shadow-[0_16px_38px_rgba(14, 50, 240,0.25)]">
             <div className="absolute inset-0 z-0">
               <img
                 src={heroCaregiver.imagen_url || "/img/meditation-calm.jpg"}
@@ -96,7 +96,7 @@ export function AutocuidadoSection({
                   <span className="rounded-full bg-white/20 backdrop-blur-md px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
                     🌿 {t("Pausa recomendada", "Recommended pause")}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#239BA2] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#0e32f0] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
                     <Clock className="h-3 w-3" />
                     {heroCaregiver.duracion || "8 min"}
                   </span>
@@ -127,7 +127,7 @@ export function AutocuidadoSection({
                     setPlayerItem(heroCaregiver);
                     setSheet("player");
                   }}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#4DB6B0] to-[#239BA2] px-6 py-3 text-xs font-bold text-white shadow-lg transition duration-300 hover:brightness-105 active:scale-95"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] px-6 py-3 text-xs font-bold text-white shadow-lg transition duration-300 hover:brightness-105 active:scale-95"
                 >
                   <Play className="h-4 w-4 fill-white" />
                   {t("Iniciar pausa", "Start pause")}
@@ -139,11 +139,11 @@ export function AutocuidadoSection({
       )}
 
       {/* ===================== LOVE CIRCLE CUIDADORES ===================== */}
-      <div className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-[#CFEDE8] to-[#E4E0FA] p-5 shadow-sm">
+      <div className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-[#DBE4FF] to-[#E4E0FA] p-5 shadow-sm">
         <div className="absolute -right-4 -top-4 h-36 w-36 overflow-hidden rounded-full opacity-20 pointer-events-none">
           <img src="/img/love-circle.jpg" alt="Love Circle" className="h-full w-full object-cover" />
         </div>
-        <span className="inline-block rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#239BA2]">
+        <span className="inline-block rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#0e32f0]">
           Love Circle · {t("En vivo · 100% Gratis", "Live · 100% Free")}
         </span>
         <h3 className="mt-2 max-w-[75%] text-xl font-semibold tracking-[-0.025em] text-espresso">
@@ -170,7 +170,7 @@ export function AutocuidadoSection({
               t("¡Tu cupo quedó reservado!", "Your spot is reserved!")
             )
           }
-          className="mt-4 rounded-full bg-[#239BA2] px-5 py-2.5 text-xs font-bold text-white shadow-md transition active:scale-95"
+          className="mt-4 rounded-full bg-[#0e32f0] px-5 py-2.5 text-xs font-bold text-white shadow-md transition active:scale-95"
         >
           {t("Reservar mi cupo gratuito", "Reserve my free spot")}
         </button>
@@ -197,7 +197,7 @@ export function AutocuidadoSection({
                 onClick={() => setResourceFilter(f.id)}
                 className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold transition active:scale-95 ${
                   active
-                    ? "bg-[#239BA2] text-white shadow-md shadow-[#239BA2]/30"
+                    ? "bg-[#0e32f0] text-white shadow-md shadow-[#0e32f0]/30"
                     : "bg-white text-espresso/70 shadow-sm hover:bg-espresso/5"
                 }`}
               >
@@ -226,7 +226,7 @@ export function AutocuidadoSection({
           return (
             <div
               key={item.id}
-              className="group overflow-hidden rounded-[26px] bg-white p-3.5 shadow-[0_8px_24px_rgba(35,155,162,0.06)] transition duration-300 hover:shadow-[0_12px_32px_rgba(35,155,162,0.12)]"
+              className="group overflow-hidden rounded-[26px] bg-white p-3.5 shadow-[0_8px_24px_rgba(14, 50, 240,0.06)] transition duration-300 hover:shadow-[0_12px_32px_rgba(14, 50, 240,0.12)]"
             >
               <div className="flex gap-4">
                 <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-espresso/5 sm:h-32 sm:w-32">
@@ -250,7 +250,7 @@ export function AutocuidadoSection({
                     className="absolute inset-0 flex items-center justify-center"
                     aria-label={t("Reproducir", "Play")}
                   >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#239BA2] text-white shadow-lg transition duration-300 group-hover:scale-110">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0e32f0] text-white shadow-lg transition duration-300 group-hover:scale-110">
                       <Play className="h-4 w-4 fill-white" />
                     </span>
                   </button>
@@ -259,11 +259,11 @@ export function AutocuidadoSection({
                 <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#239BA2]">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0e32f0]">
                         {isEs ? meta.es : meta.en}
                       </span>
                       {item.es_gratuito !== false && (
-                        <span className="rounded-full bg-[#5C8D67]/15 px-2 py-0.5 text-[10px] font-bold text-[#2A5C35]">
+                        <span className="rounded-full bg-[#0e32f0]/15 px-2 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
                           ✓ {t("Gratis", "Free")}
                         </span>
                       )}
@@ -279,7 +279,7 @@ export function AutocuidadoSection({
                         setPlayerItem(item);
                         setSheet("player");
                       }}
-                      className="mt-1 cursor-pointer text-base font-bold leading-snug text-espresso transition hover:text-[#239BA2] line-clamp-2"
+                      className="mt-1 cursor-pointer text-base font-bold leading-snug text-espresso transition hover:text-[#0e32f0] line-clamp-2"
                     >
                       {isEs ? item.titulo_es : item.titulo_en || item.titulo_es}
                     </h4>
@@ -299,7 +299,7 @@ export function AutocuidadoSection({
                         setPlayerItem(item);
                         setSheet("player");
                       }}
-                      className="flex items-center gap-1 font-bold text-[#239BA2] hover:underline"
+                      className="flex items-center gap-1 font-bold text-[#0e32f0] hover:underline"
                     >
                       {t("Iniciar", "Start")}
                       <ChevronRight className="h-3.5 w-3.5" />

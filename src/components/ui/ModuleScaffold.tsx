@@ -159,7 +159,7 @@ function ModuleScaffoldInner({
         <div className="mb-6 rounded-3xl border border-[#DF9B80]/40 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCECEE] text-lg font-bold text-[#E8809A]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDECEF] text-lg font-bold text-[#ec3657]">
                 {session.user.rol === "paciente" ? (
                   <Heart className="h-6 w-6" />
                 ) : (
@@ -171,7 +171,7 @@ function ModuleScaffoldInner({
                   <h3 className="text-base font-bold text-espresso sm:text-lg">
                     {session.user.nombre}
                   </h3>
-                  <span className="rounded-full bg-[#5C8D67]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#5C8D67]">
+                  <span className="rounded-full bg-[#0e32f0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#0e32f0]">
                     ● Sesión activa ({session.user.rol})
                   </span>
                 </div>
@@ -196,8 +196,8 @@ function ModuleScaffoldInner({
                 Conexión en Base de Datos (Relación Paciente · Cuidador)
               </span>
               {session.relation?.status === "vinculado" ? (
-                <div className="flex items-center gap-2 text-[#2A5C35]">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5C8D67]" />
+                <div className="flex items-center gap-2 text-[#4c0eb3]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0e32f0]" />
                   <span>
                     <strong>Célula sincronizada con éxito:</strong> Vinculada/o
                     con{" "}
@@ -211,7 +211,7 @@ function ModuleScaffoldInner({
                 </div>
               ) : session.relation?.partnerEmail ? (
                 <div className="flex items-center gap-2 text-[#7F3348]">
-                  <Clock className="h-4 w-4 shrink-0 text-[#E8809A]" />
+                  <Clock className="h-4 w-4 shrink-0 text-[#ec3657]" />
                   <span>
                     <strong>Invitación enviada por correo directo a:</strong>{" "}
                     <strong>{session.relation.partnerEmail}</strong>. El vínculo
@@ -232,12 +232,12 @@ function ModuleScaffoldInner({
       )}
 
       {/* INDICADOR DE SECCIÓN ACTIVA EN LA BARRA INFERIOR CURVA */}
-      <div className="mb-6 flex items-center gap-4 rounded-3xl border border-[#E8809A]/25 bg-gradient-to-r from-[#FCECEE]/80 via-white to-[#FAF7F2] p-5 shadow-sm">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F48EA6] via-[#DC5678] to-[#B03052] text-white shadow-[0_6px_16px_rgba(196,54,92,0.35)]">
+      <div className="mb-6 flex items-center gap-4 rounded-3xl border border-[#ec3657]/25 bg-gradient-to-r from-[#FDECEF]/80 via-white to-[#FAF8F5] p-5 shadow-sm">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] via-[#ec3657] to-[#4c0eb3] text-white shadow-[0_6px_16px_rgba(196,54,92,0.35)]">
           <TabIcon className="h-5 w-5" />
         </div>
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#C94A6A]">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#c42342]">
             Sección activa en la barra inferior · {activeTab.toUpperCase()}
           </span>
           <h2 className="text-lg font-bold text-espresso sm:text-xl">
@@ -284,7 +284,7 @@ function ModuleScaffoldInner({
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-full bg-espresso px-6 py-2.5 text-xs font-bold text-white transition hover:bg-primary"
+            className="inline-flex items-center gap-2 rounded-full bg-[#4c0eb3] px-6 py-2.5 text-xs font-bold text-white transition hover:bg-primary"
           >
             <ArrowLeft className="h-4 w-4" />
             Volver al Inicio
