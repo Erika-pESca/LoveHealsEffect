@@ -72,8 +72,8 @@ const ROLE_TABS: Record<RoleKey, NavTabItem[]> = {
     {
       id: "salud",
       icon: HeartPulse,
-      labelEs: "Mi Camino",
-      labelEn: "My Journey",
+      labelEs: "Diario Bienestar",
+      labelEn: "Wellness Journey",
     },
     {
       id: "inicio",
@@ -104,8 +104,8 @@ const ROLE_TABS: Record<RoleKey, NavTabItem[]> = {
     {
       id: "salud-paciente",
       icon: HeartPulse,
-      labelEs: "Ficha Paciente",
-      labelEn: "Patient Chart",
+      labelEs: "Diario Paciente",
+      labelEn: "Wellness Journey",
     },
     {
       id: "inicio",
@@ -136,8 +136,8 @@ const ROLE_TABS: Record<RoleKey, NavTabItem[]> = {
     {
       id: "pacientes",
       icon: Users,
-      labelEs: "Fichas + IA",
-      labelEn: "Charts + AI",
+      labelEs: "Mis Pacientes",
+      labelEn: "My Patients",
     },
     {
       id: "inicio",
@@ -271,11 +271,11 @@ function MobileBottomNavInner() {
     : 2;
   const targetActiveIndex = tabs
     ? Math.max(
-        0,
-        tabs.findIndex((t) => t.id === currentTabParam) !== -1
-          ? tabs.findIndex((t) => t.id === currentTabParam)
-          : defaultHomeIdx
-      )
+      0,
+      tabs.findIndex((t) => t.id === currentTabParam) !== -1
+        ? tabs.findIndex((t) => t.id === currentTabParam)
+        : defaultHomeIdx
+    )
     : 2;
 
   const navRef = useRef<HTMLElement | null>(null);
@@ -644,9 +644,8 @@ function MobileBottomNavInner() {
       <nav
         ref={navRef}
         aria-label={isEs ? "Navegación del panel" : "Panel navigation"}
-        className={`pointer-events-auto relative w-full ${
-          tabs.length > 5 ? "max-w-[640px]" : "max-w-[560px]"
-        } select-none`}
+        className={`pointer-events-auto relative w-full ${tabs.length > 5 ? "max-w-[640px]" : "max-w-[560px]"
+          } select-none`}
         style={{ height: `${H}px` }}
       >
         {/* 1. Fondo de la barra con la curva en coseno elevado de liquid-tab-bar (1).html */}
@@ -697,9 +696,8 @@ function MobileBottomNavInner() {
           }}
         >
           <span
-            className={`flex items-center justify-center text-white transition-opacity duration-100 ${
-              isBubbleIconHidden ? "opacity-0 scale-50" : "opacity-100 scale-100"
-            } ${isBubbleIconPopping ? "animate-bubble-pop" : ""}`}
+            className={`flex items-center justify-center text-white transition-opacity duration-100 ${isBubbleIconHidden ? "opacity-0 scale-50" : "opacity-100 scale-100"
+              } ${isBubbleIconPopping ? "animate-bubble-pop" : ""}`}
           >
             <ActiveBubbleIcon className="h-5 w-5 drop-shadow-xs" strokeWidth={2.2} />
           </span>
@@ -731,23 +729,21 @@ function MobileBottomNavInner() {
                 className="lhe-tab-btn group relative flex flex-col items-center justify-center focus:outline-none"
               >
                 <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 ${
-                    isActive
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 ${isActive
                       ? "pointer-events-none scale-50 opacity-0"
                       : isDimmed
-                      ? "scale-90 opacity-25"
-                      : "text-[#1E192B] opacity-85 group-hover:scale-110 group-hover:text-[#4c0eb3]"
-                  }`}
+                        ? "scale-90 opacity-25"
+                        : "text-[#1E192B] opacity-85 group-hover:scale-110 group-hover:text-[#4c0eb3]"
+                    }`}
                 >
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
 
                 <span
-                  className={`text-[9px] font-bold tracking-tight transition-all duration-200 ${
-                    isActive
+                  className={`text-[9px] font-bold tracking-tight transition-all duration-200 ${isActive
                       ? "translate-y-0.5 text-[#4c0eb3] opacity-100"
                       : "text-[#1E192B]/55 opacity-0 group-hover:opacity-100"
-                  }`}
+                    }`}
                 >
                   {label}
                 </span>

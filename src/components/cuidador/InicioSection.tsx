@@ -427,7 +427,7 @@ export function InicioSection({
               className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#4c0eb3] to-[#ec3657] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(76,14,179,0.28)] transition hover:-translate-y-0.5 hover:brightness-105 active:scale-95"
             >
               <Heart className="h-4 w-4 text-[#ffd700]" />
-              <span>{t(`Ficha de ${patientFirst}`, `${patientFirst}'s chart`)}</span>
+              <span>{t(`Diario de ${patientFirst}`, `${patientFirst}'s Journal`)}</span>
               <ChevronRight className="h-4 w-4 opacity-85" />
             </button>
             <button
