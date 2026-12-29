@@ -4,29 +4,33 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp,
   ArrowUpRight,
+  Award,
+  BookOpen,
   Check,
+  ChevronDown,
+  CloudRain,
   Copy,
   Eye,
   FileText,
-  HeartPulse,
+  Hash,
+  Heart,
+  HelpCircle,
+  History,
   Image as ImageIcon,
+  Leaf,
   Loader2,
   MessageCircle,
-  PanelLeftClose,
-  PanelLeftOpen,
-  PanelRightClose,
-  PanelRightOpen,
+  Moon,
   Paperclip,
-  Pencil,
-  Pill,
   Plus,
+  Quote,
   RotateCcw,
   Search,
   Sparkles,
-  Stethoscope,
+  Sun,
   Trash2,
-  TrendingUp,
   UploadCloud,
+  Waves,
   X,
 } from "lucide-react";
 import { STAGES, todayKey } from "@/components/paciente/types";
@@ -37,10 +41,13 @@ import {
   clientLooksSpanish,
   translateTextsHybrid,
 } from "@/lib/cliente-traductor";
+import { extractHashtags, normalizeHashtag } from "@/lib/etiquetas-bienestar";
 import type {
   PonoLivingMemory,
+  PonoMatchedMemory,
   PonoNotebookMessage,
   PonoNotebookState,
+  WellnessJournalNote,
 } from "@/lib/cuaderno-pono";
 import type { RichDocumentPage } from "@/lib/formato-documento-bilingue";
 
@@ -163,6 +170,21 @@ function formatTime(iso: string, isEs: boolean) {
   }
 }
 
+/** Iconos y colores de cada emoción (mismo lenguaje visual pastel de la app) */
+const MOOD_VISUALS: Record<
+  string,
+  { Icon: React.ComponentType<{ className?: string }>; tile: string; dot: string }
+> = {
+  radiant: { Icon: Sun, tile: "bg-[#FFF4D6] text-[#B7791F]", dot: "#F0B429" },
+  calm: { Icon: Leaf, tile: "bg-[#E3F6EC] text-[#1F8A5B]", dot: "#3CC48F" },
+  grateful: { Icon: Heart, tile: "bg-[#FDECEF] text-[#c42342]", dot: "#ec3657" },
+  tired: { Icon: Moon, tile: "bg-[#EEE8FF] text-[#5B35B5]", dot: "#7A4FD1" },
+  anxious: { Icon: Waves, tile: "bg-[#E4F0FF] text-[#1F5FBF]", dot: "#2B7DE9" },
+  sad: { Icon: CloudRain, tile: "bg-[#E9EEF5] text-[#4A5F80]", dot: "#5B7399" },
+  default: { Icon: Sparkles, tile: "bg-[#EEF2FF] text-[#4c0eb3]", dot: "#4c0eb3" },
+};
+const moodVisual = (id?: string) => MOOD_VISUALS[id || ""] || MOOD_VISUALS.default;
+
 export function CuadernoMiCamino({
   ficha,
   doctors,
@@ -179,12 +201,36 @@ export function CuadernoMiCamino({
   viewerRole = "paciente",
 }: CuadernoMiCaminoProps) {
   const [mobilePane, setMobilePane] = useState<"chat" | "sources" | "studio">("chat");
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
   const [diagnosticoModalOpen, setDiagnosticoModalOpen] = useState(false);
-  const [medsModalOpen, setMedsModalOpen] = useState(false);
-  const [doctorsModalOpen, setDoctorsModalOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<any | null>(null);
+  const [wellnessNotes, setWellnessNotes] = useState<WellnessJournalNote[]>(() =>
+    Array.isArray(ficha?.bienestar_diario?._wellness_notes)
+      ? ficha.bienestar_diario._wellness_notes
+      : []
+  );
+  const [noteText, setNoteText] = useState("");
+  const [noteMood, setNoteMood] = useState<string>("");
+  const [noteTags, setNoteTags] = useState<string[]>([]);
+  const [noteTagInput, setNoteTagInput] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+  const [journalModal, setJournalModal] = useState<
+    "none" | "uploads" | "notes" | "coaching" | "how_to"
+  >("none");
+  const [notesSearch, setNotesSearch] = useState("");
+  const [notesMoodFilter, setNotesMoodFilter] = useState<string>("all");
+  const [moodMenuOpen, setMoodMenuOpen] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [inlineMoodFilter, setInlineMoodFilter] = useState<string>("all");
+  const [inlineTagFilter, setInlineTagFilter] = useState<string>("all");
+
+  // Estado tranquilo para acompañar la subida de una foto, recuerdo o archivo con historia y #etiquetas
+  const [pendingUploadFile, setPendingUploadFile] = useState<File | null>(null);
+  const [pendingUploadPreview, setPendingUploadPreview] = useState<string>("");
+  const [uploadTitle, setUploadTitle] = useState("");
+  const [uploadStory, setUploadStory] = useState("");
+  const [uploadMood, setUploadMood] = useState("");
+  const [uploadTags, setUploadTags] = useState<string[]>([]);
+  const [uploadTagInput, setUploadTagInput] = useState("");
   const [docViewMode, setDocViewMode] = useState<"translated" | "original">("original");
   const [translatedDocCache, setTranslatedDocCache] = useState<
     Record<string, RichDocumentPage[]>
@@ -262,6 +308,9 @@ export function CuadernoMiCamino({
           );
           if (json.notebook.memoriaViva) {
             setMemory(json.notebook.memoriaViva);
+          }
+          if (Array.isArray(json.wellnessNotes)) {
+            setWellnessNotes(json.wellnessNotes);
           }
         }
       } catch {
@@ -455,9 +504,37 @@ export function CuadernoMiCamino({
     const indexed = docs.map((d, idx) => ({ d, idx }));
     if (!q) return indexed;
     return indexed.filter(({ d }) =>
-      [d.titulo, d.archivoNombre, d.tipo, d.resumenExtraido].filter(Boolean).join(" ").toLowerCase().includes(q)
+      [
+        d.titulo,
+        d.archivoNombre,
+        d.tipo,
+        d.notas,
+        d.resumenExtraido,
+        ...(Array.isArray(d.etiquetas) ? d.etiquetas : []),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q)
     );
   }, [docs, sourceQuery]);
+
+  const allUserHashtags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const d of docs) {
+      for (const tag of extractHashtags(`${d.notas || ""} ${d.titulo || ""}`, d.etiquetas)) {
+        counts.set(tag, (counts.get(tag) || 0) + 1);
+      }
+    }
+    for (const n of wellnessNotes) {
+      for (const tag of extractHashtags(n.text, n.tags)) {
+        counts.set(tag, (counts.get(tag) || 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([tag]) => tag);
+  }, [docs, wellnessNotes]);
 
   const stageObj = STAGES.find((s) => s.id === ficha?.etapa_actual) || STAGES[0];
   const canDownloadReports = viewerRole !== "cuidador";
@@ -576,12 +653,54 @@ export function CuadernoMiCamino({
     setUploadingName("");
   };
 
-  const uploadFile = async (file: File) => {
+  const SUGGESTED_HASHTAGS = isEs
+    ? ["#flores", "#familia", "#regalo", "#momentocompartido", "#gratitud", "#celebracion", "#meditacion", "#logro"]
+    : ["#flowers", "#family", "#gift", "#sharedmoment", "#gratitude", "#celebration", "#meditation", "#win"];
+
+  const clearPendingUpload = () => {
+    if (pendingUploadPreview) URL.revokeObjectURL(pendingUploadPreview);
+    setPendingUploadFile(null);
+    setPendingUploadPreview("");
+    setUploadTitle("");
+    setUploadStory("");
+    setUploadMood("");
+    setUploadTags([]);
+    setUploadTagInput("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const prepareFileUpload = (file: File) => {
+    if (uploadingDoc) return;
+    setUploadError(null);
+    if (pendingUploadPreview) URL.revokeObjectURL(pendingUploadPreview);
+    const isImg =
+      file.type.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif)$/i.test(file.name);
+    const preview = isImg ? URL.createObjectURL(file) : "";
+    const cleanTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+    setPendingUploadFile(file);
+    setPendingUploadPreview(preview);
+    setUploadTitle(cleanTitle || file.name);
+    setUploadStory("");
+    setUploadMood("grateful");
+    setUploadTags([]);
+    setUploadTagInput("");
+  };
+
+  const uploadFile = async (
+    file: File,
+    meta?: {
+      titulo?: string;
+      notas?: string;
+      etiquetas?: string[];
+      estadoAnimo?: string;
+      estadoAnimoLabel?: string;
+    }
+  ) => {
     if (uploadingDoc) return;
     setUploadError(null);
     setUploadingDoc(true);
     setUploadPct(6);
-    setUploadingName(file.name);
+    setUploadingName(meta?.titulo || file.name);
 
     try {
       const uploadedData = await new Promise<any>((resolve, reject) => {
@@ -609,7 +728,13 @@ export function CuadernoMiCamino({
       });
 
       setUploadPct(95);
-      const cleanTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+      const cleanTitle =
+        (meta?.titulo || "").trim() ||
+        file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+      const finalTags = extractHashtags(
+        `${meta?.notas || ""} ${cleanTitle}`,
+        meta?.etiquetas || []
+      );
       const regRes = await fetch("/api/pono/cuaderno", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -622,8 +747,12 @@ export function CuadernoMiCamino({
             tipo:
               uploadedData.categoriaOrigen === "sanador"
                 ? t("Guía / Nota de Sanador", "Healer Note")
-                : t("Estudio / Documento Clínico", "Clinical Study / Document"),
+                : t("Recuerdo / Archivo Personal", "Personal Memory / File"),
             fecha: todayKey(),
+            notas: meta?.notas || "",
+            etiquetas: finalTags,
+            estadoAnimo: meta?.estadoAnimo || "",
+            estadoAnimoLabel: meta?.estadoAnimoLabel || "",
             archivoNombre: uploadedData.archivoNombre || file.name,
             archivoStorageName: uploadedData.archivoStorageName || "",
             archivoRuta: uploadedData.archivoRuta || "",
@@ -636,7 +765,7 @@ export function CuadernoMiCamino({
         }),
       });
       const regJson = await regRes.json();
-      if (!regRes.ok || !regJson?.ok) throw new Error(regJson?.error || "No se pudo registrar el documento");
+      if (!regRes.ok || !regJson?.ok) throw new Error(regJson?.error || "No se pudo registrar el recuerdo");
       if (Array.isArray(regJson.docs)) setLocalDocs(regJson.docs);
       if (regJson.notebook) {
         hasLocalChatUpdateRef.current = true;
@@ -646,7 +775,7 @@ export function CuadernoMiCamino({
       setMobilePane("chat");
     } catch (err: any) {
       if (err?.message !== "__ABORTED__") {
-        setUploadError(err?.message || t("No se pudo subir el documento.", "Could not upload document."));
+        setUploadError(err?.message || t("No se pudo subir el archivo.", "Could not upload file."));
       }
     } finally {
       xhrRef.current = null;
@@ -661,7 +790,7 @@ export function CuadernoMiCamino({
     e.preventDefault();
     setDragOver(false);
     const file = e.dataTransfer.files?.[0];
-    if (file) void uploadFile(file);
+    if (file) prepareFileUpload(file);
   };
 
   const dragHandlers = {
@@ -690,29 +819,197 @@ export function CuadernoMiCamino({
     }
   };
 
+  const userAvatarUrl: string =
+    typeof ficha?.bienestar_diario?._profile_avatar === "string"
+      ? ficha.bienestar_diario._profile_avatar
+      : "";
+
+  const WELLNESS_MOODS = [
+    {
+      id: "radiant",
+      es: "Radiante",
+      en: "Radiant",
+      promptEs: "¿Qué alegría, logro o momento luminoso quieres guardar hoy?",
+      promptEn: "What joy, win, or bright moment would you like to keep today?",
+      card: "from-white to-[#FFFCF2] ring-[#F0B429]/25",
+      badge: "bg-[#FFF4D6] text-[#9C6514]",
+      activeChip: "bg-[#FFF4D6] text-[#9C6514] ring-2 ring-[#F0B429]/55 shadow-2xs",
+    },
+    {
+      id: "calm",
+      es: "En calma",
+      en: "Calm",
+      promptEs: "¿Qué te está dando paz, serenidad o equilibrio en este momento?",
+      promptEn: "What is bringing you peace, serenity, or balance right now?",
+      card: "from-white to-[#F6FCF9] ring-[#3CC48F]/25",
+      badge: "bg-[#E3F6EC] text-[#1A7F53]",
+      activeChip: "bg-[#E3F6EC] text-[#1A7F53] ring-2 ring-[#3CC48F]/50 shadow-2xs",
+    },
+    {
+      id: "grateful",
+      es: "Agradecida",
+      en: "Grateful",
+      promptEs: "¿Por qué persona, gesto o instante sientes gratitud hoy?",
+      promptEn: "What person, gesture, or moment are you grateful for today?",
+      card: "from-white to-[#FFF8FA] ring-[#ec3657]/20",
+      badge: "bg-[#FDECEF] text-[#c42342]",
+      activeChip: "bg-[#FDECEF] text-[#c42342] ring-2 ring-[#ec3657]/45 shadow-2xs",
+    },
+    {
+      id: "tired",
+      es: "Cansada",
+      en: "Tired",
+      promptEs: "¿Cómo se siente tu cuerpo hoy y qué descanso necesita?",
+      promptEn: "How does your body feel today and what rest does it need?",
+      card: "from-white to-[#FAF8FF] ring-[#7A4FD1]/20",
+      badge: "bg-[#EEE8FF] text-[#5B35B5]",
+      activeChip: "bg-[#EEE8FF] text-[#5B35B5] ring-2 ring-[#7A4FD1]/45 shadow-2xs",
+    },
+    {
+      id: "anxious",
+      es: "Ansiosa",
+      en: "Anxious",
+      promptEs: "Suelta aquí lo que te inquieta hoy; ponerlo en palabras ayuda a calmarlo.",
+      promptEn: "Release what feels heavy or uncertain today; putting it into words brings calm.",
+      card: "from-white to-[#F6FAFF] ring-[#2B7DE9]/20",
+      badge: "bg-[#E4F0FF] text-[#1F5FBF]",
+      activeChip: "bg-[#E4F0FF] text-[#1F5FBF] ring-2 ring-[#2B7DE9]/45 shadow-2xs",
+    },
+    {
+      id: "sad",
+      es: "Sensible",
+      en: "Tender",
+      promptEs: "Este es tu espacio seguro. ¿Qué emoción necesitas desahogar o abrazar hoy?",
+      promptEn: "This is your safe space. What feeling do you need to release or hold gently today?",
+      card: "from-white to-[#F7F9FC] ring-[#5B7399]/20",
+      badge: "bg-[#E9EEF5] text-[#4A5F80]",
+      activeChip: "bg-[#E9EEF5] text-[#4A5F80] ring-2 ring-[#5B7399]/45 shadow-2xs",
+    },
+  ];
+
+  const getMoodTheme = (moodId?: string) =>
+    WELLNESS_MOODS.find((m) => m.id === moodId) || {
+      id: "default",
+      es: "Reflexión",
+      en: "Reflection",
+      promptEs: "Escribe libremente cómo te sientes, tus aprendizajes o un recuerdo especial…",
+      promptEn: "Write freely about how you feel, your insights, or a meaningful memory…",
+      card: "from-white to-[#FCFBF9] ring-[#1E192B]/[0.08]",
+      badge: "bg-[#EEF2FF] text-[#4c0eb3]",
+      activeChip: "bg-[#EEF2FF] text-[#4c0eb3] ring-2 ring-[#4c0eb3]/35",
+    };
+
+  const cleanMoodText = (raw?: string) =>
+    String(raw || "")
+      .replace(/^[^\p{L}\p{N}]+/u, "")
+      .trim();
+
+  const addTagToList = (
+    raw: string,
+    current: string[],
+    setter: React.Dispatch<React.SetStateAction<string[]>>
+  ) => {
+    const tag = normalizeHashtag(raw);
+    if (!tag || current.includes(tag)) return;
+    setter([...current, tag].slice(0, 8));
+  };
+
+  const handleSaveWellnessNote = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const text = noteText.trim();
+    if (!text || savingNote) return;
+    setSavingNote(true);
+    try {
+      const moodObj = WELLNESS_MOODS.find((m) => m.id === noteMood);
+      const moodLabel = moodObj ? (isEs ? moodObj.es : moodObj.en) : "";
+      const pendingTyped = noteTagInput.trim() ? [normalizeHashtag(noteTagInput)] : [];
+      const finalTags = extractHashtags(text, [...noteTags, ...pendingTyped]);
+      const res = await fetch("/api/pono/cuaderno", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_wellness_note",
+          text,
+          mood: noteMood,
+          moodLabel,
+          tags: finalTags,
+          today: todayKey(),
+          lang: isEs ? "es" : "en",
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.ok && Array.isArray(json.wellnessNotes)) {
+        setWellnessNotes(json.wellnessNotes);
+        setNoteText("");
+        setNoteMood("");
+        setNoteTags([]);
+        setNoteTagInput("");
+        setComposeOpen(false);
+      }
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteWellnessNote = async (noteId: string) => {
+    setWellnessNotes((prev) => prev.filter((n) => n.id !== noteId));
+    await fetch("/api/pono/cuaderno", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "delete_wellness_note",
+        noteId,
+        lang: isEs ? "es" : "en",
+      }),
+    }).catch(() => {});
+  };
+
   const isCaregiver = viewerRole === "cuidador";
   const quickPrompts = [
     {
-      Icon: TrendingUp,
+      Icon: BookOpen,
       tone: "text-[#4c0eb3] bg-[#EEF2FF]",
+      highlight: false,
+      label: t("Mi diario de hoy", "My journal for today"),
       text: isCaregiver
-        ? t(`¿Cuáles son los últimos avances de ${firstName}?`, `What are ${firstName}'s latest advances?`)
-        : t("¿Cuáles han sido mis últimos avances?", "What have my latest advances been?"),
+        ? t(
+            `Resume mis notas y cómo ha estado ${firstName} en el diario de hoy.`,
+            `Summarize my notes and how ${firstName} has been in today's journal.`
+          )
+        : t(
+            "Ayúdame a reflexionar sobre mi diario de hoy y cómo me he sentido.",
+            "Help me reflect on my journal for today and how I've been feeling."
+          ),
     },
     {
-      Icon: Stethoscope,
-      tone: "text-[#1F5F8B] bg-[#EAF3FA]",
-      text: t("Dame un resumen corto para el médico", "Give me a short summary for the doctor"),
+      Icon: Award,
+      tone: "text-[#0e32f0] bg-[#E5F6EC]",
+      highlight: false,
+      label: t("Mis logros", "My achievements"),
+      text: t(
+        "Recuérdame mis logros recientes de bienestar (hidratación, descanso, rutinas y notas positivas).",
+        "Remind me of my recent wellness achievements (hydration, sleep, routines, and positive notes)."
+      ),
     },
     {
-      Icon: HeartPulse,
+      Icon: Sparkles,
+      tone: "text-white bg-[#7A4FD1]",
+      highlight: true,
+      label: t("Sugerencia de autocuidado", "Self-care suggestion"),
+      text: t(
+        "Sugiéreme un recurso de autocuidado de LHE Resources acorde a cómo me siento hoy.",
+        "Suggest a self-care resource from LHE Resources based on how I feel today."
+      ),
+    },
+    {
+      Icon: Quote,
       tone: "text-[#c42342] bg-[#FDECEF]",
-      text: t("Dame un resumen corto para el sanador", "Give me a short summary for the healer"),
-    },
-    {
-      Icon: FileText,
-      tone: "text-[#8A6100] bg-[#FDF5E4]",
-      text: t("¿Qué dicen los últimos estudios y notas?", "What do the latest studies and notes say?"),
+      highlight: false,
+      label: t("Mi afirmación", "My affirmation"),
+      text: t(
+        "Crea una afirmación positiva breve usando mis propias palabras y notas del diario.",
+        "Create a short positive affirmation using my own words and journal notes."
+      ),
     },
   ];
 
@@ -805,7 +1102,7 @@ export function CuadernoMiCamino({
   /* --------------------------------- Render --------------------------------- */
 
   return (
-    <main className="mt-2 flex h-[calc(100vh-155px)] min-h-[520px] flex-col overflow-hidden font-sans text-[#1E192B]">
+    <main className="mt-2 flex flex-col font-sans text-[#1E192B] lg:h-[calc(100vh-190px)] lg:min-h-[480px] lg:overflow-hidden">
       <input
         ref={fileInputRef}
         type="file"
@@ -813,209 +1110,37 @@ export function CuadernoMiCamino({
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
-          if (f) void uploadFile(f);
+          if (f) prepareFileUpload(f);
         }}
       />
 
       {/* Selector móvil */}
       <div className="mb-3 flex items-center gap-1 rounded-full bg-white p-1 shadow-sm ring-1 ring-[#1E192B]/[0.08] lg:hidden">
-        <MobileTab id="sources" label={t("Fuentes", "Sources")} Icon={FileText} count={docs.length} />
-        <MobileTab id="chat" label="Pono" Icon={MessageCircle} />
+        <MobileTab id="chat" label="AI Pono" Icon={MessageCircle} />
         <MobileTab
           id="studio"
-          label={canDownloadReports ? t("Informes", "Reports") : t("Ficha", "Chart")}
-          Icon={Sparkles}
+          label={t("Mi diario y recuerdos", "My diary & memories")}
+          Icon={BookOpen}
+          count={wellnessNotes.length + docs.length}
         />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
-        {/* =============================== FUENTES =============================== */}
-        {!leftOpen ? (
-          <aside className={`${CARD} hidden w-[56px] shrink-0 flex-col items-center gap-2.5 py-3 lg:flex`}>
-            <IconBtn onClick={() => setLeftOpen(true)} title={t("Abrir Fuentes", "Open Sources")}>
-              <PanelLeftOpen className="h-4 w-4" />
-            </IconBtn>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title={t("Agregar fuente", "Add source")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e32f0] text-white shadow-[0_4px_12px_rgba(14, 50, 240,0.35)] transition hover:brightness-110"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-            <span className="mt-1 text-[10px] font-bold text-[#1E192B]/45">{docs.length}</span>
-          </aside>
-        ) : (
-          <aside
-            {...dragHandlers}
-            className={`${CARD} relative flex-col overflow-hidden lg:w-[290px] lg:shrink-0 xl:w-[320px] ${
-              mobilePane === "sources" ? "flex min-h-[62vh]" : "hidden lg:flex"
-            }`}
-          >
-            <PanelHeader
-              Icon={FileText}
-              title={t("Fuentes", "Sources")}
-              subtitle={t(`${docs.length} archivos integrados`, `${docs.length} files integrated`)}
-              tone="bg-[#EEF2FF] text-[#0e32f0]"
-            >
-              <span className="hidden lg:block">
-                <IconBtn onClick={() => setLeftOpen(false)} title={t("Contraer", "Collapse")}>
-                  <PanelLeftClose className="h-4 w-4" />
-                </IconBtn>
-              </span>
-            </PanelHeader>
-
-            <div className="space-y-2.5 px-3 pt-3">
-              <button
-                type="button"
-                disabled={uploadingDoc}
-                onClick={() => fileInputRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-[#0e32f0]/40 bg-[#F4FBFA] py-3 text-xs font-bold text-[#4c0eb3] transition hover:border-[#0e32f0] hover:bg-[#EEF2FF] disabled:opacity-50"
-              >
-                <UploadCloud className="h-4 w-4" />
-                {t("Agregar o arrastrar archivo", "Add or drop a file")}
-              </button>
-
-              {docs.length > 4 && (
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#1E192B]/35" />
-                  <input
-                    value={sourceQuery}
-                    onChange={(e) => setSourceQuery(e.target.value)}
-                    placeholder={t("Buscar en fuentes…", "Search sources…")}
-                    className="w-full rounded-xl bg-[#F6F4F0] py-2 pl-8 pr-3 text-xs text-[#1E192B] placeholder:text-[#1E192B]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0e32f0]/40"
-                  />
-                </div>
-              )}
-            </div>
-
-            {uploadingDoc && (
-              <div className="mx-3 mt-2.5 rounded-2xl bg-[#F4FBF9] p-3 ring-1 ring-[#0e32f0]/20">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-[#4c0eb3]">
-                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                    <span className="truncate">
-                      {uploadPct >= 90 ? t("Pono está leyendo…", "Pono is reading…") : uploadingName}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCancelUpload}
-                    className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#c42342] ring-1 ring-[#c42342]/25 hover:bg-[#FDECEF]"
-                  >
-                    {t("Cancelar", "Cancel")}
-                  </button>
-                </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#0e32f0]/15">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#4DC3C9] to-[#0e32f0] transition-all duration-300"
-                    style={{ width: `${uploadPct}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {uploadError && (
-              <div className="mx-3 mt-2.5 flex items-start justify-between gap-2 rounded-xl bg-[#FFF5F7] px-3 py-2 text-[11px] font-semibold text-[#B83253] ring-1 ring-[#c42342]/15">
-                <span className="line-clamp-2">{uploadError}</span>
-                <button type="button" onClick={() => setUploadError(null)} aria-label="Cerrar">
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-
-            <div className="flex-1 space-y-1 overflow-y-auto p-3">
-              {docs.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center px-4 py-8 text-center">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F6F4F0] text-[#1E192B]/35">
-                    <FileText className="h-6 w-6" />
-                  </span>
-                  <p className="mt-3 text-xs font-bold text-[#1E192B]/75">
-                    {t("Aún no hay fuentes", "No sources yet")}
-                  </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#1E192B]/50">
-                    {t(
-                      "Sube PDFs, Word o fotos de estudios y recetas. Pono los lee automáticamente.",
-                      "Upload PDFs, Word files or photos. Pono reads them automatically."
-                    )}
-                  </p>
-                </div>
-              ) : filteredDocs.length === 0 ? (
-                <p className="py-6 text-center text-[11px] text-[#1E192B]/50">
-                  {t("Sin resultados para tu búsqueda.", "No matches found.")}
-                </p>
-              ) : (
-                filteredDocs.map(({ d: doc, idx }) => {
-                  const kind = getDocKind(doc);
-                  return (
-                    <div
-                      key={doc.id ?? idx}
-                      className="group flex items-center gap-2.5 rounded-2xl p-2 transition hover:bg-[#F6F4F0]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setPreviewDoc(doc)}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                      >
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${kind.tile}`}>
-                          <kind.Icon className="h-4 w-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[12.5px] font-semibold text-[#1E192B]">
-                            {doc.titulo || doc.archivoNombre || t("Documento", "Document")}
-                          </span>
-                          <span className="block truncate text-[10.5px] text-[#1E192B]/45">
-                            {kind.label} {doc.fecha ? `· ${fmtDate(doc.fecha)}` : ""}
-                          </span>
-                        </span>
-                      </button>
-                      <div className="flex shrink-0 items-center opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewDoc(doc)}
-                          title={t("Ver", "View")}
-                          className="rounded-lg p-1.5 text-[#1E192B]/45 hover:bg-white hover:text-[#0e32f0]"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteDoc(idx)}
-                          title={t("Eliminar", "Delete")}
-                          className="rounded-lg p-1.5 text-[#1E192B]/35 hover:bg-white hover:text-[#c42342]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {dragOver && (
-              <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-[#0e32f0] bg-[#EEF2FF]/95 text-[#4c0eb3]">
-                <UploadCloud className="h-8 w-8" />
-                <p className="mt-2 text-sm font-bold">{t("Suelta el archivo aquí", "Drop the file here")}</p>
-              </div>
-            )}
-          </aside>
-        )}
-
-        {/* ============================== CHAT PONO ============================== */}
+      {/* Distribución 50 / 50 en escritorio */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* ================= BLOQUE 2 (50%): AI PONO ================= */}
         <section
           {...dragHandlers}
-          className={`${CARD} relative flex-1 flex-col overflow-hidden lg:min-w-0 ${
+          className={`${CARD} relative flex min-h-0 flex-col overflow-hidden ${
             mobilePane === "chat" ? "flex min-h-[70vh]" : "hidden lg:flex"
           }`}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-[#1E192B]/[0.06] px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E192B]/[0.06] px-5 py-3">
             <div className="flex min-w-0 items-center gap-3">
               <PonoAvatar />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="truncate text-[15px] font-bold text-[#1E192B]">
-                    {t(`Bitácora de ${firstName}`, `${firstName}'s Notebook`)}
+                    {t(`Diario de ${firstName}`, `${firstName}'s Notebook`)}
                   </h2>
                   <span className="hidden rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10.5px] font-bold text-[#4c0eb3] sm:inline">
                     {stageLabel}
@@ -1023,77 +1148,143 @@ export function CuadernoMiCamino({
                 </div>
                 <p className="flex items-center gap-1.5 truncate text-[11px] text-[#1E192B]/50">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#3CC48F]" />
-                  {t(`Pono conectado a ${totalActiveSources} fuentes`, `Pono connected to ${totalActiveSources} sources`)}
+                  {t(
+                    `Pono conectado a ${totalActiveSources + wellnessNotes.length} fuentes`,
+                    `Pono connected to ${totalActiveSources + wellnessNotes.length} sources`
+                  )}
                 </p>
               </div>
             </div>
 
-            {displayMessages.length > 0 &&
-              (confirmClear ? (
-                <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setJournalModal("how_to")}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1.5 text-[11px] font-bold text-[#4c0eb3] transition hover:bg-[#DBE4FF]"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">
+                  {t("¿Cómo usar mi diario?", "How to use my wellness journal?")}
+                </span>
+              </button>
+
+              {displayMessages.length > 0 &&
+                (confirmClear ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClear(false)}
+                      className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#1E192B]/60 hover:bg-[#F4F1EC]"
+                    >
+                      {t("No", "No")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearChat}
+                      className="rounded-full bg-[#c42342] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#4c0eb3]"
+                    >
+                      {t("Sí, limpiar", "Yes, clear")}
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => setConfirmClear(false)}
-                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#1E192B]/60 hover:bg-[#F4F1EC]"
+                    onClick={() => setConfirmClear(true)}
+                    title={t("Limpia la conversación; tus notas se conservan", "Clears chat; notes are kept")}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#1E192B]/55 ring-1 ring-[#1E192B]/10 transition hover:bg-[#F4F1EC] hover:text-[#1E192B]"
                   >
-                    {t("No", "No")}
+                    <RotateCcw className="h-3.5 w-3.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleClearChat}
-                    className="rounded-full bg-[#c42342] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#4c0eb3]"
-                  >
-                    {t("Sí, limpiar", "Yes, clear")}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmClear(true)}
-                  title={t("Limpia la conversación; tu memoria y avances se conservan", "Clears chat; memory is kept")}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#1E192B]/55 ring-1 ring-[#1E192B]/10 transition hover:bg-[#F4F1EC] hover:text-[#1E192B]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("Nueva conversación", "New chat")}</span>
-                </button>
-              ))}
+                ))}
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto bg-gradient-to-b from-white to-[#FCFBF9] px-4 py-6 sm:px-8">
-            <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
+          <div className="flex-1 overflow-y-auto bg-gradient-to-b from-white to-[#FCFBF9] px-4 py-5 sm:px-7">
+            <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col">
               {displayMessages.length === 0 ? (
-                <div className="my-auto animate-fade-in py-6 text-center">
+                <div className="my-auto animate-fade-in py-4 text-center">
                   <div className="flex justify-center">
                     <PonoAvatar size="lg" />
                   </div>
-                  <h3 className="mx-auto mt-4 max-w-lg text-[22px] font-bold leading-tight tracking-tight text-[#1E192B] sm:text-[26px]">
+                  <h3 className="mx-auto mt-4 max-w-lg text-[22px] font-bold leading-tight tracking-tight text-[#1E192B] sm:text-[25px]">
                     {isCaregiver
-                      ? t(`¿Qué quieres saber de ${firstName} hoy?`, `What would you like to know about ${firstName}?`)
-                      : t(`Hola ${firstName}, ¿qué quieres consultar hoy?`, `Hi ${firstName}, what would you like to ask?`)}
+                      ? t(`¿Qué te gustaría compartir sobre ${firstName}?`, `What would you like to share about ${firstName}?`)
+                      : t(`Hola ${firstName}, ¿qué te gustaría compartir?`, `Hi ${firstName}, what would you like to share?`)}
                   </h3>
-                  <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#1E192B]/55">
+                  <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#1E192B]/55 sm:text-sm">
                     {t(
-                      "Pregúntame o cuéntame un avance. Respondo corto y exacto con tus estudios, tu diagnóstico y las notas de tus sanadores.",
-                      "Ask me or share an update. I answer briefly using your studies, diagnosis and healer notes."
+                      "Interactúo con tus notas del diario, tus archivos, LHE Resources y las notas de tus sanadores para acompañarte cada día.",
+                      "I connect with your journal notes, uploads, LHE Resources, and healer notes to support your daily wellbeing."
                     )}
                   </p>
 
-                  <div className="mx-auto mt-7 grid max-w-2xl grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
-                    {quickPrompts.map(({ Icon, tone, text }) => (
+                  <div className="mx-auto mt-6 grid max-w-xl grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
+                    {quickPrompts.map(({ Icon, tone, highlight, label, text }) => (
                       <button
-                        key={text}
+                        key={label}
                         type="button"
                         onClick={() => void sendMessage(text)}
-                        className="group flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-[#1E192B]/[0.08] transition hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(30, 25, 43,0.08)] hover:ring-[#0e32f0]/30"
+                        className={`group flex items-center gap-3 rounded-2xl p-3.5 transition hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(30,25,43,0.08)] ${
+                          highlight
+                            ? "bg-gradient-to-r from-[#7A4FD1] to-[#5B35B5] text-white shadow-sm ring-1 ring-[#7A4FD1]"
+                            : "bg-white ring-1 ring-[#1E192B]/[0.08] hover:ring-[#0e32f0]/30"
+                        }`}
                       >
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>
                           <Icon className="h-4 w-4" />
                         </span>
-                        <span className="flex-1 text-[13px] font-semibold leading-snug text-[#1E192B]/85">{text}</span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#1E192B]/25 transition group-hover:text-[#0e32f0]" />
+                        <span className="flex-1">
+                          <span
+                            className={`block text-[13px] font-bold leading-snug ${
+                              highlight ? "text-white" : "text-[#1E192B]"
+                            }`}
+                          >
+                            {label}
+                          </span>
+                          {highlight && (
+                            <span className="block text-[10px] font-semibold text-white/80">
+                              {t("Conectado a LHE Resources", "Connected to LHE Resources")}
+                            </span>
+                          )}
+                        </span>
+                        <ArrowUpRight
+                          className={`h-4 w-4 shrink-0 transition ${
+                            highlight ? "text-white/80" : "text-[#1E192B]/25 group-hover:text-[#0e32f0]"
+                          }`}
+                        />
                       </button>
                     ))}
                   </div>
+
+                  {allUserHashtags.length > 0 && (
+                    <div className="mx-auto mt-5 max-w-xl">
+                      <p className="text-[11px] font-bold text-[#1E192B]/45">
+                        {t(
+                          "Toca una etiqueta para que Pono te traiga esos momentos:",
+                          "Tap a hashtag for Pono to bring back those moments:"
+                        )}
+                      </p>
+                      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                        {allUserHashtags.slice(0, 8).map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() =>
+                              void sendMessage(
+                                t(
+                                  `Muéstrame mis recuerdos, fotos y notas guardadas con ${tag}`,
+                                  `Show me my memories, photos, and notes saved with ${tag}`
+                                )
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-full bg-[#F4F1FF] px-3 py-1 text-xs font-bold text-[#4c0eb3] ring-1 ring-[#4c0eb3]/15 transition hover:bg-[#E7E0FF]"
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -1119,6 +1310,87 @@ export function CuadernoMiCamino({
                         <div className="min-w-0 flex-1">
                           <div className="rounded-[22px] rounded-tl-md bg-white px-4 py-3.5 ring-1 ring-[#1E192B]/[0.07]">
                             <FormattedMessageText text={msg.text} />
+
+                            {/* Tarjetas visuales de recuerdos (fotos de flores/familia/regalos y notas del diario) */}
+                            {Array.isArray(msg.matchedMemories) && msg.matchedMemories.length > 0 && (
+                              <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[#1E192B]/[0.06] pt-3 sm:grid-cols-2">
+                                {msg.matchedMemories.map((mem: PonoMatchedMemory) => {
+                                  const imgUrl =
+                                    mem.kind === "file" && mem.isImage && mem.archivoRuta
+                                      ? getAccessibleDocUrl({
+                                          archivoRuta: mem.archivoRuta,
+                                          archivoNombre: mem.title,
+                                        })
+                                      : "";
+                                  const vis = moodVisual(mem.mood);
+                                  return (
+                                    <button
+                                      key={mem.id}
+                                      type="button"
+                                      onClick={() => {
+                                        if (mem.kind === "file") {
+                                          const found = docs.find(
+                                            (d) =>
+                                              (mem.docId && String(d.id) === String(mem.docId)) ||
+                                              d.archivoRuta === mem.archivoRuta
+                                          );
+                                          if (found) setPreviewDoc(found);
+                                          else setJournalModal("uploads");
+                                        } else {
+                                          setJournalModal("notes");
+                                        }
+                                      }}
+                                      className="group flex items-start gap-2.5 rounded-2xl bg-[#FCFBF9] p-2.5 text-left ring-1 ring-[#1E192B]/[0.08] transition hover:bg-[#F5F2FF] hover:ring-[#4c0eb3]/30"
+                                    >
+                                      {imgUrl ? (
+                                        <img
+                                          src={imgUrl}
+                                          alt={mem.title}
+                                          className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-2xs"
+                                        />
+                                      ) : (
+                                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${vis.tile}`}>
+                                          {mem.kind === "file" ? (
+                                            <ImageIcon className="h-4 w-4" />
+                                          ) : (
+                                            <vis.Icon className="h-4 w-4" />
+                                          )}
+                                        </span>
+                                      )}
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center justify-between gap-1">
+                                          <span className="truncate text-xs font-bold text-[#1E192B]">
+                                            {mem.title}
+                                          </span>
+                                          {mem.date && (
+                                            <span className="shrink-0 text-[10px] text-[#1E192B]/45">
+                                              {fmtDate(mem.date)}
+                                            </span>
+                                          )}
+                                        </div>
+                                        {mem.snippet && (
+                                          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#1E192B]/70">
+                                            {mem.snippet}
+                                          </p>
+                                        )}
+                                        {Array.isArray(mem.tags) && mem.tags.length > 0 && (
+                                          <div className="mt-1 flex flex-wrap gap-1">
+                                            {mem.tags.slice(0, 3).map((tg) => (
+                                              <span
+                                                key={tg}
+                                                className="rounded-full bg-[#EEF2FF] px-2 py-0.2 text-[9.5px] font-bold text-[#4c0eb3]"
+                                              >
+                                                {tg}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-1">
                             <span className="text-[10px] text-[#1E192B]/35">{formatTime(msg.createdAt, isEs)}</span>
@@ -1180,7 +1452,25 @@ export function CuadernoMiCamino({
             <div className="mx-auto w-full max-w-3xl">
               {displayMessages.length > 0 && (
                 <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-                  {quickPrompts.slice(0, 3).map(({ Icon, text }) => (
+                  {allUserHashtags.slice(0, 4).map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      disabled={sending}
+                      onClick={() =>
+                        void sendMessage(
+                          t(
+                            `Muéstrame mis recuerdos y notas con ${tag}`,
+                            `Show me my memories and notes with ${tag}`
+                          )
+                        )
+                      }
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F4F1FF] px-3 py-1.5 text-[11.5px] font-bold text-[#4c0eb3] ring-1 ring-[#4c0eb3]/15 transition hover:bg-[#E7E0FF] disabled:opacity-50"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                  {quickPrompts.slice(0, 3).map(({ Icon, label, text }) => (
                     <button
                       key={text}
                       type="button"
@@ -1189,7 +1479,7 @@ export function CuadernoMiCamino({
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#1E192B]/70 ring-1 ring-[#1E192B]/10 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3] hover:ring-[#0e32f0]/30 disabled:opacity-50"
                     >
                       <Icon className="h-3 w-3" />
-                      {text}
+                      {label}
                     </button>
                   ))}
                 </div>
@@ -1272,215 +1562,786 @@ export function CuadernoMiCamino({
           )}
         </section>
 
-        {/* =========================== RESUMEN E INFORMES =========================== */}
-        {!rightOpen ? (
-          <aside className={`${CARD} hidden w-[56px] shrink-0 flex-col items-center gap-2.5 py-3 lg:flex`}>
-            <IconBtn
-              onClick={() => setRightOpen(true)}
-              title={canDownloadReports ? t("Abrir Informes", "Open Reports") : t("Abrir Ficha", "Open Chart")}
-            >
-              <PanelRightOpen className="h-4 w-4" />
-            </IconBtn>
-            {canDownloadReports && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openConsult("medico")}
-                  title={t("Informe Médico", "Medical Report")}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0] transition hover:brightness-95"
-                >
-                  <Stethoscope className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openConsult("sanador")}
-                  title={t("Sanación Holística", "Holistic Healing Report")}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FDECEF] text-[#ec3657] transition hover:brightness-95"
-                >
-                  <HeartPulse className="h-4 w-4" />
-                </button>
-              </>
-            )}
-          </aside>
-        ) : (
+        {/* ======= BLOQUE 1 (ARRIBA) + BLOQUE 3 (ABAJO) (50% DERECHA) ======= */}
+        <div
+          className={`flex min-h-0 flex-col gap-3 ${
+            mobilePane === "studio" ? "flex min-h-[70vh]" : "hidden lg:flex"
+          }`}
+        >
+          {/* BLOQUE 1: MIS RECUERDOS Y ARCHIVOS (FOTOS, REGALOS, MOMENTOS Y DOCUMENTOS CON #ETIQUETAS) */}
           <aside
-            className={`${CARD} flex-col overflow-hidden lg:w-[300px] lg:shrink-0 xl:w-[330px] ${
-              mobilePane === "studio" ? "flex min-h-[62vh]" : "hidden lg:flex"
-            }`}
+            {...dragHandlers}
+            className={`${CARD} relative shrink-0 overflow-hidden`}
           >
-            <PanelHeader
-              Icon={Sparkles}
-              title={
-                canDownloadReports
-                  ? t("Resumen e Informes", "Summary & Reports")
-                  : t("Resumen de acompañamiento", "Support summary")
-              }
-              subtitle={
-                canDownloadReports
-                  ? t("Médico y Sanación Holística", "Medical & Holistic Healing")
-                  : t("Consulta interna sin descarga", "View-only · No report download")
-              }
-              tone="bg-[#FDECEF] text-[#ec3657]"
-            >
-              <span className="hidden lg:block">
-                <IconBtn onClick={() => setRightOpen(false)} title={t("Contraer", "Collapse")}>
-                  <PanelRightClose className="h-4 w-4" />
-                </IconBtn>
-              </span>
-            </PanelHeader>
-
-            <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
-              {/* Botones de informes (solo para la paciente titular) */}
-              {canDownloadReports && (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openConsult("medico")}
-                    className="group flex flex-col items-start gap-2.5 rounded-2xl bg-gradient-to-br from-[#E6F5F3] to-[#D3EDEA] p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-md"
-                  >
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0e32f0] text-white shadow-sm">
-                      <Stethoscope className="h-4 w-4" />
-                    </span>
-                    <span>
-                      <span className="block text-[12.5px] font-bold leading-tight text-[#145357]">
-                        {t("Informe médico", "Medical report")}
-                      </span>
-                      <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#145357]/70">
-                        {t("Abrir", "Open")} <ArrowUpRight className="h-3 w-3" />
-                      </span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openConsult("sanador")}
-                    className="group flex flex-col items-start gap-2.5 rounded-2xl bg-gradient-to-br from-[#FFF0F3] to-[#FCDDE4] p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-md"
-                  >
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ec3657] text-white shadow-sm">
-                      <HeartPulse className="h-4 w-4" />
-                    </span>
-                    <span>
-                      <span className="block text-[12.5px] font-bold leading-tight text-[#c42342]">
-                        {t("Sanación holística", "Holistic healing")}
-                      </span>
-                      <span className="mt-0.5 flex items-center gap-0.5 text-[10.5px] font-semibold text-[#c42342]/70">
-                        {t("Abrir", "Open")} <ArrowUpRight className="h-3 w-3" />
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              )}
-
-              {/* Diagnóstico */}
-              <div className="rounded-2xl bg-[#FCFBF9] p-3.5 ring-1 ring-[#1E192B]/[0.07]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#1E192B]/45">
-                    {t("Diagnóstico", "Diagnosis")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setDiagnosticoModalOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold text-[#0e32f0] transition hover:bg-[#EEF2FF]"
-                  >
-                    <Pencil className="h-3 w-3" />
-                    {t("Editar", "Edit")}
-                  </button>
-                </div>
-                <span className="mt-1.5 inline-block rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10.5px] font-bold text-[#4c0eb3]">
-                  {stageLabel}
+            <div className="flex items-center justify-between gap-2 border-b border-[#1E192B]/[0.06] px-4 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4c0eb3]">
+                  <ImageIcon className="h-4 w-4" />
                 </span>
-                {diagnosisSummary ? (
-                  <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-[#1E192B]/80">{diagnosisSummary}</p>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setDiagnosticoModalOpen(true)}
-                    className="mt-2 w-full rounded-xl border border-dashed border-[#1E192B]/15 py-2 text-xs font-semibold text-[#1E192B]/55 hover:bg-white"
-                  >
-                    + {t("Agregar diagnóstico", "Add diagnosis")}
-                  </button>
-                )}
-                {ficha?.alergias && (
-                  <p className="mt-2 rounded-lg bg-[#FFF5F7] px-2.5 py-1.5 text-[11px] text-[#c42342]">
-                    <strong>{t("Alergias:", "Allergies:")}</strong> {ficha.alergias}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[#1E192B]">
+                    {t("Mis recuerdos y archivos", "My memories & files")}
                   </p>
-                )}
-              </div>
-
-              {/* Avances en línea de tiempo */}
-              <div className="rounded-2xl bg-[#FCFBF9] p-3.5 ring-1 ring-[#1E192B]/[0.07]">
-                <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#0e32f0]">
-                  {t("Últimos avances", "Latest advances")}
-                </span>
-                {memory.avancesClave.length === 0 ? (
-                  <p className="mt-2 text-[11px] leading-relaxed text-[#1E192B]/50">
+                  <p className="truncate text-[11px] text-[#1E192B]/50">
                     {t(
-                      "Cuéntale a Pono cómo vas y aquí aparecerán tus avances.",
-                      "Tell Pono how you're doing and your advances will appear here."
+                      "Fotos de regalos, flores, momentos compartidos o documentos",
+                      "Photos of gifts, flowers, shared moments, or documents"
                     )}
                   </p>
-                ) : (
-                  <ol className="relative mt-2.5 space-y-2.5 border-l-2 border-[#0e32f0]/20 pl-3.5">
-                    {memory.avancesClave.slice(0, 4).map((adv, i) => (
-                      <li key={i} className="relative text-[11.5px] leading-snug text-[#1E192B]/80">
-                        <span
-                          className={`absolute -left-[19.5px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-[#FCFBF9] ${
-                            i === 0 ? "bg-[#0e32f0]" : "bg-[#0e32f0]/35"
-                          }`}
-                        />
-                        <span className="line-clamp-2">{adv}</span>
-                      </li>
-                    ))}
-                  </ol>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={uploadingDoc}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-[#4c0eb3]/40 bg-[#F8F6FF] px-3.5 py-1.5 text-xs font-bold text-[#4c0eb3] transition hover:border-[#4c0eb3] hover:bg-[#EEF2FF] disabled:opacity-50"
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                {t("Subir recuerdo", "Upload memory")}
+              </button>
+            </div>
+
+            {uploadingDoc && (
+              <div className="mx-4 mt-2.5 rounded-2xl bg-[#F4FBF9] p-3 ring-1 ring-[#0e32f0]/20">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-[#4c0eb3]">
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                    <span className="truncate">
+                      {uploadPct >= 90 ? t("Pono está guardando tu recuerdo…", "Pono is saving your memory…") : uploadingName}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCancelUpload}
+                    className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#c42342] ring-1 ring-[#c42342]/25 hover:bg-[#FDECEF]"
+                  >
+                    {t("Cancelar", "Cancel")}
+                  </button>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#0e32f0]/15">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#4DC3C9] to-[#0e32f0] transition-all duration-300"
+                    style={{ width: `${uploadPct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {uploadError && (
+              <div className="mx-4 mt-2.5 flex items-start justify-between gap-2 rounded-xl bg-[#FFF5F7] px-3 py-2 text-[11px] font-semibold text-[#B83253] ring-1 ring-[#c42342]/15">
+                <span className="line-clamp-2">{uploadError}</span>
+                <button type="button" onClick={() => setUploadError(null)} aria-label="Cerrar">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {docs.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto px-4 py-2 scrollbar-none">
+                {docs.slice(0, 6).map((doc: any, idx: number) => {
+                  const kind = getDocKind(doc);
+                  const imgThumb = kind.isImage ? getAccessibleDocUrl(doc) : "";
+                  const docTags = extractHashtags(`${doc.notas || ""} ${doc.titulo || ""}`, doc.etiquetas);
+                  return (
+                    <button
+                      key={doc.id ?? idx}
+                      type="button"
+                      onClick={() => setPreviewDoc(doc)}
+                      className="flex shrink-0 items-center gap-2 rounded-xl bg-[#FAF8F5] px-2.5 py-1.5 text-left ring-1 ring-[#1E192B]/[0.06] transition hover:bg-[#EEF2FF]"
+                    >
+                      {imgThumb ? (
+                        <img src={imgThumb} alt="" className="h-7 w-7 shrink-0 rounded-lg object-cover" />
+                      ) : (
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${kind.tile}`}>
+                          <kind.Icon className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span className="block max-w-[125px] truncate text-[11.5px] font-semibold text-[#1E192B]">
+                          {doc.titulo || doc.archivoNombre}
+                        </span>
+                        {docTags[0] && (
+                          <span className="block text-[9.5px] font-bold text-[#4c0eb3]">
+                            {docTags[0]}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </aside>
+
+          {/* BLOQUE 3: MI DIARIO Y MOMENTOS (ESPACIO SEGURO CON EMOCIONES Y #ETIQUETAS) */}
+          <aside className={`${CARD} relative flex min-h-0 flex-1 flex-col overflow-hidden`}>
+            <div className="flex items-center justify-between gap-2 border-b border-[#1E192B]/[0.06] px-4 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FDECEF] text-[#ec3657]">
+                  <Heart className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[#1E192B]">
+                    {t("Mi diario y momentos", "My diary & moments")}
+                  </p>
+                  <p className="truncate text-[11px] text-[#1E192B]/50">
+                    {t(
+                      "Tus notas, emociones y #etiquetas para no olvidar lo bonito",
+                      "Your notes, emotions & #hashtags so you never forget the good moments"
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setJournalModal("coaching")}
+                  title={t("Notas de acompañamiento de sanadores", "Healer coaching notes")}
+                  className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF5F7] text-[#c42342] ring-1 ring-[#ec3657]/15 transition hover:bg-[#FDECEF]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {report15d.healerNotes.length > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ec3657] px-1 text-[9px] font-extrabold text-white">
+                      {report15d.healerNotes.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setJournalModal("uploads")}
+                  title={t("Ver todas mis fotos y archivos", "View all my photos & files")}
+                  className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-[#F4F6FF] text-[#0e32f0] ring-1 ring-[#0e32f0]/15 transition hover:bg-[#EEF2FF]"
+                >
+                  <History className="h-3.5 w-3.5" />
+                  {docs.length > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0e32f0] px-1 text-[9px] font-extrabold text-white">
+                      {docs.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setJournalModal("notes")}
+                  title={t("Buscar en todo mi diario", "Search all my diary")}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F6F4F0] text-[#1E192B]/65 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Selector tranquilo de emociones + tira de #etiquetas */}
+            <div className="shrink-0 border-b border-[#1E192B]/[0.05] bg-[#FCFBF9] px-3.5 py-2.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[#1E192B]/50">
+                  {t("¿Cómo te sientes hoy? Toca para escribir", "How do you feel today? Tap to write")}
+                </span>
+                {(inlineMoodFilter !== "all" || inlineTagFilter !== "all") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInlineMoodFilter("all");
+                      setInlineTagFilter("all");
+                    }}
+                    className="text-[10.5px] font-bold text-[#4c0eb3] hover:underline"
+                  >
+                    {t("Ver todo", "Show all")}
+                  </button>
                 )}
               </div>
 
-              {/* Nota manual del sanador */}
-              {latestHealerNote && (
-                <div className="rounded-2xl border-l-[3px] border-[#ec3657] bg-[#FFF8F9] p-3.5">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#c42342]">
-                      {t("Nota del sanador", "Healer note")}
-                    </span>
-                    <span className="text-[10px] text-[#1E192B]/40">{fmtDate(latestHealerNote.date)}</span>
-                  </div>
-                  <p className="mt-1 text-xs font-bold text-[#1E192B]">{latestHealerNote.healer}</p>
-                  <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-relaxed text-[#1E192B]/75">
-                    {latestHealerNote.advised || latestHealerNote.observed || latestHealerNote.notes}
-                  </p>
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                {WELLNESS_MOODS.map((m) => {
+                  const vis = moodVisual(m.id);
+                  const count = wellnessNotes.filter((n) => n.mood === m.id).length;
+                  const isFiltered = inlineMoodFilter === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setNoteMood(m.id);
+                        setComposeOpen(true);
+                      }}
+                      className={`group relative flex flex-col items-center justify-center gap-1 rounded-2xl bg-white px-1.5 py-2 ring-1 transition hover:-translate-y-0.5 hover:shadow-xs ${
+                        isFiltered
+                          ? "ring-2 ring-[#4c0eb3] shadow-xs"
+                          : "ring-[#1E192B]/[0.07] hover:ring-[#4c0eb3]/30"
+                      }`}
+                    >
+                      <span className={`flex h-7 w-7 items-center justify-center rounded-xl transition group-hover:scale-105 ${vis.tile}`}>
+                        <vis.Icon className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="truncate text-[10.5px] font-bold text-[#1E192B]/80">
+                        {isEs ? m.es : m.en}
+                      </span>
+                      {count > 0 && (
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setInlineMoodFilter(isFiltered ? "all" : m.id);
+                          }}
+                          title={t("Filtrar por esta emoción", "Filter by this emotion")}
+                          className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F4F1EC] px-1 text-[9px] font-extrabold text-[#1E192B]/65 hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Píldoras de #etiquetas de la paciente (estilo red social privada) */}
+              {allUserHashtags.length > 0 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5 scrollbar-none">
+                  <Hash className="h-3 w-3 shrink-0 text-[#4c0eb3]/60" />
+                  {allUserHashtags.map((tag) => {
+                    const active = inlineTagFilter === tag;
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setInlineTagFilter(active ? "all" : tag)}
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold transition ${
+                          active
+                            ? "bg-[#4c0eb3] text-white shadow-2xs"
+                            : "bg-white text-[#4c0eb3] ring-1 ring-[#4c0eb3]/15 hover:bg-[#EEF2FF]"
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 border-t border-[#1E192B]/[0.06] p-3">
-              <button
-                type="button"
-                onClick={() => setMedsModalOpen(true)}
-                className="flex items-center gap-2 rounded-xl bg-[#F6F4F0] px-3 py-2.5 text-left transition hover:bg-[#FDECEF]"
-              >
-                <Pill className="h-4 w-4 shrink-0 text-[#c42342]" />
-                <span className="min-w-0">
-                  <span className="block text-[11.5px] font-bold text-[#1E192B]">{t("Medicinas", "Meds")}</span>
-                  <span className="block text-[10px] text-[#1E192B]/50">
-                    {takenToday}/{meds.length} {t("hoy", "today")}
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setDoctorsModalOpen(true)}
-                className="flex items-center gap-2 rounded-xl bg-[#F6F4F0] px-3 py-2.5 text-left transition hover:bg-[#EEF2FF]"
-              >
-                <Stethoscope className="h-4 w-4 shrink-0 text-[#0e32f0]" />
-                <span className="min-w-0">
-                  <span className="block text-[11.5px] font-bold text-[#1E192B]">{t("Médicos", "Doctors")}</span>
-                  <span className="block text-[10px] text-[#1E192B]/50">
-                    {doctors.length} {t("registrados", "saved")}
-                  </span>
-                </span>
-              </button>
+            {/* Feed sereno de notas y recuerdos etiquetados (scroll interno, cero scroll en página) */}
+            <div className="relative min-h-0 flex-1 overflow-y-auto bg-gradient-to-b from-white to-[#FCFBF9] px-4 py-3 pb-16">
+              {(() => {
+                const visibleNotes = wellnessNotes.filter((n) => {
+                  if (inlineMoodFilter !== "all" && n.mood !== inlineMoodFilter) return false;
+                  if (inlineTagFilter !== "all") {
+                    const nTags = extractHashtags(n.text, n.tags);
+                    if (!nTags.includes(inlineTagFilter)) return false;
+                  }
+                  return true;
+                });
+
+                const matchingTaggedDocs =
+                  inlineTagFilter === "all"
+                    ? []
+                    : docs.filter((d) =>
+                        extractHashtags(`${d.notas || ""} ${d.titulo || ""}`, d.etiquetas).includes(
+                          inlineTagFilter
+                        )
+                      );
+
+                if (visibleNotes.length === 0 && matchingTaggedDocs.length === 0) {
+                  return (
+                    <div className="flex h-full min-h-[120px] flex-col items-center justify-center px-4 text-center">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FDECEF] text-[#ec3657]">
+                        <Heart className="h-5 w-5" />
+                      </span>
+                      <p className="mt-2.5 text-xs font-bold text-[#1E192B]/80">
+                        {inlineMoodFilter === "all" && inlineTagFilter === "all"
+                          ? t("Tu refugio de recuerdos está listo", "Your memory sanctuary is ready")
+                          : t("Sin recuerdos con ese filtro todavía", "No memories match that filter yet")}
+                      </p>
+                      <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[#1E192B]/50">
+                        {t(
+                          "Guarda notas, fotos de regalos o momentos con #flores, #familia… En días difíciles o de quimio, Pono te los recordará.",
+                          "Save notes, gift photos, or moments with #flowers, #family… On tough or chemo days, Pono will bring them back for you."
+                        )}
+                      </p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="space-y-2.5">
+                    {matchingTaggedDocs.map((doc: any, idx: number) => {
+                      const kind = getDocKind(doc);
+                      const imgThumb = kind.isImage ? getAccessibleDocUrl(doc) : "";
+                      const docTags = extractHashtags(`${doc.notas || ""} ${doc.titulo || ""}`, doc.etiquetas);
+                      return (
+                        <article
+                          key={`doc-tag-${doc.id ?? idx}`}
+                          onClick={() => setPreviewDoc(doc)}
+                          className="flex cursor-pointer items-center gap-3 rounded-2xl bg-[#FAF8FF] p-3 ring-1 ring-[#4c0eb3]/15 transition hover:shadow-sm"
+                        >
+                          {imgThumb ? (
+                            <img src={imgThumb} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                          ) : (
+                            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${kind.tile}`}>
+                              <kind.Icon className="h-4 w-4" />
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-[#1E192B]">
+                              {doc.titulo || doc.archivoNombre}
+                            </p>
+                            {doc.notas && (
+                              <p className="mt-0.5 line-clamp-1 text-[11px] text-[#1E192B]/70">{doc.notas}</p>
+                            )}
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {docTags.map((tg) => (
+                                <span key={tg} className="rounded-full bg-white px-2 py-0.2 text-[9.5px] font-bold text-[#4c0eb3]">
+                                  {tg}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+
+                    <ol className="relative ml-2 space-y-2.5 border-l-2 border-[#4c0eb3]/12 pl-4">
+                      {visibleNotes.map((n) => {
+                        const vis = moodVisual(n.mood);
+                        const theme = getMoodTheme(n.mood);
+                        const noteHashtags = extractHashtags(n.text, n.tags);
+                        const moodText = n.mood
+                          ? isEs
+                            ? theme.es
+                            : theme.en
+                          : cleanMoodText(n.moodLabel) || t("Momento", "Moment");
+
+                        return (
+                          <li key={n.id} className="relative">
+                            <span
+                              className="absolute -left-[21px] top-3.5 h-2.5 w-2.5 rounded-full ring-4 ring-white"
+                              style={{ backgroundColor: vis.dot }}
+                            />
+
+                            <article
+                              className={`group rounded-2xl bg-gradient-to-br p-3 ring-1 transition hover:shadow-sm ${theme.card}`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${theme.badge}`}>
+                                    <vis.Icon className="h-3 w-3 shrink-0" />
+                                    <span>{moodText}</span>
+                                  </span>
+                                  <span className="truncate text-[10.5px] font-semibold text-[#1E192B]/45">
+                                    {n.date ? fmtDate(n.date) : ""}
+                                  </span>
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-1 opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void sendMessage(
+                                        t(
+                                          `Recuérdame mi momento del ${n.date} (${moodText}): "${n.text.slice(0, 140)}". Dame una reflexión o afirmación que me abrace hoy.`,
+                                          `Remind me of my moment from ${n.date} (${moodText}): "${n.text.slice(0, 140)}". Give me a comforting reflection or affirmation today.`
+                                        )
+                                      )
+                                    }
+                                    title={t("Recordar este momento con Pono", "Recall this moment with Pono")}
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3] transition hover:bg-[#DBE4FF]"
+                                  >
+                                    <Sparkles className="h-2.5 w-2.5" />
+                                    <span>Pono</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteWellnessNote(n.id)}
+                                    className="rounded-lg p-1 text-[#1E192B]/35 transition hover:bg-white hover:text-[#c42342]"
+                                    aria-label={t("Eliminar registro", "Delete entry")}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <p
+                                onClick={() => setJournalModal("notes")}
+                                className="mt-2 line-clamp-2 cursor-pointer text-xs leading-relaxed text-[#1E192B]/85"
+                              >
+                                {n.text}
+                              </p>
+
+                              {noteHashtags.length > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-1">
+                                  {noteHashtags.map((tg) => (
+                                    <button
+                                      key={tg}
+                                      type="button"
+                                      onClick={() => setInlineTagFilter(inlineTagFilter === tg ? "all" : tg)}
+                                      className="rounded-full bg-[#F4F1FF] px-2 py-0.5 text-[10px] font-bold text-[#4c0eb3] transition hover:bg-[#E5DFFF]"
+                                    >
+                                      {tg}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </article>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                );
+              })()}
             </div>
+
+            {/* Botón flotante para escribir con calma en el diario */}
+            <button
+              type="button"
+              onClick={() => setComposeOpen(true)}
+              className="absolute bottom-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_20px_rgba(76,14,179,0.28)] transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t("Escribir en mi diario", "Write in my diary")}
+            </button>
           </aside>
-        )}
+
+          {/* Modal tranquilo para escribir una nota del diario con emoción y #etiquetas */}
+          {composeOpen && (
+            <div
+              className="fixed inset-0 z-[80] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+              onClick={() => setComposeOpen(false)}
+            >
+              {(() => {
+                const activeTheme = getMoodTheme(noteMood);
+                const activeVis = moodVisual(noteMood);
+                return (
+                  <form
+                    onSubmit={handleSaveWellnessNote}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full max-w-lg animate-sheet-up overflow-hidden rounded-t-[26px] bg-white shadow-2xl ring-1 ring-[#1E192B]/10 sm:rounded-[26px]"
+                  >
+                    <div className="flex items-center justify-between border-b border-[#1E192B]/[0.07] bg-gradient-to-r from-[#FFF8FA] via-white to-[#F4F6FF] px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${activeVis.tile}`}>
+                          <activeVis.Icon className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <h4 className="text-sm font-bold text-[#1E192B]">
+                            {t("Escribir en mi diario", "Write in my diary")}
+                          </h4>
+                          <p className="text-[11px] text-[#1E192B]/50">
+                            {fmtDate(todayKey())} · {t("Un momento seguro solo para ti", "A safe moment just for you")}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setComposeOpen(false)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6F4F0] text-[#1E192B]/60 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
+                        aria-label={t("Cerrar", "Close")}
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="max-h-[78vh] space-y-4 overflow-y-auto p-5">
+                      <div>
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E192B]/55">
+                          {t("1. ¿Cómo te sientes en este momento?", "1. How are you feeling right now?")}
+                        </p>
+                        <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                          {WELLNESS_MOODS.map((m) => {
+                            const vis = moodVisual(m.id);
+                            const active = noteMood === m.id;
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => setNoteMood(active ? "" : m.id)}
+                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-2.5 transition active:scale-95 ${
+                                  active
+                                    ? m.activeChip
+                                    : "bg-[#FAF8F5] text-[#1E192B]/75 ring-1 ring-[#1E192B]/[0.07] hover:bg-white"
+                                }`}
+                              >
+                                <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${vis.tile}`}>
+                                  <vis.Icon className="h-4 w-4" />
+                                </span>
+                                <span className="text-[11px] font-bold">
+                                  {isEs ? m.es : m.en}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-semibold text-[#4c0eb3]">
+                          {isEs ? activeTheme.promptEs : activeTheme.promptEn}
+                        </p>
+                        <textarea
+                          autoFocus
+                          value={noteText}
+                          onChange={(e) => setNoteText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") void handleSaveWellnessNote();
+                            if (e.key === "Escape") setComposeOpen(false);
+                          }}
+                          rows={4}
+                          placeholder={t(
+                            "Escribe con calma tu recuerdo, quién estuvo contigo o qué sentiste (también puedes usar #flores, #familia…)",
+                            "Calmly write your memory, who was with you, or how you felt (you can also type #flowers, #family…)"
+                          )}
+                          className="mt-2 w-full resize-none rounded-2xl bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#1E192B] ring-1 ring-[#1E192B]/10 placeholder:text-[#1E192B]/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4c0eb3]/35"
+                        />
+                      </div>
+
+                      {/* Etiquetas # para que Pono rescate el momento cuando lo necesite */}
+                      <div className="rounded-2xl bg-[#FAF8FF] p-3.5 ring-1 ring-[#4c0eb3]/12">
+                        <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#4c0eb3]">
+                          <Hash className="h-3.5 w-3.5" />
+                          {t("2. Etiquetas # para recordarlo fácil", "2. #Hashtags to recall it easily")}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {noteTags.map((tg) => (
+                            <span
+                              key={tg}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#4c0eb3] px-2.5 py-1 text-[11px] font-bold text-white"
+                            >
+                              {tg}
+                              <button
+                                type="button"
+                                onClick={() => setNoteTags((prev) => prev.filter((x) => x !== tg))}
+                                className="rounded-full hover:bg-white/20"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                          <input
+                            value={noteTagInput}
+                            onChange={(e) => setNoteTagInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === "," || e.key === " ") {
+                                if (noteTagInput.trim()) {
+                                  e.preventDefault();
+                                  addTagToList(noteTagInput, noteTags, setNoteTags);
+                                  setNoteTagInput("");
+                                }
+                              }
+                            }}
+                            placeholder={t("#escribir etiqueta y Enter…", "#type tag and Enter…")}
+                            className="min-w-[150px] flex-1 bg-transparent py-1 text-xs text-[#1E192B] outline-none placeholder:text-[#1E192B]/40"
+                          />
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {SUGGESTED_HASHTAGS.filter((s) => !noteTags.includes(s)).map((sug) => (
+                            <button
+                              key={sug}
+                              type="button"
+                              onClick={() => addTagToList(sug, noteTags, setNoteTags)}
+                              className="rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-semibold text-[#4c0eb3] ring-1 ring-[#4c0eb3]/15 transition hover:bg-[#EEF2FF]"
+                            >
+                              + {sug}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3 pt-1">
+                        <span className="text-[11px] text-[#1E192B]/50">
+                          {t(
+                            "Pono guardará este momento para traértelo cuando más lo necesites.",
+                            "Pono will keep this moment safe to bring back whenever you need it most."
+                          )}
+                        </span>
+                        <button
+                          type="submit"
+                          disabled={!noteText.trim() || savingNote}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
+                        >
+                          {savingNote ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                          {t("Guardar en mi diario", "Save to diary")}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* Modal tranquilo al subir foto, regalo o archivo: permite contar la historia y agregar #etiquetas */}
+          {pendingUploadFile && (
+            <div
+              className="fixed inset-0 z-[85] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+              onClick={clearPendingUpload}
+            >
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const fileToSend = pendingUploadFile;
+                  const moodObj = WELLNESS_MOODS.find((m) => m.id === uploadMood);
+                  const pendingTyped = uploadTagInput.trim() ? [normalizeHashtag(uploadTagInput)] : [];
+                  const finalTags = extractHashtags(
+                    `${uploadStory} ${uploadTitle}`,
+                    [...uploadTags, ...pendingTyped]
+                  );
+                  const meta = {
+                    titulo: uploadTitle.trim() || fileToSend.name,
+                    notas: uploadStory.trim(),
+                    etiquetas: finalTags,
+                    estadoAnimo: uploadMood,
+                    estadoAnimoLabel: moodObj ? (isEs ? moodObj.es : moodObj.en) : "",
+                  };
+                  clearPendingUpload();
+                  void uploadFile(fileToSend, meta);
+                }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-lg animate-sheet-up overflow-hidden rounded-t-[26px] bg-white shadow-2xl ring-1 ring-[#1E192B]/10 sm:rounded-[26px]"
+              >
+                <div className="flex items-center justify-between border-b border-[#1E192B]/[0.07] bg-gradient-to-r from-[#FFF8FA] via-white to-[#F4F6FF] px-5 py-4">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4c0eb3]">
+                      <ImageIcon className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#1E192B]">
+                        {t("Guardar recuerdo o archivo", "Save memory or file")}
+                      </h4>
+                      <p className="text-[11px] text-[#1E192B]/50">
+                        {t(
+                          "Agrégale una nota y #etiquetas para que Pono te lo muestre cuando lo necesites",
+                          "Add a note and #hashtags so Pono can show it to you whenever you need it"
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearPendingUpload}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6F4F0] text-[#1E192B]/60 hover:bg-[#EEF2FF]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="max-h-[78vh] space-y-3.5 overflow-y-auto p-5">
+                  {pendingUploadPreview ? (
+                    <div className="overflow-hidden rounded-2xl bg-[#FAF8F5] ring-1 ring-[#1E192B]/10">
+                      <img
+                        src={pendingUploadPreview}
+                        alt={uploadTitle}
+                        className="max-h-44 w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 rounded-2xl bg-[#FAF8F5] p-3 ring-1 ring-[#1E192B]/10">
+                      <FileText className="h-5 w-5 text-[#4c0eb3]" />
+                      <span className="truncate text-xs font-bold text-[#1E192B]">
+                        {pendingUploadFile.name}
+                      </span>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E192B]/55">
+                      {t("Título de este recuerdo", "Title of this memory")}
+                    </label>
+                    <input
+                      value={uploadTitle}
+                      onChange={(e) => setUploadTitle(e.target.value)}
+                      placeholder={t(
+                        "Ej: Flores que me regaló mi hermana, Tarde con mamá…",
+                        "E.g. Flowers from my sister, Afternoon with mom…"
+                      )}
+                      className="mt-1 w-full rounded-xl bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-semibold text-[#1E192B] ring-1 ring-[#1E192B]/10 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4c0eb3]/35"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E192B]/55">
+                      {t("¿Qué historia o momento guarda?", "What story or moment does it hold?")}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={uploadStory}
+                      onChange={(e) => setUploadStory(e.target.value)}
+                      placeholder={t(
+                        "Escribe quién te lo dio o qué sentiste para no olvidarlo nunca…",
+                        "Write who shared this with you or how you felt so you never forget it…"
+                      )}
+                      className="mt-1 w-full resize-none rounded-xl bg-[#FAF8F5] p-3 text-xs leading-relaxed text-[#1E192B] ring-1 ring-[#1E192B]/10 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4c0eb3]/35"
+                    />
+                  </div>
+
+                  <div className="rounded-2xl bg-[#FAF8FF] p-3 ring-1 ring-[#4c0eb3]/12">
+                    <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#4c0eb3]">
+                      <Hash className="h-3.5 w-3.5" />
+                      {t("Etiquetas # (ej. #flores, #familia)", "#Hashtags (e.g. #flowers, #family)")}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      {uploadTags.map((tg) => (
+                        <span
+                          key={tg}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#4c0eb3] px-2.5 py-0.5 text-[11px] font-bold text-white"
+                        >
+                          {tg}
+                          <button
+                            type="button"
+                            onClick={() => setUploadTags((prev) => prev.filter((x) => x !== tg))}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                      <input
+                        value={uploadTagInput}
+                        onChange={(e) => setUploadTagInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === "," || e.key === " ") {
+                            if (uploadTagInput.trim()) {
+                              e.preventDefault();
+                              addTagToList(uploadTagInput, uploadTags, setUploadTags);
+                              setUploadTagInput("");
+                            }
+                          }
+                        }}
+                        placeholder={t("#agregar etiqueta…", "#add hashtag…")}
+                        className="min-w-[130px] flex-1 bg-transparent py-1 text-xs outline-none placeholder:text-[#1E192B]/40"
+                      />
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {SUGGESTED_HASHTAGS.filter((s) => !uploadTags.includes(s)).map((sug) => (
+                        <button
+                          key={sug}
+                          type="button"
+                          onClick={() => addTagToList(sug, uploadTags, setUploadTags)}
+                          className="rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-semibold text-[#4c0eb3] ring-1 ring-[#4c0eb3]/15 hover:bg-[#EEF2FF]"
+                        >
+                          + {sug}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={clearPendingUpload}
+                      className="rounded-full px-4 py-2 text-xs font-bold text-[#1E192B]/60 hover:bg-[#F6F4F0]"
+                    >
+                      {t("Cancelar", "Cancel")}
+                    </button>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:brightness-110"
+                    >
+                      <UploadCloud className="h-3.5 w-3.5" />
+                      {t("Guardar recuerdo", "Save memory")}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ================================ MODALES ================================ */}
@@ -1862,174 +2723,377 @@ export function CuadernoMiCamino({
         </div>
       )}
 
-      {medsModalOpen && (
+      {/* MODALES DEL WELLNESS JOURNAL (How to, History uploads, History notes, Coaching Insights) */}
+      {journalModal !== "none" && (
         <div
-          className="fixed inset-0 z-[75] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={() => setMedsModalOpen(false)}
+          className="fixed inset-0 z-[75] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setJournalModal("none")}
         >
           <div
-            className="w-full max-w-md animate-sheet-up space-y-4 rounded-t-[26px] bg-white p-5 shadow-2xl sm:rounded-[26px]"
+            className="flex max-h-[85vh] w-full max-w-2xl animate-sheet-up flex-col overflow-hidden rounded-t-[26px] bg-white shadow-2xl sm:rounded-[26px]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#1E192B]/[0.08] pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FDECEF] text-[#c42342]">
-                  <Pill className="h-4 w-4" />
-                </span>
-                <div>
-                  <h4 className="text-base font-bold text-[#1E192B]">{t("Medicinas activas", "Active medications")}</h4>
-                  <p className="text-xs text-[#1E192B]/55">
-                    {takenToday}/{meds.length} {t("tomadas hoy", "taken today")}
+            <div className="flex items-center justify-between border-b border-[#1E192B]/[0.08] px-5 py-4">
+              <h4 className="text-base font-bold text-[#1E192B]">
+                {journalModal === "how_to"
+                  ? t("¿Cómo usar mi diario y mis recuerdos?", "How to use my diary & memories?")
+                  : journalModal === "uploads"
+                    ? t("Mis recuerdos, fotos y archivos", "My memories, photos & files")
+                    : journalModal === "notes"
+                      ? t("Todo mi diario de notas y momentos", "All my diary notes & moments")
+                      : t("Notas de acompañamiento · Sanadores", "Coaching Insights · Healer notes")}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setJournalModal("none")}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6F4F0] text-[#1E192B]/65 hover:bg-[#EEF2FF]"
+                aria-label={t("Cerrar", "Close")}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {journalModal === "how_to" && (
+                <div className="space-y-3 text-xs leading-relaxed text-[#1E192B]/80">
+                  <p>
+                    {t(
+                      "Este es tu refugio personal para guardar tus notas, emociones y fotos de momentos especiales para que nunca se pierdan, incluso en días pesados o de tratamiento.",
+                      "This is your personal sanctuary to save your notes, emotions, and photos of special moments so they are never lost, even on heavy treatment days."
+                    )}
                   </p>
+                  <ul className="space-y-2 rounded-2xl bg-[#FAF8F5] p-4">
+                    <li>• <strong>{t("1. Guarda fotos y regalos:", "1. Save photos & gifts:")}</strong> {t("Al subir una foto (ej. flores, una tarde en familia) agrégale su historia y etiquetas como #flores o #familia.", "When uploading a photo (e.g. flowers, family time), add its story and hashtags like #flowers or #family.")}</li>
+                    <li>• <strong>{t("2. Escribe en tu diario:", "2. Write in your diary:")}</strong> {t("Elige tu emoción, escribe con tranquilidad y usa #etiquetas para organizar tus momentos.", "Choose your emotion, write calmly, and use #hashtags to organize your moments.")}</li>
+                    <li>• <strong>{t("3. Apóyate en Pono:", "3. Lean on Pono:")}</strong> {t("En días difíciles o de quimio, toca una #etiqueta o cuéntale cómo estás: Pono te mostrará tus fotos y momentos bonitos.", "On tough or chemo days, tap a #hashtag or share how you feel: Pono will bring back your photos and happy moments.")}</li>
+                  </ul>
                 </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMedsModalOpen(false);
-                    openSheet("add-med", { kind: "med" });
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#0e32f0] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {t("Agregar", "Add")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMedsModalOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6F4F0]"
-                  aria-label={t("Cerrar", "Close")}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+              )}
 
-            {meds.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#1E192B]/50">
-                {t("Sin medicinas registradas aún.", "No medications recorded yet.")}
-              </p>
-            ) : (
-              <div className="max-h-72 space-y-1.5 overflow-y-auto">
-                {meds.map((m: any, idx: number) => {
-                  const mid = m.id ?? idx;
-                  const key = `med-${mid}`;
-                  const horarios: string[] =
-                    Array.isArray(m.horarios) && m.horarios.length > 0 ? m.horarios : [m.horario || "08:00 AM"];
-                  const taken = isMedFullyTaken(m, idx);
-                  return (
-                    <div
-                      key={key}
-                      className={`flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ring-1 transition ${
-                        taken ? "bg-[#F4FBFA] ring-[#0e32f0]/20" : "bg-white ring-[#1E192B]/[0.08]"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const nextVal = !taken;
-                          const patch: Record<string, boolean> = { [key]: nextVal };
-                          horarios.forEach((_, dIdx) => {
-                            patch[`med-${mid}-${dIdx}`] = nextVal;
-                          });
-                          updateDaily({ habits: patch });
-                        }}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                      >
-                        <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                            taken ? "border-[#0e32f0] bg-[#0e32f0] text-white" : "border-[#1E192B]/20 bg-white"
-                          }`}
-                        >
-                          {taken && <Check className="h-3.5 w-3.5" />}
-                        </span>
-                        <span className="min-w-0">
-                          <span className={`block truncate text-[13px] font-bold ${taken ? "text-[#1E192B]/50 line-through" : ""}`}>
-                            {m.nombre}
-                          </span>
-                          <span className="block truncate text-[11px] text-[#1E192B]/55">
-                            {[m.dosis, m.horario].filter(Boolean).join(" · ")}
-                          </span>
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => runAction("delete_medication", { index: idx }, t("Eliminado", "Removed"))}
-                        className="rounded-lg p-1.5 text-[#1E192B]/30 hover:bg-[#FDECEF] hover:text-[#c42342]"
-                        aria-label={t("Eliminar", "Delete")}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+              {journalModal === "uploads" && (
+                <div className="space-y-2.5">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#1E192B]/40" />
+                    <input
+                      value={sourceQuery}
+                      onChange={(e) => setSourceQuery(e.target.value)}
+                      placeholder={t("Buscar por nombre, historia o #etiqueta…", "Search by title, story, or #hashtag…")}
+                      className="w-full rounded-xl bg-[#F6F4F0] py-2 pl-8 pr-3 text-xs outline-none focus:ring-2 focus:ring-[#0e32f0]/40"
+                    />
+                  </div>
+                  {filteredDocs.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-[#1E192B]/50">
+                      {t("No hay recuerdos ni archivos subidos todavía.", "No memories or uploaded files yet.")}
+                    </p>
+                  ) : (
+                    filteredDocs.map(({ d: doc, idx }) => {
+                      const kind = getDocKind(doc);
+                      const imgThumb = kind.isImage ? getAccessibleDocUrl(doc) : "";
+                      const docTags = extractHashtags(`${doc.notas || ""} ${doc.titulo || ""}`, doc.etiquetas);
+                      return (
+                        <div key={doc.id ?? idx} className="flex items-center justify-between gap-2 rounded-2xl bg-[#FAF8F5] p-3 ring-1 ring-[#1E192B]/[0.05]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setJournalModal("none");
+                              setPreviewDoc(doc);
+                            }}
+                            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                          >
+                            {imgThumb ? (
+                              <img src={imgThumb} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover shadow-2xs" />
+                            ) : (
+                              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${kind.tile}`}>
+                                <kind.Icon className="h-4 w-4" />
+                              </span>
+                            )}
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-bold text-[#1E192B]">
+                                {doc.titulo || doc.archivoNombre}
+                              </span>
+                              {doc.notas && (
+                                <span className="mt-0.5 block truncate text-[11px] text-[#1E192B]/70">
+                                  {doc.notas}
+                                </span>
+                              )}
+                              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-[#1E192B]/50">
+                                <span>{doc.fecha ? fmtDate(doc.fecha) : kind.label}</span>
+                                {docTags.map((tg) => (
+                                  <span key={tg} className="rounded-full bg-[#EEF2FF] px-2 py-0.2 font-bold text-[#4c0eb3]">
+                                    {tg}
+                                  </span>
+                                ))}
+                              </span>
+                            </span>
+                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const title = doc.titulo || doc.archivoNombre || "recuerdo";
+                                setJournalModal("none");
+                                void sendMessage(
+                                  t(
+                                    `Háblame con cariño de mi recuerdo "${title}" y lo que significa para mí.`,
+                                    `Remind me warmly about my memory "${title}" and what it means to me.`
+                                  )
+                                );
+                              }}
+                              title={t("Recordar con Pono", "Recall with Pono")}
+                              className="rounded-lg px-2 py-1 text-[11px] font-bold text-[#4c0eb3] hover:bg-[#EEF2FF]"
+                            >
+                              Pono
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDoc(idx)}
+                              className="rounded-lg p-1.5 text-[#1E192B]/40 hover:bg-white hover:text-[#c42342]"
+                              aria-label={t("Eliminar", "Delete")}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {journalModal === "notes" && (
+                <div className="space-y-3">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="relative flex-1">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#1E192B]/40" />
+                      <input
+                        value={notesSearch}
+                        onChange={(e) => setNotesSearch(e.target.value)}
+                        placeholder={t("Buscar por palabra clave o #etiqueta…", "Search by keyword or #hashtag…")}
+                        className="w-full rounded-xl bg-[#F6F4F0] py-2 pl-8 pr-3 text-xs outline-none focus:ring-2 focus:ring-[#4c0eb3]/40"
+                      />
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+                    <div className="relative">
+                      {(() => {
+                        const activeMood = WELLNESS_MOODS.find((m) => m.id === notesMoodFilter);
+                        const activeVis = moodVisual(activeMood?.id);
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setMoodMenuOpen((o) => !o)}
+                              className="inline-flex w-full items-center justify-between gap-2.5 rounded-xl border border-[#1E192B]/10 bg-[#FAF8F5] px-3.5 py-2 text-xs font-bold text-[#1E192B] shadow-2xs transition hover:border-[#4c0eb3]/40 hover:bg-[#EEF2FF]/60 sm:w-auto sm:min-w-[190px]"
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <span className={`flex h-5 w-5 items-center justify-center rounded-md ${activeVis.tile}`}>
+                                  <activeVis.Icon className="h-3 w-3" />
+                                </span>
+                                <span>
+                                  {activeMood
+                                    ? isEs
+                                      ? activeMood.es
+                                      : activeMood.en
+                                    : t("Todas las emociones", "All emotions")}
+                                </span>
+                              </span>
+                              <ChevronDown
+                                className={`h-3.5 w-3.5 shrink-0 text-[#4c0eb3] transition-transform duration-200 ${
+                                  moodMenuOpen ? "rotate-180" : ""
+                                }`}
+                              />
+                            </button>
 
-      {doctorsModalOpen && (
-        <div
-          className="fixed inset-0 z-[75] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={() => setDoctorsModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-md animate-sheet-up space-y-4 rounded-t-[26px] bg-white p-5 shadow-2xl sm:rounded-[26px]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#1E192B]/[0.08] pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#0e32f0]">
-                  <Stethoscope className="h-4 w-4" />
-                </span>
-                <h4 className="text-base font-bold text-[#1E192B]">{t("Médicos tratantes", "Treating doctors")}</h4>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDoctorsModalOpen(false);
-                    openSheet("contacts", { rol: "Oncólogo" });
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#0e32f0] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {t("Agregar", "Add")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDoctorsModalOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6F4F0]"
-                  aria-label={t("Cerrar", "Close")}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+                            {moodMenuOpen && (
+                              <>
+                                <div
+                                  className="fixed inset-0 z-10"
+                                  onClick={() => setMoodMenuOpen(false)}
+                                />
+                                <div className="absolute right-0 z-20 mt-1.5 w-full min-w-[210px] animate-fade-in rounded-2xl bg-white p-1.5 shadow-[0_16px_40px_rgba(30,25,43,0.16)] ring-1 ring-[#1E192B]/10 sm:w-56">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setNotesMoodFilter("all");
+                                      setMoodMenuOpen(false);
+                                    }}
+                                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
+                                      notesMoodFilter === "all"
+                                        ? "bg-[#4c0eb3] text-white shadow-xs"
+                                        : "text-[#1E192B]/80 hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
+                                    }`}
+                                  >
+                                    <span className="flex items-center gap-2">
+                                      <Sparkles className="h-3.5 w-3.5" />
+                                      <span>{t("Todas las emociones", "All emotions")}</span>
+                                    </span>
+                                    {notesMoodFilter === "all" && <Check className="h-3.5 w-3.5 shrink-0" />}
+                                  </button>
 
-            {doctors.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#1E192B]/50">
-                {t("Sin médicos registrados aún.", "No doctors recorded yet.")}
-              </p>
-            ) : (
-              <div className="max-h-72 space-y-1.5 overflow-y-auto">
-                {doctors.map((d) => (
-                  <div key={d.name} className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-[#1E192B]/[0.08]">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0e32f0] to-[#0e32f0] text-sm font-bold text-white">
-                      {d.name.replace(/^(Dra?\.?\s*)/i, "").charAt(0).toUpperCase()}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-bold text-[#1E192B]">{d.name}</p>
-                      <p className="truncate text-[11px] text-[#1E192B]/55">
-                        {d.rol || t("Médico", "Doctor")} {d.telefono ? `· ${d.telefono}` : ""}
-                      </p>
+                                  <div className="my-1 border-t border-[#1E192B]/[0.06]" />
+
+                                  <div className="space-y-0.5">
+                                    {WELLNESS_MOODS.map((m) => {
+                                      const selected = notesMoodFilter === m.id;
+                                      const vis = moodVisual(m.id);
+                                      return (
+                                        <button
+                                          key={m.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setNotesMoodFilter(m.id);
+                                            setMoodMenuOpen(false);
+                                          }}
+                                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
+                                            selected
+                                              ? "bg-[#EEF2FF] font-bold text-[#4c0eb3]"
+                                              : "text-[#1E192B]/80 hover:bg-[#FAF8F5] hover:text-[#1E192B]"
+                                          }`}
+                                        >
+                                          <span className="flex items-center gap-2">
+                                            <span className={`flex h-5 w-5 items-center justify-center rounded-md ${vis.tile}`}>
+                                              <vis.Icon className="h-3 w-3" />
+                                            </span>
+                                            <span>{isEs ? m.es : m.en}</span>
+                                          </span>
+                                          {selected && <Check className="h-3.5 w-3.5 shrink-0 text-[#4c0eb3]" />}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
+
+                  {(() => {
+                    const q = notesSearch.trim().toLowerCase();
+                    const filtered = wellnessNotes.filter((n) => {
+                      if (notesMoodFilter !== "all" && n.mood !== notesMoodFilter) return false;
+                      if (!q) return true;
+                      const nTags = extractHashtags(n.text, n.tags).join(" ");
+                      return `${n.text} ${n.moodLabel || ""} ${n.date || ""} ${nTags}`
+                        .toLowerCase()
+                        .includes(q);
+                    });
+                    if (filtered.length === 0) {
+                      return (
+                        <p className="py-8 text-center text-xs text-[#1E192B]/50">
+                          {t("Aún no hay notas con ese filtro.", "No notes match that filter yet.")}
+                        </p>
+                      );
+                    }
+                    return (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {filtered.map((n) => {
+                          const theme = getMoodTheme(n.mood);
+                          const vis = moodVisual(n.mood);
+                          const moodName = n.mood
+                            ? isEs
+                              ? theme.es
+                              : theme.en
+                            : cleanMoodText(n.moodLabel) || t("Reflexión", "Reflection");
+                          return (
+                            <article
+                              key={n.id}
+                              className={`flex flex-col justify-between rounded-[22px] bg-gradient-to-br p-4 shadow-2xs ring-1 transition hover:shadow-md ${theme.card}`}
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${theme.badge}`}>
+                                    <vis.Icon className="h-3.5 w-3.5 shrink-0" />
+                                    <span>{moodName}</span>
+                                  </span>
+                                  <span className="text-[11px] font-semibold text-[#1E192B]/45">
+                                    {n.date ? fmtDate(n.date) : ""}
+                                  </span>
+                                </div>
+
+                                <p className="mt-3 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#1E192B]/85">
+                                  {n.text}
+                                </p>
+                                {(() => {
+                                  const nTags = extractHashtags(n.text, n.tags);
+                                  if (nTags.length === 0) return null;
+                                  return (
+                                    <div className="mt-2 flex flex-wrap gap-1">
+                                      {nTags.map((tg) => (
+                                        <button
+                                          key={tg}
+                                          type="button"
+                                          onClick={() => setNotesSearch(tg)}
+                                          className="rounded-full bg-[#F4F1FF] px-2 py-0.5 text-[10.5px] font-bold text-[#4c0eb3] hover:bg-[#E5DFFF]"
+                                        >
+                                          {tg}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  );
+                                })()}
+                              </div>
+
+                              <div className="mt-3 flex items-center justify-between border-t border-[#1E192B]/[0.06] pt-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setJournalModal("none");
+                                    void sendMessage(
+                                      t(
+                                        `Hoy registré que me siento "${moodName}" en mi nota del ${n.date}: "${n.text.slice(0, 140)}". Dame una reflexión o afirmación suave.`,
+                                        `I logged feeling "${moodName}" in my note from ${n.date}: "${n.text.slice(0, 140)}". Give me a gentle reflection or affirmation.`
+                                      )
+                                    );
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-bold text-[#4c0eb3] transition hover:bg-[#DBE4FF]"
+                                >
+                                  <Sparkles className="h-3 w-3" />
+                                  <span>{t("Reflexionar con Pono", "Reflect with Pono")}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteWellnessNote(n.id)}
+                                  className="rounded-full p-1.5 text-[#1E192B]/35 transition hover:bg-[#FAF8F5] hover:text-[#c42342]"
+                                  aria-label={t("Eliminar nota", "Delete note")}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {journalModal === "coaching" && (
+                <div className="space-y-2.5">
+                  {report15d.healerNotes.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-[#1E192B]/50">
+                      {t(
+                        "Cuando tus sanadores dejen notas tras una sesión, aparecerán aquí para acompañarte.",
+                        "When your healers leave notes after a session, they will appear here to support you."
+                      )}
+                    </p>
+                  ) : (
+                    report15d.healerNotes.map((hn, i) => (
+                      <div key={i} className="rounded-2xl border-l-4 border-[#0e32f0] bg-[#FAF8F5] p-3.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#1E192B]">{hn.healer}</span>
+                          <span className="text-[10.5px] text-[#1E192B]/45">{fmtDate(hn.date)}</span>
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-[#1E192B]/80">
+                          {hn.advised || hn.observed || hn.notes}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
