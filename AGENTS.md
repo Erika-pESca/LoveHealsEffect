@@ -6,12 +6,10 @@ description: Reglas generales del proyecto Love Heals Effect para calendario, Go
 
 Estas reglas aplican de forma obligatoria a **todos los roles actuales** (`paciente`, `cuidador`, `sanador`, `admin`) y a **cualquier rol o módulo nuevo** que se agregue en el futuro.
 
-## 1. Bloqueo de calendario hasta conectar Google Calendar
-- Todo calendario o agenda de la aplicación (en cualquier rol actual o nuevo) **debe** estar envuelto con `GoogleCalendarGate` (`src/components/compartido/GoogleCalendarSyncCard.tsx`).
-- Mientras el usuario **no** tenga Google Calendar conectado:
-  - Debe mostrarse la **alerta de conexión encima del calendario** con acceso directo para conectar Google Calendar.
-  - El calendario completo debe quedar **bloqueado y sombreado en gris** (`opacity-45 grayscale pointer-events-none` + capa `cursor-not-allowed`), impidiendo cualquier interacción hasta completar la conexión.
-- Al conectarse, el calendario debe desbloquearse y funcionar con normalidad.
+## 1. Calendario propio siempre habilitado y Google Calendar como segunda opción voluntaria
+- **Nunca** se debe bloquear, sombrear en gris (`grayscale`) ni deshabilitar (`pointer-events-none` / `cursor-not-allowed`) el calendario de ningún rol (`paciente`, `cuidador`, `sanador`, `admin` o futuros).
+- El usuario siempre debe poder usar el calendario propio de la aplicación sin ningún problema aunque **no** conecte Google Calendar.
+- Google Calendar debe ofrecerse únicamente como una **segunda opción voluntaria y descartable** (mediante `GoogleCalendarGate` sin bloqueo y `GoogleCalendarProfileCard`) para quienes deseen sincronizar citas externas (EPS, consultorios, oficinas) y recibir notificaciones en Google sin perder trazabilidad.
 - En la sección de Perfil de cada rol debe mantenerse `GoogleCalendarProfileCard` con protección contra múltiples clics al desconectar (`disabled={syncing}`), estado de verificación inicial y limpieza automática de mensajes temporales.
 
 ## 2. Prohibido agendar o reprogramar reuniones en fechas anteriores a hoy

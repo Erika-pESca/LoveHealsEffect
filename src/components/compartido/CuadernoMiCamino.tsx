@@ -1434,19 +1434,23 @@ export function CuadernoMiCamino({
                 )}
               </div>
 
-              {/* Nota manual del sanador */}
-              {latestHealerNote && (
-                <div className="rounded-2xl border-l-[3px] border-[#ec3657] bg-[#FFF8F9] p-3.5">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#c42342]">
-                      {t("Nota del sanador", "Healer note")}
-                    </span>
-                    <span className="text-[10px] text-[#1E192B]/40">{fmtDate(latestHealerNote.date)}</span>
-                  </div>
-                  <p className="mt-1 text-xs font-bold text-[#1E192B]">{latestHealerNote.healer}</p>
-                  <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-relaxed text-[#1E192B]/75">
-                    {latestHealerNote.advised || latestHealerNote.observed || latestHealerNote.notes}
-                  </p>
+              {/* Notas de los sanadores */}
+              {report15d.healerNotes.length > 0 && (
+                <div className="space-y-2">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#c42342]">
+                    {t("Notas de tus sanadores", "Healer notes")} ({report15d.healerNotes.length})
+                  </span>
+                  {report15d.healerNotes.slice(0, 4).map((note, idx) => (
+                    <div key={`hn-${idx}`} className="rounded-2xl border-l-[3px] border-[#ec3657] bg-[#FFF8F9] p-3.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-bold text-[#1E192B]">{note.healer}</span>
+                        <span className="text-[10px] text-[#1E192B]/40">{fmtDate(note.date)}</span>
+                      </div>
+                      <p className="mt-1 line-clamp-3 text-[11.5px] leading-relaxed text-[#1E192B]/75">
+                        {note.advised || note.observed || note.notes}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

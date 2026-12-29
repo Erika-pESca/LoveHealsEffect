@@ -76,7 +76,7 @@ export async function GET(req: NextRequest) {
     );
     const tickets = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
 
-    // Enriquecer cada ficha_paciente con el nombre de su cuidador y el consolidado de 15 días por script local
+    // Por privacidad legal (HIPAA), el sanador solo recibe datos básicos de identificación y sus propias notas de sesión
     const fichas = fichasRaw.map((f) => {
       const patientUser = f.paciente_usuario_id
         ? allUsers.find((u) => u.id === f.paciente_usuario_id)
@@ -88,18 +88,10 @@ export async function GET(req: NextRequest) {
         (s) => s.ficha_paciente_id === f.id
       );
 
-      const resumenIa =
-        f.resumen_ia_pono && String(f.resumen_ia_pono).trim().length > 10
-          ? String(f.resumen_ia_pono)
-          : buildFormal15DaySummaryText({
-            ficha: f,
-            healerSessions: patientSessions,
-            resources: allResources,
-            caregiverName: caregiverUser?.nombre || null,
-          });
-
       return {
-        ...f,
+        id: f.id,
+        nombre_paciente: f.nombre_paciente,
+        etapa_actual: f.etapa_actual,
         avatarUrl:
           f.bienestar_diario && typeof f.bienestar_diario === "object"
             ? String(f.bienestar_diario._profile_avatar || "")
@@ -110,17 +102,6 @@ export async function GET(req: NextRequest) {
         caregiverEmail:
           caregiverUser?.correo || f.correo_invitacion_cuidador || null,
         caregiverPhone: caregiverUser?.telefono || null,
-        resumen_ia_pono: resumenIa,
-        bitacora_clinica: Array.isArray(f.bitacora_clinica) ? f.bitacora_clinica : [],
-        bienestar_diario: f.bienestar_diario && typeof f.bienestar_diario === "object" ? f.bienestar_diario : {},
-        suplementos: Array.isArray(f.suplementos) ? f.suplementos : [],
-        medicamentos_y_horarios: Array.isArray(f.medicamentos_y_horarios)
-          ? f.medicamentos_y_horarios
-          : [],
-        citas_medicas: Array.isArray(f.citas_medicas) ? f.citas_medicas : [],
-        documentos_oncologo: Array.isArray(f.documentos_oncologo)
-          ? f.documentos_oncologo
-          : [],
         sessions: patientSessions,
       };
     });

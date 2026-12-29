@@ -821,36 +821,23 @@ function SanadorDashboardInner() {
 
       {/* ===================== HOJAS ===================== */}
 
-      {/* Seguimiento en plataforma (solo lectura, sin descarga de reportes ni documentos clínicos) */}
+      {/* Notas de acompañamiento del Sanador (sin acceso a expediente médico) */}
       <Sheet
         open={sheet === "patient" && !!activePatient}
         onClose={() => setSheet(null)}
-        maxWidth="max-w-3xl"
-        title={t("Acompañamiento de Bienestar en Plataforma", "In-App Wellness Accompaniment")}
+        maxWidth="max-w-2xl"
+        title={t("Notas de acompañamiento", "Session accompaniment notes")}
       >
         {activePatient && (() => {
-          const pReport = buildPono15DayReport({
-            ficha: activePatient,
-            timeline: activePatient.bitacora_clinica || [],
-            healerSessions: activePatient.sessions || [],
-            resources: data?.allResources || [],
-            isEs,
-          });
-          const pAreas = [
-            { key: "meditacion", label: t("Meditación y sonido", "Meditation & sound"), count: pReport.resourcesSummary.meditacion },
-            { key: "sanacion", label: t("Sanación y círculos", "Healing & circles"), count: pReport.resourcesSummary.sanacion },
-            { key: "coaching", label: t("Clases de coaching", "Coaching classes"), count: pReport.resourcesSummary.coaching },
-            { key: "movimiento", label: t("Movimiento BAM", "BAM movement"), count: pReport.resourcesSummary.movimiento },
-            { key: "lectura", label: t("Lectura y libros", "Reading & books"), count: pReport.resourcesSummary.lectura },
-            { key: "alimentacion", label: t("Alimentación", "Nutrition"), count: pReport.resourcesSummary.alimentacion },
-          ];
-          const totalPractice = pAreas.reduce((acc, a) => acc + a.count, 0);
           const patientAvatar =
             activePatient.avatarUrl || activePatient.bienestar_diario?._profile_avatar || "";
+          const noteSessions = (activePatient.sessions || [])
+            .filter((s: any) => s.estado_observado_paciente || s.recomendaciones_dadas || s.transcripcion_o_notas)
+            .sort((a: any, b: any) => String(b.fecha_sesion || "").localeCompare(String(a.fecha_sesion || "")));
 
           return (
             <div className="space-y-4 text-[#1E192B]">
-              {/* Identificación con foto de la paciente */}
+              {/* Identificación básica de la paciente */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF8F5] p-4 ring-1 ring-[#1E192B]/5">
                 <div className="flex items-center gap-3.5">
                   {patientAvatar ? (
@@ -876,189 +863,60 @@ function SanadorDashboardInner() {
                     </p>
                   </div>
                 </div>
-                <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#1E192B]/65 shadow-2xs">
-                  {pReport.windowStart} → {pReport.windowEnd}
+                <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-bold text-[#4c0eb3]">
+                  {noteSessions.length} {t("notas", "notes")}
                 </span>
               </div>
 
-              {activePatient.alergias && (
-                <div className="rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2 text-xs text-red-950">
-                  <strong className="font-bold uppercase tracking-wide text-red-800">
-                    {t("Alergias y precauciones:", "Allergies & cautions:")}
-                  </strong>{" "}
-                  {activePatient.alergias}
-                </div>
-              )}
-
-              {/* Indicadores de los últimos 15 días */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
-                    {t("Estado en 15 días", "15-day state")}
-                  </p>
-                  <p className="mt-1 text-xs font-bold text-[#1E192B]">
-                    {pReport.topMoods[0]
-                      ? `${pReport.topMoods[0].label} (${pReport.topMoods[0].count}d)`
-                      : t("Sin registro", "Not logged")}
-                  </p>
-                </div>
-                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
-                    {t("Agua / día", "Water / day")}
-                  </p>
-                  <p className="mt-1 text-xs font-bold text-[#1E192B]">
-                    {pReport.avgWater !== null
-                      ? `${pReport.avgWater} / 8 ${t("vasos", "glasses")}`
-                      : t("Sin registro", "Not logged")}
-                  </p>
-                </div>
-                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
-                    {t("Recursos practicados", "Resources practiced")}
-                  </p>
-                  <p className="mt-1 text-xs font-bold text-[#1E192B]">
-                    {totalPractice} {t("actividades", "activities")}
-                  </p>
-                </div>
-                <div className="rounded-[18px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E192B]/50">
-                    {t("Citas realizadas", "Completed visits")}
-                  </p>
-                  <p className="mt-1 text-xs font-bold text-[#1E192B]">
-                    {pReport.recentVisits.length} {t("registradas", "recorded")}
-                  </p>
-                </div>
-              </div>
-
-              {/* Contexto holístico de la paciente */}
-              {activePatient.datos_nutricionales && (
-                <div className="rounded-[22px] bg-gradient-to-br from-[#EEF8F6] to-white p-4 ring-1 ring-[#0e32f0]/20 space-y-2.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#4c0eb3]">
-                    {t("Pautas de bienestar y alimentación", "Wellness & nutrition notes")}
-                  </span>
-                  <p className="rounded-xl bg-white/85 px-3 py-2 text-xs text-[#1E192B]/75 ring-1 ring-[#0e32f0]/10">
-                    <strong className="text-[#4c0eb3]">{t("Alimentación:", "Nutrition:")}</strong>{" "}
-                    {activePatient.datos_nutricionales}
-                  </p>
-                </div>
-              )}
-
-              {/* Participación destacada de la paciente en estos 15 días (siempre visible y resaltada) */}
-              <div className="rounded-[22px] border border-[#ec3657]/30 bg-gradient-to-br from-[#FFF6F8] to-[#FFFCFA] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#c42342]">
-                    {t("En qué ha participado la paciente (últimos 15 días)", "Patient participation (past 15 days)")}
-                  </p>
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#c42342] ring-1 ring-[#ec3657]/25">
-                    {totalPractice} {t("en total", "total")}
-                  </span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {pAreas.map((area) => {
-                    const active = area.count > 0;
-                    return (
-                      <div
-                        key={area.key}
-                        className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${active
-                          ? "bg-white font-bold text-[#1E192B] shadow-2xs ring-1 ring-[#ec3657]/35"
-                          : "bg-white/65 text-[#1E192B]/45 ring-1 ring-[#1E192B]/6"
-                          }`}
-                      >
-                        <span className="truncate pr-1.5">{area.label}</span>
-                        <span
-                          className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${active ? "bg-[#FDECEF] text-[#c42342]" : "bg-[#FAF8F5] text-[#1E192B]/40"
-                            }`}
-                        >
-                          {area.count}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-                {(pReport.resourcesUsed.length > 0 || pReport.circlesJoined.length > 0) && (
-                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#ec3657]/20 pt-3">
-                    {pReport.resourcesUsed.map((r, i) => (
-                      <span
-                        key={`pr-${i}`}
-                        className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#1E192B]/85 ring-1 ring-[#ec3657]/25"
-                      >
-                        <strong>{r.kind}:</strong> {r.title}
-                      </span>
-                    ))}
-                    {pReport.circlesJoined.map((c, i) => (
-                      <span
-                        key={`pc-${i}`}
-                        className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#c42342] ring-1 ring-[#ec3657]/25"
-                      >
-                        <strong>{t("Círculo:", "Circle:")}</strong> {c.title} ({c.date})
-                      </span>
-                    ))}
-                  </div>
+              <p className="rounded-2xl bg-[#EEF2FF]/65 px-4 py-3 text-xs leading-relaxed text-[#4c0eb3]">
+                {t(
+                  "Por privacidad médica, los expedientes clínicos son exclusivos de la paciente. Las notas que dejes aquí se reflejarán automáticamente en su Diario de Bienestar.",
+                  "For medical privacy, clinical charts belong exclusively to the patient. Notes you leave here will automatically appear in her Wellness Journey."
                 )}
-              </div>
-
-              {/* Suplementos registrados en bienestar (sin descarga de documentos médicos) */}
-              <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
-                  {t("Suplementos de bienestar registrados", "Logged wellness supplements")}
-                </p>
-                {(activePatient.suplementos || []).length === 0 ? (
-                  <p className="mt-2 text-xs text-[#1E192B]/50">
-                    {t("Sin suplementos registrados.", "No supplements recorded.")}
-                  </p>
-                ) : (
-                  <ul className="mt-2 space-y-1 text-xs text-[#1E192B]/75">
-                    {activePatient.suplementos.map((s: any, i: number) => (
-                      <li key={`s${i}`}>
-                        <strong className="text-[#1E192B]">{s.nombre}</strong>
-                        {s.dosis ? ` · ${s.dosis}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              </p>
 
               {/* Historial de notas de sesiones del sanador */}
               <div className="rounded-[22px] bg-white shadow-2xs ring-1 ring-[#1E192B]/6 p-4">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/65">
-                  {t("Notas de sesiones de acompañamiento", "Session accompaniment notes")}
+                  {t("Tus notas registradas para esta paciente", "Your recorded notes for this patient")}
                 </p>
-                <div className="mt-2.5 space-y-2">
-                  {(activePatient.sessions || []).length === 0 && (
-                    <p className="text-xs text-[#1E192B]/50">
-                      {t("Sin evoluciones registradas aún.", "No progress reports recorded yet.")}
+                <div className="mt-2.5 max-h-[45vh] space-y-2.5 overflow-y-auto pr-1">
+                  {noteSessions.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-[#1E192B]/50">
+                      {t("Aún no has dejado notas para esta paciente.", "You haven't left any notes for this patient yet.")}
                     </p>
-                  )}
-                  {(activePatient.sessions || []).slice(0, 4).map((s: any) => (
-                    <div key={s.id} className="rounded-lg border bg-[#FAF8F5] ring-1 ring-[#1E192B]/5 px-3.5 py-2.5 text-xs">
-                      <div className="flex justify-between gap-2 font-semibold text-[#1E192B]">
-                        <span className="truncate">
-                          {String(s.enlace_o_lugar || "").replace(/^\[CIRCLE:\d+\]\s*/, "").split(" | ")[0]}
-                        </span>
-                        <span className="shrink-0 text-[#1E192B]/50">{String(s.fecha_sesion).slice(0, 10)}</span>
+                  ) : (
+                    noteSessions.map((s: any) => (
+                      <div key={s.id} className="rounded-xl border border-[#1E192B]/6 bg-[#FAF8F5] px-3.5 py-3 text-xs">
+                        <div className="flex justify-between gap-2 font-semibold text-[#1E192B]">
+                          <span className="truncate">
+                            {String(s.enlace_o_lugar || "").replace(/^\[CIRCLE:\d+\]\s*/, "").replace(/^\[CONFIRMADA\]\s*/, "").split(" | ")[0] || t("Sesión de acompañamiento", "Support session")}
+                          </span>
+                          <span className="shrink-0 text-[#1E192B]/50">{String(s.fecha_sesion).slice(0, 10)}</span>
+                        </div>
+                        {s.estado_observado_paciente && (
+                          <p className="mt-1.5 text-[#1E192B]/80">
+                            <strong>{t("Nota de sesión:", "Session note:")}</strong> {s.estado_observado_paciente}
+                          </p>
+                        )}
+                        {s.recomendaciones_dadas && (
+                          <p className="mt-1 text-[#4c0eb3]">
+                            <strong>{t("Sugerencia / afirmación:", "Suggestion / affirmation:")}</strong> {s.recomendaciones_dadas}
+                          </p>
+                        )}
                       </div>
-                      {s.estado_observado_paciente && (
-                        <p className="mt-1 text-[#1E192B]/75">
-                          <strong>{t("Estado observado", "Observed state")}:</strong> {s.estado_observado_paciente}
-                        </p>
-                      )}
-                      {s.recomendaciones_dadas && (
-                        <p className="mt-0.5 text-[#1E192B]/65">
-                          <strong>{t("Plan / Recomendación", "Plan / Advice")}:</strong> {s.recomendaciones_dadas}
-                        </p>
-                      )}
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => openLog(activePatient.id)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B86] via-[#ec3657] to-[#4c0eb3] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(236, 54, 87,0.3)] transition hover:brightness-105"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B86] via-[#ec3657] to-[#4c0eb3] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(236,54,87,0.3)] transition hover:brightness-105"
               >
                 <Mic className="h-4 w-4" />
-                {t("Registrar Nota de Acompañamiento", "Record Session Note")}
+                {t("Dejar nueva nota", "Leave a new note")}
               </button>
             </div>
           );
@@ -1129,8 +987,8 @@ function SanadorDashboardInner() {
                     archivo_adjunto_url: fv("archivo"),
                   },
                   t(
-                    "Bitácora guardada en el expediente de la paciente",
-                    "Log saved to the patient's chart"
+                    "Nota guardada en el diario de la paciente",
+                    "Note saved to the patient's journal"
                   )
                 );
                 if (ok) setSheet(null);

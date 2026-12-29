@@ -418,6 +418,9 @@ function CuidadorDashboardInner() {
   const updatePatientDaily = (patch: {
     mood?: string;
     water?: number;
+    waterGoal?: number;
+    sleep?: number;
+    sleepGoal?: number;
     habits?: Record<string, boolean>;
     date?: string;
   }) => {
@@ -426,12 +429,17 @@ function CuidadorDashboardInner() {
       const cur = prev[key] || {};
       return {
         ...prev,
+        ...(patch.waterGoal !== undefined ? { _water_goal: patch.waterGoal } : {}),
+        ...(patch.sleepGoal !== undefined ? { _sleep_goal: patch.sleepGoal } : {}),
         [key]: {
           ...cur,
           ...(patch.mood !== undefined ? { mood: patch.mood } : {}),
           ...(patch.water !== undefined
             ? { water: patch.water, litros: vasosALitrosNumero(patch.water) }
             : {}),
+          ...(patch.waterGoal !== undefined ? { waterGoal: patch.waterGoal } : {}),
+          ...(patch.sleep !== undefined ? { sleep: patch.sleep } : {}),
+          ...(patch.sleepGoal !== undefined ? { sleepGoal: patch.sleepGoal } : {}),
           ...(patch.habits ? { habits: { ...(cur.habits || {}), ...patch.habits } } : {}),
         },
       };
@@ -532,6 +540,14 @@ function CuidadorDashboardInner() {
   const patientTodayLog = patientDiary[currentDateKey] || fp?.bienestar_diario?.[currentDateKey] || {};
   const patientTodayHabits: Record<string, boolean> = patientTodayLog.habits || {};
   const patientWater: number = patientTodayLog.water || 0;
+  const patientWaterGoal: number = Number(
+    patientTodayLog.waterGoal || patientDiary._water_goal || fp?.bienestar_diario?._water_goal || 8
+  );
+  const patientSleep: number | null =
+    typeof patientTodayLog.sleep === "number" ? patientTodayLog.sleep : null;
+  const patientSleepGoal: number = Number(
+    patientTodayLog.sleepGoal || patientDiary._sleep_goal || fp?.bienestar_diario?._sleep_goal || 8
+  );
 
   const PRESET_AVATARS = useMemo(
     () => [
@@ -663,6 +679,66 @@ function CuidadorDashboardInner() {
 
     pushItems(fp.medicamentos_y_horarios || [], "med");
     pushItems(fp.suplementos || [], "supp");
+    return list;
+  }, [fp]);
+
+  const patientMovementReminders = useMemo(() => {
+    const rawMovements = Array.isArray(fp?.bienestar_diario?._body_movements)
+      ? fp.bienestar_diario._body_movements
+      : [];
+    const dayMap = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"];
+    const todayDow = dayMap[new Date().getDay()];
+    const todayStr = todayKey();
+    const list: Array<{
+      key: string;
+      mainKey: string;
+      kind: "mov";
+      label: string;
+      dosis: string;
+      indicaciones: string;
+      sub: string;
+      horarios: string[];
+      doses: Array<{ key: string; time: string; idx: number }>;
+    }> = [];
+
+    rawMovements.forEach((m: any, i: number) => {
+      if (
+        m.repeticion === "dias_semana" &&
+        Array.isArray(m.dias_semana) &&
+        m.dias_semana.length > 0 &&
+        !m.dias_semana.includes(todayDow)
+      ) {
+        return;
+      }
+      if (m.repeticion === "por_dias" && m.fecha_inicio && m.duracion_dias) {
+        const start = new Date(`${String(m.fecha_inicio).slice(0, 10)}T12:00:00`);
+        const now = new Date(`${todayStr}T12:00:00`);
+        const diffDays = Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0 || diffDays >= Number(m.duracion_dias)) return;
+      }
+      const id = m.id ?? i;
+      const horarios: string[] =
+        Array.isArray(m.horarios) && m.horarios.length > 0
+          ? m.horarios
+          : [m.horario || "09:00 AM"];
+      const doses = horarios.map((h, dIdx) => ({
+        key: `mov-${id}-${dIdx}`,
+        time: h,
+        idx: dIdx,
+      }));
+      list.push({
+        key: `mov-${id}`,
+        mainKey: `mov-${id}`,
+        kind: "mov",
+        label: m.nombre,
+        dosis: m.dosis || "",
+        indicaciones: m.indicaciones || "",
+        sub: `${m.dosis || ""}${horarios.length ? ` · ${horarios.join(" · ")}` : ""}`,
+        horarios,
+        doses,
+      });
+    });
+
     return list;
   }, [fp]);
 
@@ -1450,10 +1526,15 @@ function CuidadorDashboardInner() {
             currentMood={currentMood}
             updateDaily={updateDaily}
             patientMedReminders={patientMedReminders}
+            patientMovementReminders={patientMovementReminders}
             patientMedsDone={patientMedsDone}
             patientMedsPct={patientMedsPct}
             patientTodayHabits={patientTodayHabits}
             patientWater={patientWater}
+            patientWaterGoal={patientWaterGoal}
+            patientSleep={patientSleep}
+            patientSleepGoal={patientSleepGoal}
+            patientDiary={patientDiary}
             updatePatientDaily={updatePatientDaily}
             suggested={suggested}
             setPlayerItem={setPlayerItem}

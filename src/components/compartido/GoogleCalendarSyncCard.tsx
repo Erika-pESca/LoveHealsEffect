@@ -3,10 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  AlertTriangle,
   Calendar,
   CalendarCheck2,
-  Lock,
   Unlink,
   X,
 } from "lucide-react";
@@ -392,9 +390,10 @@ export function GoogleCalendarSyncBanner({
 }
 
 /**
- * Envuelve el calendario de la aplicación: si el usuario no está conectado a
- * Google Calendar, muestra una alerta encima y bloquea/sombrea en gris el
- * calendario hasta que complete la conexión.
+ * Envuelve el calendario de la aplicación sin bloquearlo nunca: el usuario
+ * siempre puede usar el calendario propio de Love Heals libremente. Google
+ * Calendar se ofrece solo como una segunda opción voluntaria (y descartable)
+ * para unificar citas médicas/EPS/oficina y recibir recordatorios allá.
  */
 export function GoogleCalendarGate({
   rol,
@@ -409,44 +408,58 @@ export function GoogleCalendarGate({
   onOpenProfileSettings?: () => void;
   children: React.ReactNode;
 }) {
-  const { status, feedback, connectUrl } = useGoogleCalendarSync(rol, onSynced);
-  const isBlocked = !status.loading && !status.connected;
+  const { status, feedback, dismissPrompt, connectUrl } = useGoogleCalendarSync(
+    rol,
+    onSynced
+  );
+  const [dismissedLocal, setDismissedLocal] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const key = status.userEmail
+      ? `lhe_gcal_dismissed_${rol}_${status.userEmail.toLowerCase()}`
+      : `lhe_gcal_dismissed_${rol}`;
+    if (localStorage.getItem(key) === "1") {
+      setDismissedLocal(true);
+    }
+  }, [rol, status.userEmail]);
+
+  const showOptionalBanner =
+    !status.loading &&
+    status.configured &&
+    !status.connected &&
+    !status.dismissedPrompt &&
+    !dismissedLocal;
+
+  const handleDismiss = () => {
+    setDismissedLocal(true);
+    void dismissPrompt();
+  };
 
   return (
     <div className="space-y-4">
-      {isBlocked && (
-        <div
-          role="alert"
-          className="flex flex-col gap-4 rounded-[26px] border border-[#E5A93C]/45 bg-[#FFF8EB] p-4 text-[#1E192B] shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5"
-        >
-          <div className="flex items-start gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8C8] text-[#9A5D12]">
-              <AlertTriangle className="h-5 w-5" />
+      {showOptionalBanner && (
+        <div className="relative flex flex-col gap-4 rounded-[26px] border border-[#0e32f0]/15 bg-gradient-to-r from-[#EEF2FF]/80 via-white to-[#FAF8F5] p-4 text-[#1E192B] shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-start gap-3.5 pr-6 sm:pr-0">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0e32f0] shadow-2xs ring-1 ring-[#0e32f0]/12">
+              <CalendarCheck2 className="h-5 w-5" />
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-extrabold text-[#1E192B] sm:text-base">
                   {isEs
-                    ? "Conecta Google Calendar para usar el calendario"
-                    : "Connect Google Calendar to use the calendar"}
+                    ? "Sincronización con Google Calendar"
+                    : "Google Calendar Sync"}
                 </h3>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#1E192B]/8 px-2.5 py-0.5 text-[11px] font-bold text-[#1E192B]/75">
-                  <Lock className="h-3 w-3" />
-                  {isEs ? "Bloqueado" : "Locked"}
+                <span className="inline-flex items-center rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10.5px] font-bold text-[#0e32f0]">
+                  {isEs ? "Opcional" : "Optional"}
                 </span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#1E192B]/75">
+              <p className="mt-1 text-xs leading-relaxed text-[#1E192B]/70">
                 {isEs
-                  ? "El calendario de la aplicación permanece bloqueado hasta que conectes tu cuenta de Google Calendar. Una vez conectado, podrás usarlo normalmente."
-                  : "The app calendar remains locked until you connect your Google Calendar account. Once connected, it will work normally."}
+                  ? "Puedes usar este calendario directamente sin ningún problema. Si en tu EPS, consultorio u oficina te agendan citas en Google, conéctalo opcionalmente para tener todo en un mismo lugar y recibir sus notificaciones."
+                  : "You can use this calendar directly with no problem. If your clinic, doctor's office, or work schedules events in Google, optionally connect it to keep everything in one place and get notifications."}
               </p>
-              {!status.configured && (
-                <p className="mt-1.5 text-[11px] font-semibold text-[#c42342]">
-                  {isEs
-                    ? "Faltan las credenciales de Google Calendar en el servidor."
-                    : "Google Calendar credentials are not configured on the server."}
-                </p>
-              )}
               {feedback && (
                 <p className="mt-1.5 text-[11px] font-semibold text-[#c42342]">
                   {feedback}
@@ -458,48 +471,34 @@ export function GoogleCalendarGate({
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <a
               href={connectUrl()}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0e32f0] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#4c0eb3]"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0e32f0] px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#4c0eb3]"
             >
-              <Calendar className="h-4 w-4" />
+              <Calendar className="h-3.5 w-3.5" />
               <span>
-                {isEs ? "Conectar Google Calendar" : "Connect Google Calendar"}
+                {isEs ? "Conectar Google" : "Connect Google"}
               </span>
             </a>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="cursor-pointer rounded-full border border-[#1E192B]/12 bg-white px-4 py-2.5 text-xs font-bold text-[#1E192B]/70 transition hover:bg-[#FAF8F5]"
+            >
+              {isEs ? "Usar solo aquí" : "Not now"}
+            </button>
             {onOpenProfileSettings && (
               <button
                 type="button"
                 onClick={onOpenProfileSettings}
-                className="cursor-pointer rounded-full border border-[#1E192B]/15 bg-white px-4 py-2.5 text-xs font-bold text-[#1E192B]/75 transition hover:bg-[#FAF8F5]"
+                className="cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-[#0e32f0] transition hover:underline"
               >
-                {isEs ? "Ir a Perfil" : "Go to Profile"}
+                {isEs ? "Perfil" : "Profile"}
               </button>
             )}
           </div>
         </div>
       )}
 
-      <div className={isBlocked ? "relative select-none" : undefined}>
-        <div
-          aria-hidden={isBlocked || undefined}
-          className={
-            isBlocked
-              ? "pointer-events-none opacity-45 grayscale transition duration-200"
-              : undefined
-          }
-        >
-          {children}
-        </div>
-        {isBlocked && (
-          <div
-            aria-label={
-              isEs
-                ? "Calendario bloqueado hasta conectar Google Calendar"
-                : "Calendar locked until Google Calendar is connected"
-            }
-            className="absolute inset-0 z-10 cursor-not-allowed rounded-[32px] bg-[#1E192B]/[0.07]"
-          />
-        )}
-      </div>
+      <div>{children}</div>
     </div>
   );
 }

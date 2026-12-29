@@ -641,6 +641,21 @@ export async function PATCH(req: NextRequest) {
           next.cierreDiaGuardado = true;
         }
       }
+      if (payload.waterGoal !== undefined) {
+        const wGoal = Math.max(4, Math.min(16, Number(payload.waterGoal) || 8));
+        next.waterGoal = wGoal;
+        pDiary._water_goal = wGoal;
+      }
+      if (payload.sleep !== undefined) {
+        const hrs = Math.max(0, Math.min(24, Math.round((Number(payload.sleep) || 0) * 2) / 2));
+        next.sleep = hrs;
+        next.sleepUpdatedAt = new Date().toISOString();
+      }
+      if (payload.sleepGoal !== undefined) {
+        const sGoal = Math.max(4, Math.min(14, Number(payload.sleepGoal) || 8));
+        next.sleepGoal = sGoal;
+        pDiary._sleep_goal = sGoal;
+      }
       if (payload.habits) {
         next.habits = { ...(prev.habits || {}), ...payload.habits };
       }

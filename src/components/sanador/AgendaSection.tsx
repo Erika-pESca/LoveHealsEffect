@@ -1,16 +1,19 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   ExternalLink,
   FileText,
   PenLine,
   Users,
   Video,
+  X,
   XCircle,
 } from "lucide-react";
 import { STAGES } from "@/components/paciente/PacienteDashboard";
@@ -70,7 +73,6 @@ export function AgendaSection({
   openPatient,
   openLog,
   runAction,
-  onRefresh,
   profile,
 }: AgendaSectionProps) {
   const todayStr = new Date().toLocaleDateString("en-CA");
@@ -79,6 +81,8 @@ export function AgendaSection({
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [detailSession, setDetailSession] = useState<any | null>(null);
+  const [showAllVisitsModal, setShowAllVisitsModal] = useState(false);
   const [acceptSession, setAcceptSession] = useState<any | null>(null);
   const [acceptLink, setAcceptLink] = useState("");
   const [acceptMsg, setAcceptMsg] = useState("");
@@ -114,7 +118,7 @@ export function AgendaSection({
     [sessions, todayStr]
   );
 
-  // Mapa de reservas por día para pintar el calendario
+  // Mapa de visitas por día para pintar el calendario
   const dayMarks = useMemo(() => {
     const map: Record<
       string,
@@ -145,7 +149,7 @@ export function AgendaSection({
     }
     return googleEvents
       .filter((g) => String(g.fecha || "").slice(0, 10) >= todayStr)
-      .slice(0, 4);
+      .slice(0, 3);
   }, [googleEvents, selectedDay, todayStr]);
 
   const calendarCells = useMemo(() => {
@@ -171,6 +175,26 @@ export function AgendaSection({
     );
   }, [selectedDay, sessions, visibleSessions]);
 
+  const groupedSessions = useMemo(() => {
+    const map: Record<string, any[]> = {};
+    displayedSessions.forEach((s) => {
+      const k = toDayKey(s.fecha_sesion) || todayStr;
+      if (!map[k]) map[k] = [];
+      map[k].push(s);
+    });
+    return Object.entries(map)
+      .sort(([a], [b]) => {
+        if (bookingFilter === "programada" && !selectedDay) {
+          const aFuture = a >= todayStr;
+          const bFuture = b >= todayStr;
+          if (aFuture !== bFuture) return aFuture ? -1 : 1;
+          return aFuture ? a.localeCompare(b) : b.localeCompare(a);
+        }
+        return b.localeCompare(a);
+      })
+      .map(([date, items]) => ({ date, items }));
+  }, [displayedSessions, bookingFilter, selectedDay, todayStr]);
+
   const monthNameOnly = calMonth.toLocaleDateString(isEs ? "es-ES" : "en-US", {
     month: "long",
   });
@@ -186,6 +210,72 @@ export function AgendaSection({
     return t("Paciente", "Patient");
   };
 
+  const fmtBadgeMonth = (iso: string) => {
+    const d = new Date(`${iso}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return "";
+    return d
+      .toLocaleDateString(isEs ? "es-CO" : "en-US", { month: "short" })
+      .replace(".", "");
+  };
+
+  const renderVisitRow = (s: any) => {
+    const p = patientOf(s.ficha_paciente_id);
+    const rawLoc = String(s.enlace_o_lugar || "");
+    const isConfirmed = /\[CONFIRMADA\]/i.test(rawLoc);
+    const timeStr = formatTimeFromSession(s, isEs);
+    const isCompleted = s.estado_cita === "completada";
+    const isCancelled = s.estado_cita === "cancelada";
+    const barColor = isCancelled
+      ? "bg-[#1E192B]/20"
+      : isCompleted || isConfirmed
+        ? "bg-[#4c0eb3]"
+        : "bg-[#ec3657]";
+
+    return (
+      <button
+        key={s.id}
+        type="button"
+        onClick={() => setDetailSession(s)}
+        className="group flex w-full items-stretch gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-[#FAF8F5]"
+      >
+        <span className={`w-[3.5px] shrink-0 rounded-full ${barColor}`} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-[13px] font-bold text-[#1E192B] group-hover:text-[#4c0eb3]">
+              {p?.nombre_paciente || t("Paciente", "Patient")}
+            </p>
+            <span
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                isCompleted
+                  ? "bg-[#EEF2FF] text-[#4c0eb3]"
+                  : isCancelled
+                    ? "bg-[#FAF8F5] text-[#1E192B]/45"
+                    : isConfirmed
+                      ? "bg-[#EEF2FF] text-[#0e32f0]"
+                      : "bg-[#FFF4D1] text-[#7A5D00]"
+              }`}
+            >
+              {s.estado_cita === "programada"
+                ? isConfirmed
+                  ? t("Aceptada", "Accepted")
+                  : t("Pendiente", "Pending")
+                : isCompleted
+                  ? t("Completada", "Completed")
+                  : t("Cancelada", "Cancelled")}
+            </span>
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#1E192B]/55">
+            {timeStr && <span>{timeStr}</span>}
+            <span>· {s.modalidad === "presencial" ? t("Presencial", "In person") : "Online"}</span>
+            <span className="rounded-full bg-[#FAF8F5] px-1.5 py-0.2 text-[10px] font-bold text-[#1E192B]/65">
+              {attendLabel(s.asistente_rol)}
+            </span>
+          </div>
+        </div>
+      </button>
+    );
+  };
+
   return (
     <main className="mt-6 space-y-6 pb-20 text-[#1E192B]">
       {/* Cabecera estilo Paciente / Cuidador */}
@@ -194,13 +284,13 @@ export function AgendaSection({
           <h2 className="text-3xl font-bold tracking-[-0.03em] text-[#1E192B] sm:text-4xl">
             {isEs ? "Agenda y " : "Schedule & "}
             <span className="font-serif font-normal italic text-[#ec3657]">
-              {isEs ? "reservas" : "bookings"}
+              {isEs ? "visitas" : "visits"}
             </span>
           </h2>
           <p className="mt-1 text-sm text-[#1E192B]/60">
             {t(
-              "Revisa tus citas agendadas en el calendario, consulta con quién comunicarte y accede a la bitácora de cada paciente.",
-              "Review your booked sessions on the calendar, check contact details, and open each patient's chart."
+              "Revisa tus visitas agendadas con pacientes y cuidadores, confirma enlaces y abre cada bitácora.",
+              "Review your scheduled visits with patients and caregivers, confirm links, and open each log."
             )}
           </p>
         </div>
@@ -225,444 +315,624 @@ export function AgendaSection({
         isEs={isEs}
         onSynced={setGoogleEvents}
       >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* IZQUIERDA (7 cols): Calendario de bolitas pastel + 2 Bento cards (estilo Paciente / Cuidador) */}
-        <div className="space-y-4 lg:col-span-7">
-          <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E192B]/5 pb-5">
-              <div className="flex items-center gap-3">
-                <h3 className="font-serif text-3xl font-bold capitalize tracking-tight text-[#1E192B] sm:text-4xl">
-                  {monthNameOnly}
-                </h3>
-                <span className="rounded-full bg-[#FDECEF] px-3 py-1 text-xs font-extrabold text-[#c42342]">
-                  {monthYearNum}
-                </span>
-              </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+          {/* IZQUIERDA (7 cols): Calendario de bolitas pastel (estilo Paciente / Cuidador) */}
+          <div className="flex lg:col-span-7">
+            <div className="flex w-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E192B]/5 pb-5">
+                <div className="flex items-center gap-3">
+                  <h3 className="font-serif text-3xl font-bold capitalize tracking-tight text-[#1E192B] sm:text-4xl">
+                    {monthNameOnly}
+                  </h3>
+                  <span className="rounded-full bg-[#FDECEF] px-3 py-1 text-xs font-extrabold text-[#c42342]">
+                    {monthYearNum}
+                  </span>
+                </div>
 
-              <div className="flex items-center gap-1 rounded-full bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCalMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
-                  }
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/70 transition hover:bg-white hover:text-[#c42342]"
-                  aria-label={t("Mes anterior", "Previous month")}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const now = new Date();
-                    setCalMonth(new Date(now.getFullYear(), now.getMonth(), 1));
-                    setSelectedDay(todayStr);
-                  }}
-                  className="rounded-full px-3 py-1 text-xs font-bold text-[#1E192B]/75 transition hover:bg-white hover:text-[#c42342]"
-                >
-                  {t("Hoy", "Today")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCalMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
-                  }
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/70 transition hover:bg-white hover:text-[#c42342]"
-                  aria-label={t("Mes siguiente", "Next month")}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-5 grid grid-cols-7 gap-2 text-center text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/40">
-              {weekdays.map((wd) => (
-                <span key={wd} className="py-1">
-                  {wd}
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-2 grid grid-cols-7 place-items-center gap-y-2.5 gap-x-1">
-              {calendarCells.map((cell) => {
-                if (!cell.day) return <span key={cell.key} className="h-11 w-11 sm:h-12 sm:w-12" />;
-                const mark = dayMarks[cell.key];
-                const isToday = cell.key === todayStr;
-                const isSelected = cell.key === selectedDay;
-                const hasScheduled = Boolean(mark && mark.scheduled > 0);
-                const hasCompletedOrGoogle = Boolean(
-                  mark && (mark.completed > 0 || mark.google > 0)
-                );
-
-                let bubbleCls =
-                  "text-[#1E192B]/80 hover:bg-[#FAF8F5] font-semibold";
-                if (hasScheduled && !hasCompletedOrGoogle) {
-                  bubbleCls =
-                    "bg-[#FAD4DC] text-[#c42342] font-bold hover:brightness-97";
-                } else if (hasCompletedOrGoogle && !hasScheduled) {
-                  bubbleCls =
-                    "bg-[#DBE4FF] text-[#4c0eb3] font-bold hover:brightness-97";
-                } else if (hasScheduled && hasCompletedOrGoogle) {
-                  bubbleCls =
-                    "bg-[#FFF5B8] text-[#7A5C00] font-bold hover:brightness-97";
-                }
-
-                if (isSelected) {
-                  bubbleCls =
-                    "bg-gradient-to-br from-[#ec3657] to-[#ec3657] text-white font-bold shadow-[0_6px_16px_rgba(236, 54, 87,0.35)] scale-105";
-                }
-
-                return (
+                {/* Navegación rápida entre meses + botones < > */}
+                <div className="flex items-center gap-1 rounded-full bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/5">
                   <button
-                    key={cell.key}
                     type="button"
                     onClick={() =>
-                      setSelectedDay((prev) => (prev === cell.key ? null : cell.key))
+                      setCalMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
                     }
-                    className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${
-                      isToday && !isSelected ? "ring-2 ring-[#ec3657]" : ""
-                    }`}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/65 transition hover:bg-white hover:text-[#c42342] hover:shadow-2xs"
+                    aria-label={t("Mes anterior", "Previous month")}
                   >
-                    <span>{cell.day}</span>
-                    {mark && (
-                      <span className="mt-0.5 flex items-center gap-0.5">
-                        {mark.scheduled > 0 && (
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              isSelected ? "bg-white" : "bg-[#c42342]"
-                            }`}
-                          />
-                        )}
-                        {mark.completed > 0 && (
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              isSelected ? "bg-white/80" : "bg-[#0e32f0]"
-                            }`}
-                          />
-                        )}
-                        {mark.google > 0 && (
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              isSelected ? "bg-white/70" : "bg-[#0e32f0]"
-                            }`}
-                          />
-                        )}
-                      </span>
-                    )}
+                    <ChevronLeft className="h-4 w-4" />
                   </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E192B]/5 pt-4 text-xs font-semibold text-[#1E192B]/65">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 rounded-full bg-[#FAD4DC]" />
-                  {t("Programada", "Scheduled")}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 rounded-full bg-[#DBE4FF]" />
-                  {t("Completada / Google", "Completed / Google")}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 rounded-full bg-[#ec3657]" />
-                  {t("Seleccionado", "Selected")}
-                </span>
-              </div>
-              {selectedDay && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedDay(null)}
-                  className="font-bold text-[#c42342] hover:underline"
-                >
-                  {t("Ver todas las fechas", "Show all dates")}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* DERECHA (5 cols): Agenda del día + Reservas + Google Calendar */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-[32px] bg-white p-5 shadow-xs ring-1 ring-[#1E192B]/5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
-                  {selectedDay
-                    ? t("Agenda del día", "Day schedule")
-                    : t("Tus reservas", "Your bookings")}
-                </span>
-                <h3 className="text-lg font-bold capitalize text-[#1E192B]">
-                  {selectedDay
-                    ? `${fmtDate(selectedDay)} (${displayedSessions.length})`
-                    : t("Sesiones con pacientes", "Patient sessions")}
-                </h3>
+                  {[-1, 0, 1].map((offset) => {
+                    const d = new Date(calMonth.getFullYear(), calMonth.getMonth() + offset, 1);
+                    const shortM = d
+                      .toLocaleDateString(isEs ? "es-ES" : "en-US", { month: "short" })
+                      .replace(".", "");
+                    const isCurrentView = offset === 0;
+                    return (
+                      <button
+                        key={offset}
+                        type="button"
+                        onClick={() => setCalMonth(new Date(d.getFullYear(), d.getMonth(), 1))}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition ${
+                          isCurrentView
+                            ? "bg-[#ec3657] text-white shadow-[0_4px_12px_rgba(236,54,87,0.35)]"
+                            : "text-[#1E192B]/60 hover:bg-white/80 hover:text-[#1E192B]"
+                        }`}
+                      >
+                        {shortM}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCalMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
+                    }
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#1E192B]/65 transition hover:bg-white hover:text-[#c42342] hover:shadow-2xs"
+                    aria-label={t("Mes siguiente", "Next month")}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
-              {selectedDay ? (
-                <button
-                  type="button"
-                  onClick={() => setSelectedDay(null)}
-                  className="rounded-full bg-[#FDECEF] px-3.5 py-1.5 text-xs font-bold text-[#c42342] transition hover:bg-[#ec3657] hover:text-white"
-                >
-                  {t("Ver todas", "Show all")}
-                </button>
-              ) : (
-                <div className="inline-flex rounded-full bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/6">
-                  {(
-                    [
-                      ["programada", t("Programadas", "Scheduled")],
-                      ["completada", t("Completadas", "Completed")],
-                      ["todas", t("Todas", "All")],
-                    ] as const
-                  ).map(([id, label]) => (
+              <div className="mt-6 grid grid-cols-7 gap-1 text-center text-xs font-bold uppercase tracking-wider text-[#1E192B]/40">
+                {weekdays.map((wd) => (
+                  <span key={wd} className="py-1">
+                    {wd}
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-3 grid grid-cols-7 place-items-center gap-y-2.5 gap-x-1">
+                {calendarCells.map((cell) => {
+                  if (!cell.day) return <span key={cell.key} className="h-11 w-11 sm:h-12 sm:w-12" />;
+                  const mark = dayMarks[cell.key];
+                  const isToday = cell.key === todayStr;
+                  const isSelected = cell.key === selectedDay;
+                  const hasScheduled = Boolean(mark && mark.scheduled > 0);
+                  const hasCompletedOrGoogle = Boolean(
+                    mark && (mark.completed > 0 || mark.google > 0)
+                  );
+
+                  let bubbleCls =
+                    "bg-[#FAF8F5] text-[#1E192B]/80 hover:bg-[#F0EAE0] font-semibold";
+                  if (hasScheduled && !hasCompletedOrGoogle) {
+                    bubbleCls =
+                      "bg-[#FAD4DC] text-[#c42342] font-bold hover:brightness-97";
+                  } else if (hasCompletedOrGoogle && !hasScheduled) {
+                    bubbleCls =
+                      "bg-[#DBE4FF] text-[#4c0eb3] font-bold hover:brightness-97";
+                  } else if (hasScheduled && hasCompletedOrGoogle) {
+                    bubbleCls =
+                      "bg-[#FFF5B8] text-[#7A5C00] font-bold hover:brightness-97";
+                  }
+
+                  if (isSelected) {
+                    bubbleCls =
+                      "bg-gradient-to-br from-[#ec3657] to-[#c42342] text-white font-bold shadow-[0_6px_16px_rgba(201,74,106,0.35)] scale-105";
+                  }
+
+                  return (
                     <button
-                      key={id}
+                      key={cell.key}
                       type="button"
-                      onClick={() => setBookingFilter(id)}
-                      className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                        bookingFilter === id
-                          ? "bg-[#4c0eb3] text-white"
-                          : "text-[#1E192B]/60 hover:text-[#1E192B]"
+                      onClick={() =>
+                        setSelectedDay((prev) => (prev === cell.key ? null : cell.key))
+                      }
+                      className={`relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-sm transition sm:h-12 sm:w-12 ${bubbleCls} ${
+                        isToday && !isSelected ? "ring-2 ring-[#ec3657]" : ""
                       }`}
                     >
-                      {label}
+                      <span>{cell.day}</span>
+                      {mark && (
+                        <span className="mt-0.5 flex items-center gap-0.5">
+                          {mark.scheduled > 0 && (
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                isSelected ? "bg-white" : "bg-[#c42342]"
+                              }`}
+                            />
+                          )}
+                          {(mark.completed > 0 || mark.google > 0) && (
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                isSelected ? "bg-white/80" : "bg-[#0e32f0]"
+                              }`}
+                            />
+                          )}
+                        </span>
+                      )}
                     </button>
-                  ))}
+                  );
+                })}
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E192B]/5 pt-4 text-xs font-semibold text-[#1E192B]/65">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-3.5 w-3.5 rounded-full bg-[#FAD4DC]" />
+                    {t("Programada", "Scheduled")}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-3.5 w-3.5 rounded-full bg-[#DBE4FF]" />
+                    {t("Completada / Google", "Completed / Google")}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-3.5 w-3.5 rounded-full bg-[#ec3657]" />
+                    {t("Seleccionado", "Selected")}
+                  </span>
+                </div>
+                {selectedDay && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDay(null)}
+                    className="font-bold text-[#c42342] hover:underline"
+                  >
+                    {t("Ver todas las fechas", "Show all dates")}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* DERECHA (5 cols): Tarjeta Bento unificada a la misma altura que el calendario */}
+          <div className="flex lg:col-span-5">
+            <div className="flex w-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5">
+              <div>
+                {/* Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
+                      {selectedDay ? t("Visitas del día", "Day visits") : t("Tu agenda", "Your schedule")}
+                    </span>
+                    <h3 className="text-xl font-bold capitalize text-[#1E192B]">
+                      {selectedDay
+                        ? fmtDate(selectedDay)
+                        : t("Visitas con pacientes y cuidadores", "Patient & caregiver visits")}
+                    </h3>
+                  </div>
+
+                  {selectedDay ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDay(null)}
+                      className="rounded-full bg-[#FDECEF] px-3.5 py-1.5 text-xs font-bold text-[#c42342] transition hover:bg-[#ec3657] hover:text-white"
+                    >
+                      {t("Ver todas", "Show all")}
+                    </button>
+                  ) : (
+                    <div className="inline-flex rounded-full bg-[#FAF8F5] p-1 ring-1 ring-[#1E192B]/6">
+                      {(
+                        [
+                          ["programada", t("Programadas", "Scheduled")],
+                          ["completada", t("Completadas", "Completed")],
+                          ["todas", t("Todas", "All")],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setBookingFilter(id)}
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                            bookingFilter === id
+                              ? "bg-[#4c0eb3] text-white shadow-2xs"
+                              : "text-[#1E192B]/60 hover:text-[#1E192B]"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Lista agrupada por día (estilo Notion / Paciente & Cuidador) */}
+                <div className="mt-4">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/50">
+                      <Calendar className="h-3.5 w-3.5 text-[#1E192B]/45" />
+                      {t("Visitas agendadas", "Scheduled visits")} ({displayedSessions.length})
+                    </span>
+                    {groupedSessions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllVisitsModal(true)}
+                        className="text-[11px] font-bold text-[#0e32f0] hover:underline"
+                      >
+                        {t("Todas las visitas →", "All visits →")}
+                      </button>
+                    )}
+                  </div>
+
+                  {groupedSessions.length === 0 ? (
+                    <div className="rounded-2xl bg-[#FAF8F5] px-4 py-6 text-center">
+                      <p className="text-xs font-semibold text-[#1E192B]/70">
+                        {selectedDay
+                          ? t("No hay visitas agendadas para este día 🌿", "No visits scheduled for this day 🌿")
+                          : t("Sin visitas en esta vista 🌿", "No visits in this view 🌿")}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#1E192B]/45">
+                        {t(
+                          "Cuando un paciente o cuidador reserve contigo aparecerá aquí.",
+                          "When a patient or caregiver books with you it will appear here."
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {groupedSessions.slice(0, 4).map((grp) => {
+                        const dObj = new Date(`${grp.date}T12:00:00`);
+                        const wdShort = Number.isNaN(dObj.getTime())
+                          ? ""
+                          : dObj
+                              .toLocaleDateString(isEs ? "es-CO" : "en-US", { weekday: "short" })
+                              .replace(".", "")
+                              .toUpperCase()
+                              .slice(0, 3);
+                        const dayNum = grp.date.split("-")[2]?.replace(/^0/, "") || "";
+                        const hasPending = grp.items.some(
+                          (it) => it.estado_cita === "programada" && !/\[CONFIRMADA\]/i.test(String(it.enlace_o_lugar || ""))
+                        );
+
+                        return (
+                          <div key={grp.date} className="flex items-start gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedDay(grp.date)}
+                              className="w-11 shrink-0 overflow-hidden rounded-xl border border-[#1E192B]/10 bg-white text-center shadow-2xs transition hover:scale-105"
+                            >
+                              <div
+                                className={`py-0.5 text-[9.5px] font-bold tracking-wide ${
+                                  hasPending
+                                    ? "bg-[#ec3657] text-white"
+                                    : "bg-[#4c0eb3] text-white"
+                                }`}
+                              >
+                                {wdShort}
+                              </div>
+                              <div className="pt-1 text-sm font-extrabold leading-none text-[#1E192B]">
+                                {dayNum}
+                              </div>
+                              <div className="pb-1 text-[9px] font-semibold capitalize text-[#1E192B]/45">
+                                {fmtBadgeMonth(grp.date)}
+                              </div>
+                            </button>
+
+                            <div className="min-w-0 flex-1 space-y-1">
+                              {grp.items.map((s) => renderVisitRow(s))}
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {groupedSessions.length > 4 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllVisitsModal(true)}
+                          className="inline-flex items-center gap-1.5 pl-1 text-xs font-semibold text-[#0e32f0] transition hover:underline"
+                        >
+                          <span>↓</span>
+                          <span>
+                            {t(
+                              `Ver todas (${groupedSessions.length - 4} fechas más)`,
+                              `View all (${groupedSessions.length - 4} more dates)`
+                            )}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Eventos de Google Calendar integrados al pie de la tarjeta */}
+              {displayedGoogleEvents.length > 0 && (
+                <div className="mt-5 border-t border-[#1E192B]/6 pt-4">
+                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0e32f0]">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {t("Tu Google Calendar", "Your Google Calendar")}
+                  </p>
+                  <div className="space-y-1.5">
+                    {displayedGoogleEvents.map((g) => (
+                      <div
+                        key={g.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-[#EEF2FF]/70 px-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-[#1E192B]">{g.titulo}</p>
+                          <p className="text-[10.5px] text-[#1E192B]/60">
+                            {fmtDate(g.fecha)} · {g.hora}
+                          </p>
+                        </div>
+                        {g.htmlLink && (
+                          <a
+                            href={g.htmlLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#0e32f0] shadow-2xs hover:bg-[#0e32f0] hover:text-white"
+                          >
+                            {t("Ver", "View")}
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
           </div>
+        </div>
+      </GoogleCalendarGate>
 
-          {displayedGoogleEvents.length > 0 && (
-            <div className="rounded-3xl border border-[#0e32f0]/25 bg-[#EEF2FF] p-4 shadow-sm">
-              <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#4c0eb3]">
-                <Calendar className="h-3.5 w-3.5" />
-                {t("Eventos de tu Google Calendar", "Your Google Calendar events")}
-              </p>
-              <div className="space-y-2">
-                {displayedGoogleEvents.map((g) => (
-                  <div
-                    key={g.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-white px-3.5 py-2.5 text-xs shadow-2xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-bold text-[#1E192B]">
-                        {g.titulo}
-                      </p>
-                      <p className="text-[11px] text-[#1E192B]/60">
-                        {fmtDate(g.fecha)} · {g.hora}
-                        {g.lugar ? ` · ${g.lugar}` : ""}
-                      </p>
-                    </div>
-                    {g.htmlLink && (
-                      <a
-                        href={g.htmlLink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="shrink-0 rounded-full bg-[#EEF2FF] px-2.5 py-1 text-[10px] font-bold text-[#4c0eb3] hover:bg-[#0e32f0] hover:text-white"
-                      >
-                        {t("Ver", "View")}
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+      {/* ===================== MODAL DETALLE DE VISITA ===================== */}
+      {detailSession &&
+        typeof document !== "undefined" &&
+        createPortal(
+          (() => {
+            const s = detailSession;
+            const p = patientOf(s.ficha_paciente_id);
+            const avatar = p?.avatarUrl || p?.bienestar_diario?._profile_avatar || "";
+            const stage = p
+              ? (STAGES.find((st) => st.id === p.etapa_actual) || STAGES[0])[isEs ? "es" : "en"]
+              : "";
+            const rawLoc = String(s.enlace_o_lugar || "");
+            const isConfirmed = /\[CONFIRMADA\]/i.test(rawLoc);
+            const cleanLoc = rawLoc
+              .replace(/^\[CIRCLE:\d+\]\s*/i, "")
+              .replace(/^\[CONFIRMADA\]\s*/i, "");
+            const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
+            const timeStr = formatTimeFromSession(s, isEs);
+            const healerMsg =
+              s.estado_cita !== "completada" ? String(s.recomendaciones_dadas || "").trim() : "";
 
-          {displayedSessions.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#1E192B]/15 bg-white/80 p-8 text-center">
-              <p className="text-sm font-bold text-[#1E192B]">
-                {selectedDay
-                  ? t("No hay sesiones reservadas para este día.", "No sessions booked for this day.")
-                  : t("No hay reservas en esta vista.", "No bookings in this view.")}
-              </p>
-              <p className="mt-1 text-xs text-[#1E192B]/55">
-                {t(
-                  "Cuando una paciente aparte una cita gratuita desde su panel, aparecerá aquí con sus datos de contacto.",
-                  "When a patient books a free session from her panel, it will appear here with her contact details."
-                )}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {displayedSessions.map((s) => {
-                const p = patientOf(s.ficha_paciente_id);
-                const avatar = p?.avatarUrl || p?.bienestar_diario?._profile_avatar || "";
-                const stage = p
-                  ? (STAGES.find((st) => st.id === p.etapa_actual) || STAGES[0])[isEs ? "es" : "en"]
-                  : "";
-                const rawLoc = String(s.enlace_o_lugar || "");
-                const isConfirmed = /\[CONFIRMADA\]/i.test(rawLoc);
-                const cleanLoc = rawLoc
-                  .replace(/^\[CIRCLE:\d+\]\s*/i, "")
-                  .replace(/^\[CONFIRMADA\]\s*/i, "");
-                const [cleanTitle, extractedLink] = cleanLoc.split(" | ");
-                const timeStr = formatTimeFromSession(s, isEs);
-                const healerMsg =
-                  s.estado_cita !== "completada" ? String(s.recomendaciones_dadas || "").trim() : "";
-
-                return (
-                  <div
-                    key={s.id}
-                    className="rounded-3xl bg-white p-5 shadow-[0_4px_20px_rgba(30, 25, 43,0.05)] ring-1 ring-[#1E192B]/6 space-y-3.5"
-                  >
-                    {/* Fila superior: foto + nombre + estado */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        {avatar ? (
-                          <img
-                            src={avatar}
-                            alt={p?.nombre_paciente || "Paciente"}
-                            className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FDECEF]"
-                          />
-                        ) : (
-                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-base font-bold text-white">
-                            {(p?.nombre_paciente || "P").charAt(0).toUpperCase()}
-                          </span>
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-bold text-[#1E192B]">
-                              {p?.nombre_paciente || t("Paciente", "Patient")}
-                            </p>
-                            {stage && (
-                              <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
-                                {stage}
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5 truncate text-xs text-[#1E192B]/60">
-                            {cleanTitle || t("Sesión de acompañamiento", "Support session")}
-                          </p>
+            return (
+              <div
+                className="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E192B]/50 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-fade-in"
+                onClick={() => setDetailSession(null)}
+              >
+                <div
+                  className="relative z-10 w-full max-w-lg overflow-hidden rounded-t-[32px] bg-white p-6 shadow-2xl animate-sheet-up sm:rounded-[32px] space-y-4"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {avatar ? (
+                        <img
+                          src={avatar}
+                          alt={p?.nombre_paciente || "Paciente"}
+                          className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#FDECEF]"
+                        />
+                      ) : (
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B86] to-[#4c0eb3] text-base font-bold text-white">
+                          {(p?.nombre_paciente || "P").charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="truncate text-lg font-bold text-[#1E192B]">
+                            {p?.nombre_paciente || t("Paciente", "Patient")}
+                          </h3>
+                          {stage && (
+                            <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#4c0eb3]">
+                              {stage}
+                            </span>
+                          )}
                         </div>
+                        <p className="truncate text-xs text-[#1E192B]/60">
+                          {cleanTitle || t("Visita de acompañamiento", "Support visit")}
+                        </p>
                       </div>
+                    </div>
 
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${
-                            s.estado_cita === "completada"
-                              ? "bg-[#EEF2FF] text-[#4c0eb3]"
-                              : s.estado_cita === "cancelada"
-                                ? "bg-[#FAF8F5] text-[#1E192B]/50"
-                                : isConfirmed
-                                  ? "bg-[#EEF2FF] text-[#4c0eb3]"
-                                  : "bg-[#FFF4D1] text-[#7A5D00]"
-                          }`}
-                        >
-                          {s.estado_cita === "programada"
-                            ? isConfirmed
-                              ? t("Aceptada", "Accepted")
-                              : t("Pendiente de aceptar", "Pending acceptance")
-                            : s.estado_cita}
+                    <button
+                      type="button"
+                      onClick={() => setDetailSession(null)}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/70 hover:bg-[#FDECEF]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 rounded-2xl bg-[#FAF8F5] p-3.5 sm:grid-cols-3">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 shrink-0 text-[#c42342]" />
+                      <div className="min-w-0">
+                        <span className="block text-[9.5px] font-bold uppercase text-[#1E192B]/45">
+                          {t("Fecha", "Date")}
+                        </span>
+                        <span className="block truncate text-xs font-bold text-[#1E192B]">
+                          {fmtDate(s.fecha_sesion)} {timeStr ? `· ${timeStr}` : ""}
                         </span>
                       </div>
                     </div>
-
-                    {/* Detalles de fecha, hora, modalidad y asistentes */}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#1E192B]/75">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-1 font-semibold">
-                        <Calendar className="h-3.5 w-3.5 text-[#c42342]" />
-                        {fmtDate(s.fecha_sesion)}
-                        {timeStr ? ` · ${timeStr}` : ""}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-1 font-semibold">
-                        <Video className="h-3.5 w-3.5 text-[#0e32f0]" />
-                        {s.modalidad === "presencial"
-                          ? t("Presencial", "In person")
-                          : "Online"}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-1 font-semibold">
-                        <Users className="h-3.5 w-3.5 text-[#1E192B]/55" />
-                        {attendLabel(s.asistente_rol)}
-                      </span>
-                    </div>
-
-                    {/* Nota de reserva o mensaje enviado por el sanador */}
-                    {(s.estado_observado_paciente || s.transcripcion_o_notas) && (
-                      <p className="rounded-2xl bg-[#FFF9FA] px-3.5 py-2.5 text-xs leading-relaxed text-[#1E192B]/75 ring-1 ring-[#ec3657]/15">
-                        <strong className="text-[#c42342]">
-                          {s.estado_cita === "completada"
-                            ? t("Bitácora:", "Log:")
-                            : t("Motivo / nota de la paciente:", "Patient note:")}
-                        </strong>{" "}
-                        {s.estado_observado_paciente || s.transcripcion_o_notas}
-                      </p>
-                    )}
-
-                    {(healerMsg || (extractedLink && extractedLink.trim())) && (
-                      <div className="rounded-2xl bg-[#EEF2FF]/70 px-3.5 py-2.5 text-xs text-[#4c0eb3] space-y-1">
-                        {healerMsg && (
-                          <p className="leading-relaxed">
-                            <strong>{t("Mensaje enviado:", "Sent message:")}</strong> {healerMsg}
-                          </p>
-                        )}
-                        {extractedLink && extractedLink.trim() && (
-                          <p className="flex items-center gap-1.5 truncate font-semibold">
-                            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                            <span className="truncate">{extractedLink.trim()}</span>
-                          </p>
-                        )}
+                    <div className="flex items-center gap-2">
+                      <Video className="h-4 w-4 shrink-0 text-[#0e32f0]" />
+                      <div className="min-w-0">
+                        <span className="block text-[9.5px] font-bold uppercase text-[#1E192B]/45">
+                          {t("Modalidad", "Mode")}
+                        </span>
+                        <span className="block truncate text-xs font-bold text-[#1E192B]">
+                          {s.modalidad === "presencial" ? t("Presencial", "In person") : "Online"}
+                        </span>
                       </div>
-                    )}
-
-                    {/* Acciones */}
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {p && (
-                        <button
-                          type="button"
-                          onClick={() => openPatient(p.id)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5] px-3.5 py-2 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/8 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
-                        >
-                          <FileText className="h-3.5 w-3.5" />
-                          {t("Expediente", "Chart")}
-                        </button>
-                      )}
-                      {s.estado_cita === "programada" && (
-                        <>
-                          {!isConfirmed && (
-                            <button
-                              type="button"
-                              onClick={() => openAcceptModal(s)}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#4c0eb3] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#0f484b]"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>{t("Aceptar reserva", "Accept booking")}</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => openLog(s.ficha_paciente_id, s.id)}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#c42342] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#4c0eb3]"
-                          >
-                            <PenLine className="h-3.5 w-3.5" />
-                            {t("Bitácora", "Write log")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              runAction(
-                                "update_session_status",
-                                { session_id: s.id, estado_cita: "cancelada" },
-                                t("Sesión cancelada", "Session cancelled")
-                              )
-                            }
-                            className="inline-flex items-center gap-1 rounded-full border border-[#1E192B]/12 px-3 py-2 text-xs font-semibold text-[#1E192B]/65 transition hover:bg-[#FAF8F5]"
-                          >
-                            <XCircle className="h-3.5 w-3.5" />
-                            {t("Cancelar", "Cancel")}
-                          </button>
-                        </>
-                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 shrink-0 text-[#4c0eb3]" />
+                      <div className="min-w-0">
+                        <span className="block text-[9.5px] font-bold uppercase text-[#1E192B]/45">
+                          {t("Asiste", "Attendee")}
+                        </span>
+                        <span className="block truncate text-xs font-bold text-[#1E192B]">
+                          {attendLabel(s.asistente_rol)}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                );
-              })}
+
+                  {(s.estado_observado_paciente || s.transcripcion_o_notas) && (
+                    <p className="rounded-2xl bg-[#FFF9FA] px-3.5 py-2.5 text-xs leading-relaxed text-[#1E192B]/75 ring-1 ring-[#ec3657]/15">
+                      <strong className="text-[#c42342]">
+                        {s.estado_cita === "completada"
+                          ? t("Bitácora:", "Log:")
+                          : t("Motivo / nota:", "Note:")}
+                      </strong>{" "}
+                      {s.estado_observado_paciente || s.transcripcion_o_notas}
+                    </p>
+                  )}
+
+                  {(healerMsg || (extractedLink && extractedLink.trim())) && (
+                    <div className="rounded-2xl bg-[#EEF2FF]/70 px-3.5 py-2.5 text-xs text-[#4c0eb3] space-y-1">
+                      {healerMsg && (
+                        <p className="leading-relaxed">
+                          <strong>{t("Mensaje enviado:", "Sent message:")}</strong> {healerMsg}
+                        </p>
+                      )}
+                      {extractedLink && extractedLink.trim() && (
+                        <p className="flex items-center gap-1.5 truncate font-semibold">
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{extractedLink.trim()}</span>
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {p && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDetailSession(null);
+                          openPatient(p.id);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5] px-4 py-2 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/8 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        {t("Ver notas", "View notes")}
+                      </button>
+                    )}
+                    {s.estado_cita === "programada" && (
+                      <>
+                        {!isConfirmed && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDetailSession(null);
+                              openAcceptModal(s);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#4c0eb3] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0e32f0]"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>{t("Aceptar reserva", "Accept booking")}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDetailSession(null);
+                            openLog(s.ficha_paciente_id, s.id);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#c42342] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#4c0eb3]"
+                        >
+                          <PenLine className="h-3.5 w-3.5" />
+                          {t("Dejar nota", "Leave note")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await runAction(
+                              "update_session_status",
+                              { session_id: s.id, estado_cita: "cancelada" },
+                              t("Sesión cancelada", "Session cancelled")
+                            );
+                            setDetailSession(null);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#1E192B]/12 px-3.5 py-2 text-xs font-semibold text-[#1E192B]/65 transition hover:bg-[#FAF8F5]"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          {t("Cancelar", "Cancel")}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })(),
+          document.body
+        )}
+
+      {/* ===================== MODAL TODAS LAS VISITAS ===================== */}
+      {showAllVisitsModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E192B]/50 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-fade-in"
+            onClick={() => setShowAllVisitsModal(false)}
+          >
+            <div
+              className="relative z-10 flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[32px] bg-white shadow-2xl animate-sheet-up sm:rounded-[32px]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-[#1E192B]/6 px-6 py-5">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/45">
+                    {t("Agenda completa", "Full schedule")}
+                  </span>
+                  <h3 className="mt-0.5 text-xl font-bold text-[#1E192B]">
+                    {t("Visitas con pacientes y cuidadores", "Patient & caregiver visits")}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllVisitsModal(false)}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FAF8F5] text-[#1E192B]/65 hover:bg-[#EFEAE2]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                {groupedSessions.map((grp) => {
+                  const dObj = new Date(`${grp.date}T12:00:00`);
+                  const wdShort = Number.isNaN(dObj.getTime())
+                    ? ""
+                    : dObj
+                        .toLocaleDateString(isEs ? "es-CO" : "en-US", { weekday: "short" })
+                        .replace(".", "")
+                        .toUpperCase()
+                        .slice(0, 3);
+                  const dayNum = grp.date.split("-")[2]?.replace(/^0/, "") || "";
+                  return (
+                    <div key={grp.date} className="flex items-start gap-3.5">
+                      <div className="w-12 shrink-0 overflow-hidden rounded-2xl border border-[#1E192B]/10 bg-white text-center shadow-2xs">
+                        <div className="bg-[#4c0eb3] py-0.5 text-[9.5px] font-bold text-white">
+                          {wdShort}
+                        </div>
+                        <div className="pt-1 text-sm font-extrabold leading-none text-[#1E192B]">
+                          {dayNum}
+                        </div>
+                        <div className="pb-1 text-[9.5px] font-semibold capitalize text-[#1E192B]/45">
+                          {fmtBadgeMonth(grp.date)}
+                        </div>
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        {grp.items.map((s) => (
+                          <div
+                            key={s.id}
+                            onClick={() => setShowAllVisitsModal(false)}
+                          >
+                            {renderVisitRow(s)}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          )}
-        </div>
-      </div>
-      </GoogleCalendarGate>
+          </div>,
+          document.body
+        )}
 
       {/* Modal Aceptar reserva pidiendo enlace (Online) o dirección (Presencial) */}
       {acceptSession && (() => {
@@ -759,7 +1029,7 @@ export function AgendaSection({
                   <button
                     type="submit"
                     disabled={accepting}
-                    className="rounded-full bg-[#4c0eb3] py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f484b] disabled:opacity-60"
+                    className="rounded-full bg-[#4c0eb3] py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0e32f0] disabled:opacity-60"
                   >
                     {accepting
                       ? t("Aceptando...", "Accepting...")

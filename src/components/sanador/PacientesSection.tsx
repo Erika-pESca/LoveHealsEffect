@@ -258,7 +258,7 @@ export function PacientesSection({
                   {latestNote ? (
                     <div className="rounded-2xl bg-[#FAF8F5] px-3.5 py-2.5 text-xs">
                       <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#1E192B]/50">
-                        <span>{t("Última bitácora", "Latest log")}</span>
+                        <span>{t("Última nota", "Latest note")}</span>
                         <span>{String(latestNote.fecha_sesion || "").slice(0, 10)}</span>
                       </div>
                       <p className="mt-0.5 line-clamp-2 leading-relaxed text-[#1E192B]/80">
@@ -268,8 +268,8 @@ export function PacientesSection({
                   ) : (
                     <div className="rounded-2xl bg-[#FAF8F5]/70 px-3.5 py-2.5 text-xs text-[#1E192B]/50">
                       {t(
-                        "Sin bitácoras registradas aún. Abre su expediente o escribe la primera.",
-                        "No logs recorded yet. Open her chart or write the first one."
+                        "Sin notas registradas aún. Deja tu primera nota para su diario.",
+                        "No notes recorded yet. Leave your first note for her journal."
                       )}
                     </div>
                   )}
@@ -285,7 +285,7 @@ export function PacientesSection({
                     className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FAF8F5] px-4 py-2.5 text-xs font-bold text-[#1E192B] ring-1 ring-[#1E192B]/8 transition hover:bg-[#EEF2FF] hover:text-[#4c0eb3]"
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    {t("Ver acompañamiento", "View accompaniment")}
+                    {t("Ver notas", "View notes")}
                   </button>
                   <button
                     type="button"
@@ -299,7 +299,7 @@ export function PacientesSection({
                     className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#c42342] px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#4c0eb3]"
                   >
                     <PenLine className="h-3.5 w-3.5" />
-                    {t("Dejar bitácora", "Write log")}
+                    {t("Dejar nota", "Leave note")}
                   </button>
                 </div>
               </div>

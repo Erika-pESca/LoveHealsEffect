@@ -259,7 +259,7 @@ export function InicioSection({
     }
     if (stats.today.length > 0) {
       return t(
-        `Tienes ${stats.today.length} sesión${stats.today.length > 1 ? "es" : ""} programada${stats.today.length > 1 ? "s" : ""} para hoy. Revisa los expedientes antes de comenzar.`,
+        `Tienes ${stats.today.length} sesión${stats.today.length > 1 ? "es" : ""} programada${stats.today.length > 1 ? "s" : ""} para hoy. Revisa tus notas de sesión antes de comenzar.`,
         `You have ${stats.today.length} session${stats.today.length > 1 ? "s" : ""} scheduled today. Review charts before starting.`
       );
     }
@@ -690,7 +690,7 @@ export function InicioSection({
                               className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#1E192B] shadow-2xs ring-1 ring-[#1E192B]/10 hover:bg-[#FAF8F5]"
                             >
                               <FileText className="h-3.5 w-3.5 text-[#4c0eb3]" />
-                              {t("Ver expediente (15d)", "View chart (15d)")}
+                              {t("Ver notas", "View notes")}
                             </button>
 
                             <button

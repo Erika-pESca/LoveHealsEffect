@@ -3,40 +3,31 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  Activity,
   Award,
+  Bell,
   Calendar,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
-  Clock,
-  Droplets,
-  Dumbbell,
   Flame,
   Heart,
   HeartHandshake,
   Leaf,
   Pill,
   Play,
-  Plus,
   Sparkles,
-  Stethoscope,
   Trophy,
-  Users,
   Video,
   X,
 } from "lucide-react";
-import { dayKeyOffset, STAGES } from "@/components/paciente/types";
+import { TarjetasHidratacionSueno } from "@/components/paciente/TarjetasHidratacionSueno";
 import { CMOODS } from "./types";
 import {
   esRecursoVigenteParaUsuario,
   etiquetaEstadoTiempoEvento,
   evaluarVigenciaEvento,
 } from "@/lib/eventos-vigencia";
-import {
-  evaluarRitmoHidratacion,
-  formatearLitros,
-} from "@/lib/hidratacion-diaria";
 
 interface InicioSectionProps {
   t: (es: string, en: string) => string;
@@ -50,11 +41,23 @@ interface InicioSectionProps {
   currentMood: any;
   updateDaily: (patch: { mood?: string; habits?: Record<string, boolean> }) => void;
   patientMedReminders?: any[];
+  patientMovementReminders?: any[];
   patientMedsDone?: number;
   patientMedsPct?: number;
   patientTodayHabits?: Record<string, boolean>;
   patientWater?: number;
-  updatePatientDaily?: (patch: { habits?: Record<string, boolean>; water?: number; date?: string }) => void;
+  patientWaterGoal?: number;
+  patientSleep?: number | null;
+  patientSleepGoal?: number;
+  patientDiary?: Record<string, any>;
+  updatePatientDaily?: (patch: {
+    habits?: Record<string, boolean>;
+    water?: number;
+    waterGoal?: number;
+    sleep?: number;
+    sleepGoal?: number;
+    date?: string;
+  }) => void;
   suggested: any;
   setPlayerItem: (item: any) => void;
   setSheet: (sheet: string | null) => void;
@@ -70,55 +73,57 @@ interface InicioSectionProps {
   fmtDate: (d: string) => string;
 }
 
-const HABIT_PASTELS = [
-  { bg: "bg-[#DBE4FF]", text: "text-[#4c0eb3]" },
-  { bg: "bg-[#FAD4DC]", text: "text-[#c42342]" },
-  { bg: "bg-[#FFF5B8]", text: "text-[#7A5D00]" },
-  { bg: "bg-[#E7E3FF]", text: "text-[#5648B8]" },
-];
-
 export function InicioSection({
   t,
   isEs,
   patientFirst,
   stage,
   fc,
-  fp,
   goToTab,
   runAction,
   currentMood,
   updateDaily,
   patientMedReminders = [],
-  patientMedsDone = 0,
-  patientMedsPct = 0,
+  patientMovementReminders = [],
   patientTodayHabits = {},
   patientWater = 0,
+  patientWaterGoal = 8,
+  patientSleep = null,
+  patientSleepGoal = 8,
+  patientDiary = {},
   updatePatientDaily,
   suggested,
   setPlayerItem,
   setSheet,
-  doneCount,
   habits,
-  progressPct,
   todayHabits,
   streak,
-  weekDays,
-  upcoming,
   resources = [],
   healerSessions = [],
-  fmtDate,
 }: InicioSectionProps) {
-  const [showMedsDetail, setShowMedsDetail] = useState(false);
-  const [achievementModal, setAchievementModal] = useState<"meds" | "water" | null>(null);
+  const [achievementModal, setAchievementModal] = useState<
+    "meds" | "supps" | "movements" | "water" | "sleep" | null
+  >(null);
   const [rsvpCircle, setRsvpCircle] = useState<any | null>(null);
   const [rsvpRol, setRsvpRol] = useState<"solo" | "ambos">("solo");
   const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const prevWaterRef = useRef<number>(patientWater);
+  const prevSleepRef = useRef<number>(patientSleep || 0);
 
   useEffect(() => {
     const clock = setInterval(() => setNowMs(Date.now()), 20_000);
     return () => clearInterval(clock);
   }, []);
+
+  const medOnlyReminders = useMemo(
+    () => patientMedReminders.filter((m: any) => m.kind === "med"),
+    [patientMedReminders]
+  );
+  const suppOnlyReminders = useMemo(
+    () => patientMedReminders.filter((m: any) => m.kind === "supp"),
+    [patientMedReminders]
+  );
 
   const liveCircles = useMemo(() => {
     return (resources || [])
@@ -175,660 +180,324 @@ export function InicioSection({
     });
     return { shortFull: `${weekday} ${d.getDate()} ${monthShort}`, time };
   };
-  const prevMedsPctRef = useRef<number>(patientMedsPct);
-  const prevWaterRef = useRef<number>(patientWater);
 
   useEffect(() => {
-    if (patientMedReminders.length > 0 && patientMedsPct === 100 && prevMedsPctRef.current < 100) {
-      setAchievementModal("meds");
-      setShowMedsDetail(false);
-      updatePatientDaily?.({ habits: { logro_medicinas_hoy: true } });
-    }
-    prevMedsPctRef.current = patientMedsPct;
-  }, [patientMedsPct, patientMedReminders.length]);
-
-  useEffect(() => {
-    if (patientWater >= 8 && prevWaterRef.current < 8) {
+    const safeGoal = Math.max(4, patientWaterGoal || 8);
+    if (patientWater >= safeGoal && prevWaterRef.current < safeGoal) {
       setAchievementModal("water");
       updatePatientDaily?.({ habits: { logro_agua_hoy: true } });
     }
     prevWaterRef.current = patientWater;
-  }, [patientWater]);
+  }, [patientWater, patientWaterGoal]);
+
+  useEffect(() => {
+    const curSleep = patientSleep || 0;
+    if (curSleep >= patientSleepGoal && prevSleepRef.current < patientSleepGoal) {
+      setAchievementModal("sleep");
+      updatePatientDaily?.({ habits: { logro_sueno_hoy: true } });
+    }
+    prevSleepRef.current = curSleep;
+  }, [patientSleep, patientSleepGoal]);
 
   const selfCareHabits = habits.filter((h: any) => !String(h.key || "").startsWith("med-"));
+
+  const renderQuickRoutineColumn = (params: {
+    title: string;
+    emptyText: string;
+    items: any[];
+    icon: React.ReactNode;
+    topBarColor: string;
+    accentBg: string;
+    accentText: string;
+    progressBarCls: string;
+    chipDoneCls: string;
+    lockKey: "logro_medicinas_hoy" | "logro_suplementos_hoy" | "logro_movimientos_hoy";
+    modalKey: "meds" | "supps" | "movements";
+    editHref: string;
+  }) => {
+    const {
+      title,
+      emptyText,
+      items,
+      icon,
+      topBarColor,
+      accentBg,
+      accentText,
+      progressBarCls,
+      chipDoneCls,
+      lockKey,
+      modalKey,
+      editHref,
+    } = params;
+
+    let totalDoses = 0;
+    let takenDoses = 0;
+    let completedCount = 0;
+    const allDoseKeys: string[] = [];
+    items.forEach((it) => {
+      const doses: Array<{ key: string }> =
+        Array.isArray(it.doses) && it.doses.length > 0 ? it.doses : [{ key: it.key }];
+      totalDoses += doses.length;
+      doses.forEach((d) => allDoseKeys.push(d.key));
+      const doneInItem = doses.filter((d) =>
+        Boolean(patientTodayHabits[d.key] ?? (doses.length === 1 && it.mainKey ? patientTodayHabits[it.mainKey] : false))
+      ).length;
+      takenDoses += doneInItem;
+      if (doses.length > 0 && doneInItem === doses.length) {
+        completedCount++;
+      }
+    });
+    const pct = totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0;
+    const isLocked = items.length > 0 && completedCount === items.length;
+
+    return (
+      <div className="flex flex-col justify-between overflow-hidden rounded-[28px] bg-white shadow-sm ring-1 ring-[#1E192B]/6 transition hover:shadow-md">
+        <div>
+          <div className="h-1.5 w-full" style={{ backgroundColor: topBarColor }} />
+          <div className="p-4 sm:p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl ${accentBg} ${accentText}`}>
+                  {icon}
+                </span>
+                <div className="min-w-0">
+                  <h4 className="truncate font-serif text-base font-semibold text-[#1E192B]">{title}</h4>
+                  <p className="text-[11px] font-semibold text-[#1E192B]/55">
+                    {items.length > 0
+                      ? isLocked
+                        ? t("Completado hoy ✓", "Completed today ✓")
+                        : `${completedCount}/${items.length} ${t("completados hoy", "done today")}`
+                      : t("Sin programar hoy", "None today")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => goToTab(editHref)}
+                className="shrink-0 rounded-full bg-[#FAF8F5] px-3 py-1 text-[10.5px] font-bold text-[#4c0eb3] ring-1 ring-[#1E192B]/8 transition hover:bg-[#F3EEFC]"
+              >
+                {items.length > 0 ? t("Editar", "Edit") : t("+ Agregar", "+ Add")}
+              </button>
+            </div>
+
+            {items.length > 0 && (
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#FAF8F5]">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${progressBarCls}`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            )}
+
+            <div className="mt-3.5 space-y-2.5">
+              {items.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#1E192B]/12 bg-[#FAF8F5]/60 px-3 py-5 text-center">
+                  <p className="text-[11.5px] text-[#1E192B]/55">{emptyText}</p>
+                </div>
+              ) : (
+                items.slice(0, 4).map((m: any) => {
+                  const doses: Array<{ key: string; time: string }> =
+                    Array.isArray(m.doses) && m.doses.length > 0
+                      ? m.doses
+                      : [{ key: m.key, time: m.horarios?.[0] || "08:00 AM" }];
+                  const isTaken = (dKey: string) =>
+                    Boolean(patientTodayHabits[dKey] ?? (doses.length === 1 && m.mainKey ? patientTodayHabits[m.mainKey] : false));
+                  const allDone = doses.every((d) => isTaken(d.key));
+                  return (
+                    <div
+                      key={m.key}
+                      className={`rounded-2xl border p-3 transition ${allDone
+                        ? "border-[#4c0eb3]/18 bg-[#FAF8F5]"
+                        : "border-[#1E192B]/8 bg-[#FAF8F5]/55 hover:bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-bold text-[#1E192B]">
+                          {m.label}
+                        </span>
+                        {m.dosis && (
+                          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#1E192B]/60 ring-1 ring-[#1E192B]/8">
+                            {m.dosis}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {doses.map((d) => {
+                          const checked = isTaken(d.key);
+                          const pillDisabled = checked && isLocked;
+                          return (
+                            <button
+                              key={d.key}
+                              type="button"
+                              disabled={pillDisabled}
+                              title={
+                                pillDisabled
+                                  ? t("Rutina completada y bloqueada hoy", "Routine completed and locked today")
+                                  : undefined
+                              }
+                              onClick={() => {
+                                if (pillDisabled) return;
+                                const nextChecked = !checked;
+                                const patchHabits: Record<string, boolean> = { [d.key]: nextChecked };
+                                if (m.mainKey) {
+                                  patchHabits[m.mainKey] = doses.every((item) =>
+                                    item.key === d.key ? nextChecked : isTaken(item.key)
+                                  );
+                                }
+                                if (nextChecked) {
+                                  const willCompleteAll =
+                                    allDoseKeys.length > 0 &&
+                                    allDoseKeys.every((k) =>
+                                      k === d.key ? true : Boolean(patientTodayHabits[k])
+                                    );
+                                  if (willCompleteAll) {
+                                    patchHabits[lockKey] = true;
+                                    updatePatientDaily?.({ habits: patchHabits });
+                                    setAchievementModal(modalKey);
+                                    return;
+                                  }
+                                }
+                                updatePatientDaily?.({ habits: patchHabits });
+                              }}
+                              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10.5px] font-bold transition ${pillDisabled ? "cursor-default opacity-95" : "active:scale-95"
+                              } ${checked
+                                ? chipDoneCls
+                                : "bg-white text-[#1E192B]/75 ring-1 ring-[#1E192B]/12 hover:ring-[#4c0eb3]"
+                              }`}
+                            >
+                              <Check className={`h-3 w-3 ${checked ? "opacity-100" : "opacity-35"}`} />
+                              <span>{d.time}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const nextCircle = liveCircles.length ? liveCircles[heroIdx % liveCircles.length] : null;
+  const registeredInCircle = nextCircle ? isRegisteredInCircle(nextCircle.id) : false;
+  const circleDt = nextCircle ? formatCircleShort(nextCircle.fecha_evento) : null;
 
   return (
     <main className="mt-6 space-y-6 pb-12 font-sans text-[#1E192B]">
       {/* ===================================================================== */}
-      {/* 1. CABECERA AURA PASTEL (ESPACIO FAMILIAR) + RACHA SEMANAL             */}
+      {/* 1. CABECERA SERENA CON ESPACIO FAMILIAR + BOTONES DESTACADOS           */}
       {/* ===================================================================== */}
-      <section className="animate-fade-in rounded-[32px] bg-gradient-to-br from-[#EEF2FF] via-[#FFF9F6] to-[#F3EEFF] p-6 shadow-xs ring-1 ring-[#1E192B]/5">
+      <section className="rounded-[32px] bg-gradient-to-br from-[#F3EEFC] via-[#FAF8F5] to-[#EEF2FF] p-5 shadow-xs ring-1 ring-[#4c0eb3]/12 sm:p-7">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div className="max-w-xl">
+          <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-[#4c0eb3] shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-[#4c0eb3] shadow-2xs ring-1 ring-[#4c0eb3]/10">
                 <Heart className="h-3.5 w-3.5 text-[#0e32f0]" />
                 {t("Espacio familiar compartido", "Shared family space")}
               </span>
               {streak > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF5B8]/85 px-3 py-1 text-[11px] font-bold text-[#7A5D00]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF5B8] px-3 py-1 text-[11px] font-bold text-[#7A5D00]">
                   <Flame className="h-3.5 w-3.5 text-[#D97706]" />
                   {streak} {streak === 1 ? t("día cuidando", "day caring") : t("días cuidando", "days caring")}
                 </span>
               )}
             </div>
 
-            <h2 className="mt-2.5 text-2xl font-bold leading-snug tracking-[-0.02em] text-[#1E192B] sm:text-3xl">
-              {t(`Acompañando a `, `Supporting `)}
-              <span className="font-serif italic font-normal text-[#0e32f0]">
+            <h2 className="mt-2.5 font-serif text-2xl font-semibold leading-snug tracking-[-0.02em] text-[#1E192B] sm:text-3xl">
+              {t("Acompañando a ", "Supporting ")}
+              <span className="italic font-normal text-[#0e32f0]">
                 {patientFirst}
               </span>
             </h2>
-            <p className="mt-1 text-xs font-semibold text-[#1E192B]/60 sm:text-sm">
+            <p className="mt-1.5 text-sm font-medium leading-[1.6] text-[#1E192B]/75">
               {stage.emoji} {isEs ? stage.es : stage.en} ·{" "}
               {fc?.relacion_familiar || t("Cuidador", "Caregiver")}
             </p>
+          </div>
 
+          {/* 2 accesos directos destacados: Ficha de la paciente y Recordatorios */}
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => goToTab("salud-paciente")}
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] px-5 py-2.5 text-xs font-bold text-white shadow-[0_6px_16px_rgba(14, 50, 240,0.28)] transition hover:brightness-105 active:scale-95"
+              className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#4c0eb3] to-[#ec3657] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(76,14,179,0.28)] transition hover:-translate-y-0.5 hover:brightness-105 active:scale-95"
             >
-              <Heart className="h-3.5 w-3.5" />
-              {t(`Ver ficha de ${patientFirst}`, `View ${patientFirst}'s chart`)}
+              <Heart className="h-4 w-4 text-[#ffd700]" />
+              <span>{t(`Ficha de ${patientFirst}`, `${patientFirst}'s chart`)}</span>
+              <ChevronRight className="h-4 w-4 opacity-85" />
             </button>
-          </div>
-
-          {/* Tira semanal de 7 días */}
-          <div className="flex items-center justify-between gap-2 rounded-[24px] bg-white/90 px-4 py-3 shadow-2xs sm:gap-3.5">
-            {weekDays.map((d) => (
-              <div key={d.key} className="flex flex-col items-center gap-1">
-                <span className="text-[10px] font-bold text-[#1E192B]/45">{d.letter}</span>
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition ${
-                    d.done
-                      ? "bg-gradient-to-br from-[#4c0eb3] to-[#0e32f0] text-white shadow-2xs"
-                      : d.isToday
-                        ? "border-2 border-dashed border-[#0e32f0] bg-[#EEF2FF] text-[#4c0eb3]"
-                        : "border-2 border-[#1E192B]/10 bg-[#FAF8F5] text-transparent"
-                  }`}
-                >
-                  {d.done ? <Check className="h-4 w-4" /> : "·"}
-                </span>
-              </div>
-            ))}
+            <button
+              type="button"
+              onClick={() => goToTab("alertas")}
+              className="inline-flex items-center gap-2.5 rounded-2xl bg-[#0e32f0] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(14,50,240,0.26)] transition hover:-translate-y-0.5 hover:bg-[#4c0eb3] active:scale-95"
+            >
+              <Bell className="h-4 w-4 text-[#ffd700]" />
+              <span>{t("Recordatorios", "Reminders")}</span>
+              <ChevronRight className="h-4 w-4 opacity-85" />
+            </button>
           </div>
         </div>
       </section>
 
       {/* ===================================================================== */}
-      {/* 2. CORAZÓN DEL DÍA (2 COLUMNAS: MEDICINAS + HIDRATACIÓN + AUTOCUIDADO) */}
+      {/* 2. BLOQUE PRINCIPAL (~60%): ÁNIMO DEL CUIDADOR Y PAUSA RECOMENDADA    */}
       {/* ===================================================================== */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* IZQUIERDA (7 cols): Medicinas de hoy de la paciente + Hidratación + Autocuidado */}
-        <div className="lg:col-span-7">
-          <div className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 space-y-6">
-            {/* Bloque 1: Medicinas de Hoy de la paciente (Sincronizadas en vivo) */}
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FDECEF] text-[#c42342]">
-                    <Pill className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h3 className="text-lg font-bold text-[#1E192B]">
-                      {t(`Medicinas de hoy · ${patientFirst}`, `Today's medications · ${patientFirst}`)}
-                    </h3>
-                    <p className="text-xs text-[#1E192B]/55">
-                      {patientMedsDone} {t("de", "of")} {patientMedReminders.length} {t("completadas", "completed")}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => goToTab("alertas&sub=medicinas")}
-                  className="rounded-full bg-[#FAF8F5] px-3.5 py-1.5 text-xs font-bold text-[#0e32f0] transition hover:bg-[#EEF2FF]"
-                >
-                  {t("Administrar botiquín", "Manage kit")}
-                </button>
-              </div>
-
-              {patientMedReminders.length > 0 && (
-                <div className="mt-3.5 h-2.5 overflow-hidden rounded-full bg-[#FAF8F5]">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#ec3657] to-[#0e32f0] transition-all duration-500"
-                    style={{ width: `${patientMedsPct}%` }}
-                  />
-                </div>
+      <section className="rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#4c0eb3]/10 sm:p-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7">
+            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0e32f0]">
+              {t("Autocuidado · Hoy", "Self-care · Today")}
+            </span>
+            <h3 className="mt-1 font-serif text-2xl font-semibold text-[#1E192B] sm:text-3xl">
+              {t("Y tú, ¿cómo te sientes hoy?", "And you, how are you feeling today?")}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#1E192B]/65 sm:text-sm">
+              {t(
+                "Cuidar también requiere pausas para ti. Marca cómo te sientes para recibir una recomendación breve.",
+                "Caring also requires pauses for you. Tap how you feel to receive a brief tailored recommendation."
               )}
+            </p>
 
-              <div className="mt-4 space-y-2.5">
-                {patientMedReminders.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#FAF8F5] p-5 text-center">
-                    <p className="text-xs font-medium text-[#1E192B]/60">
-                      {t(
-                        `No hay medicinas registradas para ${patientFirst} hoy.`,
-                        `No medications scheduled for ${patientFirst} today.`
-                      )}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => goToTab("alertas&sub=medicinas")}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FDECEF] px-4 py-2 text-xs font-bold text-[#c42342] shadow-2xs ring-1 ring-[#ec3657]/25 transition hover:bg-[#ec3657] hover:text-white active:scale-95"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      {t("Agregar medicinas", "Add medications")}
-                    </button>
-                  </div>
-                ) : patientMedsPct === 100 && !showMedsDetail ? (
-                  /* TARJETA DE LOGRO DEL DÍA GUARDADO */
-                  <div className="animate-fade-in relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#EEF2FF] via-[#F4FBF9] to-[#FFF6E5] p-6 text-center shadow-xs ring-1 ring-[#0e32f0]/25">
-                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-[#0e32f0] to-[#4c0eb3] text-white shadow-[0_10px_25px_rgba(14, 50, 240,0.35)]">
-                      <Trophy className="h-8 w-8" />
-                    </div>
-
-                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#4c0eb3] shadow-2xs ring-1 ring-[#0e32f0]/20">
-                      <Sparkles className="h-3 w-3 text-[#D97706]" />
-                      {t("Logro del día guardado", "Daily achievement saved")}
-                    </div>
-
-                    <h4 className="mt-2.5 text-lg font-extrabold tracking-[-0.02em] text-[#1E192B] sm:text-xl">
-                      {t(
-                        `¡Lo lograron! Rutina de ${patientFirst} completada hoy`,
-                        `You did it! ${patientFirst}'s routine completed today`
-                      )}
-                    </h4>
-
-                    <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#1E192B]/70">
-                      {t(
-                        "El registro de hoy ya quedó guardado en el progreso familiar. Mañana continuamos con la misma rutina.",
-                        "Today's log is saved in your family progress. Tomorrow we continue with the same routine."
-                      )}
-                    </p>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                      {patientMedReminders.map((m: any) => {
-                        const count = Array.isArray(m.doses) ? m.doses.length : 1;
-                        return (
-                          <span
-                            key={`done-chip-${m.key}`}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#4c0eb3] shadow-2xs ring-1 ring-[#0e32f0]/20"
-                          >
-                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#0e32f0] text-white">
-                              <Check className="h-2.5 w-2.5 stroke-[3]" />
-                            </span>
-                            {m.label}
-                            <span className="text-[10px] font-bold text-[#1E192B]/45">
-                              ({count}/{count})
-                            </span>
-                          </span>
-                        );
-                      })}
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-center">
-                      <button
-                        type="button"
-                        onClick={() => setShowMedsDetail(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-4 py-1.5 text-[11px] font-bold text-[#1E192B]/65 ring-1 ring-[#1E192B]/10 transition hover:bg-white hover:text-[#1E192B]"
-                      >
-                        <ChevronDown className="h-3.5 w-3.5" />
-                        {t("Ver o editar las tomas de hoy", "View or edit today's doses")}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {patientMedsPct === 100 && showMedsDetail && (
-                      <div className="flex items-center justify-between rounded-2xl bg-[#EEF2FF] px-4 py-2.5 text-xs font-bold text-[#4c0eb3]">
-                        <span className="flex items-center gap-1.5">
-                          <Trophy className="h-4 w-4 text-[#0e32f0]" />
-                          {t("Logro de hoy guardado · Mañana misma rutina", "Today's achievement saved · Tomorrow same routine")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowMedsDetail(false)}
-                          className="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#4c0eb3] shadow-2xs"
-                        >
-                          {t("Ver tarjeta de logro", "View achievement card")}
-                        </button>
-                      </div>
-                    )}
-                    {patientMedReminders.map((m: any, i: number) => {
-                      const doses: Array<{ key: string; time: string; idx: number }> =
-                        Array.isArray(m.doses) && m.doses.length > 0
-                          ? m.doses
-                          : [{ key: m.key, time: m.horarios?.[0] || "", idx: 0 }];
-                      const isDoseTaken = (d: { key: string; idx: number }) =>
-                        Boolean(
-                          patientTodayHabits[d.key] ??
-                            (doses.length === 1 && m.mainKey ? patientTodayHabits[m.mainKey] : false)
-                        );
-                      const takenCount = doses.filter(isDoseTaken).length;
-                      const allDone = doses.length > 0 && takenCount === doses.length;
-                      const medPct = doses.length > 0 ? Math.round((takenCount / doses.length) * 100) : 0;
-                      const nextPending = doses.find((d) => !isDoseTaken(d));
-                      const p = HABIT_PASTELS[i % HABIT_PASTELS.length];
-                      const ORDINALS_ES = ["1ª toma", "2ª toma", "3ª toma", "4ª toma", "5ª toma", "6ª toma"];
-                      const ORDINALS_EN = ["1st dose", "2nd dose", "3rd dose", "4th dose", "5th dose", "6th dose"];
-                      const MedIcon = m.kind === "supp" ? Leaf : Pill;
-
-                      const toggleDose = (d: { key: string; idx: number }) => {
-                        const cur = isDoseTaken(d);
-                        const nextVal = !cur;
-                        const patchHabits: Record<string, boolean> = { [d.key]: nextVal };
-                        if (m.mainKey) {
-                          patchHabits[m.mainKey] = doses.every((item) =>
-                            item.key === d.key ? nextVal : isDoseTaken(item)
-                          );
-                        }
-                        updatePatientDaily?.({ habits: patchHabits });
-                      };
-
-                      return (
-                        <div
-                          key={m.key}
-                          className={`rounded-[24px] p-4 transition-all ${
-                            allDone
-                              ? "bg-[#EEF2FF]/70 ring-1 ring-[#0e32f0]/25"
-                              : "bg-[#FAF8F5] ring-1 ring-[#1E192B]/6"
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <span
-                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
-                                  allDone ? "bg-[#0e32f0] text-white" : `${p.bg} ${p.text}`
-                                } transition-colors`}
-                              >
-                                {allDone ? <Check className="h-5 w-5" /> : <MedIcon className="h-5 w-5" />}
-                              </span>
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <p
-                                    className={`truncate text-sm font-extrabold text-[#1E192B] sm:text-base ${
-                                      allDone ? "line-through opacity-75" : ""
-                                    }`}
-                                  >
-                                    {m.label}
-                                  </p>
-                                  {m.dosis && (
-                                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#c42342] shadow-2xs">
-                                      {m.dosis}
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="mt-0.5 text-xs text-[#1E192B]/60">
-                                  {m.indicaciones
-                                    ? m.indicaciones
-                                    : doses.length === 1
-                                      ? t("1 toma programada hoy", "1 dose scheduled today")
-                                      : t(`${doses.length} tomas programadas hoy`, `${doses.length} doses scheduled today`)}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex flex-col items-end gap-1">
-                              {allDone ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#0e32f0] px-3 py-1 text-[11px] font-extrabold text-white shadow-2xs">
-                                  <Check className="h-3 w-3" />
-                                  {t("¡Lo lograste! Día de hoy completado", "You did it! Completed for today")}
-                                </span>
-                              ) : nextPending ? (
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#c42342] shadow-2xs ring-1 ring-[#ec3657]/25">
-                                  <Clock className="h-3 w-3 text-[#ec3657]" />
-                                  {t("Próxima:", "Next:")} {nextPending.time}
-                                </span>
-                              ) : null}
-                              <span className="text-[11px] font-bold text-[#1E192B]/50">
-                                {takenCount} {t("de", "of")} {doses.length} {t("tomas", "doses")} ({medPct}%)
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/90">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${
-                                allDone
-                                  ? "bg-[#0e32f0]"
-                                  : "bg-gradient-to-r from-[#ec3657] to-[#0e32f0]"
-                              }`}
-                              style={{ width: `${medPct}%` }}
-                            />
-                          </div>
-
-                          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-                            {doses.map((d, dIdx) => {
-                              const taken = isDoseTaken(d);
-                              const isNext = !taken && nextPending?.key === d.key;
-                              const ordLabel =
-                                doses.length === 1
-                                  ? t("Toma única", "Single dose")
-                                  : isEs
-                                    ? ORDINALS_ES[dIdx] || `Toma ${dIdx + 1}`
-                                    : ORDINALS_EN[dIdx] || `Dose ${dIdx + 1}`;
-                              return (
-                                <button
-                                  key={d.key}
-                                  type="button"
-                                  onClick={() => toggleDose(d)}
-                                  className={`flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left transition active:scale-[0.98] ${
-                                    taken
-                                      ? "bg-[#0e32f0] text-white shadow-2xs"
-                                      : isNext
-                                        ? "bg-white text-[#1E192B] shadow-2xs ring-2 ring-[#ec3657]/55 hover:bg-[#FFF5F7]"
-                                        : "bg-white/85 text-[#1E192B]/80 ring-1 ring-[#1E192B]/10 hover:bg-white"
-                                  }`}
-                                >
-                                  <div className="min-w-0">
-                                    <span
-                                      className={`block text-[10px] font-extrabold uppercase tracking-wider ${
-                                        taken
-                                          ? "text-white/80"
-                                          : isNext
-                                            ? "text-[#c42342]"
-                                            : "text-[#1E192B]/45"
-                                      }`}
-                                    >
-                                      {ordLabel}
-                                      {isNext ? ` · ${t("Sigue esta", "Up next")}` : ""}
-                                    </span>
-                                    <span className="mt-0.5 flex items-center gap-1 text-xs font-extrabold">
-                                      <Clock
-                                        className={`h-3 w-3 shrink-0 ${
-                                          taken ? "text-white/90" : "text-[#0e32f0]"
-                                        }`}
-                                      />
-                                      {d.time}
-                                    </span>
-                                  </div>
-
-                                  <span
-                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                                      taken
-                                        ? "border-white bg-white text-[#0e32f0]"
-                                        : isNext
-                                          ? "border-[#ec3657] bg-[#FDECEF]/50"
-                                          : "border-[#1E192B]/20 bg-[#FAF8F5]"
-                                    }`}
-                                  >
-                                    {taken && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Bloque 2: Hidratación del día de la paciente en vasos y litros (Sincronizada en vivo) */}
-            {(() => {
-              const guiaAgua = evaluarRitmoHidratacion(patientWater, new Date(nowMs));
-              const litrosHoy = formatearLitros(patientWater);
-              const pctAgua = Math.min(100, Math.round((patientWater / 8) * 100));
-              const yesterdayStr = dayKeyOffset(-1);
-              const yesterdayEntry = fp?.bienestar_diario?.[yesterdayStr];
-              const yesterdayWater =
-                typeof yesterdayEntry?.water === "number" ? yesterdayEntry.water : null;
-
-              return (
-                <div className="rounded-[24px] bg-gradient-to-br from-[#EAF6FF] via-[#E5F4FC] to-[#DEF2FA] p-4 ring-1 ring-[#63B3ED]/25 sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-[#1B84B8] shadow-2xs">
-                        <Droplets className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <h4 className="text-sm font-bold text-[#154A66]">
-                          {t(`Hidratación del día · ${patientFirst}`, `Daily hydration · ${patientFirst}`)}
-                        </h4>
-                        <p className="text-xs font-medium text-[#154A66]/80">
-                          <strong>{patientWater}/8</strong> {t("vasos", "glasses")} ·{" "}
-                          <strong className="text-[#1B84B8]">{litrosHoy}</strong>{" "}
-                          {t("de 2.0 L (250 ml c/u)", "of 2.0 L (250 ml each)")}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#1B84B8] shadow-2xs">
-                      {pctAgua}%
+            <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-6">
+              {CMOODS.map((m) => {
+                const active = currentMood?.id === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => updateDaily({ mood: m.id })}
+                    className={`flex flex-col items-center justify-center gap-2 rounded-[22px] ${m.bg} px-2 py-4 transition active:scale-95 ${active
+                      ? "scale-[1.04] shadow-md ring-2 ring-[#0e32f0]"
+                      : "opacity-90 hover:opacity-100 hover:shadow-xs"
+                    }`}
+                  >
+                    <span className={`text-3xl ${active ? "animate-pop" : ""}`}>{m.emoji}</span>
+                    <span className="text-center text-[11px] font-bold text-[#1E192B]/85">
+                      {isEs ? m.es : m.en}
                     </span>
-                  </div>
-
-                  <div className="mt-3.5 flex justify-between gap-2">
-                    {Array.from({ length: 8 }).map((_, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() =>
-                          updatePatientDaily?.({ water: patientWater === i + 1 ? i : i + 1 })
-                        }
-                        className={`flex h-11 flex-1 flex-col items-center justify-center rounded-2xl transition active:scale-90 ${
-                          i < patientWater
-                            ? "bg-gradient-to-t from-[#0e32f0] to-[#4DB8E8] text-white shadow-2xs"
-                            : "bg-white/80 text-[#7CB5D2] hover:bg-white"
-                        }`}
-                        aria-label={`${i + 1} vasos (${formatearLitros(i + 1)})`}
-                        title={`${i + 1} ${isEs ? "vasos" : "glasses"} · ${formatearLitros(i + 1)}`}
-                      >
-                        <Droplets className="h-3.5 w-3.5" />
-                        <span className="mt-0.5 text-[9px] font-bold leading-none opacity-85">
-                          {(i + 1) * 0.25}L
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => updatePatientDaily?.({ water: Math.min(16, patientWater + 1) })}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#1B84B8] px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs transition hover:bg-[#156B96] active:scale-95"
-                    >
-                      <Plus className="h-3 w-3" />
-                      {t("Sumar 1 vaso (250 ml)", "Add 1 glass (250 ml)")}
-                    </button>
-
-                    <div className="flex flex-wrap items-center gap-1">
-                      {[
-                        { vasos: 2, label: "0.5 L" },
-                        { vasos: 4, label: "1.0 L" },
-                        { vasos: 6, label: "1.5 L" },
-                        { vasos: 8, label: "2.0 L" },
-                      ].map((opt) => (
-                        <button
-                          key={opt.vasos}
-                          type="button"
-                          onClick={() => updatePatientDaily?.({ water: opt.vasos })}
-                          className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ${
-                            patientWater === opt.vasos
-                              ? "bg-[#154A66] text-white"
-                              : "bg-white/85 text-[#154A66]/80 hover:bg-white"
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {patientWater >= 8 ? (
-                    <div className="animate-fade-in mt-3.5 flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 shadow-2xs ring-1 ring-[#0e32f0]/25">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0e32f0] to-[#1B84B8] text-white shadow-2xs">
-                        <Trophy className="h-5 w-5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold text-[#154A66]">
-                          {t(
-                            `¡Meta diaria cumplida (${litrosHoy})!`,
-                            `Daily hydration goal met (${litrosHoy})!`
-                          )}
-                        </p>
-                        <p className="text-[11px] text-[#154A66]/70">
-                          {t(
-                            "Al finalizar el día queda consolidado en su informe de 15 días.",
-                            "Automatically saved at the end of the day to her 15-day report."
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      className={`mt-3 rounded-2xl px-3.5 py-2.5 text-xs ${
-                        guiaAgua.esCierreDelDia
-                          ? "bg-[#FFF9E6] text-[#6E5100] ring-1 ring-[#E8B93A]/40"
-                          : "bg-white/75 text-[#154A66]/85 ring-1 ring-white"
-                      }`}
-                    >
-                      <p className="font-bold">
-                        {guiaAgua.esCierreDelDia ? "🌙 " : "💧 "}
-                        {isEs ? guiaAgua.avisoTituloEs : guiaAgua.avisoTituloEn}
-                      </p>
-                      <p className="mt-0.5 text-[11px] opacity-85">
-                        {isEs ? guiaAgua.avisoDetalleEs : guiaAgua.avisoDetalleEn}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#1B84B8]/12 pt-2 text-[11px] text-[#154A66]/75">
-                    {yesterdayWater !== null && yesterdayWater > 0 ? (
-                      <span className="inline-flex items-center gap-1 font-medium">
-                        <Check className="h-3.5 w-3.5 text-[#0e32f0]" />
-                        {t(
-                          `Ayer quedó guardado automáticamente: ${yesterdayWater} vasos (${formatearLitros(yesterdayWater)})`,
-                          `Yesterday auto-saved: ${yesterdayWater} glasses (${formatearLitros(yesterdayWater)})`
-                        )}
-                      </span>
-                    ) : (
-                      <>
-                        <span>
-                          {t(
-                            `¿Faltó registrar el agua de ayer de ${patientFirst}?`,
-                            `Missed logging ${patientFirst}'s water yesterday?`
-                          )}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          {[4, 6, 8].map((v) => (
-                            <button
-                              key={v}
-                              type="button"
-                              onClick={() => updatePatientDaily?.({ date: yesterdayStr, water: v })}
-                              className="rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-bold text-[#1B84B8] hover:bg-white"
-                            >
-                              {formatearLitros(v)} ({v}v)
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Bloque 3: Mis pausas de autocuidado como cuidador */}
-            <div className="border-t border-[#1E192B]/8 pt-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-[#1E192B]">
-                  {t("Mis pausas de autocuidado hoy", "My self-care pauses today")}
-                </h4>
-                <span className="text-xs font-semibold text-[#1E192B]/50">
-                  {selfCareHabits.filter((h: any) => todayHabits[h.key]).length}/{selfCareHabits.length}
-                </span>
-              </div>
-              <div className="space-y-2">
-                {selfCareHabits.map((h: any, i: number) => {
-                  const done = Boolean(todayHabits[h.key]);
-                  const Icon = h.icon;
-                  const p = HABIT_PASTELS[i % HABIT_PASTELS.length];
-                  return (
-                    <button
-                      key={h.key}
-                      type="button"
-                      onClick={() => updateDaily({ habits: { [h.key]: !done } })}
-                      className={`flex w-full items-center justify-between gap-3 rounded-[22px] px-4 py-3 text-left transition active:scale-[0.99] ${
-                        done ? "bg-[#FAF8F5]/60 opacity-65" : "bg-[#FAF8F5] hover:bg-[#F3EDE3]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${p.bg} ${p.text}`}
-                        >
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p
-                            className={`truncate text-sm font-bold text-[#1E192B] ${
-                              done ? "line-through" : ""
-                            }`}
-                          >
-                            {h.label}
-                          </p>
-                          <p className="truncate text-xs text-[#1E192B]/55">{h.sub}</p>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                          done
-                            ? "border-[#0e32f0] bg-[#0e32f0] text-white"
-                            : "border-[#1E192B]/20 bg-white"
-                        }`}
-                      >
-                        {done && <Check className="h-3.5 w-3.5" />}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
 
-        {/* DERECHA (5 cols): Ánimo del cuidador + pausa recomendada */}
-        <div className="lg:col-span-5">
-          <div className="flex h-full flex-col justify-between rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 space-y-5">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0e32f0]">
-                {t("Autocuidado", "Self-care")}
-              </span>
-              <h3 className="mt-0.5 text-lg font-bold text-[#1E192B]">
-                {t("Y tú, ¿cómo estás hoy?", "And you, how are you today?")}
-              </h3>
-
-              <div className="mt-4 grid grid-cols-3 gap-2.5">
-                {CMOODS.map((m) => {
-                  const active = currentMood?.id === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => updateDaily({ mood: m.id })}
-                      className={`flex flex-col items-center gap-1.5 rounded-[22px] ${m.bg} px-2 py-4 transition active:scale-95 ${
-                        active
-                          ? "scale-[1.03] shadow-sm ring-2 ring-[#0e32f0]"
-                          : "opacity-90 hover:opacity-100"
-                      }`}
-                    >
-                      <span className={`text-2xl ${active ? "animate-pop" : ""}`}>{m.emoji}</span>
-                      <span className="text-[11px] font-bold text-[#1E192B]/80">
-                        {isEs ? m.es : m.en}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
+          {/* Panel derecho: Recomendación emocional + Mis pausas de autocuidado */}
+          <div className="lg:col-span-5 space-y-3">
             {currentMood ? (
-              <div className="space-y-3 rounded-2xl bg-[#FAF8F5] p-4 animate-fade-in">
-                <p className="text-xs leading-relaxed text-[#1E192B]/80">
-                  {isEs ? currentMood.msgEs : currentMood.msgEn}
-                </p>
+              <div className="space-y-3 rounded-[26px] bg-[#FAF8F5] p-5 ring-1 ring-[#4c0eb3]/10 animate-fade-in">
+                <div className="flex items-start gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#4c0eb3] to-[#0e32f0] text-white">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <p className="text-xs leading-relaxed text-[#1E192B]/85">
+                    {isEs ? currentMood.msgEs : currentMood.msgEn}
+                  </p>
+                </div>
+
                 {suggested && (
                   <button
                     type="button"
@@ -836,261 +505,222 @@ export function InicioSection({
                       setPlayerItem(suggested);
                       setSheet("player");
                     }}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl bg-white p-3 text-left shadow-2xs transition hover:shadow-sm"
+                    className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white p-3 text-left shadow-2xs transition hover:shadow-sm"
                   >
-                    <span className="truncate text-xs font-bold text-[#4c0eb3]">
+                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#4c0eb3]">
                       {isEs ? suggested.titulo_es : suggested.titulo_en || suggested.titulo_es}
                     </span>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0e32f0] text-white">
-                      <Play className="h-3 w-3" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0e32f0] text-white">
+                      <Play className="h-3.5 w-3.5" />
                     </span>
                   </button>
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl bg-[#FAF8F5] p-4 text-center text-xs text-[#1E192B]/60">
-                {t(
-                  "Marca cómo te sientes para recibir una pausa breve pensada para ti.",
-                  "Tap how you feel to receive a brief pause designed for you."
-                )}
+              <div className="flex flex-col justify-between gap-3 rounded-[26px] bg-[#F3EEFC]/60 p-5 ring-1 ring-[#4c0eb3]/12">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#4c0eb3] text-[#ffd700]">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold text-[#4c0eb3]">
+                      {t("Acompañamiento para ti", "Companion for you")}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#1E192B]/75">
+                      {t(
+                        "Marca cómo te sientes hoy para recibir una pausa breve pensada para recargar tu energía.",
+                        "Tap how you feel today to receive a brief pause designed to recharge your energy."
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => goToTab("autocuidado")}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#4c0eb3] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0e32f0]"
+                >
+                  {t("Explorar Autocuidado", "Explore Self-care")}
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {selfCareHabits.length > 0 && (
+              <div className="rounded-[22px] bg-[#FAF8F5] p-4 ring-1 ring-[#1E192B]/6">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E192B]/55">
+                    {t("Mis pausas de autocuidado hoy", "My self-care pauses today")}
+                  </span>
+                  <span className="text-[11px] font-bold text-[#0e32f0]">
+                    {selfCareHabits.filter((h: any) => todayHabits[h.key]).length}/{selfCareHabits.length}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selfCareHabits.map((h: any) => {
+                    const done = Boolean(todayHabits[h.key]);
+                    return (
+                      <button
+                        key={h.key}
+                        type="button"
+                        onClick={() => updateDaily({ habits: { [h.key]: !done } })}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${done
+                          ? "bg-[#0e32f0] text-white shadow-2xs"
+                          : "bg-white text-[#1E192B]/75 ring-1 ring-[#1E192B]/10 hover:ring-[#0e32f0]"
+                        }`}
+                      >
+                        <Check className={`h-3 w-3 ${done ? "opacity-100" : "opacity-35"}`} />
+                        <span>{h.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ===================================================================== */}
-      {/* 3. ETAPA DE LA PACIENTE + ACCESOS RÁPIDOS + PRÓXIMA CITA              */}
+      {/* 3. BLOQUE INFERIOR (~40%): VISTA RÁPIDA DE CUIDADOS DE LA PACIENTE    */}
+      {/*    - 3 Columnas: Medications | Supplements | Body Movements           */}
+      {/*    - 2 Tarjetas: Hydration | Sleep Tracking                           */}
       {/* ===================================================================== */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Etapa de la paciente + Acceso rápido (7 cols) */}
-        <div className="space-y-5 rounded-[32px] bg-white p-6 shadow-xs ring-1 ring-[#1E192B]/5 lg:col-span-7">
-          <div>
-            <h3 className="text-base font-bold text-[#1E192B]">
-              {t(`Etapa de ${patientFirst}`, `${patientFirst}'s stage`)}
-            </h3>
-            <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
-              {STAGES.map((s) => {
-                const active = s.id === fp.etapa_actual;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() =>
-                      runAction(
-                        "update_patient_stage",
-                        { etapa_actual: s.id },
-                        t(`Etapa: ${s.es}`, `Stage: ${s.en}`)
-                      )
-                    }
-                    className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${
-                      active
-                        ? "bg-gradient-to-r from-[#4c0eb3] to-[#0e32f0] text-white shadow-2xs"
-                        : "bg-[#FAF8F5] text-[#1E192B]/70 hover:bg-[#EEF2FF]"
-                    }`}
-                  >
-                    <span>{s.emoji}</span>
-                    {isEs ? s.es : s.en}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="border-t border-[#1E192B]/5 pt-4">
-            <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1E192B]/45">
-              {t("Acceso rápido", "Quick access")}
-            </h4>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                { label: t("Medicinas", "Meds"), icon: Pill, bg: "bg-[#FAD4DC]", fg: "text-[#c42342]", go: () => goToTab("salud-paciente") },
-                { label: t("Agenda", "Agenda"), icon: Stethoscope, bg: "bg-[#DBE4FF]", fg: "text-[#4c0eb3]", go: () => goToTab("alertas") },
-                { label: t("Autocuidado", "Self-care"), icon: Dumbbell, bg: "bg-[#EFEAFF]", fg: "text-[#5648B8]", go: () => goToTab("autocuidado") },
-                { label: t("Círculo", "Circle"), icon: Users, bg: "bg-[#FFF5B8]", fg: "text-[#7A5D00]", go: () => goToTab("autocuidado") },
-              ].map((q) => (
-                <button
-                  key={q.label}
-                  type="button"
-                  onClick={q.go}
-                  className={`flex flex-col items-center gap-2 rounded-[22px] ${q.bg} py-4 transition hover:brightness-97 active:scale-95`}
-                >
-                  <span className={`flex h-10 w-10 items-center justify-center rounded-full bg-white ${q.fg} shadow-2xs`}>
-                    <q.icon className="h-4 w-4" />
-                  </span>
-                  <span className={`text-xs font-bold ${q.fg}`}>{q.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Próxima cita (5 cols) */}
-        <div className="lg:col-span-5">
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h3 className="font-serif text-lg font-semibold text-[#1E192B]">
+            {t(
+              `Vista rápida de los cuidados diarios de ${patientFirst}`,
+              `${patientFirst}'s daily wellness quick view`
+            )}
+          </h3>
           <button
             type="button"
-            onClick={() => goToTab("alertas")}
-            className="flex h-full w-full flex-col justify-between rounded-[32px] bg-[#DBE4FF] p-6 text-left transition hover:brightness-97"
+            onClick={() => goToTab("alertas&sub=medicinas")}
+            className="text-xs font-bold text-[#0e32f0] hover:underline"
           >
-            <div className="flex items-center justify-between">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#4c0eb3] shadow-2xs">
-                <Calendar className="h-5 w-5" />
-              </span>
-              <span className="rounded-full bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4c0eb3]">
-                {t("Próxima cita", "Next visit")}
-              </span>
-            </div>
-
-            <div className="mt-6">
-              {upcoming[0] ? (
-                <>
-                  <p className="text-2xl font-bold capitalize text-[#4c0eb3]">
-                    {fmtDate(upcoming[0].date)}
-                  </p>
-                  <p className="mt-1 text-base font-bold text-[#1E192B]">{upcoming[0].title}</p>
-                  {upcoming[0].sub && (
-                    <p className="mt-0.5 text-xs text-[#4c0eb3]/80">{upcoming[0].sub}</p>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm font-semibold text-[#4c0eb3]">
-                  {t("Sin citas próximas. ¡Toca para agendar!", "No upcoming visits. Tap to schedule!")}
-                </p>
-              )}
-            </div>
-
-            <div className="mt-4 flex items-center gap-1 text-xs font-bold text-[#4c0eb3]">
-              <span>{t("Ir a la agenda familiar", "Go to family schedule")}</span>
-              <ChevronRight className="h-4 w-4" />
-            </div>
+            {t("Configurar en Recordatorios →", "Configure in Reminders →")}
           </button>
         </div>
-      </div>
+
+        {/* 3 Columnas: Medications, Supplements, Body Movements */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {renderQuickRoutineColumn({
+            title: t("Medicamentos", "Medications"),
+            emptyText: t(`Sin medicamentos programados para ${patientFirst} hoy.`, `No medications scheduled for ${patientFirst} today.`),
+            items: medOnlyReminders,
+            icon: <Pill className="h-4 w-4" />,
+            topBarColor: "#ec3657",
+            accentBg: "bg-[#FDECEF]",
+            accentText: "text-[#ec3657]",
+            progressBarCls: "bg-[#ec3657]",
+            chipDoneCls: "bg-[#ec3657] text-white shadow-2xs",
+            lockKey: "logro_medicinas_hoy",
+            modalKey: "meds",
+            editHref: "alertas&sub=medicinas",
+          })}
+
+          {renderQuickRoutineColumn({
+            title: t("Suplementos", "Supplements"),
+            emptyText: t(`Sin suplementos programados para ${patientFirst} hoy.`, `No supplements scheduled for ${patientFirst} today.`),
+            items: suppOnlyReminders,
+            icon: <Leaf className="h-4 w-4" />,
+            topBarColor: "#0e32f0",
+            accentBg: "bg-[#EEF2FF]",
+            accentText: "text-[#0e32f0]",
+            progressBarCls: "bg-[#0e32f0]",
+            chipDoneCls: "bg-[#0e32f0] text-white shadow-2xs",
+            lockKey: "logro_suplementos_hoy",
+            modalKey: "supps",
+            editHref: "alertas&sub=medicinas",
+          })}
+
+          {renderQuickRoutineColumn({
+            title: t("Movimientos corporales", "Body Movements"),
+            emptyText: t(`Sin rutinas de movimiento para ${patientFirst} hoy.`, `No body movements scheduled for ${patientFirst} today.`),
+            items: patientMovementReminders,
+            icon: <Activity className="h-4 w-4" />,
+            topBarColor: "#4c0eb3",
+            accentBg: "bg-[#F3EEFC]",
+            accentText: "text-[#4c0eb3]",
+            progressBarCls: "bg-[#4c0eb3]",
+            chipDoneCls: "bg-[#4c0eb3] text-white shadow-2xs",
+            lockKey: "logro_movimientos_hoy",
+            modalKey: "movements",
+            editHref: "alertas&sub=medicinas",
+          })}
+        </div>
+
+        {/* 2 Tarjetas paralelas compartidas: Hidratación + Sleep Tracking */}
+        <TarjetasHidratacionSueno
+          water={patientWater}
+          waterGoal={patientWaterGoal}
+          sleep={patientSleep}
+          sleepGoal={patientSleepGoal}
+          diary={patientDiary}
+          nowMs={nowMs}
+          allowEditGoal={false}
+          updateDaily={(patch) => updatePatientDaily?.(patch)}
+          t={t}
+          isEs={isEs}
+        />
+      </section>
 
       {/* ===================================================================== */}
-      {/* 4. HEALING CIRCLE EN VIVO SINCRONIZADO (CUIDADOR)                      */}
+      {/* 4. FRANJA COMPACTA DE COMUNIDAD EN VIVO                               */}
       {/* ===================================================================== */}
-      {liveCircles.length > 0 && (() => {
-        const nextCircle = liveCircles[heroIdx % liveCircles.length];
-        const registered = isRegisteredInCircle(nextCircle.id);
-        const dt = formatCircleShort(nextCircle.fecha_evento);
-        const cTitle = isEs ? nextCircle.titulo_es : nextCircle.titulo_en || nextCircle.titulo_es;
-        const cDesc =
-          (isEs ? nextCircle.descripcion_es : nextCircle.descripcion_en || nextCircle.descripcion_es) ||
-          t(
-            "Encuentro gratuito en vivo junto a Kelsie y Omar para recargar energías y compartir en comunidad.",
-            "Free live gathering with Kelsie & Omar to recharge and connect in community."
-          );
-        const host = nextCircle.disponibilidad_horaria?.anfitrion || "Kelsie & Omar";
-        const coverImg = nextCircle.imagen_url || "/img/love-circle.jpg";
-
-        return (
+      {nextCircle && (
+        <section>
           <div
             onMouseEnter={() => setHeroPaused(true)}
             onMouseLeave={() => setHeroPaused(false)}
-            className="group flex flex-col justify-between overflow-hidden rounded-[32px] bg-gradient-to-br from-[#EEF2FF] via-[#F7FBFA] to-[#FDEFF4] p-5 shadow-xs ring-1 ring-[#1E192B]/5 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
+            className="flex flex-col items-start justify-between gap-4 rounded-[26px] bg-gradient-to-r from-[#FDECEF] via-white to-[#EEF2FF] p-4 shadow-xs ring-1 ring-[#ec3657]/15 sm:flex-row sm:items-center"
           >
-            <div className="relative h-48 w-full shrink-0 overflow-hidden rounded-[22px] sm:h-48 sm:w-56">
-              {liveCircles.map((c: any, idx: number) => {
-                const isCur = c.id === nextCircle.id;
-                return (
-                  <img
-                    key={c.id || idx}
-                    src={c.imagen_url || "/img/love-circle.jpg"}
-                    alt={isCur ? cTitle : ""}
-                    aria-hidden={!isCur}
-                    className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
-                      isCur ? "opacity-100 scale-100 group-hover:scale-105" : "pointer-events-none opacity-0 scale-105"
-                    }`}
-                  />
-                );
-              })}
-              <span
-                className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold text-white shadow-xs ${
-                  evaluarVigenciaEvento(nextCircle, nowMs).enCurso ? "bg-[#ec3657]" : "bg-[#0e32f0]"
-                }`}
-              >
-                {etiquetaEstadoTiempoEvento(evaluarVigenciaEvento(nextCircle, nowMs), isEs) ? (
-                  <>{etiquetaEstadoTiempoEvento(evaluarVigenciaEvento(nextCircle, nowMs), isEs)}</>
-                ) : registered ? (
-                  <>
-                    <CheckCircle2 className="h-3 w-3" />
-                    {t("Inscrito", "Registered")}
-                  </>
-                ) : (
-                  <>
-                    <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                    {t("En vivo · Gratis", "Live · Free")}
-                  </>
-                )}
-              </span>
-            </div>
-
-            <div key={nextCircle.id} className="animate-fade-in mt-4 flex flex-1 flex-col justify-between sm:mt-0">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#0e32f0]">
-                    📅 {dt.shortFull}{dt.time ? ` · ${dt.time}` : ""} · {host}
+            <div className="flex items-center gap-3.5 min-w-0">
+              <img
+                src={nextCircle.imagen_url || "/img/love-circle.jpg"}
+                alt={isEs ? nextCircle.titulo_es : nextCircle.titulo_en || nextCircle.titulo_es}
+                className="h-14 w-14 shrink-0 rounded-2xl object-cover"
+              />
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0e32f0]">
+                  {circleDt ? `📅 ${circleDt.shortFull}${circleDt.time ? ` · ${circleDt.time}` : ""}` : t("En vivo · Gratis", "Live · Free")}
+                </span>
+                <h4 className="truncate font-serif text-base font-semibold text-[#1E192B]">
+                  {isEs ? nextCircle.titulo_es : nextCircle.titulo_en || nextCircle.titulo_es}
+                </h4>
+                {etiquetaEstadoTiempoEvento(evaluarVigenciaEvento(nextCircle, nowMs), isEs) && (
+                  <span className="text-[11px] font-bold text-[#ec3657]">
+                    {etiquetaEstadoTiempoEvento(evaluarVigenciaEvento(nextCircle, nowMs), isEs)}
                   </span>
-                  {liveCircles.length > 1 && (
-                    <span className="flex items-center gap-1 rounded-full bg-white/85 px-2 py-1">
-                      {liveCircles.map((c: any, idx: number) => (
-                        <button
-                          key={c.id || idx}
-                          type="button"
-                          aria-label={`${idx + 1}`}
-                          onClick={() => setHeroIdx(idx)}
-                          className={`h-1.5 rounded-full transition-all duration-300 ${
-                            idx === heroIdx % liveCircles.length ? "w-4 bg-[#0e32f0]" : "w-1.5 bg-[#0e32f0]/30 hover:bg-[#0e32f0]/60"
-                          }`}
-                        />
-                      ))}
-                    </span>
-                  )}
-                </div>
-                <h3 className="mt-1 font-serif text-2xl font-bold capitalize leading-snug text-[#1E192B]">
-                  {cTitle}
-                </h3>
-                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#1E192B]/70 sm:text-sm">
-                  {cDesc}
-                </p>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRsvpRol("solo");
-                    setRsvpCircle(nextCircle);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105 active:scale-95"
-                >
-                  {registered ? <Video className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
-                  {registered
-                    ? t("Ver mi inscripción / Entrar", "View RSVP / Join")
-                    : t("Inscribirme gratis", "RSVP Free")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => goToTab("autocuidado")}
-                  className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#1E192B] shadow-2xs transition hover:bg-[#FAF8F5]"
-                >
-                  {t("Explorar recursos", "Explore resources")} →
-                </button>
+                )}
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setRsvpRol("solo");
+                setRsvpCircle(nextCircle);
+              }}
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold text-white transition hover:brightness-105 ${registeredInCircle ? "bg-[#0e32f0]" : "bg-[#ec3657]"
+              }`}
+            >
+              {registeredInCircle
+                ? t("Ver inscripción", "View RSVP")
+                : t("Inscribirme gratis", "RSVP Free")}
+            </button>
           </div>
-        );
-      })()}
+        </section>
+      )}
 
-      {/* ===================== MODAL DE LOGRO DESBLOQUEADO (ESTILO APP) ===================== */}
+      {/* ===================== MODAL DE LOGRO DESBLOQUEADO ===================== */}
       {achievementModal && (
         <div className="!mt-0 fixed inset-0 z-[80] flex items-center justify-center p-4 animate-fade-in">
           <div
             onClick={() => setAchievementModal(null)}
             className="absolute inset-0 bg-[#1E192B]/55 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-[32px] bg-white p-7 text-center shadow-[0_24px_60px_rgba(30, 25, 43,0.28)] animate-sheet-up">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#0e32f0] via-[#1B84B8] to-[#ec3657] text-white shadow-[0_14px_30px_rgba(14, 50, 240,0.38)]">
+          <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-[32px] bg-white p-7 text-center shadow-[0_24px_60px_rgba(30,25,43,0.28)] animate-sheet-up">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#4c0eb3] via-[#0e32f0] to-[#ec3657] text-[#ffd700] shadow-lg">
               <Trophy className="h-10 w-10" />
             </div>
 
@@ -1099,21 +729,32 @@ export function InicioSection({
               {t("Logro del día guardado", "Daily achievement saved")}
             </div>
 
-            <h3 className="mt-3 text-xl font-extrabold tracking-[-0.02em] text-[#1E192B]">
+            <h3 className="mt-3 font-serif text-xl font-bold text-[#1E192B]">
               {achievementModal === "meds"
-                ? t("¡Lo lograron! Rutina de hoy completada", "You did it! Today's routine completed")
-                : t("¡Meta de hidratación lograda!", "Hydration goal achieved!")}
+                ? t(`¡Lo lograron! Medicamentos de ${patientFirst} completados`, `You did it! ${patientFirst}'s medications completed`)
+                : achievementModal === "supps"
+                  ? t(`¡Excelente! Suplementos de ${patientFirst} completados`, `Awesome! ${patientFirst}'s supplements completed`)
+                  : achievementModal === "movements"
+                    ? t(`¡Bravo! Movimientos de ${patientFirst} completados`, `Well done! ${patientFirst}'s movements completed`)
+                    : achievementModal === "sleep"
+                      ? t(`¡Meta de descanso de ${patientFirst} lograda!`, `${patientFirst}'s sleep goal achieved!`)
+                      : t(`¡Meta de hidratación de ${patientFirst} lograda!`, `${patientFirst}'s hydration goal achieved!`)}
             </h3>
 
             <p className="mt-2 text-xs leading-relaxed text-[#1E192B]/70">
-              {achievementModal === "meds"
+              {achievementModal === "meds" || achievementModal === "supps" || achievementModal === "movements"
                 ? t(
-                    `Completaron todas las tomas programadas de ${patientFirst} para hoy. El registro quedó guardado y mañana continuamos con la misma rutina.`,
-                    `You completed all scheduled doses for ${patientFirst} today. The progress is saved and tomorrow we continue with the same routine.`
+                  `Completaron todas las rutinas programadas de ${patientFirst} para hoy. El progreso quedó guardado.`,
+                  `You completed all scheduled items for ${patientFirst} today. The progress is saved.`
+                )
+                : achievementModal === "sleep"
+                  ? t(
+                    `${patientFirst} alcanzó la meta de ${patientSleepGoal} horas de descanso.`,
+                    `${patientFirst} reached the ${patientSleepGoal}-hour sleep goal.`
                   )
-                : t(
-                    `Completaron los 8 vasos de agua de ${patientFirst} hoy. El logro quedó guardado y mañana iniciamos de nuevo con la misma rutina.`,
-                    `You completed ${patientFirst}'s 8 glasses of water today. The achievement is saved and tomorrow we start fresh with the same routine.`
+                  : t(
+                    `Completaron los ${patientWaterGoal} vasos de agua (${(patientWaterGoal * 0.25).toFixed(1)} L) de ${patientFirst} hoy.`,
+                    `You completed ${patientFirst}'s ${patientWaterGoal} glasses (${(patientWaterGoal * 0.25).toFixed(1)} L) today.`
                   )}
             </p>
 
@@ -1129,7 +770,7 @@ export function InicioSection({
         </div>
       )}
 
-      {/* ===================== MODAL DE INSCRIPCIÓN A HEALING CIRCLE DESDE INICIO CUIDADOR ===================== */}
+      {/* ===================== MODAL DE INSCRIPCIÓN A HEALING CIRCLE ===================== */}
       {rsvpCircle && typeof document !== "undefined" && createPortal((() => {
         const rTitle = isEs ? rsvpCircle.titulo_es : rsvpCircle.titulo_en || rsvpCircle.titulo_es;
         const rDesc = isEs ? rsvpCircle.descripcion_es : rsvpCircle.descripcion_en || rsvpCircle.descripcion_es;
@@ -1352,7 +993,7 @@ export function InicioSection({
                           setRsvpSubmitting(false);
                         }
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(14, 50, 240,0.5)] transition hover:brightness-105 disabled:opacity-60"
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0e32f0] to-[#4c0eb3] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-6px_rgba(14,50,240,0.5)] transition hover:brightness-105 disabled:opacity-60"
                     >
                       <Calendar className="h-4 w-4" />
                       {rsvpSubmitting
