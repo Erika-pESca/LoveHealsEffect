@@ -3,10 +3,12 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { getSessionFromRequest, resolveUserFichaId } from "@/lib/local-documents";
 import {
   buildDocUploadedAssistantNote,
+  extractHashtags,
   getInitialNotebookState,
   processNotebookChatTurn,
   type PonoNotebookMessage,
   type PonoNotebookState,
+  type WellnessJournalNote,
 } from "@/lib/cuaderno-pono";
 import {
   buildChatMessageTraducciones,
@@ -32,6 +34,53 @@ function localizeNotebookForLang(
         }))
       : [],
   };
+}
+
+async function loadWellnessNotes(ficha: any): Promise<WellnessJournalNote[]> {
+  const diary =
+    ficha?.bienestar_diario && typeof ficha.bienestar_diario === "object"
+      ? ficha.bienestar_diario
+      : {};
+  const fallbackNotes: WellnessJournalNote[] = Array.isArray(diary._wellness_notes)
+    ? diary._wellness_notes
+    : [];
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("notas_bienestar_paciente")
+      .select("*")
+      .eq("ficha_paciente_id", ficha.id)
+      .order("fecha", { ascending: false })
+      .order("creado_en", { ascending: false })
+      .limit(200);
+
+    if (error || !Array.isArray(data)) {
+      return fallbackNotes;
+    }
+
+    const dbNotes: WellnessJournalNote[] = data.map((row: any) => {
+      const storedTags = Array.isArray(row.etiquetas)
+        ? row.etiquetas
+        : Array.isArray(row.traducciones?._tags)
+          ? row.traducciones._tags
+          : [];
+      return {
+        id: String(row.id),
+        text: String(row.contenido || ""),
+        mood: String(row.estado_animo || ""),
+        moodLabel: String(row.estado_animo_etiqueta || ""),
+        tags: extractHashtags(String(row.contenido || ""), storedTags),
+        date: String(row.fecha || ""),
+        createdAt: String(row.creado_en || ""),
+        authorName: String(row.autor_nombre || ""),
+        esMomentoPositivo: row.es_momento_positivo !== false,
+      };
+    });
+
+    return dbNotes.length > 0 ? dbNotes : fallbackNotes;
+  } catch {
+    return fallbackNotes;
+  }
 }
 
 async function loadAuthorizedFicha(req: NextRequest, requestedFichaId?: number) {
@@ -77,7 +126,8 @@ export async function GET(req: NextRequest) {
       getInitialNotebookState(ficha, isEs),
       isEs ? "es" : "en"
     );
-    return NextResponse.json({ ok: true, notebook });
+    const wellnessNotes = await loadWellnessNotes(ficha);
+    return NextResponse.json({ ok: true, notebook, wellnessNotes });
   } catch (err: any) {
     return NextResponse.json(
       { ok: false, error: err?.message || "No se pudo cargar el cuaderno" },
@@ -132,6 +182,15 @@ export async function POST(req: NextRequest) {
         ? ficha.documentos_oncologo
         : [];
 
+      const docTags = extractHashtags(
+        `${docPayload.notas || ""} ${docPayload.titulo || ""}`,
+        Array.isArray(docPayload.etiquetas) ? docPayload.etiquetas : []
+      );
+      const isPersonalMemory =
+        docTags.length > 0 ||
+        Boolean(String(docPayload.notas || "").trim()) ||
+        Boolean(String(docPayload.estadoAnimo || "").trim());
+
       const newDoc = await enrichDocumentBilingue(
         {
           id: Date.now(),
@@ -139,13 +198,22 @@ export async function POST(req: NextRequest) {
             String(docPayload.titulo || "").trim() ||
             String(
               docPayload.archivoNombre ||
-                (isEs ? "Estudio clínico" : "Clinical study")
+                (isEs ? "Recuerdo personal" : "Personal memory")
             ).replace(/\.[^.]+$/, ""),
           tipo:
             docPayload.tipo ||
-            (isEs ? "Estudio / Documento clínico" : "Clinical Study / Document"),
+            (isPersonalMemory
+              ? isEs
+                ? "Recuerdo personal"
+                : "Personal memory"
+              : isEs
+                ? "Archivo personal"
+                : "Personal file"),
           fecha: docPayload.fecha || today,
-          notas: docPayload.notas || "",
+          notas: String(docPayload.notas || "").trim(),
+          etiquetas: docTags,
+          estadoAnimo: String(docPayload.estadoAnimo || "").trim(),
+          estadoAnimoLabel: String(docPayload.estadoAnimoLabel || "").trim(),
           archivoNombre: docPayload.archivoNombre || "documento.pdf",
           archivoStorageName: docPayload.archivoStorageName || "",
           archivoRuta: docPayload.archivoRuta || "",
@@ -207,6 +275,128 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (action === "save_wellness_note") {
+      const text = String(body.text || "").trim();
+      if (!text) {
+        return NextResponse.json(
+          { ok: false, error: isEs ? "Escribe una nota primero" : "Write a note first" },
+          { status: 400 }
+        );
+      }
+      const { data: speakerRow } = await supabaseAdmin
+        .from("usuarios")
+        .select("nombre")
+        .eq("id", session.userId)
+        .maybeSingle();
+
+      const mood = String(body.mood || "").trim();
+      const moodLabel = String(body.moodLabel || "").trim();
+      const tags = extractHashtags(text, Array.isArray(body.tags) ? body.tags : []);
+      const authorName = String(speakerRow?.nombre || "").trim();
+      const autorRol: "paciente" | "cuidador" =
+        session.rol === "cuidador" ? "cuidador" : "paciente";
+      const esMomentoPositivo = !["sad", "anxious"].includes(mood);
+
+      let savedNote: WellnessJournalNote | null = null;
+      try {
+        const basePayload = {
+          ficha_paciente_id: ficha.id,
+          usuario_id: session.userId,
+          autor_rol: autorRol,
+          autor_nombre: authorName,
+          estado_animo: mood,
+          estado_animo_etiqueta: moodLabel,
+          contenido: text,
+          fecha: today,
+          es_momento_positivo: esMomentoPositivo,
+          traducciones: tags.length > 0 ? { _tags: tags } : {},
+        };
+
+        let { data: inserted, error: insErr } = await supabaseAdmin
+          .from("notas_bienestar_paciente")
+          .insert({ ...basePayload, etiquetas: tags })
+          .select("*")
+          .single();
+
+        if (insErr) {
+          const retry = await supabaseAdmin
+            .from("notas_bienestar_paciente")
+            .insert(basePayload)
+            .select("*")
+            .single();
+          inserted = retry.data;
+          insErr = retry.error;
+        }
+
+        if (!insErr && inserted) {
+          savedNote = {
+            id: String(inserted.id),
+            text: String(inserted.contenido || text),
+            mood: String(inserted.estado_animo || mood),
+            moodLabel: String(inserted.estado_animo_etiqueta || moodLabel),
+            tags,
+            date: String(inserted.fecha || today),
+            createdAt: String(inserted.creado_en || new Date().toISOString()),
+            authorName: String(inserted.autor_nombre || authorName),
+            esMomentoPositivo: inserted.es_momento_positivo !== false,
+          };
+        }
+      } catch {
+        // Fallback a bienestar_diario._wellness_notes si la tabla aún no se ejecutó en Supabase
+      }
+
+      if (!savedNote) {
+        const existingNotes = Array.isArray(diary._wellness_notes) ? diary._wellness_notes : [];
+        savedNote = {
+          id: `wn-${Date.now()}`,
+          text,
+          mood,
+          moodLabel,
+          tags,
+          date: today,
+          createdAt: new Date().toISOString(),
+          authorName,
+          esMomentoPositivo,
+        };
+        diary._wellness_notes = [savedNote, ...existingNotes].slice(0, 200);
+
+        const { error: noteErr } = await supabaseAdmin
+          .from("ficha_paciente")
+          .update({ bienestar_diario: diary })
+          .eq("id", ficha.id);
+
+        if (noteErr) {
+          return NextResponse.json({ ok: false, error: noteErr.message }, { status: 500 });
+        }
+      }
+
+      const wellnessNotes = await loadWellnessNotes(ficha);
+      return NextResponse.json({ ok: true, note: savedNote, wellnessNotes });
+    }
+
+    if (action === "delete_wellness_note") {
+      const noteId = String(body.noteId || "").trim();
+      if (/^\d+$/.test(noteId)) {
+        await supabaseAdmin
+          .from("notas_bienestar_paciente")
+          .delete()
+          .eq("id", Number(noteId))
+          .eq("ficha_paciente_id", ficha.id);
+      }
+
+      const existingNotes = Array.isArray(diary._wellness_notes) ? diary._wellness_notes : [];
+      if (existingNotes.some((n: any) => String(n?.id || "") === noteId)) {
+        diary._wellness_notes = existingNotes.filter((n: any) => String(n?.id || "") !== noteId);
+        await supabaseAdmin
+          .from("ficha_paciente")
+          .update({ bienestar_diario: diary })
+          .eq("id", ficha.id);
+      }
+
+      const wellnessNotes = await loadWellnessNotes(ficha);
+      return NextResponse.json({ ok: true, wellnessNotes });
+    }
+
     // action === "chat"
     const message = String(body.message || "").trim();
     if (!message) {
@@ -216,11 +406,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { data: sessionsData } = await supabaseAdmin
-      .from("citas_y_bitacora_sanador")
-      .select("*")
-      .eq("ficha_paciente_id", ficha.id);
+    const [{ data: sessionsData }, { data: resourcesData }, wellnessNotes] = await Promise.all([
+      supabaseAdmin
+        .from("citas_y_bitacora_sanador")
+        .select("*")
+        .eq("ficha_paciente_id", ficha.id),
+      supabaseAdmin
+        .from("sanadores_y_contenidos")
+        .select("id, tipo_contenido, titulo_es, titulo_en, descripcion_es, descripcion_en, etiquetas_emocionales, es_gratuito")
+        .eq("tipo_registro", "contenido")
+        .eq("estado", "activo")
+        .limit(20),
+      loadWellnessNotes(ficha),
+    ]);
     const healerSessions = Array.isArray(sessionsData) ? sessionsData : [];
+    const resourcesList = Array.isArray(resourcesData) ? resourcesData : [];
 
     const { data: speakerRow } = await supabaseAdmin
       .from("usuarios")
@@ -240,6 +440,8 @@ export async function POST(req: NextRequest) {
       isEs,
       speakerRole,
       speakerName,
+      resources: resourcesList,
+      wellnessNotes,
     });
 
     const hintLang: "en" | "es" = isEs ? "es" : "en";
@@ -267,6 +469,7 @@ export async function POST(req: NextRequest) {
       traducciones: assistantMsgTr.traducciones,
       createdAt: new Date().toISOString(),
       citedSources: turnResult.citedSources,
+      matchedMemories: turnResult.matchedMemories,
       savedAsAdvance: Boolean(
         turnResult.isNewAdvanceOrFact && turnResult.structuredEntry?.shouldSaveTimeline
       ),

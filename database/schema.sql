@@ -288,3 +288,26 @@ CREATE TABLE IF NOT EXISTS bienestar_diario_registros (
 CREATE INDEX IF NOT EXISTS idx_bienestar_diario_ficha_fecha
     ON bienestar_diario_registros(ficha_paciente_id, fecha DESC);
 ALTER TABLE bienestar_diario_registros ENABLE ROW LEVEL SECURITY;
+
+-- 13. TABLA: notas_bienestar_paciente (Wellness Journal: notas, emociones y momentos memorables para Pono)
+CREATE TABLE IF NOT EXISTS notas_bienestar_paciente (
+    id BIGSERIAL PRIMARY KEY,
+    ficha_paciente_id INT NOT NULL REFERENCES ficha_paciente(id) ON DELETE CASCADE,
+    usuario_id INT REFERENCES usuarios(id) ON DELETE SET NULL,
+    autor_rol VARCHAR(30) NOT NULL DEFAULT 'paciente' CHECK (autor_rol IN ('paciente', 'cuidador')),
+    autor_nombre VARCHAR(160) DEFAULT '',
+    estado_animo VARCHAR(40) DEFAULT '',
+    estado_animo_etiqueta VARCHAR(80) DEFAULT '',
+    contenido TEXT NOT NULL,
+    etiquetas JSONB NOT NULL DEFAULT '[]'::jsonb,
+    fecha DATE NOT NULL DEFAULT CURRENT_DATE,
+    es_momento_positivo BOOLEAN NOT NULL DEFAULT TRUE,
+    traducciones JSONB NOT NULL DEFAULT '{}'::jsonb,
+    creado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_notas_bienestar_ficha_fecha
+    ON notas_bienestar_paciente(ficha_paciente_id, fecha DESC, creado_en DESC);
+CREATE INDEX IF NOT EXISTS idx_notas_bienestar_ficha_animo
+    ON notas_bienestar_paciente(ficha_paciente_id, estado_animo, es_momento_positivo);
+ALTER TABLE notas_bienestar_paciente ENABLE ROW LEVEL SECURITY;

@@ -2106,7 +2106,11 @@ function PacienteDashboardInner() {
   /* ----------------------- Render ----------------------- */
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFF1EA] via-[#FBF6FF] to-[#EEF2FF] pb-44">
+    <div
+      className={`min-h-screen bg-gradient-to-b from-[#FFF1EA] via-[#FBF6FF] to-[#EEF2FF] ${
+        activeTab === "salud" ? "pb-28 lg:h-screen lg:overflow-hidden lg:pb-0" : "pb-44"
+      }`}
+    >
       <Toast message={toast} />
 
       <div className="mx-auto w-full max-w-md md:max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 sm:px-6 lg:px-8 transition-all">

@@ -10,6 +10,21 @@ export interface PonoLivingMemory {
   updatedAt: string;
 }
 
+export interface PonoMatchedMemory {
+  kind: "file" | "note";
+  id: string;
+  title: string;
+  snippet: string;
+  date: string;
+  mood?: string;
+  moodLabel?: string;
+  tags: string[];
+  docId?: number | string;
+  isImage?: boolean;
+  archivoRuta?: string;
+  archivoStorageName?: string;
+}
+
 export interface PonoNotebookMessage {
   id: string;
   role: "user" | "assistant";
@@ -26,6 +41,45 @@ export interface PonoNotebookMessage {
   citedSources?: string[];
   savedAsAdvance?: boolean;
   attachedDocTitle?: string;
+  matchedMemories?: PonoMatchedMemory[];
+}
+
+export interface WellnessJournalNote {
+  id: string;
+  text: string;
+  mood?: string;
+  moodLabel?: string;
+  tags?: string[];
+  date: string;
+  createdAt: string;
+  authorName?: string;
+  esMomentoPositivo?: boolean;
+}
+
+export function normalizeHashtag(raw: unknown): string {
+  const cleaned = String(raw || "")
+    .trim()
+    .replace(/^#+/, "")
+    .replace(/\s+/g, "")
+    .replace(/[^\p{L}\p{N}_-]/gu, "")
+    .toLowerCase();
+  return cleaned ? `#${cleaned.slice(0, 32)}` : "";
+}
+
+export function extractHashtags(text?: string, explicitTags?: unknown[]): string[] {
+  const set = new Set<string>();
+  if (Array.isArray(explicitTags)) {
+    for (const t of explicitTags) {
+      const n = normalizeHashtag(t);
+      if (n) set.add(n);
+    }
+  }
+  const matches = String(text || "").match(/#[\p{L}\p{N}_-]+/gu) || [];
+  for (const m of matches) {
+    const n = normalizeHashtag(m);
+    if (n) set.add(n);
+  }
+  return Array.from(set).slice(0, 10);
 }
 
 export interface PonoNotebookState {
@@ -161,6 +215,7 @@ export function selectRelevantDocumentScripts(docs: any[], query: string): {
         doc.fecha,
         doc.notas,
         doc.resumenExtraido,
+        ...(Array.isArray(doc.etiquetas) ? doc.etiquetas : []),
         ...(Array.isArray(doc.hallazgosClave) ? doc.hallazgosClave : []),
       ]
         .filter(Boolean)
@@ -192,8 +247,10 @@ export function buildUnifiedNotebookScript(params: {
   notebook: PonoNotebookState;
   query: string;
   isEs: boolean;
+  resources?: any[];
+  wellnessNotes?: WellnessJournalNote[];
 }): string {
-  const { ficha, healerSessions, notebook, query, isEs } = params;
+  const { ficha, healerSessions, notebook, query, isEs, resources = [], wellnessNotes } = params;
   const stageObj = STAGE_LABELS[ficha?.etapa_actual] || STAGE_LABELS.diagnostico;
   const stageLabel = isEs ? stageObj.es : stageObj.en;
 
@@ -226,18 +283,25 @@ export function buildUnifiedNotebookScript(params: {
 
   const docsText =
     selectedDocs.length === 0
-      ? "Ningún documento o imagen subido todavía."
+      ? "Ningún recuerdo, imagen o documento subido todavía."
       : selectedDocs
           .map((d, idx) => {
-            const summary = cleanLine(
-              d.resumenExtraido || d.notas || "Archivo adjunto sin texto extraído",
-              280
-            );
+            const story = cleanLine(d.notas || "", 180);
+            const extracted = cleanLine(d.resumenExtraido || "", 200);
+            const summary = [
+              story ? `Historia/Nota personal: "${story}"` : "",
+              extracted ? `Contenido leído: ${extracted}` : "",
+            ]
+              .filter(Boolean)
+              .join(" | ") || "Archivo o imagen personal guardada";
+            const docHashtags = extractHashtags(`${d.notas || ""} ${d.titulo || ""}`, d.etiquetas);
+            const hashStr = docHashtags.length > 0 ? ` [Etiquetas: ${docHashtags.join(" ")}]` : "";
+            const moodStr = d.estadoAnimoLabel ? ` (Emoción: ${d.estadoAnimoLabel})` : "";
             const tags =
               Array.isArray(d.hallazgosClave) && d.hallazgosClave.length > 0
                 ? ` [Clave: ${d.hallazgosClave.slice(0, 5).join(", ")}]`
                 : "";
-            return `  • [Doc ${idx + 1} · ${d.fecha || "s/f"} · ${d.titulo || d.archivoNombre || "Estudio"} (${d.tipo || "Clínico"})]: ${summary}${tags}`;
+            return `  • [Recuerdo/Archivo ${idx + 1} · ${d.fecha || "s/f"} · ${d.titulo || d.archivoNombre || "Recuerdo"} (${d.tipo || "Personal"})${moodStr}]: ${summary}${hashStr}${tags}`;
           })
           .join("\n");
 
@@ -315,8 +379,62 @@ export function buildUnifiedNotebookScript(params: {
     `=== 3. SCRIPTS DE DOCUMENTOS E IMÁGENES SUBIDOS (${selectedDocs.length} mostrados de ${totalDocs} totales) ===`,
     docsText,
     ``,
-    `=== 4. RESÚMENES ESCRITOS MANUALMENTE POR SANADORES ===`,
+    `=== 4. COACHING INSIGHTS (NOTAS DE SANADORES) ===`,
     healerText,
+    ``,
+    `=== 5. NOTAS DEL DIARIO DE BIENESTAR Y MOMENTOS POSITIVOS (WELLNESS JOURNAL) ===`,
+    (() => {
+      const diary =
+        ficha?.bienestar_diario && typeof ficha.bienestar_diario === "object"
+          ? ficha.bienestar_diario
+          : {};
+      const wNotes: WellnessJournalNote[] = Array.isArray(wellnessNotes) && wellnessNotes.length > 0
+        ? wellnessNotes
+        : Array.isArray(diary._wellness_notes)
+          ? diary._wellness_notes
+          : [];
+      if (wNotes.length === 0) return "Sin notas personales en el diario todavía.";
+      const positive = wNotes.filter(
+        (n) => n.esMomentoPositivo !== false && !["sad", "anxious"].includes(String(n.mood || ""))
+      );
+      const recentLines = wNotes
+        .slice(0, 14)
+        .map((n) => {
+          const noteTags = extractHashtags(n.text, n.tags);
+          const tagPart = noteTags.length > 0 ? ` [${noteTags.join(" ")}]` : "";
+          return `• [${n.date || ""}]${n.moodLabel ? ` (Emoción: ${n.moodLabel})` : ""}${tagPart} ${cleanLine(
+            n.text,
+            220
+          )}`;
+        })
+        .join("\n");
+      const positiveLines =
+        positive.length > 0
+          ? `\n[Recuerdos positivos para reconfortar en quimio o días difíciles]:\n${positive
+              .slice(0, 8)
+              .map((n) => {
+                const noteTags = extractHashtags(n.text, n.tags);
+                const tagPart = noteTags.length > 0 ? ` ${noteTags.join(" ")}` : "";
+                return `★ [${n.date || ""}]${tagPart} "${cleanLine(n.text, 180)}"`;
+              })
+              .join("\n")}`
+          : "";
+      return `${recentLines}${positiveLines}`;
+    })(),
+    ``,
+    `=== 6. LHE RESOURCES DISPONIBLES PARA AUTOCUIDADO ===`,
+    resources.length > 0
+      ? resources
+          .filter((r) => !["love_circle", "workshop", "academia_lhe"].includes(r.tipo_contenido))
+          .slice(0, 10)
+          .map(
+            (r) =>
+              `• ${isEs ? r.titulo_es : r.titulo_en || r.titulo_es} (${r.tipo_contenido}${
+                r.instructor ? ` · ${r.instructor}` : ""
+              })${r.descripcion_es ? `: ${cleanLine(isEs ? r.descripcion_es : r.descripcion_en || r.descripcion_es, 110)}` : ""}`
+          )
+          .join("\n")
+      : "Biblioteca LHE de meditación, respiración, música 432 Hz y movimiento suave.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -329,9 +447,12 @@ function fallbackNotebookReply(params: {
   notebook: PonoNotebookState;
   today: string;
   isEs: boolean;
+  resources?: any[];
+  wellnessNotes?: WellnessJournalNote[];
 }): {
   reply: string;
   citedSources: string[];
+  matchedMemories?: PonoMatchedMemory[];
   isNewAdvanceOrFact: boolean;
   structuredEntry: {
     shouldSaveTimeline: boolean;
@@ -343,7 +464,7 @@ function fallbackNotebookReply(params: {
   } | null;
   updatedMemory: PonoLivingMemory;
 } {
-  const { message, ficha, healerSessions, notebook, today, isEs } = params;
+  const { message, ficha, healerSessions, notebook, today, isEs, resources = [], wellnessNotes = [] } = params;
   const q = message.trim();
   const lower = q.toLowerCase();
   const docs: any[] = Array.isArray(ficha?.documentos_oncologo) ? ficha.documentos_oncologo : [];
@@ -358,14 +479,21 @@ function fallbackNotebookReply(params: {
     isEs,
   });
 
+  const matchedMemories = findMatchingMemories({ query: message, ficha, wellnessNotes });
+
   const isQuestion =
-    /[?¿]/.test(q) ||
-    /^(que|qué|cual|cuál|cuales|cuáles|como|cómo|cuando|cuándo|quien|quién|resumen|dime|muestrame|muéstrame|explica|what|which|how|when|summary|show|tell)\b/i.test(
+    /[?¿#]/.test(q) ||
+    /^(que|qué|cual|cuál|cuales|cuáles|como|cómo|cuando|cuándo|quien|quién|resumen|dime|muestrame|muéstrame|mostrar|recuerd|ayud|sugier|crea|what|which|how|when|summary|show|tell|remind|help|suggest|create)\b/i.test(
       lower
     );
 
-  // Si la usuaria está contando un avance, síntoma, diagnóstico o cita (no haciendo pregunta)
-  if (!isQuestion && q.length >= 8) {
+  // Si la usuaria expresa un día difícil / quimio y hay recuerdos bonitos, acompañarla mostrándolos
+  const needsComfort =
+    /(quimio|chemo|triste|sad|mal\b|cansad|tired|ansios|anxious|miedo|fear|dif[ií]cil|hard|olvido|olvid[eé]|memoria|fog|niebla|sola|alone|desanim)/i.test(
+      lower
+    );
+
+  if (!isQuestion && q.length >= 8 && !(needsComfort && matchedMemories.length > 0)) {
     let tipo = "nota";
     if (/(diagnos|diagnóstic|biopsia|etapa|estadio|carcinoma)/i.test(q)) tipo = "etapa";
     else if (/(dolor|cansanc|fatiga|náusea|nausea|dorm|sueñ|ansied|mejor|ánimo|animo)/i.test(q))
@@ -383,9 +511,10 @@ function fallbackNotebookReply(params: {
 
     return {
       reply: isEs
-        ? `✓ Guardado en tu bitácora (${today}): «${shortNote}».\nYa quedó integrado para tus resúmenes de médicos y sanadores.`
-        : `✓ Saved to your log (${today}): "${shortNote}".\nIt is now integrated for your doctor and healer summaries.`,
+        ? `✓ Guardé este momento en tu diario (${today}): «${shortNote}».\nAquí estará siempre que quieras volver a recordarlo.`
+        : `✓ I saved this moment in your journal (${today}): "${shortNote}".\nIt will always be here whenever you want to revisit it.`,
       citedSources: [],
+      matchedMemories: [],
       isNewAdvanceOrFact: true,
       structuredEntry: {
         shouldSaveTimeline: true,
@@ -430,7 +559,54 @@ function fallbackNotebookReply(params: {
     }
   }
 
-  if (/(estudio|documento|examen|pdf|laboratorio|receta|archivo|exam|lab|study)/i.test(lower)) {
+  if (/(autocuidado|self-care|recurso|resource|sugerencia|suggest)/i.test(lower)) {
+    const activeRes = resources
+      .filter((r) => !["love_circle", "workshop", "academia_lhe"].includes(r.tipo_contenido))
+      .slice(0, 2);
+    if (activeRes.length > 0) {
+      for (const r of activeRes) {
+        const title = isEs ? r.titulo_es : r.titulo_en || r.titulo_es;
+        cited.push(title);
+        bullets.push(
+          `• **${title}:** ${cleanLine(
+            isEs ? r.descripcion_es : r.descripcion_en || r.descripcion_es,
+            130
+          )}`
+        );
+      }
+    }
+  }
+
+  if (
+    /(afirmaci|affirmation|logro|achievement|motiv|recuerd|remember|diario|journal|buen|positiv|triste|sad|cansad|tired|ansios|anxious|mal\b)/i.test(
+      lower
+    )
+  ) {
+    const positiveNotes = wellnessNotes.filter(
+      (n) => n.esMomentoPositivo !== false && !["sad", "anxious"].includes(String(n.mood || ""))
+    );
+    const sourceNotes = positiveNotes.length > 0 ? positiveNotes : wellnessNotes;
+    if (sourceNotes.length > 0) {
+      for (const n of sourceNotes.slice(0, 2)) {
+        cited.push(isEs ? `Diario (${n.date})` : `Journal (${n.date})`);
+        bullets.push(
+          `• **${n.date}${n.moodLabel ? ` · ${n.moodLabel}` : ""}:** «${cleanLine(n.text, 140)}»`
+        );
+      }
+    }
+    if (docs.length > 0 && bullets.length < 3) {
+      const firstDoc = docs[0];
+      cited.push(firstDoc.titulo || firstDoc.archivoNombre || "Archivo");
+      bullets.push(
+        `• **${firstDoc.titulo || firstDoc.archivoNombre}** (${firstDoc.fecha || "s/f"}): ${cleanLine(
+          firstDoc.resumenExtraido || firstDoc.notas || firstDoc.tipo,
+          130
+        )}`
+      );
+    }
+  }
+
+  if (/(estudio|documento|examen|pdf|laboratorio|receta|archivo|imagen|foto|exam|lab|study|image|photo)/i.test(lower)) {
     if (docs.length > 0) {
       for (const d of docs.slice(0, 3)) {
         cited.push(d.titulo || "Estudio");
@@ -489,13 +665,189 @@ function fallbackNotebookReply(params: {
     }
   }
 
+  if (matchedMemories.length > 0 && needsComfort) {
+    bullets.unshift(
+      isEs
+        ? "• Sé que hoy puede sentirse pesado; aquí te traigo momentos y recuerdos hermosos que guardaste para abrazarte hoy:"
+        : "• I know today may feel heavy; here are beautiful moments and memories you saved to comfort you today:"
+    );
+  } else if (matchedMemories.length > 0 && bullets.length === 0) {
+    bullets.push(
+      isEs
+        ? "• Aquí tienes los recuerdos, fotos y notas que guardaste en tu diario:"
+        : "• Here are the memories, photos, and notes you saved in your journal:"
+    );
+  }
+
   return {
     reply: bullets.slice(0, 4).join("\n"),
     citedSources: cited.slice(0, 3),
+    matchedMemories,
     isNewAdvanceOrFact: false,
     structuredEntry: null,
     updatedMemory: notebook.memoriaViva,
   };
+}
+
+function stripAccents(val: string): string {
+  return String(val || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+export function findMatchingMemories(params: {
+  query: string;
+  ficha: any;
+  wellnessNotes?: WellnessJournalNote[];
+}): PonoMatchedMemory[] {
+  const { query, ficha, wellnessNotes = [] } = params;
+  const rawQ = String(query || "").trim();
+  if (!rawQ) return [];
+
+  const qNorm = stripAccents(rawQ);
+  const queryHashtags = extractHashtags(rawQ, []).map((t) => stripAccents(t));
+
+  const wantsComfortOrRecall =
+    queryHashtags.length > 0 ||
+    /(recuerd|momento|foto|imagen|flor|regal|famili|mama|papa|herman|amig|logro|feliz|bonit|mostrar|muestrame|ver |diario|nota|quimio|chemo|triste|sad|mal\b|cansad|tired|ansios|anxious|miedo|fear|dificil|hard|olvido|olvide|memoria|fog|niebla|sola|alone|desanim|remember|memory|memories|photo|image|flower|gift|family|mom|dad|sister|brother|show me|achievement|journal)/i.test(
+      qNorm
+    );
+
+  if (!wantsComfortOrRecall) return [];
+
+  const needsEmotionalLift =
+    /(quimio|chemo|triste|sad|mal\b|cansad|tired|ansios|anxious|miedo|fear|dificil|hard|olvido|olvide|memoria|fog|niebla|sola|alone|desanim)/i.test(
+      qNorm
+    );
+
+  const tokens = qNorm
+    .replace(/#/g, " ")
+    .split(/[^a-z0-9]+/)
+    .filter(
+      (w) =>
+        w.length >= 3 &&
+        ![
+          "que",
+          "como",
+          "para",
+          "con",
+          "mis",
+          "los",
+          "las",
+          "una",
+          "uno",
+          "del",
+          "por",
+          "hoy",
+          "pono",
+          "muestrame",
+          "mostrar",
+          "dame",
+          "the",
+          "and",
+          "for",
+          "with",
+          "show",
+          "about",
+        ].includes(w)
+    );
+
+  const docs: any[] = Array.isArray(ficha?.documentos_oncologo) ? ficha.documentos_oncologo : [];
+  const candidates: Array<{ mem: PonoMatchedMemory; score: number }> = [];
+
+  for (const d of docs) {
+    const docTags = extractHashtags(`${d.notas || ""} ${d.titulo || ""}`, d.etiquetas);
+    const mime = String(d.mimeType || "").toLowerCase();
+    const name = String(d.archivoNombre || d.archivoRuta || "").toLowerCase();
+    const isImage =
+      mime.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif)$/i.test(name);
+    const hay = stripAccents(
+      [d.titulo, d.notas, d.resumenExtraido, d.estadoAnimoLabel, ...docTags]
+        .filter(Boolean)
+        .join(" ")
+    );
+
+    let score = 0;
+    for (const qt of queryHashtags) {
+      if (docTags.some((dt) => stripAccents(dt) === qt || stripAccents(dt).includes(qt.slice(1)))) {
+        score += 12;
+      }
+    }
+    for (const tk of tokens) {
+      if (hay.includes(tk)) score += 4;
+    }
+    if (needsEmotionalLift && (isImage || docTags.length > 0 || d.notas)) {
+      score += isImage ? 6 : 4;
+    }
+    if (/(foto|imagen|archivo|photo|image|upload)/i.test(qNorm) && isImage) {
+      score += 6;
+    }
+
+    if (score > 0) {
+      candidates.push({
+        score,
+        mem: {
+          kind: "file",
+          id: `doc-${d.id ?? d.archivoStorageName ?? d.titulo}`,
+          docId: d.id,
+          title: cleanLine(d.titulo || d.archivoNombre || "Recuerdo", 70),
+          snippet: cleanLine(d.notas || d.resumenExtraido || "", 140),
+          date: String(d.fecha || ""),
+          mood: d.estadoAnimo || "",
+          moodLabel: d.estadoAnimoLabel || "",
+          tags: docTags,
+          isImage,
+          archivoRuta: d.archivoRuta || "",
+          archivoStorageName: d.archivoStorageName || "",
+        },
+      });
+    }
+  }
+
+  for (const n of wellnessNotes) {
+    const noteTags = extractHashtags(n.text, n.tags);
+    const hay = stripAccents([n.text, n.moodLabel, ...noteTags].filter(Boolean).join(" "));
+    const isPositive =
+      n.esMomentoPositivo !== false && !["sad", "anxious"].includes(String(n.mood || ""));
+
+    let score = 0;
+    for (const qt of queryHashtags) {
+      if (noteTags.some((nt) => stripAccents(nt) === qt || stripAccents(nt).includes(qt.slice(1)))) {
+        score += 12;
+      }
+    }
+    for (const tk of tokens) {
+      if (hay.includes(tk)) score += 4;
+    }
+    if (needsEmotionalLift && isPositive) {
+      score += noteTags.length > 0 ? 5 : 3;
+    }
+    if (/(logro|achievement|diario|journal|nota|note)/i.test(qNorm) && isPositive) {
+      score += 3;
+    }
+
+    if (score > 0) {
+      candidates.push({
+        score,
+        mem: {
+          kind: "note",
+          id: `note-${n.id}`,
+          title: n.moodLabel || "Nota de mi diario",
+          snippet: cleanLine(n.text, 150),
+          date: String(n.date || ""),
+          mood: n.mood || "",
+          moodLabel: n.moodLabel || "",
+          tags: noteTags,
+        },
+      });
+    }
+  }
+
+  return candidates
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map((c) => c.mem);
 }
 
 export async function processNotebookChatTurn(params: {
@@ -507,6 +859,8 @@ export async function processNotebookChatTurn(params: {
   isEs: boolean;
   speakerRole?: "paciente" | "cuidador";
   speakerName?: string;
+  resources?: any[];
+  wellnessNotes?: WellnessJournalNote[];
 }) {
   const {
     message,
@@ -517,6 +871,8 @@ export async function processNotebookChatTurn(params: {
     isEs,
     speakerRole = "paciente",
     speakerName = "",
+    resources = [],
+    wellnessNotes,
   } = params;
   const apiKey = readGeminiKey();
   if (!apiKey || apiKey.length < 12) {
@@ -529,6 +885,8 @@ export async function processNotebookChatTurn(params: {
     notebook,
     query: message,
     isEs,
+    resources,
+    wellnessNotes,
   });
 
   const recentChat = notebook.mensajes
@@ -550,17 +908,18 @@ export async function processNotebookChatTurn(params: {
       : `la PACIENTE${speakerName ? ` (${speakerName})` : ""}`;
 
   const langLabel = isEs ? "español" : "inglés";
-  const prompt = `Eres PONO, la bitácora inteligente compartida de "${ficha?.nombre_paciente || "la paciente"}" y su cuidador en Love Heals Effect.
+  const prompt = `Eres PONO, el asistente personal de bienestar en el Diario de Bienestar (Wellness Journal) de "${ficha?.nombre_paciente || "la paciente"}" en Love Heals Effect.
 Actualmente te está escribiendo: ${speakerLabel}.
-Tu misión es funcionar como una fuente centralizada de apoyo para la paciente y su familia: recordar quién es la paciente, cómo fue diagnosticada, su proceso, los scripts de documentos/imágenes subidos y las notas de sus sanadores, dando respuestas RÁPIDAS, CORTAS y EXACTAS.
+Tu misión es acompañar su bienestar emocional y diario: conectar sus notas personales, sus estados de ánimo, los archivos subidos, las notas de acompañamiento de sus sanadores (Coaching Insights) y la librería LHE Resources para generar afirmaciones con sus propias palabras, celebrar logros y sugerir autocuidado, dando respuestas RÁPIDAS, CÁLIDAS y CORTAS.
 
 REGLAS ESTRICTAS DE SEGURIDAD Y BREVEDAD:
-1. PROHIBIDO inventar diagnósticos, recomendar tratamientos médicos o dosis, actuar como profesional de la salud o reemplazar al médico. Solo organizas y consultas la información proporcionada por la paciente, su familia y sus documentos.
+1. PROHIBIDO generar reportes médicos para terceros, diagnosticar o recomendar tratamientos/dosis médicas. Este es un espacio privado de bienestar personal.
 2. PROHIBIDO escribir textos largos: responde en MÁXIMO 3 a 5 viñetas cortas ("• ...") o 2 a 3 líneas directas (máximo 450 caracteres en total).
-3. Usa ÚNICAMENTE datos exactos presentes en el EXPEDIENTE UNIFICADO o en lo que acaban de escribir. Si algo no está en sus documentos ni en su ficha, dilo en 1 sola frase clara.
-4. Dirígete con calidez directamente a quien te escribe hoy (${speakerRole === "cuidador" ? "el cuidador" : "la paciente"}).
-5. Si quien escribe cuenta un avance nuevo, cómo se sintió hoy, cómo fue diagnosticada, un resultado o una cita (no solo una pregunta), marca "isNewAdvanceOrFact": true, llena "structuredEntry" y actualiza "updatedMemory" sin perder quién es ni su diagnóstico base (máx 7 puntos en "avancesClave").
-6. Redacta todo en ${langLabel}.
+3. Si pide "My affirmation" / afirmación: créala inspirándote directamente en sus propias notas y palabras del Wellness Journal.
+4. Si pide "Self-care suggestion" / sugerencia de autocuidado: recomienda 1 o 2 recursos concretos de la sección LHE RESOURCES según su ánimo o notas recientes.
+5. Si busca por una etiqueta "#..." (ej. #flores, #familia, #regalo) o pide recordar momentos/fotos/notas, o si pasa por quimioterapia, niebla mental, tristeza, ansiedad o cansancio: tráele con ternura esos recuerdos, historias personales, fotos de regalos/flores/familia y notas que ella misma guardó (citando sus etiquetas # y fechas) para recordarle que está rodeada de amor y logros.
+6. Usa ÚNICAMENTE datos exactos presentes en el EXPEDIENTE UNIFICADO o en lo que acaban de escribir.
+7. Redacta todo en ${langLabel}.
 
 EXPEDIENTE UNIFICADO (SCRIPTS DE DOCUMENTOS + FICHA + SANADORES):
 ${unifiedScript}
@@ -651,6 +1010,7 @@ Responde ESTRICTAMENTE en JSON válido:
             .filter(Boolean)
             .slice(0, 3)
         : [],
+      matchedMemories: findMatchingMemories({ query: message, ficha, wellnessNotes }),
       isNewAdvanceOrFact: isNew,
       structuredEntry:
         isNew && se?.shouldSaveTimeline && se?.titulo
@@ -683,21 +1043,23 @@ export function buildDocUploadedAssistantNote(params: {
   updatedMemory: PonoLivingMemory;
 } {
   const { doc, notebook, isEs } = params;
-  const title = cleanLine(doc.titulo || doc.archivoNombre || "Documento", 80);
+  const title = cleanLine(doc.titulo || doc.archivoNombre || "Recuerdo", 80);
   const dateStr = doc.fecha || new Date().toISOString().slice(0, 10);
-  const summary = cleanLine(doc.resumenExtraido || doc.notas || "", 220);
+  const story = cleanLine(doc.notas || "", 180);
+  const summary = cleanLine(story || doc.resumenExtraido || "", 220);
+  const docTags = extractHashtags(`${doc.notas || ""} ${doc.titulo || ""}`, doc.etiquetas);
+  const tagLine = docTags.length > 0 ? `\n• **${isEs ? "Etiquetas" : "Tags"}:** ${docTags.join(" ")}` : "";
+  const mime = String(doc.mimeType || "").toLowerCase();
+  const name = String(doc.archivoNombre || doc.archivoRuta || "").toLowerCase();
+  const isImage = mime.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif)$/i.test(name);
 
-  const text = summary
-    ? isEs
-      ? `📄 Fuente agregada: **${title}** (${dateStr}).\n• **Datos leídos:** ${summary}\nYa puedes preguntarme sobre este archivo o incluirlo en tus informes.`
-      : `📄 Source added: **${title}** (${dateStr}).\n• **Extracted notes:** ${summary}\nYou can now ask me about it or include it in your reports.`
-    : isEs
-      ? `📄 Fuente agregada: **${title}** (${dateStr}). Ya quedó guardada en tu bitácora.`
-      : `📄 Source added: **${title}** (${dateStr}). It is now saved in your notebook.`;
+  const text = isEs
+    ? `Guardé tu recuerdo **${title}** (${dateStr}) en tu diario.${summary ? `\n• **Tu momento:** ${summary}` : ""}${tagLine}\nCuando quieras revivirlo o necesites ánimo, pídemelo por su nombre o sus etiquetas.`
+    : `I saved your memory **${title}** (${dateStr}) in your journal.${summary ? `\n• **Your moment:** ${summary}` : ""}${tagLine}\nWhenever you want to revisit it or need comfort, just ask me by name or hashtag.`;
 
   const advanceLine = summary
     ? `[${dateStr} · ${title}] ${cleanLine(summary, 115)}`
-    : `[${dateStr}] Estudio adjunto: ${title}`;
+    : `[${dateStr}] Recuerdo guardado: ${title}`;
 
   const nextAdvances = [
     advanceLine,
@@ -712,6 +1074,22 @@ export function buildDocUploadedAssistantNote(params: {
       createdAt: new Date().toISOString(),
       citedSources: [title],
       attachedDocTitle: title,
+      matchedMemories: [
+        {
+          kind: "file",
+          id: `doc-${doc.id ?? title}`,
+          docId: doc.id,
+          title,
+          snippet: summary,
+          date: dateStr,
+          mood: doc.estadoAnimo || "",
+          moodLabel: doc.estadoAnimoLabel || "",
+          tags: docTags,
+          isImage,
+          archivoRuta: doc.archivoRuta || "",
+          archivoStorageName: doc.archivoStorageName || "",
+        },
+      ],
     },
     updatedMemory: {
       ...notebook.memoriaViva,
